@@ -936,6 +936,22 @@
       note((await clipWrite(location.href)) ? 'Link copied.' : 'Could not copy the link.');
     });
 
+    // The biggest visible player frame from another site, as an http(s) address, or null.
+    let embed = null;
+    function findEmbeddedPlayer() {
+      let best = null, bestArea = 0;
+      for (const f of document.querySelectorAll('iframe[src]')) {
+        let u; try { u = new URL(f.src, location.href); } catch { continue; }
+        if (!/^https?:$/.test(u.protocol) || u.origin === location.origin) continue;
+        if (/challenges\.cloudflare|recaptcha|hcaptcha|doubleclick|googlesyndication|facebook\.com\/plugins|platform\.twitter/i.test(u.href)) continue;
+        const r = f.getBoundingClientRect(), area = r.width * r.height;
+        if (r.width < 320 || r.height < 180 || getComputedStyle(f).visibility === 'hidden') continue;
+        const playerish = /youtube(-nocookie)?\.com\/embed|player\.vimeo\.com|dailymotion\.com\/embed|player\.twitch\.tv|deovr\.com|\/embed\b|player/i.test(u.href) || /autoplay|fullscreen/.test(f.allow || '') || f.allowFullscreen;
+        if (playerish && area > bestArea) { best = u.href; bestArea = area; }
+      }
+      return best;
+    }
+
     function refresh() {
       videos = listVideos();
       if (chosen && !videos.includes(chosen)) { chosen = null; chosenByUser = false; }
@@ -951,8 +967,11 @@
         vsel.innerHTML = videos.map((x, i) => `<option value="${i}">${describe(x, i)}</option>`).join('');
         if (v) vsel.value = String(videos.indexOf(v));
       }
-      go.disabled = !v || !!active;
-      go.textContent = active ? 'In VR…' : v ? '🥽 Play in VR' : 'No video on page';
+      // A player embedded from another site (a YouTube player in a blog, say): with browser security
+      // on, the app can't reach inside it, but it can open that player on its own page.
+      embed = v || active ? null : findEmbeddedPlayer();
+      go.disabled = !(v || embed) || !!active;
+      go.textContent = active ? 'In VR…' : v ? '🥽 Play in VR' : embed ? '▶ Open the embedded video' : 'No video on page';
       // Sent from the Chrome extension with a time: jump there once the video can seek.
       const seekEnd = v ? (isFinite(v.duration) ? v.duration : (v.seekable.length ? v.seekable.end(v.seekable.length - 1) : 0)) : 0;
       if (window.__xrvpResumeAt && v && v.readyState >= 1 && seekEnd > window.__xrvpResumeAt) {
@@ -1010,6 +1029,7 @@
 
     go.addEventListener('click', async () => {
       const v = chosen;
+      if (!v && embed) { vlog('opening embedded player from', new URL(embed).hostname); location.href = embed; return; }
       if (!v) return;
       vlog('chosen video', describe(v, videos.indexOf(v)), 'score', score(v).toFixed(1), 'of', videos.length);
       { const P = pictureLayout(v); vlog('format', sel.value, 'picture', P.layout, 'sbs', P.sbs && P.sbs.toFixed(2), 'tb', P.tb && P.tb.toFixed(2), 'wrap', JSON.stringify(P.wrap || {})); }
@@ -1046,6 +1066,6 @@
     document.body ? addHost() : document.addEventListener('DOMContentLoaded', addHost);
   }
 
-  Object.assign(window.__xrvp, { MODES, guessMode, createRenderer, mul, trs, hitPanel, panelMatrix, drawMenu, menuTarget, MENU_W, MENU_H, drawHelp, helpPanel, HELP_W, HELP_H, HELP_ROWS, analyzeFrame, guessMode, sampleLooks, pictureLayout, formatOrder });
+  Object.assign(window.__xrvp, { MODES, guessMode, createRenderer, mul, trs, hitPanel, panelMatrix, drawMenu, menuTarget, MENU_W, MENU_H, drawHelp, helpPanel, HELP_W, HELP_H, HELP_ROWS, analyzeFrame, guessMode, sampleLooks, pictureLayout, formatOrder, makeReadable });
   if (!window.__xrvpNoPanel) buildPanel();
 })();

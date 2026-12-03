@@ -22,7 +22,7 @@ Rules for every step
   The native helper's requests stay trusted: native-host.js passes `--from-helper` to the VBS/launcher.
 - [x] **7. Log less.** `launcher.log`: log site names (hostname), not full addresses; drop the
   `[page]` chatter that contains titles; keep only the last ~500 KB (trim at start).
-- [ ] **1. Browser security back on.** Remove `--disable-web-security`, `--disable-site-isolation-trials`,
+- [x] **1. Browser security back on.** Remove `--disable-web-security`, `--disable-site-isolation-trials`,
   `--disable-features=IsolateOrigins,site-per-process` and `--test-type` from `launchOptions`.
   What needs replacing:
   - *Reading cross-site video pixels into WebGL* (inject.js uploads the video as a texture; a
@@ -47,6 +47,31 @@ Rules for every step
   automated check: the texture upload succeeds = no SecurityError in the log).
   If a site can't work without the flags, note it here rather than turning the flags back on.
 
+## Phase 1b: make the code easy for other developers (approved by the user, do after Phase 1)
+
+The user asked: "make sure the app and Chrome extension are easy to read as a developer and are
+broken up in an experienced-developer way so anyone can improve it quickly."
+
+- [ ] **R1. Split inject.js** (~1100 lines, one IIFE) into files by job under `page/`, joined in a fixed
+  order by the launcher (no bundler): format detection, WebGL renderer, VR menu drawing and hit-testing,
+  VR session and input, page panel, site helpers (robot check, site VR button, embedded players).
+  Keep the `window.__xrvp` exports that tests use.
+- [ ] **R2. Split launcher.js** into `app/` modules: single instance and local ports, Chrome launch and
+  page setup, app actions (buttons), SteamVR helpers, logging. `launcher.js` stays the short entry point.
+- [ ] **R3. Folders:** `app/` (Node side), `page/` (runs in web pages), `extension/` (was `chrome-extension/`;
+  keep the manifest key), `scripts/` (build, store images), `tests/`, `docs/`. Update setup.js,
+  build-release.js, README, uninstall.ps1 and the VBS. The user must re-load the extension folder once: say so.
+- [ ] **R4. docs/ARCHITECTURE.md:** a diagram of the flow (extension → native helper or local port →
+  launcher → app's Chrome → page script → WebXR → SteamVR), what each file does, how to run, test and
+  release. Plus CONTRIBUTING.md: setup, code style, testing in a headset, making a release.
+- [ ] **R5. Tests in the repo** (`npm test`): format detection, menu hit-test, rotation, extension decisions,
+  robot check, confirm page, readable reload and the embedded-player button (the scratch scripts used
+  so far), plus an ESLint config.
+
+## Design hand-off (asked by the user)
+
+- [ ] **D1. Package for Claude Design:** `design/` kit with screenshots of every screen (start page, in-page panel, VR menu, VR help, extension pages, confirm and welcome boxes), the UI source files, and DESIGN-BRIEF.md asking for an Apple "Liquid Glass" (iOS 26 / visionOS-style) redesign of the app and extension, with VR readability limits. Zip: `dist/XR-Video-Player-design-kit.zip`.
+
 ## Phase 2 (not approved yet; ask the user first)
 
 - [ ] 3. Replace `XR Video Player.vbs` with a real `XR Video Player.exe` (Node single-executable app); optional code signing (user's decision: costs money).
@@ -56,5 +81,5 @@ Rules for every step
 - [ ] 8. SteamVR desktop view without Python, or drop it. Store listing: say Windows only.
 
 ## Log
-- Step 1 in progress: flags removed in launchOptions; video-access.js adds CORS headers to Media responses for the opened page's origin; inject.js makeReadable() reloads a cross-site video in CORS mode when the VR upload hits SecurityError; start.html loads direct videos with crossOrigin. Still to do: cross-site iframe embeds (open the embed page), then test on real sites.
+- Step 1 done: switches removed; video-access.js adds CORS headers to media responses only for the opened page's origin (tested: cross-site mp4 readable after reload, embedded third-party frame refused); inject.js makeReadable() reloads a cross-site video in readable mode inside VR; embedded cross-site players get "Open the embedded video". YouTube (MSE) needs nothing. Not yet verified: Vimeo and DeoVR in the headset (user test).
 - 2026-12-03: plan written; Phase 1 approved by the user.
