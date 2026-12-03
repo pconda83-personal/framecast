@@ -70,7 +70,7 @@ broken up in an experienced-developer way so anyone can improve it quickly."
 
 ## Design hand-off (asked by the user)
 
-- [ ] **D1. Package for Claude Design:** `design/` kit with screenshots of every screen (start page, in-page panel, VR menu, VR help, extension pages, confirm and welcome boxes), the UI source files, and DESIGN-BRIEF.md asking for an Apple "Liquid Glass" (iOS 26 / visionOS-style) redesign of the app and extension, with VR readability limits. Zip: `dist/XR-Video-Player-design-kit.zip`.
+- [x] **D1. Package for Claude Design:** `design/` kit with screenshots of every screen (start page, in-page panel, VR menu, VR help, extension pages, confirm and welcome boxes), the UI source files, and DESIGN-BRIEF.md asking for an Apple "Liquid Glass" (iOS 26 / visionOS-style) redesign of the app and extension, with VR readability limits. Zip: `dist/XR-Video-Player-design-kit.zip`.
 
 ## Phase 2 (not approved yet; ask the user first)
 
@@ -83,3 +83,4 @@ broken up in an experienced-developer way so anyone can improve it quickly."
 ## Log
 - Step 1 done: switches removed; video-access.js adds CORS headers to media responses only for the opened page's origin (tested: cross-site mp4 readable after reload, embedded third-party frame refused); inject.js makeReadable() reloads a cross-site video in readable mode inside VR; embedded cross-site players get "Open the embedded video". YouTube (MSE) needs nothing. Not yet verified: Vimeo and DeoVR in the headset (user test).
 - 2026-12-03: plan written; Phase 1 approved by the user.
+- D1 done: `node design/make-kit.js` renders design/screens/ from the real code and zips dist/XR-Video-Player-design-kit.zip (brief, screens, UI source, store images). Next: Phase 1b, step R1.
