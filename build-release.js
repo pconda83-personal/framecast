@@ -18,7 +18,7 @@ fs.mkdirSync(STAGE, { recursive: true });
 // The project's own files: everything Git would publish (so logs and this PC's files stay out).
 const files = execFileSync('git', ['ls-files', '--cached', '--others', '--exclude-standard'], { cwd: ROOT, encoding: 'utf8' })
   .split('\n').map(s => s.trim()).filter(Boolean)
-  .filter(f => fs.existsSync(path.join(ROOT, f)) && !/^(build-release\.js|\.gitignore)$/.test(f));
+  .filter(f => fs.existsSync(path.join(ROOT, f)) && !/^(build-release\.js|\.gitignore|store\/.*)$/.test(f));   // store/: Web Store images, not needed in the app
 for (const f of files) {
   fs.mkdirSync(path.dirname(path.join(STAGE, f)), { recursive: true });
   fs.copyFileSync(path.join(ROOT, f), path.join(STAGE, f));
@@ -40,3 +40,13 @@ if (fs.existsSync(path.join(ROOT, 'py'))) fs.cpSync(path.join(ROOT, 'py'), path.
 const tar = path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'tar.exe');
 execFileSync(tar, ['-a', '-c', '-f', ZIP, 'XR Video Player'], { cwd: DIST, stdio: 'inherit' });
 console.log(`\nBuilt ${ZIP} (${(fs.statSync(ZIP).size / 1048576).toFixed(1)} MB), Node ${process.version}, ${files.length} project files`);
+
+// The extension for the Chrome Web Store: the same files, without the "key" (the store gives it its own ID).
+const STORE = path.join(DIST, 'store-extension');
+fs.cpSync(path.join(ROOT, 'chrome-extension'), STORE, { recursive: true });
+const manifest = JSON.parse(fs.readFileSync(path.join(STORE, 'manifest.json'), 'utf8'));
+delete manifest.key;
+fs.writeFileSync(path.join(STORE, 'manifest.json'), JSON.stringify(manifest, null, 2));
+const STORE_ZIP = path.join(DIST, `XR-Video-Player-extension-${manifest.version}-chrome-web-store.zip`);
+execFileSync(tar, ['-a', '-c', '-f', STORE_ZIP, ...fs.readdirSync(STORE)], { cwd: STORE, stdio: 'inherit' });
+console.log(`Built ${STORE_ZIP} (upload this one to the Chrome Web Store)`);

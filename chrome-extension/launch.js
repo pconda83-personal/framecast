@@ -18,6 +18,12 @@ async function start() {
     }
     hint.textContent = 'The helper answered: ' + JSON.stringify(res);
   } catch (e) {
+    // "Specified native messaging host not found": the app isn't installed (or never started) on this PC.
+    if (/not found/i.test(e.message)) {
+      hint.textContent = 'XR Video Player isn\'t set up on this PC yet.';
+      document.getElementById('getapp').style.fontWeight = '600';
+      return;
+    }
     hint.textContent = 'Helper not available (' + e.message + '). Trying the xrplayer:// link…';
   }
   const a = document.createElement('a');

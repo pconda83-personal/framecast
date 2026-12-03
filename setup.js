@@ -25,6 +25,11 @@ function extensionId() {
     .replace(/./g, h => String.fromCharCode(97 + parseInt(h, 16)));
 }
 
+// The extension's ID on the Chrome Web Store (the store gives it a different ID from the one above).
+// Add it here once the store listing is published; apps set themselves up again on their next start.
+const STORE_IDS = [];
+const allowedIds = () => [extensionId(), ...STORE_IDS];
+
 const reg = (...args) => execFileSync('reg', ['add', ...args, '/f'], { windowsHide: true, stdio: 'ignore' });
 const ps = script => execFileSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-Command', script],
   { windowsHide: true, stdio: 'ignore', timeout: 30000 });
@@ -34,7 +39,7 @@ function setup({ force = false } = {}) {
   let stamp = null;
   try { stamp = JSON.parse(fs.readFileSync(STAMP, 'utf8')); } catch {}
   const node = process.execPath;
-  if (!force && stamp && stamp.dir === DIR && stamp.node === node && fs.existsSync(path.join(DIR, 'native-host.bat'))) {
+  if (!force && stamp && stamp.dir === DIR && stamp.node === node && String(stamp.ids) === String(allowedIds()) && fs.existsSync(path.join(DIR, 'native-host.bat'))) {
     return { firstRun: false, changed: false };
   }
   const firstRun = !stamp;
@@ -50,7 +55,7 @@ function setup({ force = false } = {}) {
   const hostJson = path.join(DIR, 'com.xrvideoplayer.launcher.json');
   fs.writeFileSync(hostJson, JSON.stringify({
     name: 'com.xrvideoplayer.launcher', description: 'Starts XR Video Player', path: bat, type: 'stdio',
-    allowed_origins: [`chrome-extension://${extensionId()}/`],
+    allowed_origins: allowedIds().map(id => `chrome-extension://${id}/`),
   }, null, 2));
 
   // Registry (current user only)
@@ -82,7 +87,7 @@ ${firstRun ? "Add-Link (Join-Path ([Environment]::GetFolderPath('Desktop')) 'XR 
   } catch {}
 
   fs.mkdirSync(DATA, { recursive: true });
-  fs.writeFileSync(STAMP, JSON.stringify({ dir: DIR, node, version, at: new Date().toISOString() }, null, 2));
+  fs.writeFileSync(STAMP, JSON.stringify({ dir: DIR, node, ids: allowedIds(), version, at: new Date().toISOString() }, null, 2));
   return { firstRun, changed: true };
 }
 
