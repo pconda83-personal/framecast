@@ -56,4 +56,5 @@ Rules for every step
 - [ ] 8. SteamVR desktop view without Python, or drop it. Store listing: say Windows only.
 
 ## Log
+- Step 1 in progress: flags removed in launchOptions; video-access.js adds CORS headers to Media responses for the opened page's origin; inject.js makeReadable() reloads a cross-site video in CORS mode when the VR upload hits SecurityError; start.html loads direct videos with crossOrigin. Still to do: cross-site iframe embeds (open the embed page), then test on real sites.
 - 2026-12-03: plan written; Phase 1 approved by the user.

@@ -200,6 +200,9 @@
         pmsg.textContent = 'The video could not be loaded from that address.';
       }
     }, { once: true });
+    // Load it in "readable" mode, so the VR view (and format detection) may use its picture.
+    // The app adds the permission header for this page; if the site still refuses, the page opens instead.
+    if (window.__xrvpApp) v.crossOrigin = 'use-credentials';
     v.src = src;
     v.scrollIntoView({ block: 'center' });
   })();

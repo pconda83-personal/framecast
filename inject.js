@@ -32,6 +32,37 @@
   const siteMode = () => { try { return localStorage.getItem('xrvpModeSite'); } catch { return null; } };
 
   const looks = new WeakMap();    // video -> { sbs: [], tb: [], wrapMono: [], wrapSbs: [], wrapTb: [], lastAt, lastT }
+  // A video file from another site can't be copied into VR until it's loaded in "readable" (CORS)
+  // mode; the app then adds the permission header (launcher.js allowVideoReading). This reloads it
+  // that way at the same point. If that fails, it goes back to how it was. Resolves true / false.
+  function makeReadable(video) {
+    if (video.__xrvpReadable) return video.__xrvpReadable;
+    const src = video.currentSrc || video.src;
+    if (!/^https?:/i.test(src) || video.crossOrigin) return Promise.resolve(false);
+    const t = video.currentTime, playing = !video.paused, hadSrcAttr = !!video.getAttribute('src');
+    const reload = () => { if (hadSrcAttr) video.src = src; else video.load(); };
+    vlog('reloading the video so VR may read its picture');
+    video.__xrvpReadable = new Promise(resolve => {
+      const finish = ok => {
+        video.removeEventListener('loadeddata', onOk); video.removeEventListener('error', onErr);
+        const resume = () => { try { video.currentTime = t; } catch {} if (playing) video.play().catch(() => {}); };
+        if (ok) { resume(); looks.delete(video); }   // format detection can look at the picture now
+        else {   // put it back as it was
+          video.removeAttribute('crossorigin');
+          video.addEventListener('loadedmetadata', resume, { once: true });
+          reload();
+        }
+        vlog(ok ? 'video is readable now' : 'this site does not allow its video to be read');
+        resolve(ok);
+      };
+      const onOk = () => finish(true), onErr = () => finish(false);
+      video.addEventListener('loadeddata', onOk); video.addEventListener('error', onErr);
+      video.crossOrigin = 'use-credentials';
+      reload();
+    });
+    return video.__xrvpReadable;
+  }
+
   let sampleCanvas = null;
   function grabFrame(video) {
     const ar = video.videoWidth / video.videoHeight;
@@ -744,9 +775,18 @@
         if (window.__xrvpApp) window.__xrvpApp('hidedash');   // close the SteamVR menu you started from
       }
 
-      if (video.readyState >= 2 && (video.currentTime !== st.lastTime || !st.uploaded)) {
+      if (!st.makingReadable && video.readyState >= 2 && (video.currentTime !== st.lastTime || !st.uploaded)) {
         try { r.upload(r.videoTex, video); st.uploaded = true; st.lastTime = video.currentTime; }
-        catch (e) { st.error = e; vlog('video upload failed:', e.name, e.message); session.end(); return; }
+        catch (e) {
+          // A video from another site: reload it in readable mode (once) while VR keeps running.
+          if (e.name === 'SecurityError' && !st.triedReadable) {
+            st.triedReadable = st.makingReadable = true;
+            makeReadable(video).then(ok => {
+              st.makingReadable = false; st.uploaded = false;
+              if (!ok && active) { st.error = e; session.end(); }
+            });
+          } else { st.error = e; vlog('video upload failed:', e.name, e.message); session.end(); return; }
+        }
       }
       handleInput(frame);
       if (!active) return;

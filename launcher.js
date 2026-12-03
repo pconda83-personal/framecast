@@ -4,6 +4,7 @@ const fs = require('fs');
 const path = require('path');
 const { pathToFileURL } = require('url');
 const puppeteer = require('puppeteer-core');
+const { allowVideoReading } = require('./video-access.js');
 
 // The log is for troubleshooting, so it names sites but not the pages or videos you watched:
 // every web address in a message is cut down to its site name. It is kept under ~512 KB.
@@ -201,13 +202,8 @@ function launchOptions(exe, profile) {
       '--hide-crash-restore-bubble',
       '--start-maximized',
       '--autoplay-policy=no-user-gesture-required',
-      // Lets the VR renderer read video from any site (normally blocked across sites).
-      '--disable-web-security',
-      '--disable-site-isolation-trials',
-      '--disable-features=IsolateOrigins,site-per-process',
-      // Hides Chrome's "unsupported command-line flag" bar for the flags above (this window
-      // is only for watching videos; the start page says not to sign in to accounts here).
-      '--test-type',
+      // Browser security stays on. Reading the picture of a video from another site (needed for VR)
+      // is allowed narrowly instead: see allowVideoReading().
       'about:blank',
     ],
   });
@@ -254,6 +250,8 @@ async function run(browser, wanted, INJECT, START, exe) {
     await cdp.send('Browser.grantPermissions', { permissions: ['vr', 'ar'] });
     log('VR allowed for all sites in the app');
   } catch (e) { log('could not pre-allow VR:', e.message); }
+  await allowVideoReading(browser).then(() => log('video reading allowed for opened pages (security on)'))
+    .catch(e => log('could not set up video reading:', e.message));
 
   // Buttons in the app: close it, or close it and bring up your normal Chrome.
   const appAction = async (action, arg) => {
