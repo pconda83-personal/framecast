@@ -1,0 +1,34 @@
+// page/math.js: small 3D math helpers and panel hit-testing.
+// One part of the page script: page/index.js joins the parts, in order, into one function.
+  // ---------- small math helpers (column-major 4x4) ----------
+  const mul = (a, b) => {
+    const o = new Float32Array(16);
+    for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) {
+      let s = 0;
+      for (let k = 0; k < 4; k++) s += a[k * 4 + r] * b[c * 4 + k];
+      o[c * 4 + r] = s;
+    }
+    return o;
+  };
+  const trs = (tx, ty, tz, sx = 1, sy = 1, sz = 1) =>
+    new Float32Array([sx, 0, 0, 0, 0, sy, 0, 0, 0, 0, sz, 0, tx, ty, tz, 1]);
+  const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  const add = (a, b, s = 1) => [a[0] + b[0] * s, a[1] + b[1] * s, a[2] + b[2] * s];
+  // A flat panel: centre c, unit right r, unit up u, normal n (toward viewer), size w x h metres.
+  const panelMatrix = (p, w = p.w, h = p.h, off = [0, 0, 0]) => {
+    const c = add(add(add(p.c, p.r, off[0]), p.u, off[1]), p.n, off[2]);
+    return new Float32Array([p.r[0] * w, p.r[1] * w, p.r[2] * w, 0, p.u[0] * h, p.u[1] * h, p.u[2] * h, 0,
+      p.n[0], p.n[1], p.n[2], 0, c[0], c[1], c[2], 1]);
+  };
+  // Where a ray hits a panel, as (u, v) in 0..1, or null.
+  function hitPanel(p, origin, dir) {
+    const dn = dot(dir, p.n);
+    if (dn > -1e-4) return null;
+    const d = add(origin, p.c, -1);
+    const t = -dot(d, p.n) / dn;
+    if (t <= 0) return null;
+    const hit = add(d, dir, t);
+    const u = dot(hit, p.r) / p.w + 0.5, v = dot(hit, p.u) / p.h + 0.5;
+    return u >= 0 && u <= 1 && v >= 0 && v <= 1 ? { u, v } : null;
+  }
+

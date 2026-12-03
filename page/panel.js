@@ -1,0 +1,227 @@
+// page/panel.js: the "Play in VR" panel on the page, plus site helpers (robot check, embedded players).
+// One part of the page script: page/index.js joins the parts, in order, into one function.
+  // ---------- page panel ----------
+  function buildPanel() {
+    const host = document.createElement('div');
+    host.style.cssText = 'position:fixed;top:12px;right:12px;z-index:2147483647;';
+    host.setAttribute('data-xrvp', '');
+    const root = host.attachShadow({ mode: 'open' });
+    root.innerHTML = `
+      <style>
+        .p{font:13px/1.3 system-ui,Segoe UI,sans-serif;color:#eee;background:rgba(20,20,24,.92);border:1px solid #444;
+           border-radius:10px;padding:8px;display:flex;gap:6px;align-items:center;box-shadow:0 4px 16px rgba(0,0,0,.5)}
+        select,button{font:inherit;border-radius:6px;border:1px solid #555;background:#2a2a30;color:#eee;padding:5px 8px}
+        button.go{background:#1a73e8;border-color:#1a73e8;font-weight:600;cursor:pointer}
+        button.go:disabled{background:#444;border-color:#444;cursor:default}
+        .x{background:none;border:none;padding:2px 4px;cursor:pointer;color:#aaa}
+        .msg{max-width:280px;color:#ffb74d;font-size:12px}
+        .mini{cursor:pointer}
+        .vid{max-width:260px}
+        .helpbox{margin-top:6px;display:block;background:#16181d}
+        .helpbox td{padding:3px 12px 3px 0;vertical-align:top}
+        .helpbox b{color:#8ab4f8;white-space:nowrap}
+        .helpbtn.on{background:#1a73e8;border-color:#1a73e8}
+      </style>
+      <div class="p full">
+        <select class="vid" title="Which video on the page to show in VR" style="display:none"></select>
+        <select class="mode">${MODES.map(m => `<option value="${m.id}">${m.label}</option>`).join('')}</select>
+        <button class="go">🥽 Play in VR</button>
+        <button class="paste" title="Open the link you copied on this PC">📋 Paste link</button>
+        <button class="copy" title="Copy this page's address">🔗 Copy link</button>
+        <button class="inchrome go" style="display:none" title="Open this page in your normal Chrome">🌐 Open in my Chrome</button>
+        <button class="apphome" title="Back to the app's home screen: your VR sites and favourites">🏠 Home</button>
+        <button class="tochrome" title="Go back to your normal Chrome to pick another video (this app stays open)">↩ Back to Chrome</button>
+        <button class="quit" title="Close XR Video Player">⏻ Close app</button>
+        <button class="helpbtn" title="Show the VR controls">❔ Controls</button>
+        <button class="x" title="Hide">✕</button>
+      </div>
+      <div class="p mini" style="display:none">🥽 VR</div>
+      <div class="p msg" style="display:none"></div>
+      <div class="p helpbox" style="display:none"><table>${HELP_ROWS.map(([k, v]) => `<tr><td><b>${k}</b></td><td>${v}</td></tr>`).join('')}</table></div>`;
+    const $ = s => root.querySelector(s);
+    const full = $('.full'), mini = $('.mini'), msg = $('.msg'), sel = $('.mode'), go = $('.go'), vsel = $('.vid');
+    let userPicked = false, lastVideo = null;
+    let chosen = null, chosenByUser = false, videos = [], lastVrBtn = null;
+
+    // Outline a video on the page for a moment so you can see which one is selected.
+    function flash(v) {
+      if (!v) return;
+      const old = v.style.outline, oldOff = v.style.outlineOffset;
+      v.style.outline = '5px solid #1a73e8'; v.style.outlineOffset = '-5px';
+      try { v.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch {}
+      setTimeout(() => { v.style.outline = old; v.style.outlineOffset = oldOff; }, 2000);
+    }
+    const describe = (v, i) => {
+      const bits = [`#${i + 1}`, v.videoWidth ? `${v.videoWidth}×${v.videoHeight}` : 'loading'];
+      if (isFinite(v.duration)) bits.push(fmt(v.duration));
+      if (!v.paused) bits.push('▶ playing');
+      if (v.muted) bits.push('muted');
+      if (v === userPlayed) bits.push('(you started it)');
+      return bits.join(' · ');
+    };
+    vsel.addEventListener('change', () => {
+      chosen = videos[+vsel.value] || null; chosenByUser = true;
+      flash(chosen);
+    });
+    vsel.addEventListener('focus', () => flash(videos[+vsel.value]));
+    sel.addEventListener('change', () => { userPicked = true; rememberMode(sel.value); if (active) { active.auto = false; active.setMode(sel.value); } });
+    $('.x').addEventListener('click', () => { full.style.display = 'none'; mini.style.display = ''; });
+    mini.addEventListener('click', () => { full.style.display = ''; mini.style.display = 'none'; });
+    window.__xrvp.onModeChange = id => { sel.value = id; };
+
+    const say = t => { msg.textContent = t; msg.style.display = t ? '' : 'none'; };
+    const note = t => { msg.dataset.err = '1'; say(t); setTimeout(() => { msg.dataset.err = ''; say(''); }, 3000); };
+
+    const clipRead = async () => window.__xrvpClipboard ? window.__xrvpClipboard('read')
+      : navigator.clipboard.readText().catch(() => '');
+    const clipWrite = async t => window.__xrvpClipboard ? window.__xrvpClipboard('write', t)
+      : navigator.clipboard.writeText(t).then(() => 'ok', () => '');
+    $('.paste').addEventListener('click', async () => {
+      const text = String(await clipRead() || '');
+      const link = (text.match(/https?:\/\/\S+/i) || [])[0];
+      if (!link) return note('The clipboard has no link. Copy a web address first.');
+      location.href = link;
+    });
+    $('.helpbtn').addEventListener('click', () => {
+      const box = $('.helpbox'), open = box.style.display === 'none';
+      box.style.display = open ? '' : 'none';
+      $('.helpbtn').classList.toggle('on', open);
+    });
+    $('.inchrome').addEventListener('click', () => window.__xrvpApp ? window.__xrvpApp('openinchrome', location.href) : note('Only works in the XR Video Player app.'));
+    $('.apphome').addEventListener('click', () => window.__xrvpApp ? window.__xrvpApp('home') : note('Only works in the XR Video Player app.'));
+    $('.tochrome').addEventListener('click', () => window.__xrvpApp ? window.__xrvpApp('chrome') : note('Only works in the XR Video Player app.'));
+    $('.quit').addEventListener('click', () => window.__xrvpApp ? window.__xrvpApp('close') : note('Only works in the XR Video Player app.'));
+    $('.copy').addEventListener('click', async () => {
+      note((await clipWrite(location.href)) ? 'Link copied.' : 'Could not copy the link.');
+    });
+
+    // The biggest visible player frame from another site, as an http(s) address, or null.
+    let embed = null;
+    function findEmbeddedPlayer() {
+      let best = null, bestArea = 0;
+      for (const f of document.querySelectorAll('iframe[src]')) {
+        let u; try { u = new URL(f.src, location.href); } catch { continue; }
+        if (!/^https?:$/.test(u.protocol) || u.origin === location.origin) continue;
+        if (/challenges\.cloudflare|recaptcha|hcaptcha|doubleclick|googlesyndication|facebook\.com\/plugins|platform\.twitter/i.test(u.href)) continue;
+        const r = f.getBoundingClientRect(), area = r.width * r.height;
+        if (r.width < 320 || r.height < 180 || getComputedStyle(f).visibility === 'hidden') continue;
+        const playerish = /youtube(-nocookie)?\.com\/embed|player\.vimeo\.com|dailymotion\.com\/embed|player\.twitch\.tv|deovr\.com|\/embed\b|player/i.test(u.href) || /autoplay|fullscreen/.test(f.allow || '') || f.allowFullscreen;
+        if (playerish && area > bestArea) { best = u.href; bestArea = area; }
+      }
+      return best;
+    }
+
+    function refresh() {
+      videos = listVideos();
+      if (chosen && !videos.includes(chosen)) { chosen = null; chosenByUser = false; }
+      // Your own choice wins; a video you just pressed play on replaces an automatic pick.
+      if (!chosenByUser || (userPlayed && userPlayed !== chosen && Date.now() - userPlayedAt < 3000 && videos.includes(userPlayed))) {
+        const auto = pickVideo(videos);
+        if (auto !== chosen && chosenByUser) chosenByUser = false;
+        chosen = auto;
+      }
+      const v = chosen;
+      vsel.style.display = videos.length > 1 ? '' : 'none';
+      if (vsel !== root.activeElement) {
+        vsel.innerHTML = videos.map((x, i) => `<option value="${i}">${describe(x, i)}</option>`).join('');
+        if (v) vsel.value = String(videos.indexOf(v));
+      }
+      // A player embedded from another site (a YouTube player in a blog, say): with browser security
+      // on, the app can't reach inside it, but it can open that player on its own page.
+      embed = v || active ? null : findEmbeddedPlayer();
+      go.disabled = !(v || embed) || !!active;
+      go.textContent = active ? 'In VR…' : v ? '🥽 Play in VR' : embed ? '▶ Open the embedded video' : 'No video on page';
+      // Sent from the Chrome extension with a time: jump there once the video can seek.
+      const seekEnd = v ? (isFinite(v.duration) ? v.duration : (v.seekable.length ? v.seekable.end(v.seekable.length - 1) : 0)) : 0;
+      if (window.__xrvpResumeAt && v && v.readyState >= 1 && seekEnd > window.__xrvpResumeAt) {
+        v.currentTime = window.__xrvpResumeAt;
+        vlog('resumed at', window.__xrvpResumeAt.toFixed(1));
+        window.__xrvpResumeAt = 0;
+      }
+
+      // A "checking you're human" page, or a check box from Cloudflare, reCAPTCHA or hCaptcha on the page.
+      // You can answer it here; if it keeps coming back, your normal Chrome usually gets through.
+      const head = (document.title + ' ' + (document.body ? document.body.innerText.slice(0, 1500) : '')).toLowerCase();
+      const checkBox = !!document.querySelector('iframe[src*="challenges.cloudflare.com"], iframe[src*="/recaptcha/"], iframe[src*="hcaptcha.com"], iframe[src*="captcha-delivery.com"], #challenge-form, .cf-turnstile, .g-recaptcha, .h-captcha');
+      const robotCheck = !active && (checkBox || /just a moment|security verification|verify you are human|verifying you are human|checking your browser|checking if the site connection is secure|are you a robot|not a robot|human verification|unusual traffic|attention required|captcha|press (and|&) hold/.test(head));
+      $('.inchrome').style.display = robotCheck ? '' : 'none';
+      if (robotCheck) {
+        if (!msg.dataset.err) say('This site is checking whether you are a person. You can answer it here, but if it keeps asking, ' +
+          'click 🌐 Open in my Chrome: watch it there and send the video here with the extension button.');
+        if (!window.__xrvpRobotLogged) { window.__xrvpRobotLogged = true; vlog('robot check page:', location.hostname); }
+        return;
+      }
+
+      // The site's own VR button: point it out (once per page) and say to click it before playing.
+      const vrBtn = active ? null : findSiteVRButton();
+      if (vrBtn && vrBtn !== lastVrBtn) {
+        lastVrBtn = vrBtn;
+        const old = vrBtn.style.outline;
+        vrBtn.style.outline = '3px solid #ffb74d';
+        setTimeout(() => { vrBtn.style.outline = old; }, 6000);
+        vlog('site VR button found');   // (not its label: that can name the video)
+      }
+      if (!vrBtn) lastVrBtn = null;
+
+      const low = v && v.videoHeight && v.videoHeight < 720;
+      go.title = v && v.videoWidth ? `Video found: ${v.videoWidth}×${v.videoHeight}` : '';
+      if (!active && !msg.dataset.err && vrBtn) {
+        say('⚠ This player has its own VR button (outlined in orange). Click it before playing: it starts the site\'s own VR mode in SteamVR. ' +
+            'If that doesn\'t work, use 🥽 Play in VR instead, but not both at once.');
+      } else if (!active && !msg.dataset.err) say(low
+        ? (videos.length > 1
+          ? `The selected video is only ${v.videoWidth}×${v.videoHeight}. Press play on the main video, or pick it in the first list.`
+          : `Only a small ${v.videoWidth}×${v.videoHeight} video is on this page (probably a preview or ad). Start the main video first.`)
+        : '');
+      if (v && v !== lastVideo) { lastVideo = v; userPicked = false; }
+      sampleLooks(v);
+      if (v && !userPicked && !active) sel.value = guessMode(v);
+      // VR started before the picture could be checked: switch to the right format once, as soon as it's clear.
+      if (active && active.auto && active.video === v && !userPicked && pictureLayout(v).sure) {
+        active.auto = false;
+        const g = guessMode(v);
+        if (g !== active.modeId()) { vlog('format corrected to', g); active.setMode(g); sel.value = g; }
+      }
+    }
+    setInterval(refresh, 1000);
+    refresh();
+
+    go.addEventListener('click', async () => {
+      const v = chosen;
+      if (!v && embed) { vlog('opening embedded player from', new URL(embed).hostname); location.href = embed; return; }
+      if (!v) return;
+      vlog('chosen video', describe(v, videos.indexOf(v)), 'score', score(v).toFixed(1), 'of', videos.length);
+      { const P = pictureLayout(v); vlog('format', sel.value, 'picture', P.layout, 'sbs', P.sbs && P.sbs.toFixed(2), 'tb', P.tb && P.tb.toFixed(2), 'wrap', JSON.stringify(P.wrap || {})); }
+      const sayErr = t => { msg.dataset.err = t ? '1' : ''; say(t); };
+      sayErr('');
+      try {
+        go.disabled = true; go.textContent = 'Starting VR…';
+        const err = await enterVR(v, sel.value);
+        if (err) sayErr(err.name === 'SecurityError'
+          ? 'This site blocks other code from reading its video (or it is DRM-protected), so it cannot be shown in VR.'
+          : 'VR stopped: ' + err.message);
+      } catch (e) {
+        vlog('enter VR failed:', e.name, e.message);
+        sayErr(e.name === 'InvalidStateError' && /already an active/i.test(e.message)
+          ? 'The site\'s own VR mode is already running. Leave it first (or keep watching in it).'
+          : e.message || String(e));
+      }
+      refresh();
+    });
+
+    // When a video is sent from the extension, the app asks: is the main video ready? then: start VR.
+    const autoSince = Date.now();
+    window.__xrvp.autoReady = () => {
+      const v = chosen;
+      if (!v || active || go.disabled || v.readyState < 2 || v.videoHeight < 480) return false;
+      if (findSiteVRButton()) return false;                     // site's own VR mode: let the user choose
+      if (isFinite(v.duration) && v.duration < 90) return false; // probably an ad or preview
+      const P = pictureLayout(v);
+      return P.sure || Date.now() - autoSince > 8000;            // give the format check a moment
+    };
+    window.__xrvp.autoGo = () => { if (window.__xrvp.autoReady()) { vlog('starting VR automatically'); go.click(); return true; } return false; };
+
+    const addHost = () => (document.body || document.documentElement).appendChild(host);
+    document.body ? addHost() : document.addEventListener('DOMContentLoaded', addHost);
+  }
+

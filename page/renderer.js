@@ -1,0 +1,152 @@
+// page/renderer.js: the WebGL renderer: draws the video as a screen or a 180/360 sphere.
+// One part of the page script: page/index.js joins the parts, in order, into one function.
+  // ---------- renderer (works with WebXR views or a plain canvas for testing) ----------
+  function createRenderer(gl) {
+    const vs = `#version 300 es
+      precision highp float;
+      in vec3 aPos; in vec2 aUV;
+      uniform mat4 uMVP;
+      out highp vec2 vLocal;
+      void main() { vLocal = aUV; gl_Position = uMVP * vec4(aPos, 1.0); }`;
+    const fs = `#version 300 es
+      precision highp float;
+      in highp vec2 vLocal; uniform sampler2D uTex; uniform vec4 uColor; uniform float uUseTex;
+      uniform vec4 uUV;      // this eye's part of the picture: offset xy, size zw
+      uniform vec2 uAdj;     // x: zoom (1 = normal), y: sideways shift for depth
+      out vec4 o;
+      void main() {
+        if (uUseTex < 0.5) { o = uColor; return; }
+        vec2 l = (vLocal - 0.5) / uAdj.x + 0.5;
+        l.x += uAdj.y;
+        if (l.x < 0.0 || l.y < 0.0 || l.x > 1.0 || l.y > 1.0) { o = vec4(0.0, 0.0, 0.0, 1.0); return; }
+        o = vec4(texture(uTex, uUV.xy + l * uUV.zw).rgb, 1.0);
+      }`;
+    const sh = (type, src) => {
+      const s = gl.createShader(type);
+      gl.shaderSource(s, src); gl.compileShader(s);
+      if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s));
+      return s;
+    };
+    const prog = gl.createProgram();
+    gl.attachShader(prog, sh(gl.VERTEX_SHADER, vs));
+    gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, fs));
+    gl.linkProgram(prog);
+    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog));
+    const loc = {
+      aPos: gl.getAttribLocation(prog, 'aPos'), aUV: gl.getAttribLocation(prog, 'aUV'),
+      uMVP: gl.getUniformLocation(prog, 'uMVP'), uUV: gl.getUniformLocation(prog, 'uUV'), uAdj: gl.getUniformLocation(prog, 'uAdj'),
+      uTex: gl.getUniformLocation(prog, 'uTex'), uColor: gl.getUniformLocation(prog, 'uColor'),
+      uUseTex: gl.getUniformLocation(prog, 'uUseTex'),
+    };
+
+    function mesh(pos, uv, idx) {
+      const vao = gl.createVertexArray();
+      gl.bindVertexArray(vao);
+      const pb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, pb);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(pos), gl.STATIC_DRAW);
+      gl.enableVertexAttribArray(loc.aPos); gl.vertexAttribPointer(loc.aPos, 3, gl.FLOAT, false, 0, 0);
+      const ub = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, ub);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(uv), gl.STATIC_DRAW);
+      gl.enableVertexAttribArray(loc.aUV); gl.vertexAttribPointer(loc.aUV, 2, gl.FLOAT, false, 0, 0);
+      const ib = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib);
+      gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(idx), gl.STATIC_DRAW);
+      gl.bindVertexArray(null);
+      return { vao, count: idx.length };
+    }
+    const quad = mesh([-.5, -.5, 0, .5, -.5, 0, .5, .5, 0, -.5, .5, 0], [0, 0, 1, 0, 1, 1, 0, 1], [0, 1, 2, 0, 2, 3]);
+    function sphere(fovDeg, r = 20, seg = 128, rings = 64) {
+      const pos = [], uv = [], idx = [];
+      const span = fovDeg * Math.PI / 180;
+      for (let j = 0; j <= rings; j++) {
+        const lat = -Math.PI / 2 + Math.PI * j / rings;
+        for (let i = 0; i <= seg; i++) {
+          const lon = -span / 2 + span * i / seg;
+          pos.push(r * Math.cos(lat) * Math.sin(lon), r * Math.sin(lat), -r * Math.cos(lat) * Math.cos(lon));
+          uv.push(i / seg, j / rings);
+        }
+      }
+      for (let j = 0; j < rings; j++) for (let i = 0; i < seg; i++) {
+        const a = j * (seg + 1) + i, b = a + seg + 1;
+        idx.push(a, b, a + 1, a + 1, b, b + 1);
+      }
+      return mesh(pos, uv, idx);
+    }
+    const sph = { 180: sphere(180), 360: sphere(360) };
+
+    const aniso = gl.getExtension('EXT_texture_filter_anisotropic');
+    function makeTex(mips) {
+      const t = gl.createTexture();
+      gl.bindTexture(gl.TEXTURE_2D, t);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, mips ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      if (mips && aniso) gl.texParameterf(gl.TEXTURE_2D, aniso.TEXTURE_MAX_ANISOTROPY_EXT,
+        Math.min(16, gl.getParameter(aniso.MAX_TEXTURE_MAX_ANISOTROPY_EXT)));
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([0, 0, 0, 255]));
+      return { t, mips };
+    }
+    const videoTex = makeTex(true);
+
+    // Throws a SecurityError if the site does not allow its video to be read.
+    function upload(tex, source) {
+      gl.bindTexture(gl.TEXTURE_2D, tex.t);
+      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, source);
+      if (tex.mips) gl.generateMipmap(gl.TEXTURE_2D);   // sharp, shimmer-free when a big video is shrunk
+    }
+
+    // uv window (offset x, offset y, scale x, scale y) for an eye. Image is flipped, so top half = v 0.5..1.
+    function eyeUV(stereo, eye) {
+      if (stereo === 'sbs') return eye === 1 ? [0.5, 0, 0.5, 1] : [0, 0, 0.5, 1];
+      if (stereo === 'tb')  return eye === 1 ? [0, 0, 1, 0.5] : [0, 0.5, 1, 0.5];
+      return [0, 0, 1, 1];
+    }
+    function screenAspect(mode, w, h) {
+      if (!w || !h) return 16 / 9;
+      if (mode.stereo === 'sbs') { const a = (w / 2) / h; return a < 1.2 ? w / h : a; }  // half-SBS is squeezed
+      if (mode.stereo === 'tb')  { const a = w / (h / 2); return a > 2.5 ? w / h : a; }
+      return w / h;
+    }
+
+    function begin() {
+      gl.useProgram(prog);
+      gl.disable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE);
+      gl.activeTexture(gl.TEXTURE0);
+      gl.uniform1i(loc.uTex, 0);
+    }
+    function draw(pv, model, m, uv, tex, color, adj) {
+      gl.uniformMatrix4fv(loc.uMVP, false, mul(pv, model));
+      gl.uniform4fv(loc.uUV, uv || [0, 0, 1, 1]);
+      gl.uniform2fv(loc.uAdj, adj || [1, 0]);
+      if (tex) { gl.bindTexture(gl.TEXTURE_2D, tex.t); gl.uniform1f(loc.uUseTex, 1); }
+      else { gl.uniform1f(loc.uUseTex, 0); gl.uniform4fv(loc.uColor, color); }
+      gl.bindVertexArray(m.vao);
+      gl.drawElements(gl.TRIANGLES, m.count, gl.UNSIGNED_SHORT, 0);
+    }
+    // Roll by quarter turns, clockwise as you look at it (for videos filmed sideways).
+    const rollZ = q => { const a = -(q || 0) * Math.PI / 2, c = Math.cos(a), s = Math.sin(a);
+      return new Float32Array([c, s, 0, 0, -s, c, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]); };
+    // The video for one eye. headPos keeps 180/360 spheres centred on the viewer.
+    // view = { zoom, depth }. Depth moves the two eyes' pictures apart (farther) or together (closer).
+    function drawVideo(pv, eye, mode, vw, vh, screen, headPos, view = { zoom: 1, depth: 0 }) {
+      const shift = mode.stereo ? (eye === 1 ? -view.depth : view.depth) : 0;
+      // Turn (yaw) and tilt (pitch) the picture around you.
+      const cy = Math.cos(view.yaw || 0), sy = Math.sin(view.yaw || 0), cp = Math.cos(view.pitch || 0), sp = Math.sin(view.pitch || 0);
+      const rotY = new Float32Array([cy, 0, -sy, 0, 0, 1, 0, 0, sy, 0, cy, 0, 0, 0, 0, 1]);
+      const rotX = new Float32Array([1, 0, 0, 0, 0, cp, sp, 0, 0, -sp, cp, 0, 0, 0, 0, 1]);
+      if (mode.kind === 'sphere') {
+        const model = mul(trs(headPos[0], headPos[1], headPos[2]), mul(rotY, mul(rotX, rollZ(view.rot))));
+        draw(pv, model, sph[mode.fov], eyeUV(mode.stereo, eye), videoTex, null, [view.zoom, shift]);
+      } else {
+        const ar = screenAspect(mode, vw, vh);
+        // A flat screen swings around you the same way (picture still faces you).
+        const model = mul(mul(rotY, rotX), mul(trs(0, screen.y, -screen.dist), mul(rollZ(view.rot), trs(0, 0, 0, screen.width, screen.width / ar, 1))));
+        draw(pv, model, quad, eyeUV(mode.stereo, eye), videoTex, null, [1, shift]);
+      }
+    }
+    const drawQuad = (pv, model, tex, color) => draw(pv, model, quad, null, tex, color);
+    const end = () => gl.bindVertexArray(null);
+    return { makeTex, upload, videoTex, begin, drawVideo, drawQuad, end };
+  }
+

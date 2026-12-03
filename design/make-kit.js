@@ -11,7 +11,7 @@ const puppeteer = require(path.join(APP, 'node_modules', 'puppeteer-core'));
 const CHROME = ['C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe', 'C:\\Program Files (x86)\\Google\\Chrome\\Application\\chrome.exe',
   path.join(process.env.LOCALAPPDATA || '', 'Google\\Chrome\\Application\\chrome.exe')].find(p => fs.existsSync(p));
 const SHOTS = path.join(__dirname, 'screens');
-const INJECT = fs.readFileSync(path.join(APP, 'inject.js'), 'utf8');
+const INJECT = require(path.join(APP, 'page'))();
 const START = pathToFileURL(path.join(APP, 'start.html')).href;
 const shot = f => path.join(SHOTS, f);
 
@@ -82,7 +82,8 @@ const ROBOT_PAGE = '<!DOCTYPE html><meta charset="utf-8"><title>Just a moment...
   fs.rmSync(KIT, { recursive: true, force: true }); fs.mkdirSync(path.join(KIT, 'source'), { recursive: true });
   fs.copyFileSync(path.join(__dirname, 'DESIGN-BRIEF.md'), path.join(KIT, 'DESIGN-BRIEF.md'));
   fs.cpSync(SHOTS, path.join(KIT, 'screens'), { recursive: true });
-  for (const f of ['start.html', 'inject.js', 'vr-videos.js', 'xr-player.ico']) fs.copyFileSync(path.join(APP, f), path.join(KIT, 'source', f));
+  for (const f of ['start.html', 'vr-videos.js', 'xr-player.ico']) fs.copyFileSync(path.join(APP, f), path.join(KIT, 'source', f));
+  fs.writeFileSync(path.join(KIT, 'source', 'inject.js'), INJECT);   // the page script, joined from page/*.js
   fs.cpSync(path.join(APP, 'chrome-extension'), path.join(KIT, 'source', 'chrome-extension'), { recursive: true });
   fs.mkdirSync(path.join(KIT, 'store'));
   for (const f of fs.readdirSync(path.join(APP, 'store')).filter(f => f.endsWith('.png'))) fs.copyFileSync(path.join(APP, 'store', f), path.join(KIT, 'store', f));

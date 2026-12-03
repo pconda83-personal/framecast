@@ -1,0 +1,33 @@
+// The page script: what the app adds to every page its browser window opens
+// (the "Play in VR" panel, format detection, and the whole VR view).
+//
+// It is one function, split into files by job so each is easy to find and read.
+// The parts share one scope (a function in vr-session.js can call one in formats.js
+// directly), so they must be joined in this order: begin.js opens the function and
+// end.js closes it. No bundler: this file just reads and joins them.
+//
+//   const script = require('./page')();        // the whole page script, as text
+//   await page.evaluateOnNewDocument(script);  // what launcher.js does
+
+const fs = require('fs');
+const path = require('path');
+
+const FILES = [
+  'begin.js',      // opens the function; top frame only, runs once
+  'formats.js',    // MODES and working out a video's format
+  'videos.js',     // finding the video on the page; a site's own VR button
+  'math.js',       // 3D math helpers, panel hit-testing
+  'renderer.js',   // WebGL: the video as a screen or a 180/360 sphere
+  'vr-menu.js',    // in-VR menu and help card
+  'vr-session.js', // VR session, controllers, frame loop
+  'panel.js',      // the page panel and site helpers
+  'end.js',        // exports for tests; closes the function
+];
+
+// Each part starts with two "// page/..." lines saying what it is; they are kept (just comments).
+function pageScript() {
+  return FILES.map(f => fs.readFileSync(path.join(__dirname, f), 'utf8')).join('');
+}
+
+module.exports = pageScript;
+module.exports.FILES = FILES;

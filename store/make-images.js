@@ -32,7 +32,7 @@ const frame = (title, sub, body) => `<!DOCTYPE html><meta charset="utf-8"><style
   await p.screenshot({ path: out('screenshot-1-home.png') });
 
   // 2. The VR menu, drawn by the app's own code
-  await p.evaluateOnNewDocument(fs.readFileSync(path.join(APP, 'inject.js'), 'utf8'));
+  await p.evaluateOnNewDocument(require(path.join(APP, 'page'))());
   await p.goto(pathToFileURL(path.join(APP, 'start.html')).href);
   const menu = await p.evaluate(() => {
     const X = window.__xrvp, c = document.createElement('canvas'); c.width = X.MENU_W; c.height = X.MENU_H;

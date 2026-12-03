@@ -1,0 +1,66 @@
+// page/videos.js: finding the video on the page, and a site's own VR button.
+// One part of the page script: page/index.js joins the parts, in order, into one function.
+  // ---------- finding the video ----------
+  // The video the user last started themselves (a play right after a click or key press).
+  // Ads and preview loops start on their own, so this is the best sign of "the one I'm watching".
+  let userPlayed = null, userPlayedAt = 0;
+  const onPlay = e => {
+    const ua = navigator.userActivation;
+    if (e.target instanceof HTMLMediaElement && (!ua || ua.isActive)) { userPlayed = e.target; userPlayedAt = Date.now(); }
+  };
+  function collectVideos(doc, out, depth = 0) {
+    if (!doc || depth > 4) return;
+    if (!doc.__xrvpHooked) { doc.__xrvpHooked = true; doc.addEventListener('play', onPlay, true); }
+    doc.querySelectorAll('video').forEach(v => out.push(v));
+    doc.querySelectorAll('iframe, frame').forEach(f => {
+      try { collectVideos(f.contentDocument, out, depth + 1); } catch { /* blocked frame */ }
+    });
+  }
+  function listVideos() {
+    const vids = [];
+    collectVideos(document, vids);
+    return vids.filter(v => v.isConnected && (v.readyState > 0 || v.currentSrc));
+  }
+  function onScreenArea(v) {
+    const r = v.getBoundingClientRect();
+    const w = Math.max(0, Math.min(r.right, innerWidth) - Math.max(r.left, 0));
+    const h = Math.max(0, Math.min(r.bottom, innerHeight) - Math.max(r.top, 0));
+    return w * h;
+  }
+  function score(v) {
+    let s = 0;
+    if (v === userPlayed) s += 100;                       // you pressed play on it
+    if (!v.paused) s += 10;
+    if (!v.muted && v.volume > 0) s += 6;                 // ads and previews are usually muted
+    if (!v.loop) s += 4;                                  // preview clips loop
+    if (isFinite(v.duration) && v.duration > 120) s += 6; // longer than 2 minutes: not an ad
+    s += 8 * Math.min(1, onScreenArea(v) / (innerWidth * innerHeight));
+    if (v.videoHeight >= 720) s += 2;
+    return s;
+  }
+  // A VR / goggles button in the site's own video player (it starts the site's own VR mode).
+  const VR_WORDS = /\b(vr|webxr|cardboard|immersive)\b|enter.?vr|vr.?mode|vrmode|vrbutton|vr.?button/i;
+  function findSiteVRButton() {
+    const docs = [document];
+    document.querySelectorAll('iframe, frame').forEach(f => { try { if (f.contentDocument) docs.push(f.contentDocument); } catch {} });
+    for (const doc of docs) {
+      const cands = doc.querySelectorAll('button, [role="button"], a, [aria-label], [title], [class*="vr" i], [class*="cardboard" i]');
+      for (const el of cands) {
+        if (el.closest && el.closest('[data-xrvp]')) continue;
+        const cls = typeof el.className === 'string' ? el.className : (el.className && el.className.baseVal) || '';
+        const text = [el.getAttribute('aria-label'), el.getAttribute('title'), el.getAttribute('data-title'),
+          el.getAttribute('data-tooltip'), cls, el.id].filter(Boolean).join(' ');
+        if (!VR_WORDS.test(text)) continue;
+        const r = el.getBoundingClientRect();
+        if (r.width < 8 || r.height < 8 || r.width > 220 || r.height > 120) continue;   // must be a visible, button-sized thing
+        return el;
+      }
+    }
+    return null;
+  }
+
+  function pickVideo(list = listVideos()) {
+    if (!list.length) return null;
+    return list.slice().sort((a, b) => score(b) - score(a))[0];
+  }
+

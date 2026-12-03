@@ -1,5 +1,5 @@
 // Opens a dedicated Chrome/Edge window for XR Video Player and adds the
-// "Play in VR" panel (inject.js) to every page it shows.
+// "Play in VR" panel (the page script in page/) to every page it shows.
 const fs = require('fs');
 const path = require('path');
 const { pathToFileURL } = require('url');
@@ -169,7 +169,7 @@ async function main() {
 
   const exe = BROWSERS.find(p => fs.existsSync(p));
   if (!exe) throw new Error('Chrome or Edge not found.');
-  const INJECT = fs.readFileSync(path.join(__dirname, 'inject.js'), 'utf8');
+  const INJECT = require('./page')();   // the page script, joined from page/*.js
   const START = pathToFileURL(path.join(__dirname, 'start.html')).href;
   const profile = path.join(process.env.LOCALAPPDATA || __dirname, 'XRVideoPlayer', 'profile');
 

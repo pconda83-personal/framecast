@@ -1,0 +1,124 @@
+// page/vr-menu.js: the in-VR menu and help card: drawing and what you point at.
+// One part of the page script: page/index.js joins the parts, in order, into one function.
+  // ---------- in-VR menu (drawn on a 2D canvas, shown as a panel) ----------
+  const MENU_W = 1700, MENU_H = 420;
+  // Two rows: playback on top, view settings below.
+  const BUTTONS = [
+    { id: 'back',   label: '⏪ 10s',      row: 0 },
+    { id: 'play',   label: '⏯',          row: 0 },
+    { id: 'fwd',    label: '10s ⏩',      row: 0 },
+    { id: 'mode',   label: 'Format',     row: 0 },
+    { id: 'rotate', label: '⟳ Rotate',   row: 0 },
+    { id: 'help',   label: '❔ Help',     row: 1 },
+    { id: 'room',   label: '🏠 Room',     row: 0 },
+    { id: 'small',  label: '➖ Size',     row: 1 },
+    { id: 'big',    label: '➕ Size',     row: 1 },
+    { id: 'dless',  label: '◀ Depth −',  row: 1 },
+    { id: 'dmore',  label: 'Depth + ▶',  row: 1 },
+    { id: 'exit',   label: '✕ Exit VR',  row: 1 },
+    { id: 'chrome', label: '↩ Chrome',   row: 1 },
+    { id: 'see',    label: '👁 Passthrough', row: 0 },
+    { id: 'apphome', label: '🏠 App',     row: 1 },
+  ];
+  { const order = ['back', 'play', 'fwd', 'mode', 'rotate', 'room', 'see', 'small', 'big', 'dless', 'dmore', 'help', 'apphome', 'exit', 'chrome'];
+    BUTTONS.sort((a, b) => a.row - b.row || order.indexOf(a.id) - order.indexOf(b.id)); }
+  const BAR = { x: 40, y: 120, w: MENU_W - 80, h: 34 };
+  [0, 1].forEach(row => {
+    const inRow = BUTTONS.filter(b => b.row === row);
+    const gap = 16, w = (MENU_W - 80 - gap * (inRow.length - 1)) / inRow.length;
+    inRow.forEach((b, i) => Object.assign(b, { x: 40 + i * (w + gap), y: 180 + row * 116, w, h: 96 }));
+  });  const fmt = s => {
+    if (!isFinite(s)) return '--:--';
+    s = Math.max(0, Math.floor(s));
+    const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, ss = String(s % 60).padStart(2, '0');
+    return h ? `${h}:${String(m).padStart(2, '0')}:${ss}` : `${m}:${ss}`;
+  };
+  function drawMenu(ctx, s) {
+    ctx.fillStyle = '#16181d'; ctx.fillRect(0, 0, MENU_W, MENU_H);
+    ctx.strokeStyle = '#3c4043'; ctx.lineWidth = 6; ctx.strokeRect(3, 3, MENU_W - 6, MENU_H - 6);
+    ctx.textBaseline = 'middle';
+    if (s.notice) {
+      ctx.fillStyle = '#ffb74d'; ctx.font = 'bold 44px Segoe UI, sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText(s.notice[0], MENU_W / 2, 110);
+      ctx.fillStyle = '#e8e8ea'; ctx.font = '36px Segoe UI, sans-serif';
+      ctx.fillText(s.notice[1], MENU_W / 2, 190);
+      return;
+    }
+    ctx.fillStyle = '#e8e8ea'; ctx.font = 'bold 40px Segoe UI, sans-serif'; ctx.textAlign = 'left';
+    const turned = s.kind === 'sphere' ? Math.round((((s.yaw || 0) * 180 / Math.PI) % 360 + 540) % 360 - 180) : 0;
+    const extra = (s.kind === 'sphere' && Math.abs(s.zoom - 1) > 0.01 ? `   ·   Zoom ${Math.round(s.zoom * 100)}%` : '')
+      + (turned ? `   ·   Turned ${turned > 0 ? turned + '° right' : -turned + '° left'}` : '')
+      + (s.rot ? `   ·   Rotated ${s.rot * 90}°` : '')
+      + (s.stereo && Math.abs(s.depth) > 0.0001 ? `   ·   Depth ${s.depth > 0 ? '+' : ''}${Math.round(s.depth / 0.004)}` : '');
+    ctx.fillText((s.paused ? '⏸  Paused' : '▶  Playing') + '   ·   ' + s.modeLabel + extra, 40, 62);
+    ctx.textAlign = 'right'; ctx.font = '38px Segoe UI, sans-serif';
+    ctx.fillText(`${fmt(s.time)} / ${fmt(s.duration)}`, MENU_W - 40, 62);
+    ctx.fillStyle = s.hover === 'bar' ? '#4a4f58' : '#33363d'; ctx.fillRect(BAR.x, BAR.y, BAR.w, BAR.h);
+    ctx.fillStyle = '#1a73e8'; ctx.fillRect(BAR.x, BAR.y, BAR.w * Math.min(1, s.fraction || 0), BAR.h);
+    ctx.textAlign = 'center';
+    for (const b of BUTTONS) {
+      const off = (!s.stereo && (b.id === 'dless' || b.id === 'dmore'))   // depth needs a 3D video
+        || (!s.canSee && (b.id === 'room' || b.id === 'see'));          // passthrough needs SteamVR support
+      const red = b.id === 'exit' || b.id === 'chrome';
+      ctx.fillStyle = off ? '#1d1f24' : s.hover === b.id ? (red ? '#c5221f' : '#1a73e8') : (red ? '#5c1f1f' : '#2a2d35');
+      ctx.fillRect(b.x, b.y, b.w, b.h);
+      const on = (b.id === 'room' && s.room) || (b.id === 'see' && s.see);
+      if (on && !off && s.hover !== b.id) { ctx.fillStyle = '#137333'; ctx.fillRect(b.x, b.y, b.w, b.h); }
+      ctx.fillStyle = off ? '#555a63' : '#fff'; ctx.font = 'bold 30px Segoe UI, sans-serif';
+      const label = b.id === 'play' ? (s.paused ? '▶ Play' : '⏸ Pause')
+        : b.id === 'room' ? (s.room ? '🏠 Room: on' : '🏠 Room: off')
+        : b.id === 'see' ? (s.see ? '▶ Show video' : '👁 Passthrough')
+        : s.sphere && b.id === 'small' ? '➖ Zoom' : s.sphere && b.id === 'big' ? '➕ Zoom' : b.label;
+      for (let px = 30; px > 20 && ctx.measureText(label).width > b.w - 24; px -= 2) ctx.font = `bold ${px}px Segoe UI, sans-serif`;
+      ctx.fillText(label, b.x + b.w / 2, b.y + b.h / 2);
+    }
+  }
+  // ---------- controls help card (VR menu ❔ Help, and the ❔ Controls button on the page) ----------
+  const HELP_ROWS = [
+    ['Point + trigger', 'Click a menu button'],
+    ['Trigger (menu hidden)', 'Show this menu'],
+    ['Left stick ↑ / ↓', 'Zoom (180°/360°) or screen size'],
+    ['Left stick ← / →', 'Back / forward 10 seconds'],
+    ['Right stick ← / →', 'Turn the view 30° (180°/360°)'],
+    ['Right stick ↑ / ↓', 'Tilt the view up / down (180°/360°)'],
+    ['Hold trigger/grip + move', 'Grab the picture and drag it around'],
+    ['Click right stick', 'Face the front of the video again'],
+    ['Format', 'Picture looks wrong? Try the next format'],
+    ['⟳ Rotate', 'Sideways picture? Turn it 90° per click'],
+    ['Depth − / +', '3D closer / farther'],
+    ['🏠 Room', 'Show your room around the video (on / off)'],
+    ['👁 Passthrough', 'Hide the video and see only your room'],
+    ['✕ Exit VR / ↩ Chrome', 'Leave VR / go to Chrome to send another video'],
+    ['🏠 App', 'Leave VR and go back to the app home (your sites & favourites)'],
+  ];
+  const HELP_W = 1400, HELP_H = 120 + HELP_ROWS.length * 62 + 60;
+  function drawHelp(ctx) {
+    ctx.fillStyle = '#16181d'; ctx.fillRect(0, 0, HELP_W, HELP_H);
+    ctx.strokeStyle = '#1a73e8'; ctx.lineWidth = 6; ctx.strokeRect(3, 3, HELP_W - 6, HELP_H - 6);
+    ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
+    ctx.fillStyle = '#fff'; ctx.font = 'bold 50px Segoe UI, sans-serif';
+    ctx.fillText('Controls', 50, 70);
+    HELP_ROWS.forEach(([k, v], i) => {
+      const y = 150 + i * 62;
+      if (i % 2 === 0) { ctx.fillStyle = '#1d2027'; ctx.fillRect(30, y - 31, HELP_W - 60, 62); }
+      ctx.fillStyle = '#8ab4f8'; ctx.font = 'bold 34px Segoe UI, sans-serif'; ctx.fillText(k, 50, y);
+      ctx.fillStyle = '#e8e8ea'; ctx.font = '34px Segoe UI, sans-serif'; ctx.fillText(v, 520, y);
+    });
+    ctx.fillStyle = '#9aa0a6'; ctx.font = '28px Segoe UI, sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText('Click this card to close it', HELP_W / 2, HELP_H - 38);
+  }
+  // The help card sits just above the menu, facing you the same way.
+  const helpPanel = menu => {
+    const w = 1.25, h = w * HELP_H / HELP_W;
+    return { c: add(menu.c, menu.u, menu.h / 2 + 0.04 + h / 2), r: menu.r, u: menu.u, n: menu.n, w, h };
+  };
+
+  function menuTarget(uv) {
+    if (!uv) return null;
+    const x = uv.u * MENU_W, y = (1 - uv.v) * MENU_H;
+    if (x >= BAR.x && x <= BAR.x + BAR.w && y >= BAR.y - 20 && y <= BAR.y + BAR.h + 20)
+      return { id: 'bar', frac: (x - BAR.x) / BAR.w };
+    const b = BUTTONS.find(b => x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h);
+    return b ? { id: b.id } : { id: 'panel' };
+  }
+

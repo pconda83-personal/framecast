@@ -1,0 +1,299 @@
+// page/vr-session.js: the VR session: starting it, controllers, buttons, the frame loop.
+// One part of the page script: page/index.js joins the parts, in order, into one function.
+  // ---------- VR session ----------
+  let active = null;
+  const vlog = (...a) => { try { window.__xrvpLog && window.__xrvpLog(a.join(' ')); } catch {} };
+
+  async function enterVR(video, modeId) {
+    if (active) return;
+    sampleLooks(video);
+    vlog('Play in VR clicked; mode', modeId, 'video', video.videoWidth + 'x' + video.videoHeight);
+    if (!navigator.xr) throw new Error('WebXR is not available in this browser.');
+    if (!(await navigator.xr.isSessionSupported('immersive-vr')))
+      throw new Error('No VR headset found. Start SteamVR, make sure the headset is connected, then try again.');
+
+    // A session left over from an earlier failed start would block a new one.
+    if (window.__xrvp.session) { try { await window.__xrvp.session.end(); } catch {} window.__xrvp.session = null; }
+    // Prefer a see-through (AR) session so Room / Passthrough switch instantly. It draws solid
+    // black unless one of them is on, so otherwise it looks the same as a normal VR session.
+    let session = null;
+    const tryAR = localStorage.getItem('xrvpNoAR') !== '1' && await navigator.xr.isSessionSupported('immersive-ar').catch(() => false);
+    if (tryAR) { try { session = await navigator.xr.requestSession('immersive-ar'); } catch (e) { vlog('AR session refused:', e.message); } }
+    if (!session) session = await navigator.xr.requestSession('immersive-vr');
+    window.__xrvp.session = session;
+    session.addEventListener('end', () => { if (window.__xrvp.session === session) window.__xrvp.session = null; });
+    const canSee = session.environmentBlendMode === 'alpha-blend' || session.environmentBlendMode === 'additive';
+    vlog('VR session started; visibility', session.visibilityState, 'blend', session.environmentBlendMode || 'opaque');
+    let gl, ref, r;
+    try {
+      const canvas = document.createElement('canvas');
+      gl = canvas.getContext('webgl2', { xrCompatible: true, antialias: false, alpha: false });
+      await gl.makeXRCompatible();
+      // Render at the headset's full resolution (Chrome's default is lower).
+      const native = XRWebGLLayer.getNativeFramebufferScaleFactor ? XRWebGLLayer.getNativeFramebufferScaleFactor(session) : 1;
+      const scale = Math.min(2, Math.max(1, native));
+      const baseLayer = new XRWebGLLayer(session, gl, { framebufferScaleFactor: scale, antialias: false });
+      session.updateRenderState({ baseLayer });
+      ref = await session.requestReferenceSpace('local');
+      vlog('render scale', scale, 'framebuffer', baseLayer.framebufferWidth + 'x' + baseLayer.framebufferHeight);
+      r = createRenderer(gl);
+    } catch (e) {
+      session.end().catch(() => {});      // never leave a blank VR session running
+      throw e;
+    }
+
+    const menuCanvas = document.createElement('canvas');
+    menuCanvas.width = MENU_W; menuCanvas.height = MENU_H;
+    const mctx = menuCanvas.getContext('2d');
+    const menuTex = r.makeTex(false);
+    const helpCanvas = document.createElement('canvas');
+    helpCanvas.width = HELP_W; helpCanvas.height = HELP_H;
+    drawHelp(helpCanvas.getContext('2d'));
+    const helpTex = r.makeTex(false);
+    r.upload(helpTex, helpCanvas);
+
+    let mode = modeById(modeId);
+    const screen = { dist: 3.5, width: 6.5, y: 0 };   // ~85° wide: fills most of the view
+    const view = { zoom: 1, depth: 0, yaw: 0, pitch: 0, rot: 0, room: canSee && localStorage.getItem('xrvpRoom') === '1', see: false };   // 180/360 zoom and turn/tilt, 3D depth, rotation
+    const st = {
+      lastTime: -1, uploaded: false, error: null, prev: {}, hits: new Map(),
+      menu: null, menuUntil: 0, hover: null, menuDirty: true, lastMenuDraw: 0, cursor: null, startedAt: performance.now(),
+    };
+    const ui = { notice: null };
+    active = { session, video, auto: true, modeId: () => mode.id, setMode: id => { mode = modeById(id); st.menuDirty = true; } };
+    if (video.paused) video.play().catch(() => {});
+
+    const doAction = (id, frac) => {
+      const d = video.duration;
+      if (id === 'play') video.paused ? video.play().catch(() => {}) : video.pause();
+      else if (id === 'back' || id === 'fwd') {
+        const t = video.currentTime + (id === 'fwd' ? 10 : -10);
+        video.currentTime = Math.max(0, isFinite(d) ? Math.min(d - 0.5, t) : t);
+      }
+      else if (id === 'bar' && isFinite(d)) video.currentTime = frac * d;
+      else if (id === 'mode') {
+        const order = formatOrder(video, mode.id);
+        mode = modeById(order[(order.indexOf(mode.id) + 1) % order.length]);
+        rememberMode(mode.id); active.auto = false;
+        window.__xrvp.onModeChange && window.__xrvp.onModeChange(mode.id);
+      }
+      else if (id === 'small') { if (mode.kind === 'sphere') view.zoom = Math.max(0.4, view.zoom / 1.1); else screen.width = Math.max(1, screen.width / 1.15); }
+      else if (id === 'big') { if (mode.kind === 'sphere') view.zoom = Math.min(2.5, view.zoom * 1.1); else screen.width = Math.min(40, screen.width * 1.15); }
+      else if (id === 'dless' && mode.stereo) view.depth = Math.max(-0.06, view.depth - 0.004);
+      else if (id === 'dmore' && mode.stereo) view.depth = Math.min(0.06, view.depth + 0.004);
+      else if (id === 'exit') { session.end(); if (window.__xrvpApp) window.__xrvpApp('dashboard'); return; }
+      else if (id === 'chrome') { session.end(); if (window.__xrvpApp) window.__xrvpApp('chrome'); return; }
+      else if (id === 'apphome') { session.end(); if (window.__xrvpApp) window.__xrvpApp('home', 'fromvr'); return; }
+      else if (id === 'help') st.help = !st.help;
+      else if (id === 'rotate') view.rot = (view.rot + 1) % 4;
+      else if (id === 'helpclose') st.help = false;
+      else if (id === 'room' && canSee) { view.room = !view.room; localStorage.setItem('xrvpRoom', view.room ? '1' : '0'); }
+      else if (id === 'see' && canSee) view.see = !view.see;
+      st.menuDirty = true;
+      showMenu(null);
+    };
+
+    // Place the menu in front of where the user is looking, below eye level.
+    let lastHead = null;
+    function showMenu(head) {
+      head = head || lastHead;
+      if (!head) return;
+      if (!st.menu) {
+        const m = head.matrix;
+        let fx = -m[8], fz = -m[10];
+        const len = Math.hypot(fx, fz) || 1; fx /= len; fz /= len;
+        const hp = [m[12], m[13], m[14]];
+        st.menu = { c: [hp[0] + fx * 1.2, hp[1] - 0.38, hp[2] + fz * 1.2], r: [-fz, 0, fx], u: [0, 1, 0], n: [-fx, 0, -fz], w: 1.3, h: 1.3 * MENU_H / MENU_W };
+      }
+      st.menuUntil = performance.now() + 6000;
+      st.menuDirty = true;
+    }
+
+    // Grab and drag (like dragging a 360° video on YouTube): hold the trigger or grip away from
+    // the menu and move your hand; the picture follows it. A short tap still clicks as before.
+    st.grabs = new Map();
+    const startGrab = e => { if (!(st.menu && st.hits.get(e.inputSource))) st.grabs.set(e.inputSource, { last: null, moved: 0 }); };
+    const endGrab = e => st.grabs.delete(e.inputSource);
+    const wasDrag = e => { const g = st.grabs.get(e.inputSource); return !!g && g.moved > 0.06; };   // more than ~3°
+    session.addEventListener('selectstart', startGrab);
+    session.addEventListener('squeezestart', startGrab);
+    session.addEventListener('selectend', endGrab);
+    session.addEventListener('squeezeend', endGrab);
+
+    session.addEventListener('select', e => {
+      if (wasDrag(e)) return;                               // that was a drag, not a click
+      const h = st.menu && st.hits.get(e.inputSource);
+      const hit = h ? h.target : null;
+      vlog('click', hit ? hit.id : 'nothing', 'mode', mode.id);
+      if (hit && hit.id !== 'panel') doAction(hit.id, hit.frac);
+      else if (st.menu && !hit) { st.menu = null; }        // click away: hide menu
+      else showMenu(null);                                 // menu hidden: trigger shows it
+    });
+    session.addEventListener('squeeze', e => { if (wasDrag(e)) return; st.menu ? (st.menu = null) : showMenu(null); });
+    session.addEventListener('visibilitychange', () => {
+      vlog('VR visibility ->', session.visibilityState);
+      // The SteamVR menu covering the video right after starting: close it (only in the first seconds,
+      // so opening the menu yourself later still works).
+      if (session.visibilityState !== 'visible' && performance.now() - st.startedAt < 8000 && window.__xrvpApp) window.__xrvpApp('hidedash');
+      ui.notice = session.visibilityState === 'visible' ? null
+        : ['The SteamVR menu is open', 'Press the Steam / system button to close it and watch'];
+      st.menuDirty = true;
+    });
+
+    function handleDrag(frame) {
+      for (const [src, g] of st.grabs) {
+        const pose = src.targetRaySpace && frame.getPose(src.targetRaySpace, ref);
+        if (!pose) continue;
+        const m = pose.transform.matrix;
+        const dx = -m[8], dy = -m[9], dz = -m[10];
+        const az = Math.atan2(dx, -dz), el = Math.atan2(dy, Math.hypot(dx, dz));   // right / up are positive
+        if (g.last) {
+          let da = az - g.last.az;
+          if (da > Math.PI) da -= 2 * Math.PI; else if (da < -Math.PI) da += 2 * Math.PI;
+          const de = el - g.last.el;
+          view.yaw -= da * GRAB_GAIN;                                            // picture follows your hand
+          view.pitch = Math.max(-1.05, Math.min(1.05, view.pitch + de * GRAB_GAIN));
+          g.moved += Math.abs(da) + Math.abs(de);
+          if (st.menu) st.menuDirty = true;
+        }
+        g.last = { az, el };
+      }
+    }
+    const GRAB_GAIN = 1;     // 1:1: the picture stays under your hand, like really grabbing it
+
+    function handleInput(frame) {
+      handleDrag(frame);
+      st.pointer = null;
+      st.hits = new Map();
+      for (const src of session.inputSources) {
+        // pointing ray -> menu hover
+        if (st.menu && src.targetRaySpace) {
+          const pose = frame.getPose(src.targetRaySpace, ref);
+          if (pose) {
+            const m = pose.transform.matrix;
+            const o = [m[12], m[13], m[14]], d = [-m[8], -m[9], -m[10]];
+            const hp = st.help ? helpPanel(st.menu) : null;
+            const onHelp = hp ? hitPanel(hp, o, d) : null;
+            const hit = onHelp || hitPanel(st.menu, o, d);
+            if (hit) {
+              const ph = { src, target: onHelp ? { id: 'helpclose' } : menuTarget(hit), uv: hit, panel: onHelp ? hp : st.menu };
+              st.hits.set(src, ph);
+              if (!st.pointer || src.handedness === 'right') st.pointer = ph;
+            }
+          }
+        }
+        // any other controller button (A/B/X/Y/stick click/menu) shows the menu
+        const gp = src.gamepad;
+        if (!gp) continue;
+        const h = src.handedness || 'x';
+        // Joystick roles. Left stick: zoom (up/down) and skip (left/right).
+        // Right stick: move the view (turn left/right, tilt up/down); click it to face the front again.
+        // With only one controller, that stick turns (left/right) and zooms (up/down).
+        const pads = session.inputSources.length;
+        const role = h === 'left' ? 'zoom' : (h === 'right' && pads > 1) ? 'move' : 'both';
+        const sphere = mode.kind === 'sphere';
+        gp.buttons.forEach((b, i) => {
+          const key = h + i, was = st.prev[key];
+          st.prev[key] = b.pressed;
+          if (!b.pressed || was) return;
+          if (i === 3 && role !== 'zoom' && (sphere || view.yaw || view.pitch)) { view.yaw = 0; view.pitch = 0; st.menuDirty = true; }   // stick click: face front
+          else if (i >= 3) showMenu(null);
+        });
+        const x = gp.axes.length >= 4 ? gp.axes[2] : (gp.axes[0] || 0);
+        const y = gp.axes.length >= 4 ? gp.axes[3] : (gp.axes[1] || 0);
+        const edge = (k, v) => { const was = st.prev[k]; st.prev[k] = v; return v && !was; };
+        const turns = sphere && role !== 'zoom';
+        if (edge(h + 'R', x > 0.7)) { if (turns) { view.yaw += Math.PI / 6; st.menuDirty = true; } else doAction('fwd'); }
+        if (edge(h + 'L', x < -0.7)) { if (turns) { view.yaw -= Math.PI / 6; st.menuDirty = true; } else doAction('back'); }
+        if (Math.abs(y) > 0.3) {
+          if (role === 'move' && sphere) view.pitch = Math.max(-1.05, Math.min(1.05, view.pitch + y * 0.02));   // stick up (y < 0): look up
+          else if (role !== 'move' || !sphere) {
+            if (mode.kind === 'screen') screen.width = Math.min(40, Math.max(1, screen.width * (1 - y * 0.015)));
+            else view.zoom = Math.min(2.5, Math.max(0.4, view.zoom * (1 - y * 0.01)));
+          }
+          st.menuDirty = true;
+        }
+      }
+      const hover = st.pointer ? st.pointer.target.id : null;
+      if (hover !== st.hover) { st.hover = hover; st.menuDirty = true; }
+      if (st.pointer) st.menuUntil = performance.now() + 6000;
+    }
+
+    function onFrame(t, frame) {
+      if (!active) return;
+      session.requestAnimationFrame(onFrame);
+      const pose = frame.getViewerPose(ref);
+      if (!pose) return;
+      lastHead = pose.transform;
+      if (!st.started) {
+        st.started = true; st.startedAt = performance.now(); showMenu(pose.transform);
+        vlog('first VR frame drawn; inputs', session.inputSources.length);
+        if (window.__xrvpApp) window.__xrvpApp('hidedash');   // close the SteamVR menu you started from
+      }
+
+      if (!st.makingReadable && video.readyState >= 2 && (video.currentTime !== st.lastTime || !st.uploaded)) {
+        try { r.upload(r.videoTex, video); st.uploaded = true; st.lastTime = video.currentTime; }
+        catch (e) {
+          // A video from another site: reload it in readable mode (once) while VR keeps running.
+          if (e.name === 'SecurityError' && !st.triedReadable) {
+            st.triedReadable = st.makingReadable = true;
+            makeReadable(video).then(ok => {
+              st.makingReadable = false; st.uploaded = false;
+              if (!ok && active) { st.error = e; session.end(); }
+            });
+          } else { st.error = e; vlog('video upload failed:', e.name, e.message); session.end(); return; }
+        }
+      }
+      handleInput(frame);
+      if (!active) return;
+
+      const now = performance.now();
+      if (ui.notice && !st.menu) showMenu(pose.transform);
+      if (st.menu && !ui.notice && !st.hover && !st.help && !video.paused && now > st.menuUntil) st.menu = null;
+      if (!st.menu) st.help = false;
+      if (st.menu && (st.menuDirty || now - st.lastMenuDraw > 500)) {
+        drawMenu(mctx, {
+          notice: ui.notice, paused: video.paused, modeLabel: mode.short, hover: st.hover, sphere: mode.kind === 'sphere', stereo: !!mode.stereo, zoom: view.zoom, depth: view.depth, yaw: view.yaw, rot: view.rot, kind: mode.kind, canSee, room: view.room, see: view.see,
+          time: video.currentTime, duration: video.duration,
+          fraction: isFinite(video.duration) && video.duration > 0 ? video.currentTime / video.duration : 0,
+        });
+        r.upload(menuTex, menuCanvas);
+        st.menuDirty = false; st.lastMenuDraw = now;
+      }
+
+      const layer = session.renderState.baseLayer;
+      gl.bindFramebuffer(gl.FRAMEBUFFER, layer.framebuffer);
+      gl.clearColor(0, 0, 0, canSee && (view.room || view.see) ? 0 : 1);   // alpha 0 = your room shows through
+      gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+      const p = pose.transform.position;
+      r.begin();
+      for (const v of pose.views) {
+        const vp = layer.getViewport(v);
+        gl.viewport(vp.x, vp.y, vp.width, vp.height);
+        const pv = mul(v.projectionMatrix, v.transform.inverse.matrix);
+        if (!view.see) r.drawVideo(pv, v.eye === 'right' ? 1 : 0, mode, video.videoWidth, video.videoHeight, screen, [p.x, p.y, p.z], view);
+        if (st.menu) {
+          r.drawQuad(pv, panelMatrix(st.menu, st.menu.w, st.menu.h, [0, 0, 0.002]), menuTex);
+          if (st.help) { const hp = helpPanel(st.menu); r.drawQuad(pv, panelMatrix(hp, hp.w, hp.h, [0, 0, 0.002]), helpTex); }
+          if (st.pointer) {
+            const pp = st.pointer.panel || st.menu;
+            const off = [(st.pointer.uv.u - 0.5) * pp.w, (st.pointer.uv.v - 0.5) * pp.h, 0.006];
+            r.drawQuad(pv, panelMatrix(pp, 0.018, 0.018, off), null, [1, 1, 1, 1]);
+          }
+        }
+      }
+      r.end();
+    }
+
+    return new Promise(resolve => {
+      session.addEventListener('end', () => {
+        vlog('VR session ended');
+        active = null;
+        const lose = gl.getExtension('WEBGL_lose_context');
+        if (lose) lose.loseContext();
+        resolve(st.error);
+      });
+      session.requestAnimationFrame(onFrame);
+    });
+  }
+
