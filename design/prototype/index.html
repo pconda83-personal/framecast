@@ -257,11 +257,11 @@ select.dark{height:36px;border-radius:10px;background:#1A1D24;color:#fff;border:
   <div id="screenwin" class="vid"></div>
   <div id="subs"></div>
   <div id="vrtoast" style="position:absolute;left:50%;top:24px;transform:translateX(-50%);display:none;align-items:center;gap:8px;padding:12px 20px;border-radius:999px;font-size:17px;background:rgba(24,22,44,.8);box-shadow:inset 1.5px 1.5px 0 rgba(255,255,255,.4),0 10px 30px rgba(0,0,0,.4);z-index:20;animation:fadein .25s"></div>
-  <div id="vrnote">Headset view · your keyboard is the controller: <b>Space</b>=A · <b>B</b> · <b>X</b> · <b>Y</b> · <b>arrows</b>=left stick · <b>W A S D</b>=right stick · <b>R</b>=right stick click (hold = rotate) · <b>Q</b>=left stick click · <b>Shift</b>+key = hold grip + key (Shift+W/S see-through, Shift+R labels) · <b>M</b>=left menu (tap: player + help, hold: Chrome) · <b>H</b>=right menu (tap: help, hold: app)</div>
+  <div id="vrnote">Headset view · your keyboard is the controller: <b>Space</b>=A · <b>B</b> · <b>X</b> · <b>Y</b> · <b>arrows</b>=left stick · <b>W A S D</b>=right stick · <b>R</b>=right stick click (hold = rotate) · <b>Q</b>=left stick click · <b>Shift</b>+key = hold grip + key (Shift+W/S transparency, Shift+R labels) · <b>M</b>=left menu (tap: player + help, hold: Chrome) · <b>H</b>=right menu (tap: help, hold: app)</div>
   <button id="helptab" aria-label="Help"><span style="font-size:26px">?</span>Help</button>
   <div id="help">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px"><b style="font-size:30px">Controls</b><span class="muted" style="font-size:13px">click anywhere to close</span></div>
-    <div class="muted" style="font-size:14px;margin-bottom:8px">Shortcut labels and see-through panels: in <b style="color:#fff">••• More</b>.</div>
+    <div class="muted" style="font-size:14px;margin-bottom:8px">Shortcut labels and transparency: in <b style="color:#fff">••• More</b>.</div>
     <div id="helpbody">
     <div class="sec" style="margin:6px 0 4px">Buttons</div>
     <table>
@@ -291,7 +291,7 @@ select.dark{height:36px;border-radius:10px;background:#1A1D24;color:#fff;border:
       <tr><td><span class="key">X</span></td><td>Lying down on / off</td></tr>
       <tr><td><span class="key">Y</span></td><td>Cinema on / off (screen videos)</td></tr>
       <tr><td>Left stick ↑ ↓</td><td>Speed</td></tr>
-      <tr><td>Right stick ↑ ↓</td><td>See-through panels</td></tr>
+      <tr><td>Right stick ↑ ↓</td><td>Transparency</td></tr>
       <tr><td>Click right stick</td><td>Shortcut labels on / off</td></tr>
     </table>
     </div>
@@ -315,7 +315,7 @@ select.dark{height:36px;border-radius:10px;background:#1A1D24;color:#fff;border:
     </div>
     <div style="grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:20px;border-top:1px solid rgba(255,255,255,.12);padding-top:16px">
       <button class="vc row62" id="chipsw" data-key="grip+R click" style="justify-content:space-between"><span>Shortcut labels</span><span id="chipst" style="display:flex;align-items:center;gap:8px;font-size:14px"></span></button>
-      <div class="stp" data-key="grip+R ↕"><button class="vc" data-glass="-1">−</button><span>See-through <span id="glassv"></span></span><button class="vc" data-glass="1">+</button></div>
+      <div class="stp" data-key="grip+R ↕"><button class="vc" data-glass="-1">−</button><span>Transparency <span id="glassv"></span></span><button class="vc" data-glass="1">+</button></div>
     </div>
   </div>
   <div id="vrmenu">
@@ -707,9 +707,9 @@ const ACT = {
   cin(){ if (!SCREEN(st.fmt)) return 'Cinema is for screen videos (flat or 3D screen)'; st.cin = !st.cin; return 'Cinema ' + (st.cin ? 'on' : 'off'); },
   spd(d){ st.spd = Math.max(0, Math.min(SPEEDS.length - 1, st.spd + d)); return 'Speed ' + SPEEDS[st.spd] + '×'; } };
 function doAct(name, key, arg){ const m = ACT[name](arg); vrUI(); key ? ctl(key, m) : vrToast(m); }
-const GLASS = [['Solid', .96], ['Normal', .8], ['Clear', .58], ['Very clear', .38]];
+const GLASS = [['Off', .96], ['Low', .8], ['Medium', .58], ['High', .38]];
 function glassUI(){ const i = +(store.get('xrvp-glass') ?? 1); document.body.style.setProperty('--pa', GLASS[i][1]); $('#glassv').textContent = GLASS[i][0]; }
-ACT.glass = d => { const i = Math.max(0, Math.min(GLASS.length - 1, +(store.get('xrvp-glass') ?? 1) - d)); store.set('xrvp-glass', i); glassUI(); return 'See-through: ' + GLASS[i][0]; };
+ACT.glass = d => { const i = Math.max(0, Math.min(GLASS.length - 1, +(store.get('xrvp-glass') ?? 1) + d)); store.set('xrvp-glass', i); glassUI(); return 'Transparency: ' + GLASS[i][0]; };
 ACT.chips = () => { store.set('xrvp-chips', document.body.classList.contains('nochips') ? 'on' : 'off'); chipsUI(); return 'Shortcut labels ' + (document.body.classList.contains('nochips') ? 'off' : 'on'); };
 $$('[data-glass]').forEach(b => b.onclick = () => doAct('glass', null, +b.dataset.glass));
 glassUI();
