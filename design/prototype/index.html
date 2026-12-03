@@ -537,6 +537,7 @@ select.dark{background:#16181F;border-color:var(--line2);border-radius:9px}
     <div class="vm-row">
       <div class="vm-l">
       <button class="vc" id="v-next" data-key="L click" style="width:60px;height:60px" aria-label="Next video"><svg viewBox="0 0 24 24" style="width:24px;height:24px"><path d="M5.5 5.2v13.6c0 .7.8 1.1 1.4.7l9.6-6.8c.5-.4.5-1.1 0-1.4L6.9 4.5c-.6-.4-1.4 0-1.4.7z" fill="currentColor"/><rect x="17.5" y="4.5" width="2.4" height="15" rx="1.2" fill="currentColor"/></svg></button>
+      <button class="vc" id="v-like" style="height:60px;padding:0 20px 0 16px;font-size:17px;border-radius:20px" aria-label="Like this video"><svg class="i" viewBox="0 0 24 24" style="width:24px;height:24px;stroke-width:1.9"><path d="M7 10v11H4V10zM7 10l4-7a2 2 0 0 1 3 2l-1 5h6a2 2 0 0 1 2 2.3l-1.4 7A2 2 0 0 1 17.6 21H7"/></svg><span>Like</span></button>
       </div>
       <div class="vm-c">
       <button class="vc" id="v-back" style="width:64px;height:64px" aria-label="Back 10 seconds"><svg class="i" viewBox="0 0 24 24" style="width:30px;height:30px;stroke-width:1.8"><path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3"/><path d="M4.5 3.5v4h4"/><text x="12.3" y="15.2" text-anchor="middle" font-size="7" font-weight="700" fill="currentColor" stroke="none" font-family="Inter,sans-serif">10</text></svg></button>
@@ -788,6 +789,20 @@ function startVR(){
 /* --- app home --- */
 function tile(s,i){ return `<button class="tile" data-site="${i}"><div class="thumb" style="background-image:${art(SITEART[i]||'mount',s[2].split(','))}"><span class="tag">${s[1]}</span>${heart('s'+i)}</div><div class="tmeta"><b>${s[0]}</b><span>${s[3].split('/')[0]}</span></div></button>`; }
 function vidcard(v,i){ return `<button class="tile" data-top="${i}"><div class="thumb wide" style="background-image:${art(TOPART[i],v[2].split(','))}"><span class="tag">${v[1]}</span>${heart('v'+i)}<span class="playov">${ICON.play}</span></div><div class="tmeta"><b>${v[0]}</b><span>${ICON.thumb}${LIKES[i]} likes · ${[30,24,13,18,9,41][i]} min</span></div></button>`; }
+// Likes made in the headset wait here until you send them as GitHub votes (on the PC)
+function sendVotes(after){ const n=[...st.likes.values()].filter(v=>v==='pending').length;
+  modal(`<b style="font-size:20px">Send ${n} vote${n>1?'s':''} on GitHub</b><div class="muted" style="font-size:14px">Opens each video's page on GitHub in your browser. Press <b style="color:#fff">▲</b> there to vote (free GitHub account, one vote each). Most liked updates once a day.</div><div style="display:flex;gap:10px;justify-content:flex-end"><button class="pill" id="m-no" style="color:#fff">Cancel</button><button class="btn" id="m-yes">Open GitHub ↗</button></div>`);
+  $('#m-no').onclick=closeModal;
+  $('#m-yes').onclick=()=>{ st.likes.forEach((v,k)=>st.likes.set(k,'sent')); closeModal(); after(); }; }
+// Leaving VR for Chrome: the extension's message also asks about likes made in VR
+function chromeBack(){ const t=[...st.likes].filter(([,v])=>v==='pending').map(([k])=>k);
+  toast(`<b>Back in your Chrome</b><div class="muted" style="font-size:13px">${st.title} paused at ${mmss(st.t)}. Press the XR button to go back into VR.</div>`
+    + (t.length ? `<div style="border-top:1px solid rgba(255,255,255,.12);padding-top:10px;display:flex;flex-direction:column;gap:8px"><div style="font-size:13px"><b>You liked ${t.length===1 ? t[0] : t.length+' videos'} in VR.</b> <span class="muted">Send your vote${t.length>1?'s':''} on GitHub?</span></div><div style="display:flex;gap:8px"><button class="pill" id="cv-later" style="height:34px;font-size:13px;color:#fff;flex:1;justify-content:center">Later</button><button class="btn" id="cv-send" style="height:34px;font-size:13px;flex:1;justify-content:center">Send vote${t.length>1?'s':''}</button></div></div>` : ''));
+  const cs=$('#cv-send'); if(cs) cs.onclick=()=>sendVotes(()=>toast('<b>✓ Opened on GitHub</b><div class="muted" style="font-size:13px">Press ▲ there to vote. Most liked updates once a day.</div>'));
+  const cl=$('#cv-later'); if(cl) cl.onclick=()=>toast(`<b>Back in your Chrome</b><div class="muted" style="font-size:13px">No problem. We'll remind you on the app home page.</div>`); }
+function voteCard(){ const t=[...st.likes].filter(([,v])=>v==='pending').map(([k])=>k); if(!t.length || st.voteLater) return '';
+  const names = t.length===1 ? `<b style="display:inline;color:#fff">${t[0]}</b>` : `${t.length} videos`;
+  return `<div class="notice" id="votecard"><div class="nicon">${ICON.thumb.replace('width="13" height="13"','width="18" height="18"')}</div><div style="flex:1"><b>You liked ${names} in VR</b><span>Send your vote${t.length>1?'s':''} on GitHub so ${t.length>1?'they count':'it counts'} in Most liked</span></div><button class="btn" id="votesend">Send vote${t.length>1?'s':''}</button><button class="iconbtn" id="votelater" aria-label="Later" style="width:auto;padding:0 12px;font-size:13px;font-weight:600">Later</button></div>`; }
 function hero(){ const v = TOP[0];
   return `<div class="hero" style="background-image:${art(TOPART[0], v[2].split(','))}"><div class="hero-in"><div class="eyebrow"><span class="live"></span>Featured this week</div><h1>${v[0]}</h1><div class="hero-meta"><span class="tag">${v[1]}</span><span>${LIKES[0]} likes</span><span>30 min</span></div><p>Sail past glaciers, black-sand beaches and thundering waterfalls, filmed in 8K VR180 so it feels like you're standing there.</p><div class="hero-act"><button class="btn lg" id="heroplay">${ICON.play}Play in VR</button><button class="btn2 lg" data-top="0">Details</button>${heart('v0')}</div></div></div>`; }
 // The background takes the colours of the site or video you're on: a big, soft blur of its main colours.
@@ -808,7 +823,7 @@ function renderHome(){
   const search=`<div class="topbar"><div class="search">${ICON.search}<input id="addr" placeholder="Paste a video link or type a site, e.g. youtube.com" autocomplete="off"><kbd>Ctrl V</kbd><button class="btn" id="goaddr">Open</button></div></div>`;
   const shelf = (t,tab,inner) => `<section class="shelf"><div class="rowhead"><h2>${t}</h2>${tab?`<button class="link" data-tabgo="${tab}">See all${ICON.chev}</button>`:''}</div>${inner}</section>`;
   const ph = (t,sub,right='') => `<div class="pagehead"><div><h1>${t}</h1>${sub?`<p>${sub}</p>`:''}</div>${right}</div>`;
-  if(st.tab==='home') m.innerHTML = search + hero()
+  if(st.tab==='home') m.innerHTML = search + voteCard() + hero()
     + (st.extAdded ? '' : `<div class="notice" id="extcard"><div class="nicon">${ICON.puzzle}</div><div style="flex:1"><b>Add the browser button</b><span>Send any video here in one click · Chrome or Edge</span></div><button class="btn" id="addchrome">Add to Chrome</button><button class="iconbtn" id="extx" aria-label="Hide">${ICON.x}</button></div>`)
     + contRow(shelf) + shelf('Sites','sites',`<div class="tiles">${SITES.slice(0,6).map(tile).join('')}</div>`)
     + shelf('Most liked','top',`<div class="grid3">${TOP.slice(0,3).map(vidcard).join('')}</div>`);
@@ -828,6 +843,8 @@ function renderHome(){
   const ax=$('#extx'); if(ax) ax.onclick=()=>{ st.extAdded=true; renderHome(); };
   $$('[data-sf]').forEach(b=>b.onclick=()=>{ st.sf=+b.dataset.sf; renderHome(); });
   const hp=$('#heroplay'); if(hp) hp.onclick=()=>{ const v=TOP[0]; Object.assign(st,{title:v[0],site:['YouTube','',v[2],'youtube.com/watch'],t:0,dur:1830,bg:colsOf(v[2]),from:'app',favKey:'v0'}); fmtFromTag(v[1]); startVR(); };
+  const vs=$('#votesend'); if(vs) vs.onclick=()=>sendVotes(renderHome);
+  const vl=$('#votelater'); if(vl) vl.onclick=()=>{ st.voteLater=true; renderHome(); };
   const ga=$('#goaddr'); if(ga) ga.onclick=()=>openPage(['Your link','','#1E3A8A,#0F766E',$('#addr').value||'example.com']);
   wireExtras(); hsUI();
 }
@@ -875,6 +892,7 @@ const mmss = s => `${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,'0'
 function vrUI(){
   { const ak=st.title+'|'+(st.bg||''); if($('#scene').dataset.ak!==ak){ const a=artFor(st.title,st.bg); $('#scene').dataset.ak=ak; ['#scene','#screenwin','#vthumb'].forEach(q=>$(q).style.backgroundImage=a); } }
   $('#vsub').textContent=`${st.site && st.site[0]!=='Your link' ? st.site[0] : 'ExampleTube'} · ${FORMATS[st.fmt]} · ${QUAL[st.q]}`;
+  { const lk = st.likes.get(st.title); $('#v-like').classList.toggle('on', !!lk); $('#v-like span').textContent = lk ? 'Liked' : 'Like'; }
   $('#vtitle').textContent=st.title; $('#vtime').textContent=`${mmss(st.t)} / ${mmss(st.dur)}`; $('#vfill').style.width=(st.t/st.dur*100)+'%';
   $('#v-play').innerHTML = st.paused?PLAY:PAUSE; $('#v-fmt').innerHTML=dia(st.fmt,34)+' '+FORMATS[st.fmt];
   const flat = SCREEN(st.fmt); $('#scene').style.display = st.pass?'none':(flat?'none':'block'); $('#screenwin').style.display = (!st.pass && flat)?'block':'none';
@@ -914,8 +932,9 @@ $('#l-stay').onclick=()=>{ $('#leave').style.display='none'; };
 function leaveTo(where){
   remember(); st.err=false; $('#vrerr').style.display='none'; $('#upnext').style.display='none'; st.coach=null; $('#coach').style.display='none'; st.ad=null; adUI();
   clearInterval(timer); st.paused=true; $('#leave').style.display='none';
+  st.voteLater = false;   // leaving VR always brings the like reminder back
   if(where==='home'){ st.tab='home'; go('home'); }
-  else { go('chrome'); $('#h-ext').style.visibility='hidden'; badge('▶','#15803D'); toast(`<b>Back in your Chrome</b><div class="muted" style="font-size:13px">${st.title} paused at ${mmss(st.t)}. Press the XR button to go back into VR.</div>`); }
+  else { go('chrome'); $('#h-ext').style.visibility='hidden'; badge('▶','#15803D'); chromeBack(); }
 }
 $('#l-home').onclick=()=>leaveTo('home');
 $('#l-chrome').onclick=()=>leaveTo('chrome');
@@ -1021,7 +1040,7 @@ $('#s-vr').addEventListener('mousemove',e=>{ const f=$('#frame').getBoundingClie
 const QUAL = ['Auto · 8K','8K','4K','1080p'], SPEEDS = [0.5,0.75,1,1.25,1.5,2];
 const SUBS = ['Here, the glacier meets the sea.','The ice is over a thousand years old.','Listen. You can hear it crack.','We take the boat closer.','Puffins nest on these cliffs every summer.'];
 Object.assign(st, { q:0, subs:false, spd:2, lie:false, cin:false, ad:null, err:false, coach:null, upX:false, vrOn:false,
-  favs:new Set(), hist:[{ title:'Kasai Aquarium', cols:['#0E7490','#164E63'], t:310, dur:780, fmt:5 }] });
+  favs:new Set(), likes:new Map(), hist:[{ title:'Kasai Aquarium', cols:['#0E7490','#164E63'], t:310, dur:780, fmt:5 }] });
 const lefty = () => store.get('xrvp-lefty') === 'on';
 const swapLR = t => t.replace(/\b(L|R)\b|Left|Right|left|right/g, m => ({L:'R',R:'L',Left:'Right',Right:'Left',left:'right',right:'left'})[m]);
 // Left-handed: the two sticks and the two menu buttons swap jobs
@@ -1098,6 +1117,10 @@ function nextVideo(key){ remember();
   st.upX = false; st.paused = false; $('#upnext').style.display = 'none'; vrUI();
   const msg = `Next: <b>${v[0]}</b> · as ${FORMATS[st.fmt]}`; key ? ctl(key, msg) : vrToast(msg); }
 $('#v-next').onclick = () => nextVideo();
+// Like in the headset: only noted here. The GitHub vote happens later on the PC (home page reminder).
+$('#v-like').onclick = () => { if (st.likes.get(st.title) === 'sent') return vrToast('You already voted for this one on GitHub');
+  if (st.likes.has(st.title)) { st.likes.delete(st.title); vrUI(); return vrToast('Like removed'); }
+  st.likes.set(st.title, 'pending'); st.voteLater = false; vrUI(); vrToast('<b>Liked</b> · back on your PC we&rsquo;ll ask you to send your vote'); };
 function upUI(){ const u = $('#upnext'), left = st.dur - st.t;
   if (st.screen !== 'vr' || st.upX || left > 5 || st.ad != null || st.err) { u.style.display = 'none'; return; }
   if (u.style.display !== 'flex') { const nx = TOP[(TOP.findIndex(v => v[0] === st.title) + 1) % TOP.length];
@@ -1118,7 +1141,7 @@ function histPage(){
    : `<div class="glass" style="border-radius:24px;padding:28px;font-size:17px">Nothing watched yet. Videos you watch in VR show up here so you can pick up where you left off.</div>`); }
 
 // Favourites
-function heart(k){ const on = st.favs.has(k); return `<span class="heart${on ? ' on' : ''}" data-fav="${k}" role="button" aria-label="${on ? 'Remove from' : 'Add to'} favourites">${ICON.heart}</span>`; }
+function heart(k){ const on = st.favs.has(k); return `<span class="heart${on ? ' on' : ''}" data-fav="${k}" role="button" title="${on ? 'Saved to Favourites' : 'Save to Favourites'}" aria-label="${on ? 'Remove from' : 'Save to'} Favourites">${ICON.heart}</span>`; }
 function toggleFav(k){ st.favs.has(k) ? st.favs.delete(k) : st.favs.add(k); }
 function likeUI(){ const v = st.favKey && st.favKey[0] === 'v'; $('#p-like').style.display = v ? 'flex' : 'none'; if (v) $('#likev').textContent = LIKES[+st.favKey.slice(1)]; }
 $('#p-like').onclick = () => {
