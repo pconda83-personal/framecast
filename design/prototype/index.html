@@ -90,6 +90,10 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke
 #more{position:absolute;left:50%;bottom:270px;width:600px;margin-left:-300px;border-radius:34px;padding:20px 24px;display:none;grid-template-columns:1fr 1fr;gap:20px;background:linear-gradient(180deg,rgba(255,255,255,.20),rgba(255,255,255,.07) 60%,rgba(255,255,255,.11)),rgba(24,22,44,.82);box-shadow:inset 2px 2px 0 rgba(255,255,255,.45),0 20px 60px rgba(0,0,0,.45);animation:fadein .2s}
 .vc,.stp{position:relative}
 [data-key]::after{content:attr(data-key);position:absolute;top:-9px;right:-6px;min-width:22px;height:22px;padding:0 6px;border-radius:999px;background:#F5F6F8;color:#10142A;font-size:11px;font-weight:800;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 8px rgba(0,0,0,.35);pointer-events:none;white-space:nowrap}
+body.nochips [data-key]::after{display:none}
+.sw{width:46px;height:28px;border-radius:999px;background:rgba(255,255,255,.2);position:relative;transition:background .2s}
+.sw::before{content:"";position:absolute;left:3px;top:3px;width:22px;height:22px;border-radius:999px;background:#fff;transition:left .2s}
+.sw.on{background:#15803D}.sw.on::before{left:21px}
 .key{display:inline-flex;align-items:center;justify-content:center;min-width:26px;height:26px;padding:0 7px;border-radius:999px;background:#F5F6F8;color:#10142A;font-size:13px;font-weight:800}
 .sec{font-size:13px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:rgba(255,255,255,.62)}
 .col{display:flex;flex-direction:column;gap:10px}
@@ -218,6 +222,7 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke
   <button id="helptab" aria-label="Help"><span style="font-size:26px">?</span>Help</button>
   <div id="help">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px"><b style="font-size:30px">Controls</b><span class="muted" style="font-size:13px">click anywhere to close</span></div>
+    <button class="vc" id="chipsw" style="width:100%;height:56px;border-radius:18px;justify-content:space-between;padding:0 16px;font-size:16px;margin-bottom:8px"><span>Show controller shortcuts on buttons</span><span id="chipst" style="display:flex;align-items:center;gap:8px;font-size:14px"></span></button>
     <div class="sec" style="margin:6px 0 4px">Buttons</div>
     <table>
       <tr><td><span class="key">A</span></td><td>Play / pause</td></tr>
@@ -515,6 +520,13 @@ document.addEventListener('keydown', e => {
   if (used) { e.preventDefault(); if (k !== ' ' && k !== 'b' && k !== 'x' && k !== 'y') wake(); else idleLater(); }
 });
 const menuHold = {};
+// Setting in Help: show or hide the controller shortcut chips on the buttons (remembered)
+const store = { get: k => { try { return localStorage.getItem(k); } catch { return store[k]; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch { store[k] = v; } } };
+function chipsUI(){ const on = store.get('xrvp-chips') !== 'off';
+  document.body.classList.toggle('nochips', !on);
+  $('#chipst').innerHTML = `${on ? 'On' : 'Off'}<span class="sw${on ? ' on' : ''}"></span>`; }
+$('#chipsw').onclick = () => { store.set('xrvp-chips', document.body.classList.contains('nochips') ? 'on' : 'off'); chipsUI(); };
+chipsUI();
 document.addEventListener('keyup', e => {
   const k = e.key.toLowerCase(), h = menuHold[k];
   if ((k === 'm' || k === 'h') && h) {
