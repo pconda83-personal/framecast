@@ -1,6 +1,7 @@
 // Small Windows helpers: the clipboard (Paste link / Copy link) and bringing windows to the front.
 const path = require('path');
 const { execFile } = require('child_process');
+const { PROFILE } = require('./paths');
 
 // Windows clipboard. Text goes through stdin/stdout only, never into a command line.
 function clipboard(op, text) {
@@ -20,7 +21,7 @@ const FOCUS = ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-
 
 // Bring the app's own window to the front (fire and forget).
 function focusAppWindow() {
-  execFile('powershell.exe', [...FOCUS, '-App'], { windowsHide: true, timeout: 8000 }, () => {});
+  execFile('powershell.exe', [...FOCUS, '-App', '-Profile', PROFILE], { windowsHide: true, timeout: 8000 }, () => {});
 }
 
 // Bring your normal Chrome to the front. Resolves 0 = done, 2 = no Chrome window open, else failed.

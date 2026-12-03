@@ -1,0 +1,110 @@
+# Releases (docs/RELEASING.md). Started by pushing a version tag on a commit that is on main:
+#
+#   v1.2.0-beta.1  Staging. Checks and tests run, then the Beta (side by side with the normal app) AND the
+#                  normal app's files are built from this commit, once, and published as a GitHub
+#                  pre-release. Testers use the Beta; the normal app's files wait there, untouched.
+#   v1.2.0         Production. Nothing is rebuilt: the normal app's files from the newest 1.2.0 beta on
+#                  this same commit are published as the latest release. No beta on this commit = no release.
+#
+# Store uploads stay by hand (the Chrome Web Store account is the owner's): the ZIPs are on the release.
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write   # to create the GitHub release
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ github.ref_name }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # all tags and main, to check where this commit is
+
+      - name: Check the tag
+        run: |
+          if [[ ! "$TAG" =~ ^v([0-9]+\.[0-9]+\.[0-9]+)(-beta\.([0-9]+))?$ ]]; then
+            echo "::error::Tags look like v1.2.0-beta.1 (Beta) or v1.2.0 (release); got $TAG"; exit 1
+          fi
+          git merge-base --is-ancestor "$GITHUB_SHA" origin/main || { echo "::error::$TAG is not on main. Release only from main."; exit 1; }
+          echo "VERSION=${TAG#v}" >> "$GITHUB_ENV"
+          echo "BASE=${BASH_REMATCH[1]}" >> "$GITHUB_ENV"
+          if [ -n "${BASH_REMATCH[2]}" ]; then echo "KIND=beta" >> "$GITHUB_ENV"; else echo "KIND=production" >> "$GITHUB_ENV"; fi
+
+      # ---------- Staging: build once, publish as a pre-release ----------
+      - uses: actions/setup-node@v4
+        if: env.KIND == 'beta'
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install, check, test
+        if: env.KIND == 'beta'
+        run: |
+          npm ci --no-audit --no-fund
+          npm run lint
+          npm test
+
+      - name: Build the Beta and the normal app from this commit
+        if: env.KIND == 'beta'
+        run: |
+          npm run build -- --channel beta --version "$VERSION"
+          npm run build -- --channel production --version "$BASE"
+          ls -l dist/*.zip
+
+      - name: Publish the pre-release
+        if: env.KIND == 'beta'
+        run: |
+          cat > notes.md <<EOF
+          **XR Video Player Beta $VERSION** — a test version for testers, built from $(git rev-parse --short HEAD).
+
+          **Testers:** download \`XR-Video-Player-Beta-$VERSION-windows.zip\`. It installs next to the normal app
+          (its own name, settings and extension) and its home page shows an orange **BETA** mark.
+          Its extension: load the ZIP's \`extension\` folder unpacked, or use the "XR Video Player (Beta)" store item.
+
+          **Before promoting:** go through the [headset checklist](https://github.com/${GITHUB_REPOSITORY}/blob/main/docs/HEADSET-CHECKLIST.md).
+          Then tag the same commit \`v$BASE\`: the \`XR-Video-Player-$BASE-…\` files below become the release as they are.
+          EOF
+          gh release create "$TAG" dist/*.zip --prerelease --title "XR Video Player Beta $VERSION" --notes-file notes.md --verify-tag
+
+      # ---------- Production: promote the files the beta tested ----------
+      - name: Find the beta of this commit
+        if: env.KIND == 'production'
+        run: |
+          BETA=$(git tag --points-at "$GITHUB_SHA" --list "v$BASE-beta.*" | sort -t. -k4 -n | tail -1)
+          if [ -z "$BETA" ]; then
+            echo "::error::No v$BASE-beta.N tag on this commit. Release a beta of this exact commit first, test it, then tag it v$BASE."; exit 1
+          fi
+          echo "BETA=$BETA" >> "$GITHUB_ENV"
+          echo "Promoting the files built for $BETA"
+
+      - name: Publish the release
+        if: env.KIND == 'production'
+        run: |
+          mkdir promote
+          gh release download "$BETA" --dir promote --pattern "XR-Video-Player-$BASE-windows.zip" --pattern "XR-Video-Player-extension-*-chrome-web-store.zip"
+          ls -l promote
+          [ -f "promote/XR-Video-Player-$BASE-windows.zip" ] || { echo "::error::$BETA has no XR-Video-Player-$BASE-windows.zip"; exit 1; }
+          cat > notes.md <<EOF
+          **XR Video Player $BASE**
+
+          Download \`XR-Video-Player-$BASE-windows.zip\`, unzip it anywhere and double-click **XR Video Player**.
+          The Chrome extension: [Open in XR Video Player](https://github.com/${GITHUB_REPOSITORY}#readme).
+
+          These are the same files that were tested as [$BETA](https://github.com/${GITHUB_REPOSITORY}/releases/tag/$BETA) (not rebuilt).
+          EOF
+          gh release create "$TAG" promote/*.zip --latest --title "XR Video Player $BASE" --notes-file notes.md --verify-tag

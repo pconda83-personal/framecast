@@ -2,7 +2,7 @@
 // The button tries the helper on this PC first, then the xrplayer:// link.
 const params = new URLSearchParams(location.search);
 const req = Object.fromEntries(params);
-const link = 'xrplayer://open?' + params.toString();
+const link = CHANNEL.scheme + '://open?' + params.toString();   // CHANNEL: channel.js
 const title = params.get('title');
 if (title) document.getElementById('what').textContent = `Click the button to start it with “${title}”.`;
 const hint = document.getElementById('hint');
@@ -10,7 +10,7 @@ const hint = document.getElementById('hint');
 async function start() {
   hint.textContent = 'Starting…';
   try {
-    const res = await chrome.runtime.sendNativeMessage('com.xrvideoplayer.launcher', req);
+    const res = await chrome.runtime.sendNativeMessage(CHANNEL.host, req);
     if (res && res.ok) {
       hint.textContent = 'XR Video Player is starting. This tab closes by itself.';
       setTimeout(() => window.close(), 2500);

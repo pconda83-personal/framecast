@@ -9,15 +9,16 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const { execFileSync } = require('child_process');
+const { CHANNEL } = require('./channel');   // the normal app or the Beta: names below differ
 
 const DIR = path.join(__dirname, '..');   // the app folder (launcher, VBS, package.json)
 const APP = __dirname;                     // app/: the helper, icon, uninstaller
-const DATA = path.join(process.env.LOCALAPPDATA || DIR, 'XRVideoPlayer');
+const DATA = path.join(process.env.LOCALAPPDATA || DIR, CHANNEL.data);
 const STAMP = path.join(DATA, 'setup.json');
-const HOST_KEY = 'HKCU\\Software\\Google\\Chrome\\NativeMessagingHosts\\com.xrvideoplayer.launcher';
-const EDGE_HOST_KEY = 'HKCU\\Software\\Microsoft\\Edge\\NativeMessagingHosts\\com.xrvideoplayer.launcher';
-const LINK_KEY = 'HKCU\\Software\\Classes\\xrplayer';
-const APPS_KEY = 'HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\XRVideoPlayer';
+const HOST_KEY = 'HKCU\\Software\\Google\\Chrome\\NativeMessagingHosts\\' + CHANNEL.host;
+const EDGE_HOST_KEY = 'HKCU\\Software\\Microsoft\\Edge\\NativeMessagingHosts\\' + CHANNEL.host;
+const LINK_KEY = 'HKCU\\Software\\Classes\\' + CHANNEL.scheme;
+const APPS_KEY = 'HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\' + CHANNEL.appsKey;
 
 // The extension's ID comes from the public key in its manifest, so it's the same on every PC.
 function extensionId() {
@@ -26,10 +27,8 @@ function extensionId() {
     .replace(/./g, h => String.fromCharCode(97 + parseInt(h, 16)));
 }
 
-// The extension's ID on the Chrome Web Store (the store gives it a different ID from the one above).
-// Add it here once the store listing is published; apps set themselves up again on their next start.
-const STORE_IDS = [];
-const allowedIds = () => [extensionId(), ...STORE_IDS];
+// Plus the extension's ID on the Chrome Web Store (the store gives it its own): app/channel.js.
+const allowedIds = () => [extensionId(), ...CHANNEL.storeIds];
 
 const reg = (...args) => execFileSync('reg', ['add', ...args, '/f'], { windowsHide: true, stdio: 'ignore' });
 const ps = script => execFileSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-Command', script],
@@ -40,7 +39,7 @@ function setup({ force = false } = {}) {
   let stamp = null;
   try { stamp = JSON.parse(fs.readFileSync(STAMP, 'utf8')); } catch {}
   const node = process.execPath;
-  if (!force && stamp && stamp.dir === DIR && stamp.node === node && String(stamp.ids) === String(allowedIds()) && fs.existsSync(path.join(APP, 'native-host.bat'))) {
+  if (!force && stamp && stamp.dir === DIR && stamp.channel === CHANNEL.id && stamp.node === node && String(stamp.ids) === String(allowedIds()) && fs.existsSync(path.join(APP, 'native-host.bat'))) {
     return { firstRun: false, changed: false };
   }
   const firstRun = !stamp;
@@ -55,21 +54,21 @@ function setup({ force = false } = {}) {
   for (const f of ['native-host.bat', 'com.xrvideoplayer.launcher.json']) try { fs.unlinkSync(path.join(DIR, f)); } catch {}
   const bat = path.join(APP, 'native-host.bat');
   fs.writeFileSync(bat, `@echo off\r\n"${node}" "%~dp0native-host.js" %*\r\n`);
-  const hostJson = path.join(APP, 'com.xrvideoplayer.launcher.json');
+  const hostJson = path.join(APP, CHANNEL.host + '.json');
   fs.writeFileSync(hostJson, JSON.stringify({
-    name: 'com.xrvideoplayer.launcher', description: 'Starts XR Video Player', path: bat, type: 'stdio',
+    name: CHANNEL.host, description: 'Starts ' + CHANNEL.name, path: bat, type: 'stdio',
     allowed_origins: allowedIds().map(id => `chrome-extension://${id}/`),
   }, null, 2));
 
   // Registry (current user only)
   reg(HOST_KEY, '/ve', '/t', 'REG_SZ', '/d', hostJson);
   reg(EDGE_HOST_KEY, '/ve', '/t', 'REG_SZ', '/d', hostJson);
-  reg(LINK_KEY, '/ve', '/t', 'REG_SZ', '/d', 'URL:XR Video Player');
+  reg(LINK_KEY, '/ve', '/t', 'REG_SZ', '/d', 'URL:' + CHANNEL.name);
   reg(LINK_KEY, '/v', 'URL Protocol', '/t', 'REG_SZ', '/d', '');
   reg(LINK_KEY + '\\DefaultIcon', '/ve', '/t', 'REG_SZ', '/d', icon + ',0');
   reg(LINK_KEY + '\\shell\\open\\command', '/ve', '/t', 'REG_SZ', '/d', `"${wscript}" "${vbs}" "%1"`);
   const uninstall = `powershell.exe -NoProfile -ExecutionPolicy Bypass -File "${path.join(APP, 'uninstall.ps1')}"`;
-  reg(APPS_KEY, '/v', 'DisplayName', '/t', 'REG_SZ', '/d', 'XR Video Player');
+  reg(APPS_KEY, '/v', 'DisplayName', '/t', 'REG_SZ', '/d', CHANNEL.name);
   reg(APPS_KEY, '/v', 'DisplayVersion', '/t', 'REG_SZ', '/d', version);
   reg(APPS_KEY, '/v', 'DisplayIcon', '/t', 'REG_SZ', '/d', icon);
   reg(APPS_KEY, '/v', 'InstallLocation', '/t', 'REG_SZ', '/d', DIR);
@@ -85,12 +84,12 @@ function setup({ force = false } = {}) {
 $sh = New-Object -ComObject WScript.Shell
 function Add-Link($file) { $l = $sh.CreateShortcut($file); $l.TargetPath = ${q(wscript)}; $l.Arguments = ${q('"' + vbs + '"')}
   $l.WorkingDirectory = ${q(DIR)}; $l.IconLocation = ${q(icon + ',0')}; $l.Description = 'Watch web videos in VR'; $l.Save() }
-Add-Link (Join-Path ([Environment]::GetFolderPath('Programs')) 'XR Video Player.lnk')
-${firstRun ? "Add-Link (Join-Path ([Environment]::GetFolderPath('Desktop')) 'XR Video Player.lnk')" : ''}`);
+Add-Link (Join-Path ([Environment]::GetFolderPath('Programs')) ${q(CHANNEL.name + '.lnk')})
+${firstRun ? `Add-Link (Join-Path ([Environment]::GetFolderPath('Desktop')) ${q(CHANNEL.name + '.lnk')})` : ''}`);
   } catch {}
 
   fs.mkdirSync(DATA, { recursive: true });
-  fs.writeFileSync(STAMP, JSON.stringify({ dir: DIR, node, ids: allowedIds(), version, at: new Date().toISOString() }, null, 2));
+  fs.writeFileSync(STAMP, JSON.stringify({ dir: DIR, channel: CHANNEL.id, node, ids: allowedIds(), version, at: new Date().toISOString() }, null, 2));
   return { firstRun, changed: true };
 }
 

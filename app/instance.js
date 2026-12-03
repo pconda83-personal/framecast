@@ -1,11 +1,11 @@
 // Single instance and the local ports.
 // The running app listens on 127.0.0.1 with a random port and a secret token kept in
-// %LOCALAPPDATA%\XRVideoPlayer\instance.json. A second launch hands its link over and quits.
+// %LOCALAPPDATA%\XRVideoPlayer\instance.json (XRVideoPlayer-Beta for the Beta). A second launch hands its link over and quits.
 // The Chrome extension talks to the app on a fixed port (EXT_PORT), from our extension only.
 const fs = require('fs');
 const http = require('http');
 const crypto = require('crypto');
-const { DATA, INSTANCE } = require('./paths');
+const { CHANNEL, DATA, INSTANCE } = require('./paths');
 const { log } = require('./log');
 const { cleanRequest } = require('./requests');
 
@@ -55,7 +55,7 @@ function forgetInstance() {
 // The Chrome extension talks to the open app here (a fixed port on this PC only).
 // Only requests from our own extension are accepted (its IDs: setup.js). Web pages and other
 // extensions can't fake that Origin, so they can't make the app open pages.
-const EXT_PORT = 47810;
+const EXT_PORT = CHANNEL.port;   // 47810; the Beta 47811
 const ALLOWED_ORIGINS = new Set(require('./setup.js').allowedIds().map(id => 'chrome-extension://' + id));
 function listenForExtension(onOpen) {
   const server = http.createServer((req, res) => {

@@ -29,7 +29,7 @@ function requestFromArgs(argv) {
   for (const raw of argv) {
     const a = String(raw || '').trim();
     if (!a) continue;
-    if (/^xrplayer:/i.test(a)) {
+    if (/^xrplayer(-beta)?:/i.test(a)) {   // the normal app's link or the Beta's
       try { return cleanRequest(Object.fromEntries(new URL(a).searchParams)); } catch { return null; }
     }
     const r = cleanRequest({ url: a });

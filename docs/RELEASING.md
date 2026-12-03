@@ -1,0 +1,102 @@
+# Releasing: integ, staging, production
+
+XR Video Player has no servers, so its "environments" are **release channels**: where a build is tested,
+and who gets it. The same three steps big teams use, at small scale.
+
+```mermaid
+flowchart LR
+  DEV["Dev<br/>your PC, npm start"] -- "pull request" --> INTEG
+  INTEG["Integ<br/>GitHub Checks on every change<br/>(lint, tests, build)"] -- "tag v1.2.0-beta.1" --> STAGE
+  STAGE["Staging = Beta<br/>pre-release for testers<br/>headset checklist"] -- "tag v1.2.0<br/>(same commit)" --> PROD
+  PROD["Production<br/>latest release<br/>+ Chrome Web Store"]
+```
+
+| Channel | Who uses it | Where it comes from | What makes it move on |
+|---|---|---|---|
+| **Dev** | You, while changing code | `npm start` in your copy; extension loaded unpacked | `npm test` and `npm run lint` pass; a pull request |
+| **Integ** | Reviewers | GitHub **Checks** (`.github/workflows/ci.yml`) on every pull request and push to `main`; ZIPs under the run's Artifacts | All checks green, pull request merged into `main` |
+| **Staging (Beta)** | You and a few testers | Tag `v1.2.0-beta.1` → GitHub **pre-release** (`.github/workflows/release.yml`) | The [headset checklist](HEADSET-CHECKLIST.md) passes on the Beta |
+| **Production** | Everyone | Tag `v1.2.0` on the **same commit** → the **latest** GitHub release | — |
+
+## The rules
+
+1. **`main` is always releasable.** Work happens on short branches merged by pull request, after the checks pass.
+2. **Build once, promote the same files.** The beta tag builds the Beta *and* the normal app's files from one
+   commit. Promoting publishes those very files: nothing is rebuilt between staging and production, so what
+   testers tried is what everyone gets.
+3. **Versions follow [semver](https://semver.org):** `MAJOR.MINOR.PATCH`. Fixes raise PATCH (1.2.1), new
+   features MINOR (1.3.0), changes that break something people rely on MAJOR (2.0.0). Betas add `-beta.N`.
+   The version lives in `package.json`; the tags must match it.
+
+## The Beta next to the normal app
+
+Testers keep their normal app and add the Beta. Each build has a `channel.json` (written by the build) and
+`app/channel.js` gives each channel its own:
+
+| | Normal app | Beta |
+|---|---|---|
+| Name (shortcuts, Installed apps) | XR Video Player | XR Video Player Beta |
+| Settings and browser data | `%LOCALAPPDATA%\XRVideoPlayer` | `%LOCALAPPDATA%\XRVideoPlayer-Beta` |
+| Port the extension uses | 47810 | 47811 |
+| Extension helper | `com.xrvideoplayer.launcher` | `com.xrvideoplayer.launcher.beta` |
+| Link type | `xrplayer://` | `xrplayer-beta://` |
+| Extension | Open in XR Video Player | Open in XR Video Player (Beta), its own ID |
+| Home page | | orange **BETA** mark |
+
+Uninstalling one leaves the other alone. A copy run from source (no `channel.json`) is the normal app.
+
+## Making a release, step by step
+
+**Staging**
+
+1. Make sure `main` has everything and its **Checks** are green.
+2. Set the version in `package.json` (e.g. `1.2.0`), and the extension's in `extension/manifest.json` if it
+   changed. Merge that into `main`.
+3. Tag the beta and push the tag:
+   ```powershell
+   git tag v1.2.0-beta.1
+   ```
+   ```powershell
+   git push origin v1.2.0-beta.1
+   ```
+4. GitHub runs **Release**: checks, tests, builds, and a pre-release "XR Video Player Beta 1.2.0-beta.1"
+   appears under Releases with four ZIPs: the Beta app and its store extension, and the normal app and its
+   store extension, waiting.
+5. Optional: upload `XR-Video-Player-Beta-extension-…-chrome-web-store.zip` to the "XR Video Player (Beta)"
+   store item (private or unlisted), so testers get the Beta extension from the store.
+6. Testers install the Beta and go through the [headset checklist](HEADSET-CHECKLIST.md). Found a problem?
+   Fix it on `main` and tag `v1.2.0-beta.2` (a new commit needs a new beta).
+
+**Production**
+
+7. When a beta passes, tag **that same commit** with the plain version and push:
+   ```powershell
+   git tag v1.2.0 v1.2.0-beta.2
+   ```
+   ```powershell
+   git push origin v1.2.0
+   ```
+   GitHub publishes "XR Video Player 1.2.0" as the latest release, with the files from `v1.2.0-beta.2`.
+   If the commit has no beta, the workflow stops: test first.
+8. Upload `XR-Video-Player-extension-…-chrome-web-store.zip` from the release to the public store item
+   (see `store/LISTING.md`), if the extension changed.
+
+## When something goes wrong
+
+- **A bad release:** point people to the previous release (Releases → the older one → its ZIP), fix on
+  `main`, and ship a new PATCH version through a beta. Don't move or reuse a tag that people may have.
+- **The Chrome Web Store can't go back:** upload the previous good code with a *higher* version number.
+- **The release workflow failed:** open **Actions → Release** to see which step. Delete the tag on GitHub
+  if no release was created, fix, and push the tag again.
+
+## Building by hand
+
+```powershell
+npm run build
+```
+
+```powershell
+npm run build -- --channel beta --version 1.2.0-beta.1
+```
+
+Files land in `dist/`. Normally you don't need this: GitHub builds every release.

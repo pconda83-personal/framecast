@@ -1,0 +1,35 @@
+// Which version of the app this copy is: the normal app ("production") or the Beta ("staging", for testers).
+// Each build has a channel.json in the app folder saying which (scripts/build-release.js writes it); a copy
+// run from source has none and is the normal app. Everything that would clash if both were on one PC
+// comes from here, so the Beta and the normal app can be installed side by side:
+// name, data folder, the extension's port, the extension helper's name, the link type, the
+// Installed apps entry and the extensions allowed to talk to it.
+// XRVP_CHANNEL=beta overrides channel.json (for tests).
+const fs = require('fs');
+const path = require('path');
+
+const CHANNELS = {
+  production: {
+    id: 'production', name: 'XR Video Player', data: 'XRVideoPlayer', port: 47810,
+    host: 'com.xrvideoplayer.launcher', scheme: 'xrplayer', appsKey: 'XRVideoPlayer',
+    // The store item's ID (the store gives it its own). Add it once the listing is published;
+    // apps set themselves up again on their next start.
+    storeIds: [],
+  },
+  beta: {
+    id: 'beta', name: 'XR Video Player Beta', data: 'XRVideoPlayer-Beta', port: 47811,
+    host: 'com.xrvideoplayer.launcher.beta', scheme: 'xrplayer-beta', appsKey: 'XRVideoPlayer-Beta',
+    storeIds: [],   // the "XR Video Player (Beta)" store item's ID, once it exists
+    // The Beta extension's own public key, so its unpacked copy has a fixed ID of its own
+    // (lfmfgbjhpeajhaikhgeeandapfjnhmmc) and doesn't clash with the normal extension.
+    extensionKey: 'MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAqzI248FHI5WHqO3LlJbxK7u4DCBHX5BpkjQbTIsHe1UJR/IDgEpTgXEf1Fj/buH/jVGTJ6EajM2X1xvG9W4a+lnu7SolAGOYQMuZTvbh5eGw9kVRU2Pjr8Ka7bE/OUCmKs9pWvEf6dG7e6OzI/7vTOCEb+CycmVqULrwnxLAeL0BZ4495AHpLS1iNJ77VqNLJqmMABaW7MzXnQ0tZLdmC8gvKzxruWI2wgEG6P7MP3Ts2P9Nr3QvLvYDSPcuLJ6nFFIrsyHuazgwLntpg8zr87zJVticI5vgXrPOOm9gpCIU99BcMsbFnqkDbT1pCffHwR11hhyXW+8pAkLaPJhHYQIDAQAB',
+  },
+};
+
+function readChannel(root = path.join(__dirname, '..')) {
+  let id = process.env.XRVP_CHANNEL;
+  if (!id) try { id = JSON.parse(fs.readFileSync(path.join(root, 'channel.json'), 'utf8')).channel; } catch {}
+  return CHANNELS[id] || CHANNELS.production;
+}
+
+module.exports = { CHANNEL: readChannel(), CHANNELS, readChannel };

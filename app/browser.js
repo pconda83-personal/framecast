@@ -1,7 +1,7 @@
 // Chrome launch and page setup: starts the app's own Chrome window, adds the page script and the
 // app's functions to every page, opens requested links, and starts VR when the video is ready.
 const puppeteer = require('puppeteer-core');
-const { PROFILE, START } = require('./paths');
+const { CHANNEL, PROFILE, START } = require('./paths');
 const { log } = require('./log');
 const { handOver, listen, forgetInstance } = require('./instance');
 const { clipboard, focusAppWindow } = require('./windows');
@@ -71,6 +71,8 @@ async function run(browser, wanted, exe, welcome) {
       await page.exposeFunction('__xrvpLog', msg => log('[page]', msg)).catch(() => {});
       await page.exposeFunction('__xrvpClipboard', clipboard).catch(() => {});
       await page.exposeFunction('__xrvpApp', appAction).catch(() => {});
+      // Which app this is, so the home page can show the Beta's BETA mark.
+      await page.evaluateOnNewDocument(c => { window.__xrvpChannel = c; }, { id: CHANNEL.id, name: CHANNEL.name });
       await page.evaluateOnNewDocument(INJECT);
       await page.evaluate(INJECT).catch(() => {});
     } catch (e) { log('setup failed:', e.message); }

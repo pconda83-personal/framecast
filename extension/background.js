@@ -3,6 +3,8 @@
 //    (the highest-quality file the page lists plus where you were; otherwise the page itself)
 //  - no real video: XR Video Player opens on its home screen (your VR sites and favourites)
 
+importScripts('channel.js');   // CHANNEL: which app to talk to (the normal app or the Beta)
+
 const isWeb = u => /^https?:\/\//i.test(u || '');
 
 // Runs inside the page (every frame): describes each video and the qualities it lists.
@@ -64,7 +66,7 @@ async function findVideo(tab) {
 // Sends the request straight to the open app (a private port on this PC). If the app
 // isn't open, shows a small page with a button that starts it with this video: Chrome
 // only lets an xrplayer:// link start a program after a real click.
-const APP = 'http://127.0.0.1:47810';
+const APP = 'http://127.0.0.1:' + CHANNEL.port;
 async function send(tab, params) {
   try {
     const r = await fetch(APP + '/open', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(params) });
@@ -72,7 +74,7 @@ async function send(tab, params) {
   } catch { /* app not open */ }
   // App closed: start it through the helper registered on this PC (no click needed).
   try {
-    const res = await chrome.runtime.sendNativeMessage('com.xrvideoplayer.launcher', params);
+    const res = await chrome.runtime.sendNativeMessage(CHANNEL.host, params);
     if (res && res.ok) return 'started';
   } catch { /* helper not installed */ }
   const q = new URLSearchParams();

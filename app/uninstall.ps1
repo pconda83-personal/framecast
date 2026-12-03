@@ -2,34 +2,40 @@
 # Run it from Settings > Apps > Installed apps, or with "Uninstall XR Video Player.bat".
 $ErrorActionPreference = 'SilentlyContinue'
 $dir  = Split-Path -Parent (Split-Path -Parent $MyInvocation.MyCommand.Path)   # the app folder (this file is in app\)
-$data = Join-Path $env:LOCALAPPDATA 'XRVideoPlayer'
-$Host.UI.RawUI.WindowTitle = 'Uninstall XR Video Player'
+# The normal app or the Beta (channel.json, written by the build): each has its own names, so removing
+# one leaves the other alone. Keep these in step with app/channel.js.
+$beta = $false
+try { $beta = (Get-Content -Raw (Join-Path $dir 'channel.json') | ConvertFrom-Json).channel -eq 'beta' } catch {}
+if ($beta) { $name = 'XR Video Player Beta'; $dataName = 'XRVideoPlayer-Beta'; $hostName = 'com.xrvideoplayer.launcher.beta'; $scheme = 'xrplayer-beta' }
+else       { $name = 'XR Video Player';      $dataName = 'XRVideoPlayer';      $hostName = 'com.xrvideoplayer.launcher';      $scheme = 'xrplayer' }
+$data = Join-Path $env:LOCALAPPDATA $dataName
+$Host.UI.RawUI.WindowTitle = "Uninstall $name"
 
 Write-Host ''
-Write-Host '  Uninstall XR Video Player' -ForegroundColor Cyan
+Write-Host "  Uninstall $name" -ForegroundColor Cyan
 Write-Host "  App folder: $dir"
 Write-Host ''
-if ((Read-Host '  Remove XR Video Player from this PC? (Y/N)') -notmatch '^[Yy]') { Write-Host '  Nothing was changed.'; Start-Sleep 2; exit }
+if ((Read-Host "  Remove $name from this PC? (Y/N)") -notmatch '^[Yy]') { Write-Host '  Nothing was changed.'; Start-Sleep 2; exit }
 
 # 1. Close the app (its node launcher in this folder and its own Chrome window)
 $esc = [regex]::Escape($dir)
 Get-CimInstance Win32_Process | Where-Object {
   ($_.Name -eq 'node.exe' -and $_.CommandLine -match $esc) -or
-  ($_.Name -match '^(chrome|msedge)\.exe$' -and $_.CommandLine -match 'XRVideoPlayer\\profile')
+  ($_.Name -match '^(chrome|msedge)\.exe$' -and $_.CommandLine -match [regex]::Escape("$dataName\profile"))
 } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force }
 Start-Sleep 1
 Write-Host '  - closed the app'
 
 # 2. Registry entries: extension helper, xrplayer:// link, Installed apps entry
-'HKCU:\Software\Google\Chrome\NativeMessagingHosts\com.xrvideoplayer.launcher',
-'HKCU:\Software\Microsoft\Edge\NativeMessagingHosts\com.xrvideoplayer.launcher',
-'HKCU:\Software\Classes\xrplayer',
-'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\XRVideoPlayer' | ForEach-Object { Remove-Item $_ -Recurse -Force }
-Write-Host '  - removed the extension helper and the xrplayer:// link'
+"HKCU:\Software\Google\Chrome\NativeMessagingHosts\$hostName",
+"HKCU:\Software\Microsoft\Edge\NativeMessagingHosts\$hostName",
+"HKCU:\Software\Classes\$scheme",
+"HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\$dataName" | ForEach-Object { Remove-Item $_ -Recurse -Force }
+Write-Host "  - removed the extension helper and the ${scheme}:// link"
 
 # 3. Shortcuts
-(Join-Path ([Environment]::GetFolderPath('Programs')) 'XR Video Player.lnk'),
-(Join-Path ([Environment]::GetFolderPath('Desktop')) 'XR Video Player.lnk') | ForEach-Object { Remove-Item -LiteralPath $_ -Force }
+(Join-Path ([Environment]::GetFolderPath('Programs')) "$name.lnk"),
+(Join-Path ([Environment]::GetFolderPath('Desktop')) "$name.lnk") | ForEach-Object { Remove-Item -LiteralPath $_ -Force }
 Write-Host '  - removed the Start Menu and Desktop shortcuts'
 
 # 4. Settings and the app's own browser data (sign-ins, favourites, history in the app window)
@@ -46,7 +52,7 @@ if ((Read-Host '  Also delete your settings and the app window''s browsing data?
 # 5. The Chrome extension can only be removed in Chrome itself
 Write-Host ''
 Write-Host '  Last step, in Chrome: on the extensions page that opens now, click Remove' -ForegroundColor Yellow
-Write-Host '  under "Open in XR Video Player".'
+Write-Host $(if ($beta) { '  under "Open in XR Video Player (Beta)".' } else { '  under "Open in XR Video Player".' })
 $chrome = @("$env:ProgramFiles\Google\Chrome\Application\chrome.exe", "${env:ProgramFiles(x86)}\Google\Chrome\Application\chrome.exe",
             "$env:LOCALAPPDATA\Google\Chrome\Application\chrome.exe") | Where-Object { Test-Path $_ } | Select-Object -First 1
 if ($chrome) { Start-Process $chrome 'chrome://extensions/' }
@@ -56,8 +62,8 @@ Write-Host ''
 if ((Read-Host '  Delete the app folder too? (Y/N)') -match '^[Yy]') {
   Set-Location $env:TEMP
   Start-Process cmd.exe -WindowStyle Hidden -ArgumentList "/c timeout /t 3 /nobreak >nul & rd /s /q `"$dir`""
-  Write-Host '  XR Video Player is removed. This window closes in a few seconds.' -ForegroundColor Green
+  Write-Host "  $name is removed. This window closes in a few seconds." -ForegroundColor Green
 } else {
-  Write-Host "  XR Video Player is removed. You can delete the folder yourself: $dir" -ForegroundColor Green
+  Write-Host "  $name is removed. You can delete the folder yourself: $dir" -ForegroundColor Green
 }
 Start-Sleep 4

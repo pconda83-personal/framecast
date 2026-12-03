@@ -3,6 +3,7 @@
 // com.xrvideoplayer.launcher.json. It reads one message, starts the app with it, and replies.
 const { spawn } = require('child_process');
 const path = require('path');
+const { CHANNEL } = require('./channel');
 
 function reply(obj) {
   const body = Buffer.from(JSON.stringify(obj), 'utf8');
@@ -24,7 +25,7 @@ process.stdin.on('data', chunk => {
     if (msg && msg[k] !== undefined && msg[k] !== null && msg[k] !== '') q.set(k, String(msg[k]).slice(0, 4000));
   }
   // The app checks the request again (web addresses only), same as an xrplayer:// link.
-  const link = 'xrplayer://open?' + q.toString();
+  const link = CHANNEL.scheme + '://open?' + q.toString();
   try {
     // Start the app directly with this same Node.js. "--trusted": the request came from our own
     // extension (Chrome only lets the extension IDs in com.xrvideoplayer.launcher.json run this helper),

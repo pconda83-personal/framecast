@@ -17,8 +17,10 @@ function loadExtension({ videos = [], appOpen = true } = {}) {
     tabs: { create: t => tabs.push(t) },
   };
   const fetch = async (url, opts) => { sent.push(JSON.parse(opts.body)); if (!appOpen) throw new Error('closed'); return { ok: true }; };
+  const ext = f => fs.readFileSync(path.join(__dirname, '..', 'extension', f), 'utf8');
   const ctx = vm.createContext({ chrome, fetch, URLSearchParams, setTimeout() {}, console });
-  const src = fs.readFileSync(path.join(__dirname, '..', 'extension', 'background.js'), 'utf8');
+  ctx.importScripts = f => vm.runInContext(ext(f).replace('const CHANNEL', 'var CHANNEL'), ctx);   // as a service worker does
+  const src = ext('background.js');
   vm.runInContext(src + '\n;this.__t = { isMainVideo, VIDEO_PAGE, openInPlayer };', ctx);
   return { ...ctx.__t, sent, tabs };
 }

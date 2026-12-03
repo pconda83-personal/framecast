@@ -94,13 +94,8 @@ the run's **Artifacts** for 14 days, so you can try exactly what the change woul
 
 ## Making a release
 
-1. Raise the version in `package.json` (the app) and, if the extension changed, in `extension/manifest.json`.
-2. `npm run build`. This makes two files in `dist/`:
-   - `XR-Video-Player-<version>-windows.zip`: the ready-to-run app, Node.js included.
-   - `XR-Video-Player-extension-<version>-chrome-web-store.zip`: the extension for the Chrome Web Store.
-3. Unzip the app ZIP somewhere new and start it once, as a quick check.
-4. On GitHub: **Releases** → **Draft a new release** → tag `v<version>` → upload the app ZIP → publish.
-5. If the extension changed: upload its ZIP in the Chrome Web Store developer dashboard (see `store/LISTING.md`).
+Releases go through a Beta first, and GitHub builds and publishes them when you push a version tag:
+see [docs/RELEASING.md](docs/RELEASING.md) (integ, staging, production, step by step).
 
 ## Commits and pull requests
 

@@ -1,18 +1,33 @@
-// Builds the ready-to-run download: dist/XR-Video-Player-<version>-windows.zip
-// It contains the app, the Chrome extension, its one library (node_modules) and Node.js itself
-// (node\node.exe), so people only unzip it and double-click "XR Video Player.vbs".
-// Run:  node scripts/build-release.js   (or: npm run build)     (then upload the ZIP on GitHub: Releases > Draft a new release)
+// Builds the ready-to-run download and the Chrome Web Store ZIP for one channel (docs/RELEASING.md):
+//   node scripts/build-release.js                                  the normal app, version from package.json
+//   node scripts/build-release.js --channel beta --version 1.2.0-beta.1   the Beta (side by side with the normal app)
+// (npm run build -- --channel beta --version 1.2.0-beta.1 does the same.)
+// The app ZIP holds the app, the Chrome extension, its one library (node_modules) and Node.js itself
+// (node\node.exe), so people only unzip it and double-click "XR Video Player.vbs". Its channel.json says
+// which channel it is (app/channel.js). Files land in dist/; the GitHub release workflow uploads them.
 const fs = require('fs');
 const path = require('path');
 const { execFileSync, execSync } = require('child_process');
+const { CHANNELS } = require('../app/channel');
 
 const ROOT = path.join(__dirname, '..');
-const version = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8')).version;
-const DIST = path.join(ROOT, 'dist');
-const STAGE = path.join(DIST, 'XR Video Player');
-const ZIP = path.join(DIST, `XR-Video-Player-${version}-windows.zip`);
+const arg = name => { const i = process.argv.indexOf('--' + name); return i > 0 ? process.argv[i + 1] : undefined; };
+const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
+const channel = CHANNELS[arg('channel') || 'production'];
+if (!channel) throw new Error('--channel must be production or beta');
+const version = arg('version') || pkg.version;
+// Versions follow semver: 1.2.0 for the normal app, 1.2.0-beta.1 for a Beta; both build on package.json's 1.2.0.
+const m = /^(\d+\.\d+\.\d+)(?:-beta\.(\d+))?$/.exec(version);
+if (!m || m[1] !== pkg.version || (channel.id === 'beta') !== !!m[2])
+  throw new Error(`Version ${version} doesn't fit: package.json says ${pkg.version}; a Beta needs ${pkg.version}-beta.N, the normal app ${pkg.version}`);
 
-fs.rmSync(DIST, { recursive: true, force: true });
+const beta = channel.id === 'beta';
+const label = beta ? 'XR-Video-Player-Beta' : 'XR-Video-Player';
+const DIST = path.join(ROOT, 'dist');
+const STAGE = path.join(DIST, channel.name);
+const ZIP = path.join(DIST, `${label}-${version}-windows.zip`);
+fs.mkdirSync(DIST, { recursive: true });
+fs.rmSync(STAGE, { recursive: true, force: true });
 fs.mkdirSync(STAGE, { recursive: true });
 
 // The project's own files: everything Git would publish (so logs and this PC's files stay out).
@@ -23,6 +38,29 @@ for (const f of files) {
   fs.mkdirSync(path.dirname(path.join(STAGE, f)), { recursive: true });
   fs.copyFileSync(path.join(ROOT, f), path.join(STAGE, f));
 }
+
+// Which channel this is, and its version (shown in Installed apps).
+fs.writeFileSync(path.join(STAGE, 'channel.json'), JSON.stringify({ channel: channel.id, version }, null, 2) + '\n');
+fs.writeFileSync(path.join(STAGE, 'package.json'), JSON.stringify({ ...pkg, version }, null, 2) + '\n');
+
+// The extension, set up for this channel (the Beta: its own name, ID, port and helper).
+function channelExtension(dir) {
+  const file = path.join(dir, 'manifest.json');
+  const manifest = JSON.parse(fs.readFileSync(file, 'utf8'));
+  if (beta) {
+    manifest.name += ' (Beta)';
+    manifest.key = channel.extensionKey;
+    manifest.version += '.' + m[2];   // Chrome wants plain numbers: 1.6.0 + beta.3 → 1.6.0.3
+    manifest.host_permissions = [`http://127.0.0.1:${channel.port}/*`];
+    manifest.action.default_title = manifest.action.default_title.replace('XR Video Player', channel.name);
+  }
+  fs.writeFileSync(file, JSON.stringify(manifest, null, 2) + '\n');
+  fs.writeFileSync(path.join(dir, 'channel.js'),
+    `// Which app this extension talks to (written by scripts/build-release.js for the ${channel.id} channel).\n` +
+    `// eslint-disable-next-line no-unused-vars\nconst CHANNEL = ${JSON.stringify({ name: channel.name, port: channel.port, host: channel.host, scheme: channel.scheme })};\n`);
+  return manifest;
+}
+channelExtension(path.join(STAGE, 'extension'));
 
 // Node.js (the one running this script) and its license
 fs.mkdirSync(path.join(STAGE, 'node'));
@@ -38,15 +76,18 @@ if (fs.existsSync(path.join(ROOT, 'py'))) fs.cpSync(path.join(ROOT, 'py'), path.
 
 // Zip it with Windows' own tar (it writes .zip files)
 const tar = path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'tar.exe');
-execFileSync(tar, ['-a', '-c', '-f', ZIP, 'XR Video Player'], { cwd: DIST, stdio: 'inherit' });
-console.log(`\nBuilt ${ZIP} (${(fs.statSync(ZIP).size / 1048576).toFixed(1)} MB), Node ${process.version}, ${files.length} project files`);
+fs.rmSync(ZIP, { force: true });
+execFileSync(tar, ['-a', '-c', '-f', ZIP, channel.name], { cwd: DIST, stdio: 'inherit' });
+console.log(`\nBuilt ${ZIP} (${(fs.statSync(ZIP).size / 1048576).toFixed(1)} MB), ${channel.name} ${version}, Node ${process.version}, ${files.length} project files`);
 
 // The extension for the Chrome Web Store: the same files, without the "key" (the store gives it its own ID).
-const STORE = path.join(DIST, 'store-extension');
+const STORE = path.join(DIST, `store-extension-${channel.id}`);
+fs.rmSync(STORE, { recursive: true, force: true });
 fs.cpSync(path.join(ROOT, 'extension'), STORE, { recursive: true });
-const manifest = JSON.parse(fs.readFileSync(path.join(STORE, 'manifest.json'), 'utf8'));
+const manifest = channelExtension(STORE);
 delete manifest.key;
-fs.writeFileSync(path.join(STORE, 'manifest.json'), JSON.stringify(manifest, null, 2));
-const STORE_ZIP = path.join(DIST, `XR-Video-Player-extension-${manifest.version}-chrome-web-store.zip`);
+fs.writeFileSync(path.join(STORE, 'manifest.json'), JSON.stringify(manifest, null, 2) + '\n');
+const STORE_ZIP = path.join(DIST, `${label}-extension-${manifest.version}-chrome-web-store.zip`);
+fs.rmSync(STORE_ZIP, { force: true });
 execFileSync(tar, ['-a', '-c', '-f', STORE_ZIP, ...fs.readdirSync(STORE)], { cwd: STORE, stdio: 'inherit' });
-console.log(`Built ${STORE_ZIP} (upload this one to the Chrome Web Store)`);
+console.log(`Built ${STORE_ZIP} (upload this one to the Chrome Web Store${beta ? ': the Beta item' : ''})`);
