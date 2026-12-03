@@ -6,7 +6,7 @@ const { log } = require('./log');
 const { handOver, listen, forgetInstance } = require('./instance');
 const { clipboard, focusAppWindow } = require('./windows');
 const { makeAppAction } = require('./actions');
-const { allowVideoReading } = require('../video-access.js');
+const { allowVideoReading } = require('./video-access.js');
 const pageScript = require('../page');
 
 function launchOptions(exe) {

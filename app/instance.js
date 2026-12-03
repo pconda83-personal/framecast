@@ -56,7 +56,7 @@ function forgetInstance() {
 // Only requests from our own extension are accepted (its IDs: setup.js). Web pages and other
 // extensions can't fake that Origin, so they can't make the app open pages.
 const EXT_PORT = 47810;
-const ALLOWED_ORIGINS = new Set(require('../setup.js').allowedIds().map(id => 'chrome-extension://' + id));
+const ALLOWED_ORIGINS = new Set(require('./setup.js').allowedIds().map(id => 'chrome-extension://' + id));
 function listenForExtension(onOpen) {
   const server = http.createServer((req, res) => {
     const origin = String(req.headers.origin || '');

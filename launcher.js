@@ -5,6 +5,8 @@
 //   log.js       launcher.log              requests.js  checking links passed in
 //   browser.js   Chrome launch, pages      actions.js   the app's buttons
 //   steamvr.js   SteamVR helpers           windows.js   clipboard, window focus
+//   setup.js     first-run setup           native-host.js  how the extension starts the app
+//   start.html   the app home page         uninstall.ps1   removes it again
 const { log } = require('./app/log');
 const { findBrowser } = require('./app/paths');
 const { requestFromArgs } = require('./app/requests');
@@ -23,7 +25,7 @@ async function main() {
   // First run (or the folder moved): register the extension helper, the xrplayer:// link and shortcuts.
   let welcome = false;   // first run: the start page shows how to add the extension
   try {
-    const s = require('./setup.js').setup();
+    const s = require('./app/setup.js').setup();
     if (s.changed) log(s.firstRun ? 'first run: set up the extension helper, link and shortcuts' : 'setup updated for this folder');
     welcome = s.firstRun;
   } catch (e) { log('setup failed:', e.message); }

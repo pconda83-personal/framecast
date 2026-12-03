@@ -1,12 +1,12 @@
 // Builds the ready-to-run download: dist/XR-Video-Player-<version>-windows.zip
 // It contains the app, the Chrome extension, its one library (node_modules) and Node.js itself
 // (node\node.exe), so people only unzip it and double-click "XR Video Player.vbs".
-// Run:  node build-release.js     (then upload the ZIP on GitHub: Releases > Draft a new release)
+// Run:  node scripts/build-release.js   (or: npm run build)     (then upload the ZIP on GitHub: Releases > Draft a new release)
 const fs = require('fs');
 const path = require('path');
 const { execFileSync, execSync } = require('child_process');
 
-const ROOT = __dirname;
+const ROOT = path.join(__dirname, '..');
 const version = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8')).version;
 const DIST = path.join(ROOT, 'dist');
 const STAGE = path.join(DIST, 'XR Video Player');
@@ -18,7 +18,7 @@ fs.mkdirSync(STAGE, { recursive: true });
 // The project's own files: everything Git would publish (so logs and this PC's files stay out).
 const files = execFileSync('git', ['ls-files', '--cached', '--others', '--exclude-standard'], { cwd: ROOT, encoding: 'utf8' })
   .split('\n').map(s => s.trim()).filter(Boolean)
-  .filter(f => fs.existsSync(path.join(ROOT, f)) && !/^(build-release\.js|\.gitignore|(store|design|docs)\/.*)$/.test(f));   // store, design kit, docs: not needed in the app
+  .filter(f => fs.existsSync(path.join(ROOT, f)) && !/^(\.gitignore|(scripts|store|design|docs|tests)\/.*)$/.test(f));   // developer scripts, store, design kit, docs, tests: not needed in the app
 for (const f of files) {
   fs.mkdirSync(path.dirname(path.join(STAGE, f)), { recursive: true });
   fs.copyFileSync(path.join(ROOT, f), path.join(STAGE, f));
@@ -43,7 +43,7 @@ console.log(`\nBuilt ${ZIP} (${(fs.statSync(ZIP).size / 1048576).toFixed(1)} MB)
 
 // The extension for the Chrome Web Store: the same files, without the "key" (the store gives it its own ID).
 const STORE = path.join(DIST, 'store-extension');
-fs.cpSync(path.join(ROOT, 'chrome-extension'), STORE, { recursive: true });
+fs.cpSync(path.join(ROOT, 'extension'), STORE, { recursive: true });
 const manifest = JSON.parse(fs.readFileSync(path.join(STORE, 'manifest.json'), 'utf8'));
 delete manifest.key;
 fs.writeFileSync(path.join(STORE, 'manifest.json'), JSON.stringify(manifest, null, 2));

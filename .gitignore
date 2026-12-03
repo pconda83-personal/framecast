@@ -1,6 +1,6 @@
 # Created on each PC by register.bat (contain that PC's paths)
-native-host.bat
-com.xrvideoplayer.launcher.json
+app/native-host.bat
+app/com.xrvideoplayer.launcher.json
 node-path.txt
 
 # Logs (they list the pages you watched)

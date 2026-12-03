@@ -1,7 +1,7 @@
 # Removes XR Video Player from this Windows account: everything the app set up on its first run.
 # Run it from Settings > Apps > Installed apps, or with "Uninstall XR Video Player.bat".
 $ErrorActionPreference = 'SilentlyContinue'
-$dir  = Split-Path -Parent $MyInvocation.MyCommand.Path
+$dir  = Split-Path -Parent (Split-Path -Parent $MyInvocation.MyCommand.Path)   # the app folder (this file is in app\)
 $data = Join-Path $env:LOCALAPPDATA 'XRVideoPlayer'
 $Host.UI.RawUI.WindowTitle = 'Uninstall XR Video Player'
 

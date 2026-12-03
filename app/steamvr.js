@@ -2,13 +2,12 @@
 const fs = require('fs');
 const path = require('path');
 const { execFile, execFileSync } = require('child_process');
-const { ROOT } = require('./paths');
 const { log } = require('./log');
 
 // Opens the SteamVR menu on its desktop view (what the Steam button does), so you can
 // see your PC desktop in the headset without pressing anything.
 function openSteamVRDesktop() {
-  return new Promise(resolve => execFile('python', ['-I', path.join(ROOT, 'steamvr-desktop.py')],
+  return new Promise(resolve => execFile('python', ['-I', path.join(__dirname, 'steamvr-desktop.py')],
     { windowsHide: true, timeout: 10000 }, (err, stdout) => {
       log('SteamVR desktop view:', err ? 'failed (' + (err.code ?? err.message) + ')' : String(stdout).trim());
       resolve();

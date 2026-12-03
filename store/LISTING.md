@@ -4,11 +4,11 @@ Everything for publishing the extension, field by field, in the order the
 [Developer Dashboard](https://chrome.google.com/webstore/devconsole) asks for it.
 
 **Files**
-- Package to upload: `dist/XR-Video-Player-extension-<version>-chrome-web-store.zip` (made by `node build-release.js`; the same extension without the `key`, which the store doesn't accept)
+- Package to upload: `dist/XR-Video-Player-extension-<version>-chrome-web-store.zip` (made by `npm run build`; the same extension without the `key`, which the store doesn't accept)
 - Screenshots (1280×800): `store/screenshot-1-home.png`, `store/screenshot-2-vr-menu.png`
 - Small promo tile (440×280): `store/promo-small.png`
 - Icon: taken from the package (`icon128.png`)
-- Remake the images any time with `node store/make-images.js`
+- Remake the images any time with `node scripts/make-store-images.js`
 
 ---
 
@@ -91,5 +91,5 @@ Then tick all three certifications:
 ## After it's approved
 
 1. Copy the extension's ID from the dashboard (32 letters, at the top of the item page)
-2. Put it in `setup.js`: `const STORE_IDS = ['<the id>'];`, then commit, push and build a new release
+2. Put it in `app/setup.js`: `const STORE_IDS = ['<the id>'];`, then commit, push and build a new release
 3. In the README and the app's start page, point people to the store link instead of Developer mode

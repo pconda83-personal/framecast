@@ -6,7 +6,8 @@
   "description": "Play web videos in SteamVR: open a page, press Play in VR.",
   "main": "launcher.js",
   "scripts": {
-    "start": "node launcher.js"
+    "start": "node launcher.js",
+    "build": "node scripts/build-release.js"
   },
   "dependencies": {
     "puppeteer-core": "^24.43.1"

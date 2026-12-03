@@ -35,7 +35,7 @@ function makeAppAction({ browser, exe, goHome }) {
     // Adding the extension: Chrome's extensions page in your own Chrome, and the folder to load,
     // shown selected in File Explorer (it can be dragged onto that page).
     if (action === 'extsetup') {
-      const folder = path.join(ROOT, 'chrome-extension');
+      const folder = path.join(ROOT, 'extension');
       startChrome(['chrome://extensions/']);
       spawn('explorer.exe', ['/select,', folder], { detached: true, stdio: 'ignore' }).unref();
       log('extension setup: opened the extensions page and the folder');

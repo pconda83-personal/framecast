@@ -12,7 +12,7 @@ const CHROME = ['C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe', 'C
   path.join(process.env.LOCALAPPDATA || '', 'Google\\Chrome\\Application\\chrome.exe')].find(p => fs.existsSync(p));
 const SHOTS = path.join(__dirname, 'screens');
 const INJECT = require(path.join(APP, 'page'))();
-const START = pathToFileURL(path.join(APP, 'start.html')).href;
+const START = pathToFileURL(path.join(APP, 'app', 'start.html')).href;
 const shot = f => path.join(SHOTS, f);
 
 // A stand-in web page with a playing video (a moving gradient), for showing the in-page panel.
@@ -69,9 +69,9 @@ const ROBOT_PAGE = '<!DOCTYPE html><meta charset="utf-8"><title>Just a moment...
 
   // 10-11. The Chrome extension: the page it shows when the app isn't running, and its icons
   const p2 = await b.newPage(); await p2.setViewport({ width: 1000, height: 640 });
-  await p2.goto(pathToFileURL(path.join(APP, 'chrome-extension', 'launch.html')).href + '?title=Iceland%20%26%20Beyond');
+  await p2.goto(pathToFileURL(path.join(APP, 'extension', 'launch.html')).href + '?title=Iceland%20%26%20Beyond');
   await p2.screenshot({ path: shot('10-extension-app-not-running.png') });
-  const icon = s => 'data:image/png;base64,' + fs.readFileSync(path.join(APP, 'chrome-extension', `icon${s}.png`)).toString('base64');
+  const icon = s => 'data:image/png;base64,' + fs.readFileSync(path.join(APP, 'extension', `icon${s}.png`)).toString('base64');
   await p2.setContent(`<body style="margin:0;display:flex;font:14px system-ui">${['#f1f3f4', '#202124'].map(bg => `<div style="background:${bg};color:${bg === '#202124' ? '#eee' : '#222'};padding:30px;display:flex;gap:30px;align-items:end">
     ${[16, 32, 48, 128].map(s => `<div style="text-align:center"><img src="${icon(s)}" width=${s} height=${s}><div>${s}px</div></div>`).join('')}</div>`).join('')}</body>`);
   await p2.setViewport({ width: 1000, height: 220 }); await p2.screenshot({ path: shot('11-extension-icons.png') });
@@ -82,9 +82,9 @@ const ROBOT_PAGE = '<!DOCTYPE html><meta charset="utf-8"><title>Just a moment...
   fs.rmSync(KIT, { recursive: true, force: true }); fs.mkdirSync(path.join(KIT, 'source'), { recursive: true });
   fs.copyFileSync(path.join(__dirname, 'DESIGN-BRIEF.md'), path.join(KIT, 'DESIGN-BRIEF.md'));
   fs.cpSync(SHOTS, path.join(KIT, 'screens'), { recursive: true });
-  for (const f of ['start.html', 'vr-videos.js', 'xr-player.ico']) fs.copyFileSync(path.join(APP, f), path.join(KIT, 'source', f));
+  for (const f of ['start.html', 'vr-videos.js', 'xr-player.ico']) fs.copyFileSync(path.join(APP, 'app', f), path.join(KIT, 'source', f));
   fs.writeFileSync(path.join(KIT, 'source', 'inject.js'), INJECT);   // the page script, joined from page/*.js
-  fs.cpSync(path.join(APP, 'chrome-extension'), path.join(KIT, 'source', 'chrome-extension'), { recursive: true });
+  fs.cpSync(path.join(APP, 'extension'), path.join(KIT, 'source', 'chrome-extension'), { recursive: true });
   fs.mkdirSync(path.join(KIT, 'store'));
   for (const f of fs.readdirSync(path.join(APP, 'store')).filter(f => f.endsWith('.png'))) fs.copyFileSync(path.join(APP, 'store', f), path.join(KIT, 'store', f));
   const ZIP = path.join(DIST, 'XR-Video-Player-design-kit.zip'); fs.rmSync(ZIP, { force: true });

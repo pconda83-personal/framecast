@@ -4,13 +4,14 @@
 //  - Start Menu and Desktop shortcuts
 //  - an entry in Windows Settings > Apps > Installed apps, to remove it again (uninstall.ps1)
 // It runs again only when the app folder or Node.js changes (e.g. the folder was moved).
-// Also usable on its own:  node setup.js
+// Also usable on its own:  node app/setup.js
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const { execFileSync } = require('child_process');
 
-const DIR = __dirname;
+const DIR = path.join(__dirname, '..');   // the app folder (launcher, VBS, package.json)
+const APP = __dirname;                     // app/: the helper, icon, uninstaller
 const DATA = path.join(process.env.LOCALAPPDATA || DIR, 'XRVideoPlayer');
 const STAMP = path.join(DATA, 'setup.json');
 const HOST_KEY = 'HKCU\\Software\\Google\\Chrome\\NativeMessagingHosts\\com.xrvideoplayer.launcher';
@@ -20,7 +21,7 @@ const APPS_KEY = 'HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\
 
 // The extension's ID comes from the public key in its manifest, so it's the same on every PC.
 function extensionId() {
-  const manifest = JSON.parse(fs.readFileSync(path.join(DIR, 'chrome-extension', 'manifest.json'), 'utf8'));
+  const manifest = JSON.parse(fs.readFileSync(path.join(DIR, 'extension', 'manifest.json'), 'utf8'));
   return crypto.createHash('sha256').update(Buffer.from(manifest.key, 'base64')).digest('hex').slice(0, 32)
     .replace(/./g, h => String.fromCharCode(97 + parseInt(h, 16)));
 }
@@ -39,20 +40,22 @@ function setup({ force = false } = {}) {
   let stamp = null;
   try { stamp = JSON.parse(fs.readFileSync(STAMP, 'utf8')); } catch {}
   const node = process.execPath;
-  if (!force && stamp && stamp.dir === DIR && stamp.node === node && String(stamp.ids) === String(allowedIds()) && fs.existsSync(path.join(DIR, 'native-host.bat'))) {
+  if (!force && stamp && stamp.dir === DIR && stamp.node === node && String(stamp.ids) === String(allowedIds()) && fs.existsSync(path.join(APP, 'native-host.bat'))) {
     return { firstRun: false, changed: false };
   }
   const firstRun = !stamp;
   const wscript = path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'wscript.exe');
   const vbs = path.join(DIR, 'XR Video Player.vbs');
-  const icon = path.join(DIR, 'xr-player.ico');
+  const icon = path.join(APP, 'xr-player.ico');
   const version = JSON.parse(fs.readFileSync(path.join(DIR, 'package.json'), 'utf8')).version;
 
   // Files that hold this PC's paths
   fs.writeFileSync(path.join(DIR, 'node-path.txt'), node);   // read by XR Video Player.vbs
-  const bat = path.join(DIR, 'native-host.bat');
+  // (before 1.5 these two were in the app folder itself: remove the old copies)
+  for (const f of ['native-host.bat', 'com.xrvideoplayer.launcher.json']) try { fs.unlinkSync(path.join(DIR, f)); } catch {}
+  const bat = path.join(APP, 'native-host.bat');
   fs.writeFileSync(bat, `@echo off\r\n"${node}" "%~dp0native-host.js" %*\r\n`);
-  const hostJson = path.join(DIR, 'com.xrvideoplayer.launcher.json');
+  const hostJson = path.join(APP, 'com.xrvideoplayer.launcher.json');
   fs.writeFileSync(hostJson, JSON.stringify({
     name: 'com.xrvideoplayer.launcher', description: 'Starts XR Video Player', path: bat, type: 'stdio',
     allowed_origins: allowedIds().map(id => `chrome-extension://${id}/`),
@@ -65,7 +68,7 @@ function setup({ force = false } = {}) {
   reg(LINK_KEY, '/v', 'URL Protocol', '/t', 'REG_SZ', '/d', '');
   reg(LINK_KEY + '\\DefaultIcon', '/ve', '/t', 'REG_SZ', '/d', icon + ',0');
   reg(LINK_KEY + '\\shell\\open\\command', '/ve', '/t', 'REG_SZ', '/d', `"${wscript}" "${vbs}" "%1"`);
-  const uninstall = `powershell.exe -NoProfile -ExecutionPolicy Bypass -File "${path.join(DIR, 'uninstall.ps1')}"`;
+  const uninstall = `powershell.exe -NoProfile -ExecutionPolicy Bypass -File "${path.join(APP, 'uninstall.ps1')}"`;
   reg(APPS_KEY, '/v', 'DisplayName', '/t', 'REG_SZ', '/d', 'XR Video Player');
   reg(APPS_KEY, '/v', 'DisplayVersion', '/t', 'REG_SZ', '/d', version);
   reg(APPS_KEY, '/v', 'DisplayIcon', '/t', 'REG_SZ', '/d', icon);

@@ -1,7 +1,7 @@
 // Writes "VR videos bookmarks.html" (Chrome: Bookmarks > Import bookmarks and settings > Bookmarks HTML file).
 const fs = require('fs');
 const path = require('path');
-const { VR_SITES, VR_TOP } = require('./vr-videos.js');
+const { VR_SITES, VR_TOP } = require('../app/vr-videos.js');
 const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const now = Math.floor(Date.now() / 1000);
 const folder = (name, groups, pad) => {
@@ -23,6 +23,6 @@ const out = `<!DOCTYPE NETSCAPE-Bookmark-file-1>
 ${folder('VR video websites', VR_SITES, '        ')}${folder('Top quality VR videos', VR_TOP, '        ')}    </DL><p>
 </DL><p>
 `;
-const file = path.join(__dirname, 'VR videos bookmarks.html');
+const file = path.join(__dirname, '..', 'VR videos bookmarks.html');
 fs.writeFileSync(file, out);
 console.log('wrote', file);

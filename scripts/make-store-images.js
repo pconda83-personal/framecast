@@ -8,8 +8,8 @@ const APP = path.join(__dirname, '..');
 const puppeteer = require(path.join(APP, 'node_modules', 'puppeteer-core'));
 const CHROME = ['C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe', 'C:\\Program Files (x86)\\Google\\Chrome\\Application\\chrome.exe',
   path.join(process.env.LOCALAPPDATA || '', 'Google\\Chrome\\Application\\chrome.exe')].find(p => fs.existsSync(p));
-const out = f => path.join(__dirname, f);
-const icon = 'data:image/png;base64,' + fs.readFileSync(path.join(APP, 'chrome-extension', 'icon128.png')).toString('base64');
+const out = f => path.join(APP, 'store', f);
+const icon = 'data:image/png;base64,' + fs.readFileSync(path.join(APP, 'extension', 'icon128.png')).toString('base64');
 
 const frame = (title, sub, body) => `<!DOCTYPE html><meta charset="utf-8"><style>
   body { margin: 0; width: 1280px; height: 800px; background: linear-gradient(135deg, #0d1b2a, #111318 55%, #1a1030);
@@ -24,7 +24,7 @@ const frame = (title, sub, body) => `<!DOCTYPE html><meta charset="utf-8"><style
 
   // 1. The app's home page, inside a frame
   await p.setViewport({ width: 1100, height: 900, deviceScaleFactor: 1 });
-  await p.goto(pathToFileURL(path.join(APP, 'start.html')).href);
+  await p.goto(pathToFileURL(path.join(APP, 'app', 'start.html')).href);
   const home = await p.screenshot({ encoding: 'base64' });
   await p.setViewport({ width: 1280, height: 800 });
   await p.setContent(frame('Click the extension on any video', 'It opens in XR Video Player on your PC and starts VR in SteamVR',
@@ -33,7 +33,7 @@ const frame = (title, sub, body) => `<!DOCTYPE html><meta charset="utf-8"><style
 
   // 2. The VR menu, drawn by the app's own code
   await p.evaluateOnNewDocument(require(path.join(APP, 'page'))());
-  await p.goto(pathToFileURL(path.join(APP, 'start.html')).href);
+  await p.goto(pathToFileURL(path.join(APP, 'app', 'start.html')).href);
   const menu = await p.evaluate(() => {
     const X = window.__xrvp, c = document.createElement('canvas'); c.width = X.MENU_W; c.height = X.MENU_H;
     X.drawMenu(c.getContext('2d'), { paused: false, modeLabel: '180\u00b0 3D', hover: 'mode', canSee: true, room: true, see: false,

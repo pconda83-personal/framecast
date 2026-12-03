@@ -1,15 +1,15 @@
 """Opens the SteamVR menu (dashboard) on the desktop view, as if you pressed the Steam button.
 
-Usage:  python -I steamvr-desktop.py          open the desktop view
-        python -I steamvr-desktop.py --probe  list which desktop views SteamVR has (changes nothing)
+Usage:  python -I app/steamvr-desktop.py          open the desktop view
+        python -I app/steamvr-desktop.py --probe  list which desktop views SteamVR has (changes nothing)
 Exit code 0: done. 2: SteamVR is not running.
 """
 import os
 import sys
 import time
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'py'))
-import openvr  # Valve's OpenVR bindings, installed into ./py
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'py'))
+import openvr  # Valve's OpenVR bindings, installed into the app folder's py\
 
 # Names SteamVR has used for its desktop view, most likely first.
 CANDIDATES = ['system.desktop.1', 'system.desktop.0', 'system.desktop', 'valve.steam.desktop']

@@ -1,7 +1,6 @@
 // Small Windows helpers: the clipboard (Paste link / Copy link) and bringing windows to the front.
 const path = require('path');
 const { execFile } = require('child_process');
-const { ROOT } = require('./paths');
 
 // Windows clipboard. Text goes through stdin/stdout only, never into a command line.
 function clipboard(op, text) {
@@ -17,7 +16,7 @@ function clipboard(op, text) {
   });
 }
 
-const FOCUS = ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', path.join(ROOT, 'focus-chrome.ps1')];
+const FOCUS = ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', path.join(__dirname, 'focus-chrome.ps1')];
 
 // Bring the app's own window to the front (fire and forget).
 function focusAppWindow() {

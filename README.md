@@ -16,7 +16,7 @@ You need Windows 10 or 11, SteamVR with a headset, and Google Chrome (or Microso
 1. Download the ZIP from the [Releases](../../releases) page and unzip it anywhere (for example your Documents folder)
 2. Double-click **XR Video Player.vbs**. If Windows asks whether to open it, click **Open**
 3. The app opens and shows how to add the Chrome extension (one time):
-   click **Open Chrome's extensions page**, turn on **Developer mode**, and drag the selected `chrome-extension` folder onto the page
+   click **Open Chrome's extensions page**, turn on **Developer mode**, and drag the selected `extension` folder onto the page
 
 On its first run the app adds Start Menu and Desktop shortcuts and sets up the extension's helper, for your Windows account only (no admin rights). Keep the folder where it is; if you move it, start the app once from the new place.
 
@@ -29,13 +29,26 @@ Settings → Apps → Installed apps → **XR Video Player** → Uninstall (or d
 - Start the app from the Start Menu or Desktop shortcut, or just click the extension on a page with a video
 - In the app, open any video page and press **🥽 Play in VR** (it starts by itself when opened from the extension)
 - In VR: press the trigger to show the menu; the right stick zooms and turns 180°/360° videos, and clicking it faces the front again
-- `node make-bookmarks.js` writes `VR videos bookmarks.html` from `vr-videos.js`, to import into Chrome
+- `node scripts/make-bookmarks.js` writes `VR videos bookmarks.html` from `app/vr-videos.js`, to import into Chrome
 
 ## Running from the source code
 
 With [Node.js](https://nodejs.org) 18 or newer: `npm install`, then `npm start` (the first run sets things up as above).
 Optional: `pip install --target py openvr` lets the app open the SteamVR desktop view for you (needs [Python](https://www.python.org) 3).
-`node build-release.js` builds the ready-to-run ZIP (with Node.js included) in `dist/`.
+`npm run build` (or `node scripts/build-release.js`) builds the ready-to-run ZIP (with Node.js included) in `dist/`.
+
+Where things are:
+
+| Folder | What's in it |
+|---|---|
+| `launcher.js` | the app's entry point (short; the work is in `app/`) |
+| `app/` | the Windows side: starting Chrome, the app's buttons, single instance, SteamVR helpers, first-run setup, the extension's helper, the app home page (`start.html`) and uninstaller |
+| `page/` | the page script added to every page in the app: the Play in VR panel, format detection and the whole VR view |
+| `extension/` | the Chrome extension |
+| `scripts/` | developer tools: release build, store images, bookmarks file |
+| `store/` | Chrome Web Store listing text and images |
+| `design/` | the design kit and the clickable prototype |
+| `docs/` | plans and notes |
 
 ## Privacy and safety
 
