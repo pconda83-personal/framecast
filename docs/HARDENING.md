@@ -134,6 +134,12 @@ Order: 6 (tests + CI = the integ environment), 10 (integ / staging / production,
     extension IDs, uninstall entry, shortcuts, and an orange "BETA" mark on the home page and icon.
     setup.js, uninstall.ps1, launcher and extension read it instead of hard-coded values.
   - **10f. Docs.** `docs/RELEASING.md`: the flow above as a checklist, with a diagram, written to teach.
+- [ ] 11. **Community ratings for videos** (user's idea, 2026-12-03; needs the user's choice of approach).
+  "Top videos" only makes sense if it reflects what people actually like. Until then the section is called
+  "Hand-picked". Options: (a) no server: thumbs up/down in the app opens a pre-filled GitHub issue/discussion
+  vote; a GitHub Action totals votes into `ratings.json` that the app downloads (needs a GitHub account to vote,
+  slow, low effort); (b) a tiny free backend (e.g. Cloudflare Worker + KV): anonymous one-tap ratings, abuse
+  limits per install, privacy notice update; (c) keep curated. Show "Most liked this week" from the totals.
 
 ## Log
 - Step 1 done: switches removed; video-access.js adds CORS headers to media responses only for the opened page's origin (tested: cross-site mp4 readable after reload, embedded third-party frame refused); inject.js makeReadable() reloads a cross-site video in readable mode inside VR; embedded cross-site players get "Open the embedded video". YouTube (MSE) needs nothing. Not yet verified: Vimeo and DeoVR in the headset (user test).
