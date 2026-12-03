@@ -214,7 +214,7 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke
   <div id="room"><div class="win"></div><div class="sofa"></div></div>
   <div id="screenwin" class="vid"></div>
   <div id="vrtoast" style="position:absolute;left:50%;top:24px;transform:translateX(-50%);display:none;align-items:center;gap:8px;padding:12px 20px;border-radius:999px;font-size:17px;background:rgba(24,22,44,.8);box-shadow:inset 1.5px 1.5px 0 rgba(255,255,255,.4),0 10px 30px rgba(0,0,0,.4);z-index:20;animation:fadein .25s"></div>
-  <div id="vrnote">Headset view · your keyboard is the controller: <b>Space</b>=A · <b>B</b> · <b>X</b> · <b>Y</b> · <b>arrows</b>=left stick · <b>Q</b>=left stick click · <b>R</b>=right stick click (hold = rotate) · <b>M</b>=menu button (player + help) · <b>H</b>=menu button 2 (help)</div>
+  <div id="vrnote">Headset view · your keyboard is the controller: <b>Space</b>=A · <b>B</b> · <b>X</b> · <b>Y</b> · <b>arrows</b>=left stick · <b>W A S D</b>=right stick · <b>R</b>=right stick click (hold = rotate) · <b>M</b>=menu button (player + help) · <b>H</b>=menu button 2 (help)</div>
   <button id="helptab" aria-label="Help"><span style="font-size:26px">?</span>Help</button>
   <div id="help">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px"><b style="font-size:30px">Controls</b><span class="muted" style="font-size:13px">click anywhere to close</span></div>
@@ -227,22 +227,22 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke
       <tr><td><span class="key">Menu</span></td><td>Player controls + this Help</td></tr>
       <tr><td><span class="key">Menu 2</span></td><td>Just this Help</td></tr>
       <tr><td>Trigger</td><td>Press what you point at · show the menu</td></tr>
-      <tr><td>Hold grip + move</td><td>Grab the picture and drag it</td></tr>
     </table>
     <div class="sec" style="margin:14px 0 4px">Sticks</div>
     <table>
       <tr><td>Left stick ← →</td><td>Back / forward 10 s</td></tr>
-      <tr><td>Left stick ↑ ↓</td><td>Size (or Depth, see below)</td></tr>
-      <tr><td>Click left stick</td><td>Switch ↑ ↓ between Size and Depth (3D)</td></tr>
-      <tr><td>Right stick</td><td>Turn and tilt the view (180° / 360°)</td></tr>
+      <tr><td>Left stick ↑ ↓</td><td>Volume</td></tr>
+      <tr><td>Right stick ↑ ↓</td><td>Size</td></tr>
+      <tr><td>Right stick ← →</td><td>3D depth: closer / farther</td></tr>
       <tr><td>Click right stick</td><td>Face the front again</td></tr>
       <tr><td>Hold right stick click</td><td>Rotate the picture 90°</td></tr>
+      <tr><td>Hold grip + move</td><td>Grab and turn or move the picture</td></tr>
     </table>
   </div>
   <div id="more">
     <div class="col"><div class="sec">Picture</div>
-      <div class="stp" data-key="L stick ↕"><button class="vc" data-step="size" data-d="-1">−</button><span>Size <span id="sizev">100%</span></span><button class="vc" data-step="size" data-d="1">+</button></div>
-      <div class="stp" id="depthrow" data-key="L click, then ↕"><button class="vc" data-step="depth" data-d="-1">−</button><span>Depth <span id="depthv">0</span></span><button class="vc" data-step="depth" data-d="1">+</button></div>
+      <div class="stp" data-key="R stick ↕"><button class="vc" data-step="size" data-d="-1">−</button><span>Size <span id="sizev">100%</span></span><button class="vc" data-step="size" data-d="1">+</button></div>
+      <div class="stp" id="depthrow" data-key="R stick ↔"><button class="vc" data-step="depth" data-d="-1">−</button><span>Depth <span id="depthv">0</span></span><button class="vc" data-step="depth" data-d="1">+</button></div>
       <button class="vc row62" id="rotate" data-key="hold R click">⟳ Rotate</button>
     </div>
     <div class="col"><div class="sec">Your room</div>
@@ -497,12 +497,12 @@ document.addEventListener('keydown', e => {
   else if (k === 'b') { st.fmt = (st.fmt + 1) % FORMATS.length; st.auto = false; fmtUI(); vrUI(); ctl('B', `Format: <b>${FORMATS[st.fmt]}</b> · remembered`); }
   else if (k === 'x') { st.room = !st.room; vrUI(); ctl('X', 'Room ' + (st.room ? 'on' : 'off')); }
   else if (k === 'y') { st.pass = !st.pass; vrUI(); ctl('Y', 'Passthrough ' + (st.pass ? 'on' : 'off')); }
-  else if (k === 'q') { if (!STEREO.includes(st.fmt)) ctl('L click', 'Depth is only for 3D videos'); else { st.lmode = st.lmode === 'size' ? 'depth' : 'size'; ctl('L click', 'Left stick ↑↓ now changes <b>' + (st.lmode === 'size' ? 'Size' : 'Depth') + '</b>'); } }
-  else if (k === 'arrowleft' || k === 'arrowright') { st.t = Math.max(0, Math.min(st.dur, st.t + (k === 'arrowright' ? 10 : -10))); vrUI(); ctl('L stick', k === 'arrowright' ? 'Forward 10 s' : 'Back 10 s'); }
-  else if (k === 'arrowup' || k === 'arrowdown') { const d = k === 'arrowup' ? 1 : -1;
-    if (st.lmode === 'depth' && STEREO.includes(st.fmt)) { st.depth = Math.max(-5, Math.min(5, st.depth + d)); ctl('L stick', 'Depth ' + (st.depth > 0 ? '+' : '') + st.depth); }
-    else { st.size = Math.max(60, Math.min(150, st.size + d * 10)); ctl('L stick', 'Size ' + st.size + '%'); }
-    vrUI(); }
+  // Left stick: ←→ back / forward 10 s, ↑↓ volume
+  else if (k === 'arrowleft' || k === 'arrowright') { st.t = Math.max(0, Math.min(st.dur, st.t + (k === 'arrowright' ? 10 : -10))); vrUI(); ctl('L stick ↔', k === 'arrowright' ? 'Forward 10 s' : 'Back 10 s'); }
+  else if (k === 'arrowup' || k === 'arrowdown') { st.vol = Math.max(0, Math.min(100, (st.vol ?? 80) + (k === 'arrowup' ? 10 : -10))); ctl('L stick ↕', 'Volume ' + st.vol + '%'); }
+  // Right stick: ↑↓ size, ←→ depth (3D only)
+  else if (k === 'w' || k === 's') { st.size = Math.max(60, Math.min(150, st.size + (k === 'w' ? 10 : -10))); vrUI(); ctl('R stick ↕', 'Size ' + st.size + '%'); }
+  else if (k === 'a' || k === 'd') { if (!STEREO.includes(st.fmt)) ctl('R stick ↔', 'Depth is only for 3D videos'); else { st.depth = Math.max(-5, Math.min(5, st.depth + (k === 'd' ? 1 : -1))); vrUI(); ctl('R stick ↔', 'Depth ' + (st.depth > 0 ? '+' : '') + st.depth + (k === 'd' ? ' (farther)' : ' (closer)')); } }
   else if (k === 'r') { rDown = performance.now(); }
   // Menu button 1: player controls + Help together (press again: hide both)
   else if (k === 'm') { const showing = st.menu && $('#help').classList.contains('open');
