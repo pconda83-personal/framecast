@@ -20,7 +20,7 @@ Rules for every step
   came from a link: launcher marks requests from command-line links as `untrusted`, and the app shows
   "Open <site>?" on its start page with Open / Cancel instead of going there.
   The native helper's requests stay trusted: native-host.js passes `--from-helper` to the VBS/launcher.
-- [ ] **7. Log less.** `launcher.log`: log site names (hostname), not full addresses; drop the
+- [x] **7. Log less.** `launcher.log`: log site names (hostname), not full addresses; drop the
   `[page]` chatter that contains titles; keep only the last ~500 KB (trim at start).
 - [ ] **1. Browser security back on.** Remove `--disable-web-security`, `--disable-site-isolation-trials`,
   `--disable-features=IsolateOrigins,site-per-process` and `--test-type` from `launchOptions`.

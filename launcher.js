@@ -5,8 +5,19 @@ const path = require('path');
 const { pathToFileURL } = require('url');
 const puppeteer = require('puppeteer-core');
 
+// The log is for troubleshooting, so it names sites but not the pages or videos you watched:
+// every web address in a message is cut down to its site name. It is kept under ~512 KB.
 const LOG = path.join(__dirname, 'launcher.log');
-const log = (...a) => fs.appendFileSync(LOG, `[${new Date().toISOString()}] ${a.join(' ')}\n`);
+const siteOnly = s => String(s).replace(/\b(?:https?|xrplayer):\/\/[^\s"'<>]*/gi, u => {
+  try { return new URL(u).hostname || 'link'; } catch { return 'link'; }
+});
+try {
+  if (fs.statSync(LOG).size > 512 * 1024) {
+    const keep = fs.readFileSync(LOG, 'utf8').slice(-256 * 1024);
+    fs.writeFileSync(LOG, keep.slice(keep.indexOf('\n') + 1));
+  }
+} catch {}
+const log = (...a) => fs.appendFileSync(LOG, `[${new Date().toISOString()}] ${siteOnly(a.join(' '))}\n`);
 
 const BROWSERS = [
   'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',

@@ -941,7 +941,7 @@
         const old = vrBtn.style.outline;
         vrBtn.style.outline = '3px solid #ffb74d';
         setTimeout(() => { vrBtn.style.outline = old; }, 6000);
-        vlog('site VR button found:', (vrBtn.getAttribute('aria-label') || vrBtn.getAttribute('title') || vrBtn.className || '').toString().slice(0, 60));
+        vlog('site VR button found');   // (not its label: that can name the video)
       }
       if (!vrBtn) lastVrBtn = null;
 
