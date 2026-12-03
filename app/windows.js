@@ -1,0 +1,33 @@
+// Small Windows helpers: the clipboard (Paste link / Copy link) and bringing windows to the front.
+const path = require('path');
+const { execFile } = require('child_process');
+const { ROOT } = require('./paths');
+
+// Windows clipboard. Text goes through stdin/stdout only, never into a command line.
+function clipboard(op, text) {
+  const ps = op === 'write'
+    ? '[Console]::InputEncoding=[Text.Encoding]::UTF8; Set-Clipboard -Value ([Console]::In.ReadToEnd())'
+    : '[Console]::OutputEncoding=[Text.Encoding]::UTF8; Get-Clipboard -Raw';
+  return new Promise(resolve => {
+    const child = execFile('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', ps],
+      { windowsHide: true, timeout: 5000, encoding: 'utf8' },
+      (err, stdout) => resolve(err ? '' : (op === 'write' ? 'ok' : String(stdout || '').trim())));
+    if (op === 'write') child.stdin.end(String(text || ''));
+    else child.stdin.end();
+  });
+}
+
+const FOCUS = ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', path.join(ROOT, 'focus-chrome.ps1')];
+
+// Bring the app's own window to the front (fire and forget).
+function focusAppWindow() {
+  execFile('powershell.exe', [...FOCUS, '-App'], { windowsHide: true, timeout: 8000 }, () => {});
+}
+
+// Bring your normal Chrome to the front. Resolves 0 = done, 2 = no Chrome window open, else failed.
+function focusOwnChrome() {
+  return new Promise(resolve => execFile('powershell.exe', FOCUS,
+    { windowsHide: true, timeout: 8000 }, err => resolve(err ? (err.code ?? 1) : 0)));
+}
+
+module.exports = { clipboard, focusAppWindow, focusOwnChrome };

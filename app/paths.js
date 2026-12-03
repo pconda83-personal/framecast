@@ -1,0 +1,22 @@
+// Where things are: the app's own files, its data folder, and the browser it drives.
+const fs = require('fs');
+const path = require('path');
+const { pathToFileURL } = require('url');
+
+const ROOT = path.join(__dirname, '..');                                    // the app's folder
+const DATA = path.join(process.env.LOCALAPPDATA || ROOT, 'XRVideoPlayer');  // per-user data
+const INSTANCE = path.join(DATA, 'instance.json');   // port + secret of the running app (single instance)
+const PROFILE = path.join(DATA, 'profile');          // the app's own Chrome profile (not your normal one)
+const START = pathToFileURL(path.join(ROOT, 'start.html')).href;   // the app home page
+
+// Chrome first, Edge if there's no Chrome.
+const BROWSERS = [
+  'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',
+  'C:\\Program Files (x86)\\Google\\Chrome\\Application\\chrome.exe',
+  path.join(process.env.LOCALAPPDATA || '', 'Google\\Chrome\\Application\\chrome.exe'),
+  'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe',
+  'C:\\Program Files\\Microsoft\\Edge\\Application\\msedge.exe',
+];
+const findBrowser = () => BROWSERS.find(p => fs.existsSync(p));
+
+module.exports = { ROOT, DATA, INSTANCE, PROFILE, START, BROWSERS, findBrowser };

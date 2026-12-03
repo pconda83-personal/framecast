@@ -1,0 +1,153 @@
+// Chrome launch and page setup: starts the app's own Chrome window, adds the page script and the
+// app's functions to every page, opens requested links, and starts VR when the video is ready.
+const puppeteer = require('puppeteer-core');
+const { PROFILE, START } = require('./paths');
+const { log } = require('./log');
+const { handOver, listen, forgetInstance } = require('./instance');
+const { clipboard, focusAppWindow } = require('./windows');
+const { makeAppAction } = require('./actions');
+const { allowVideoReading } = require('../video-access.js');
+const pageScript = require('../page');
+
+function launchOptions(exe) {
+  return ({
+    executablePath: exe,
+    headless: false,
+    defaultViewport: null,
+    ignoreDefaultArgs: true,
+    args: [
+      `--user-data-dir=${PROFILE}`,
+      '--no-first-run',
+      '--no-default-browser-check',
+      '--hide-crash-restore-bubble',
+      '--start-maximized',
+      '--autoplay-policy=no-user-gesture-required',
+      // Browser security stays on. Reading the picture of a video from another site (needed for VR)
+      // is allowed narrowly instead: see allowVideoReading().
+      'about:blank',
+    ],
+  });
+}
+
+// Starts the app's browser. If it's already open but slow to answer, hands the request over instead.
+async function launch(exe, wanted) {
+  return puppeteer.launch(launchOptions(exe)).catch(async e => {
+    if (/existing browser session/i.test(String(e && e.message))) {
+      for (let i = 0; i < 6; i++) {
+        await new Promise(r => setTimeout(r, 1000));
+        if (await handOver(wanted)) { log('handed to running app (retry):', wanted ? wanted.url : '(start page)'); process.exit(0); }
+      }
+      log('the app window is open but not responding; close it and try again');
+      process.exit(1);
+    }
+    throw e;
+  });
+}
+
+// Runs the app in the launched browser. welcome: first run, so the start page shows how to add the extension.
+async function run(browser, wanted, exe, welcome) {
+  const INJECT = pageScript();   // the page script, joined from page/*.js
+
+  // Allow VR on every site in this app's own browser profile, so Chrome doesn't ask
+  // "wants to use virtual reality devices" for each website. Your normal Chrome is not changed.
+  try {
+    const cdp = await browser.target().createCDPSession();
+    await cdp.send('Browser.grantPermissions', { permissions: ['vr', 'ar'] });
+    log('VR allowed for all sites in the app');
+  } catch (e) { log('could not pre-allow VR:', e.message); }
+  await allowVideoReading(browser).then(() => log('video reading allowed for opened pages (security on)'))
+    .catch(e => log('could not set up video reading:', e.message));
+
+  const goHome = async () => {
+    const [page] = await browser.pages();
+    if (page) { await openRequest(page, { kind: 'home' }); await page.bringToFront(); }
+  };
+  const appAction = makeAppAction({ browser, exe, goHome });
+
+  // Every page gets the page script and the app's functions it calls.
+  const setup = async page => {
+    try {
+      await page.setBypassCSP(true);
+      await page.exposeFunction('__xrvpLog', msg => log('[page]', msg)).catch(() => {});
+      await page.exposeFunction('__xrvpClipboard', clipboard).catch(() => {});
+      await page.exposeFunction('__xrvpApp', appAction).catch(() => {});
+      await page.evaluateOnNewDocument(INJECT);
+      await page.evaluate(INJECT).catch(() => {});
+    } catch (e) { log('setup failed:', e.message); }
+  };
+  browser.on('targetcreated', async t => {
+    if (t.type() !== 'page') return;
+    const p = await t.page().catch(() => null);
+    if (p) await setup(p);
+  });
+
+  // A video file plays on the start page (resuming at t); a web page opens as it is,
+  // and the panel jumps its video to t once it loads.
+  async function openRequest(page, req) {
+    if (!req || req.kind === 'home') {
+      autoRun++;
+      await page.goto(START + (welcome ? '?welcome=1' : ''));   // first run: show how to add the extension
+      welcome = false;
+      log('opened start page'); return;
+    }
+    if (req.confirm) {
+      autoRun++;
+      const q = new URLSearchParams({ confirm: req.url, kind: req.kind, t: String(req.t), title: req.title, page: req.page || '' });
+      await page.goto(START + '?' + q.toString());
+      log('asked before opening a link to', new URL(req.url).hostname);
+      return;
+    }
+    if (req.kind === 'video') {
+      const q = new URLSearchParams({ video: req.url, t: String(req.t), title: req.title, page: req.page || '' });
+      await page.goto(START + '?' + q.toString());
+    } else {
+      await page.goto(req.url, { waitUntil: 'domcontentloaded' }).catch(e => log('page load:', e.message));
+      if (req.t > 0) await page.evaluate(t => { window.__xrvpResumeAt = t; }, req.t).catch(() => {});
+    }
+    log('opened', req.kind, req.url, req.t ? 'at ' + req.t + 's' : '');
+    autoStartVR(page);
+  }
+
+  // Waits (up to 45 s) for the page's main video, then presses Play in VR for you. The press comes
+  // from the app as a real user gesture, which Chrome requires before it starts VR.
+  let autoRun = 0;
+  async function autoStartVR(page) {
+    const run = ++autoRun;
+    const until = Date.now() + 45000;
+    while (run === autoRun && Date.now() < until) {
+      await new Promise(r => setTimeout(r, 1000));
+      if (run !== autoRun) return;
+      const ready = await page.evaluate(() => !!(window.__xrvp && window.__xrvp.autoReady && window.__xrvp.autoReady())).catch(() => false);
+      if (ready) {
+        const ok = await page.evaluate(() => window.__xrvp.autoGo()).catch(e => { log('auto VR failed:', e.message); return false; });
+        log(ok ? 'started VR automatically' : 'auto VR: not ready after all');
+        if (ok) return;
+      }
+    }
+    if (run === autoRun) log('auto VR: no main video found in time; press Play in VR yourself');
+  }
+
+  const [first] = await browser.pages();  await setup(first);
+  await openRequest(first, wanted);
+
+  // A new video replaces whatever is open: one tab, any VR session there ends.
+  listen(async req => {
+    try {
+      const pages = await browser.pages();
+      let page = pages[0];
+      for (const p of pages.slice(1)) await p.close().catch(() => {});
+      if (!page) { page = await browser.newPage(); await setup(page); }
+      await openRequest(page, req);
+      await page.bringToFront();
+      focusAppWindow();
+    } catch (e) { log('open failed:', e.message); }
+  });
+
+  browser.on('disconnected', () => {
+    log('browser closed');
+    forgetInstance();
+    process.exit(0);
+  });
+}
+
+module.exports = { launch, run, launchOptions };

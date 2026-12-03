@@ -1,0 +1,58 @@
+// The app's buttons (from the page panel, the VR menu and the start page), called by the page as
+// window.__xrvpApp(action, arg). makeAppAction() gets what it needs from browser.js.
+const path = require('path');
+const { spawn } = require('child_process');
+const { ROOT } = require('./paths');
+const { log } = require('./log');
+const { webUrl } = require('./requests');
+const { focusAppWindow, focusOwnChrome } = require('./windows');
+const { openSteamVRDesktop, hideSteamVRMenu } = require('./steamvr');
+
+// browser: the app's puppeteer browser; exe: Chrome's path; goHome(): opens the app home in the app's tab.
+function makeAppAction({ browser, exe, goHome }) {
+  const startChrome = args => spawn(exe, args, { detached: true, stdio: 'ignore' }).unref();
+
+  return async (action, arg) => {
+    log('app button:', action);
+
+    // App home (from VR: also show the desktop view, so you see the app's window in the headset).
+    if (action === 'home') {
+      try { await goHome(); } catch (e) { log('home failed:', e.message); }
+      focusAppWindow();
+      if (arg === 'fromvr') await openSteamVRDesktop();
+      return 'ok';
+    }
+
+    // Open this page in your own Chrome (its normal profile): a new tab in your open window.
+    if (action === 'openinchrome') {
+      const url = webUrl(arg);
+      if (!url) return 'bad url';
+      startChrome([url]);
+      log('opened in normal Chrome:', new URL(url).hostname);
+      return 'ok';
+    }
+
+    // Adding the extension: Chrome's extensions page in your own Chrome, and the folder to load,
+    // shown selected in File Explorer (it can be dragged onto that page).
+    if (action === 'extsetup') {
+      const folder = path.join(ROOT, 'chrome-extension');
+      startChrome(['chrome://extensions/']);
+      spawn('explorer.exe', ['/select,', folder], { detached: true, stdio: 'ignore' }).unref();
+      log('extension setup: opened the extensions page and the folder');
+      return folder;
+    }
+
+    // Back to your Chrome: bring its window to the front; only if none is open, start Chrome.
+    if (action === 'chrome') {
+      const code = await focusOwnChrome();
+      log('back to Chrome:', code === 0 ? 'brought Chrome to the front' : code === 2 ? 'no Chrome window, starting it' : 'focus failed (' + code + ')');
+      if (code === 2) startChrome([]);
+    }
+    if (action === 'chrome' || action === 'dashboard') await openSteamVRDesktop();
+    if (action === 'hidedash') { await hideSteamVRMenu(); return 'ok'; }
+    if (action === 'close') setTimeout(() => browser.close().catch(() => process.exit(0)), 300);
+    return 'ok';
+  };
+}
+
+module.exports = { makeAppAction };

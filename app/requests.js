@@ -1,0 +1,41 @@
+// Links passed in (from the Chrome extension, the command line or an xrplayer:// link).
+// Accepts  xrplayer://open?url=...&kind=video|page&t=<seconds>&title=...&page=...
+// or a plain http(s) address. Only http/https addresses are allowed, so a link
+// can't make the app open local files or other kinds of links.
+
+const webUrl = s => {
+  try { const u = new URL(String(s || '').trim()); return u.protocol === 'http:' || u.protocol === 'https:' ? u.href : null; }
+  catch { return null; }
+};
+
+// Turns whatever came in into a safe request, or null.
+function cleanRequest(r) {
+  if (!r) return null;
+  if (r.kind === 'home') return { kind: 'home', url: '', t: 0, title: '', page: '' };
+  const url = webUrl(r.url);
+  if (!url) return null;
+  const t = Math.max(0, Math.min(1e6, parseFloat(r.t) || 0));
+  return {
+    url, t,
+    confirm: !!r.confirm,   // ask before opening (it came from a link a website could have made)
+    kind: r.kind === 'video' ? 'video' : 'page',
+    title: String(r.title || '').slice(0, 300),
+    page: webUrl(r.page),
+  };
+}
+
+// The first usable link among the command-line arguments.
+function requestFromArgs(argv) {
+  for (const raw of argv) {
+    const a = String(raw || '').trim();
+    if (!a) continue;
+    if (/^xrplayer:/i.test(a)) {
+      try { return cleanRequest(Object.fromEntries(new URL(a).searchParams)); } catch { return null; }
+    }
+    const r = cleanRequest({ url: a });
+    if (r) return r;
+  }
+  return null;
+}
+
+module.exports = { webUrl, cleanRequest, requestFromArgs };
