@@ -74,7 +74,7 @@ broken up in an experienced-developer way so anyone can improve it quickly."
 
 ## Phase 2: other developer concerns (approved by the user on 2026-12-03; do after Phase 1b)
 
-Order: 6 (tests + CI), 9 (error reports, added by the user on 2026-12-03), 4 (update check), 3 (real .exe; code signing stays the user's decision: it costs money), 8, then 5 only if needed.
+Order: 6 (tests + CI = the integ environment), 10 (integ / staging / production, added by the user on 2026-12-03), 9 (error reports, added by the user on 2026-12-03), 4 (update check, per channel), 3 (real .exe; code signing stays the user's decision: it costs money), 8, then 5 only if needed.
 
 - [ ] 3. Replace `XR Video Player.vbs` with a real `XR Video Player.exe` (Node single-executable app); optional code signing (user's decision: costs money).
 - [ ] 4. "Update available" check against GitHub Releases on start.
@@ -107,8 +107,33 @@ Order: 6 (tests + CI), 9 (error reports, added by the user on 2026-12-03), 4 (up
     options, one recommended, rough size), **How many people / which versions**. It posts that as a comment
     on each issue, adds `triaged`, and writes a summary table to `docs/ERROR-REVIEW.md` for the user.
     Nothing gets fixed until the user picks a direction; then the normal plan → fix → test → commit flow.
+  - **9e. Channel.** Every report says which channel it came from (dev / integ / beta / production), so staging bugs are fixed before release.
   - **9d. Test.** Throw a fake error in the launcher and in a page, check `errors.jsonl` (no private data),
     the notice, the pre-filled issue page (don't submit), and run the review against a sample issue.
+- [ ] 10. **Integ, staging, production** (the user's ask, also to learn the right way at small scale).
+  There are no servers, so the environments are *release channels*: where a build is tested, and who gets it.
+  Rules: `main` is always releasable; work happens on short branches merged by pull request; a build is
+  made **once** and the same files are promoted (never rebuilt between staging and production); versions
+  follow semver (`1.2.0`, betas `1.2.0-beta.1`).
+  - **10a. Dev (local).** Run from source, extension loaded unpacked. Already how it works today.
+  - **10b. Integ.** GitHub Actions on every pull request and push to `main` (windows-latest): ESLint,
+    `npm test`, a headless smoke test (launcher starts, page script loads, VR menu draws, extension
+    decisions), then `build-release.js`. The ZIPs are kept as workflow artifacts for 14 days. A red check
+    blocks the merge (branch protection on `main`, which the user turns on in GitHub settings).
+  - **10c. Staging = Beta.** Pushing a tag `v1.2.0-beta.1` builds and publishes a GitHub **pre-release**,
+    and the extension goes to a separate store item "XR Video Player (Beta)", visibility private or
+    unlisted, for the user and a few testers. Runs the headset checklist (`docs/`) before promotion.
+  - **10d. Production.** Promote: tag `v1.2.0` on the same commit, the workflow copies the beta's files to
+    a normal ("latest") GitHub release, and the same extension ZIP is uploaded to the public store item.
+    Rollback: point people to the previous release; the store can't roll back, so re-upload the previous
+    code with a higher version number. Store uploads stay manual at first (the user's account); automate
+    later only if it gets tedious.
+  - **10e. Beta and production side by side on one PC.** One `channel.json` written into each build sets:
+    app name ("XR Video Player Beta"), data folder (`XRVideoPlayer-Beta`), port (47810 / 47811), native host
+    name (`com.xrvideoplayer.launcher` / `.beta`), link scheme (`xrplayer:` / `xrplayer-beta:`), allowed
+    extension IDs, uninstall entry, shortcuts, and an orange "BETA" mark on the home page and icon.
+    setup.js, uninstall.ps1, launcher and extension read it instead of hard-coded values.
+  - **10f. Docs.** `docs/RELEASING.md`: the flow above as a checklist, with a diagram, written to teach.
 
 ## Log
 - Step 1 done: switches removed; video-access.js adds CORS headers to media responses only for the opened page's origin (tested: cross-site mp4 readable after reload, embedded third-party frame refused); inject.js makeReadable() reloads a cross-site video in readable mode inside VR; embedded cross-site players get "Open the embedded video". YouTube (MSE) needs nothing. Not yet verified: Vimeo and DeoVR in the headset (user test).
