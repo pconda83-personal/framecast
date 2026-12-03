@@ -136,9 +136,18 @@ function listenForExtension(onOpen) {
   server.listen(EXT_PORT, '127.0.0.1');
 }
 
+let welcome = false;   // first run: the start page shows how to add the extension
+
 async function main() {
   const wanted = requestFromArgs(process.argv.slice(2));
   if (await handOver(wanted)) { log('handed to running app:', wanted ? wanted.url : '(start page)'); return process.exit(0); }
+
+  // First run (or the folder moved): register the extension helper, the xrplayer:// link and shortcuts.
+  try {
+    const s = require('./setup.js').setup();
+    if (s.changed) log(s.firstRun ? 'first run: set up the extension helper, link and shortcuts' : 'setup updated for this folder');
+    welcome = s.firstRun;
+  } catch (e) { log('setup failed:', e.message); }
 
   const exe = BROWSERS.find(p => fs.existsSync(p));
   if (!exe) throw new Error('Chrome or Edge not found.');
@@ -179,6 +188,9 @@ function launchOptions(exe, profile) {
       '--disable-web-security',
       '--disable-site-isolation-trials',
       '--disable-features=IsolateOrigins,site-per-process',
+      // Hides Chrome's "unsupported command-line flag" bar for the flags above (this window
+      // is only for watching videos; the start page says not to sign in to accounts here).
+      '--test-type',
       'about:blank',
     ],
   });
@@ -248,6 +260,14 @@ async function run(browser, wanted, INJECT, START, exe) {
       log('opened in normal Chrome:', new URL(url).hostname);
       return 'ok';
     }
+    if (action === 'extsetup') {
+      // Adding the extension: Chrome's extensions page in your own Chrome, and the folder to load,
+      // shown selected in File Explorer (it can be dragged onto that page).
+      require('child_process').spawn(exe, ['chrome://extensions/'], { detached: true, stdio: 'ignore' }).unref();
+      require('child_process').spawn('explorer.exe', ['/select,', path.join(__dirname, 'chrome-extension')], { detached: true, stdio: 'ignore' }).unref();
+      log('extension setup: opened the extensions page and the folder');
+      return path.join(__dirname, 'chrome-extension');
+    }
     if (action === 'chrome') {
       // Bring your open Chrome window to the front; only if none is open, start Chrome.
       const code = await new Promise(resolve => execFile('powershell.exe',
@@ -279,7 +299,12 @@ async function run(browser, wanted, INJECT, START, exe) {
   // A video file plays on the start page (resuming at t); a web page opens as it is,
   // and the panel jumps its video to t once it loads.
   async function openRequest(page, req) {
-    if (!req || req.kind === 'home') { autoRun++; await page.goto(START); log('opened start page'); return; }
+    if (!req || req.kind === 'home') {
+      autoRun++;
+      await page.goto(START + (welcome ? '?welcome=1' : ''));   // first run: show how to add the extension
+      welcome = false;
+      log('opened start page'); return;
+    }
     if (req.kind === 'video') {
       const q = new URLSearchParams({ video: req.url, t: String(req.t), title: req.title, page: req.page || '' });
       await page.goto(START + '?' + q.toString());

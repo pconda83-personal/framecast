@@ -1,0 +1,90 @@
+// First-run setup, done by the app itself (no installer, no admin rights; your Windows account only):
+//  - the helper that lets the Chrome extension start the app (Chrome "native messaging")
+//  - the xrplayer:// link
+//  - Start Menu and Desktop shortcuts
+//  - an entry in Windows Settings > Apps > Installed apps, to remove it again (uninstall.ps1)
+// It runs again only when the app folder or Node.js changes (e.g. the folder was moved).
+// Also usable on its own:  node setup.js
+const fs = require('fs');
+const path = require('path');
+const crypto = require('crypto');
+const { execFileSync } = require('child_process');
+
+const DIR = __dirname;
+const DATA = path.join(process.env.LOCALAPPDATA || DIR, 'XRVideoPlayer');
+const STAMP = path.join(DATA, 'setup.json');
+const HOST_KEY = 'HKCU\\Software\\Google\\Chrome\\NativeMessagingHosts\\com.xrvideoplayer.launcher';
+const EDGE_HOST_KEY = 'HKCU\\Software\\Microsoft\\Edge\\NativeMessagingHosts\\com.xrvideoplayer.launcher';
+const LINK_KEY = 'HKCU\\Software\\Classes\\xrplayer';
+const APPS_KEY = 'HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\XRVideoPlayer';
+
+// The extension's ID comes from the public key in its manifest, so it's the same on every PC.
+function extensionId() {
+  const manifest = JSON.parse(fs.readFileSync(path.join(DIR, 'chrome-extension', 'manifest.json'), 'utf8'));
+  return crypto.createHash('sha256').update(Buffer.from(manifest.key, 'base64')).digest('hex').slice(0, 32)
+    .replace(/./g, h => String.fromCharCode(97 + parseInt(h, 16)));
+}
+
+const reg = (...args) => execFileSync('reg', ['add', ...args, '/f'], { windowsHide: true, stdio: 'ignore' });
+const ps = script => execFileSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-Command', script],
+  { windowsHide: true, stdio: 'ignore', timeout: 30000 });
+const q = s => `'${String(s).replace(/'/g, "''")}'`;   // a PowerShell string
+
+function setup({ force = false } = {}) {
+  let stamp = null;
+  try { stamp = JSON.parse(fs.readFileSync(STAMP, 'utf8')); } catch {}
+  const node = process.execPath;
+  if (!force && stamp && stamp.dir === DIR && stamp.node === node && fs.existsSync(path.join(DIR, 'native-host.bat'))) {
+    return { firstRun: false, changed: false };
+  }
+  const firstRun = !stamp;
+  const wscript = path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'wscript.exe');
+  const vbs = path.join(DIR, 'XR Video Player.vbs');
+  const icon = path.join(DIR, 'xr-player.ico');
+  const version = JSON.parse(fs.readFileSync(path.join(DIR, 'package.json'), 'utf8')).version;
+
+  // Files that hold this PC's paths
+  fs.writeFileSync(path.join(DIR, 'node-path.txt'), node);   // read by XR Video Player.vbs
+  const bat = path.join(DIR, 'native-host.bat');
+  fs.writeFileSync(bat, `@echo off\r\n"${node}" "%~dp0native-host.js" %*\r\n`);
+  const hostJson = path.join(DIR, 'com.xrvideoplayer.launcher.json');
+  fs.writeFileSync(hostJson, JSON.stringify({
+    name: 'com.xrvideoplayer.launcher', description: 'Starts XR Video Player', path: bat, type: 'stdio',
+    allowed_origins: [`chrome-extension://${extensionId()}/`],
+  }, null, 2));
+
+  // Registry (current user only)
+  reg(HOST_KEY, '/ve', '/t', 'REG_SZ', '/d', hostJson);
+  reg(EDGE_HOST_KEY, '/ve', '/t', 'REG_SZ', '/d', hostJson);
+  reg(LINK_KEY, '/ve', '/t', 'REG_SZ', '/d', 'URL:XR Video Player');
+  reg(LINK_KEY, '/v', 'URL Protocol', '/t', 'REG_SZ', '/d', '');
+  reg(LINK_KEY + '\\DefaultIcon', '/ve', '/t', 'REG_SZ', '/d', icon + ',0');
+  reg(LINK_KEY + '\\shell\\open\\command', '/ve', '/t', 'REG_SZ', '/d', `"${wscript}" "${vbs}" "%1"`);
+  const uninstall = `powershell.exe -NoProfile -ExecutionPolicy Bypass -File "${path.join(DIR, 'uninstall.ps1')}"`;
+  reg(APPS_KEY, '/v', 'DisplayName', '/t', 'REG_SZ', '/d', 'XR Video Player');
+  reg(APPS_KEY, '/v', 'DisplayVersion', '/t', 'REG_SZ', '/d', version);
+  reg(APPS_KEY, '/v', 'DisplayIcon', '/t', 'REG_SZ', '/d', icon);
+  reg(APPS_KEY, '/v', 'InstallLocation', '/t', 'REG_SZ', '/d', DIR);
+  reg(APPS_KEY, '/v', 'UninstallString', '/t', 'REG_SZ', '/d', uninstall);
+  reg(APPS_KEY, '/v', 'NoModify', '/t', 'REG_DWORD', '/d', '1');
+  reg(APPS_KEY, '/v', 'NoRepair', '/t', 'REG_DWORD', '/d', '1');
+
+  // Files downloaded in a ZIP are marked "from the internet"; unmark ours so Windows doesn't ask
+  // about them every time the extension starts the app. Then the shortcuts (Desktop: first run only,
+  // so it doesn't come back if you delete it).
+  try {
+    ps(`Get-ChildItem -LiteralPath ${q(DIR)} -Recurse -File | Unblock-File -ErrorAction SilentlyContinue
+$sh = New-Object -ComObject WScript.Shell
+function Add-Link($file) { $l = $sh.CreateShortcut($file); $l.TargetPath = ${q(wscript)}; $l.Arguments = ${q('"' + vbs + '"')}
+  $l.WorkingDirectory = ${q(DIR)}; $l.IconLocation = ${q(icon + ',0')}; $l.Description = 'Watch web videos in VR'; $l.Save() }
+Add-Link (Join-Path ([Environment]::GetFolderPath('Programs')) 'XR Video Player.lnk')
+${firstRun ? "Add-Link (Join-Path ([Environment]::GetFolderPath('Desktop')) 'XR Video Player.lnk')" : ''}`);
+  } catch {}
+
+  fs.mkdirSync(DATA, { recursive: true });
+  fs.writeFileSync(STAMP, JSON.stringify({ dir: DIR, node, version, at: new Date().toISOString() }, null, 2));
+  return { firstRun, changed: true };
+}
+
+module.exports = { setup, extensionId };
+if (require.main === module) console.log(JSON.stringify(setup({ force: true })), 'extension', extensionId());

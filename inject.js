@@ -921,13 +921,15 @@
         window.__xrvpResumeAt = 0;
       }
 
-      // A "checking you're human" page: this window can't pass those checks, your normal Chrome can.
-      const head = (document.title + ' ' + (document.body ? document.body.innerText.slice(0, 600) : '')).toLowerCase();
-      const robotCheck = !active && /just a moment|security verification|verify you are human|verifying you are human|checking your browser|are you a robot|captcha|press (and|&) hold/.test(head);
+      // A "checking you're human" page, or a check box from Cloudflare, reCAPTCHA or hCaptcha on the page.
+      // You can answer it here; if it keeps coming back, your normal Chrome usually gets through.
+      const head = (document.title + ' ' + (document.body ? document.body.innerText.slice(0, 1500) : '')).toLowerCase();
+      const checkBox = !!document.querySelector('iframe[src*="challenges.cloudflare.com"], iframe[src*="/recaptcha/"], iframe[src*="hcaptcha.com"], iframe[src*="captcha-delivery.com"], #challenge-form, .cf-turnstile, .g-recaptcha, .h-captcha');
+      const robotCheck = !active && (checkBox || /just a moment|security verification|verify you are human|verifying you are human|checking your browser|checking if the site connection is secure|are you a robot|not a robot|human verification|unusual traffic|attention required|captcha|press (and|&) hold/.test(head));
       $('.inchrome').style.display = robotCheck ? '' : 'none';
       if (robotCheck) {
-        if (!msg.dataset.err) say('This site is checking whether you are a person, and this player window can’t pass that check. ' +
-          'Click 🌐 Open in my Chrome: watch it there and send the video here with the extension button.');
+        if (!msg.dataset.err) say('This site is checking whether you are a person. You can answer it here, but if it keeps asking, ' +
+          'click 🌐 Open in my Chrome: watch it there and send the video here with the extension button.');
         if (!window.__xrvpRobotLogged) { window.__xrvpRobotLogged = true; vlog('robot check page:', location.hostname); }
         return;
       }

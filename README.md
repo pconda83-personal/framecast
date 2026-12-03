@@ -9,33 +9,33 @@ Open a page in the app (or click the Chrome extension on any video) and it start
 - Home page with VR video sites, 360° tours and 3D movie trailers
 - Chrome extension: one click sends the video you're watching (at the same time point), or opens the app when there is no video
 
-## Requirements
-
-- Windows 10 or 11, SteamVR and a headset
-- Google Chrome (or Microsoft Edge)
-- [Node.js](https://nodejs.org) 18 or newer
-- Optional: [Python](https://www.python.org) 3, so the app can open the SteamVR desktop view for you
-
 ## Install
 
-```powershell
-npm install
-pip install --target py openvr
-```
+You need Windows 10 or 11, SteamVR with a headset, and Google Chrome (or Microsoft Edge). Nothing else: the download includes everything.
 
-Then double-click `register.bat`. It sets up the helper that lets the extension start the app and the `xrplayer://` link (your user account only, no admin rights). Run it again if you move the folder.
+1. Download the ZIP from the [Releases](../../releases) page and unzip it anywhere (for example your Documents folder)
+2. Double-click **XR Video Player.vbs**. If Windows asks whether to open it, click **Open**
+3. The app opens and shows how to add the Chrome extension (one time):
+   click **Open Chrome's extensions page**, turn on **Developer mode**, and drag the selected `chrome-extension` folder onto the page
 
-### Chrome extension
+On its first run the app adds Start Menu and Desktop shortcuts and sets up the extension's helper, for your Windows account only (no admin rights). Keep the folder where it is; if you move it, start the app once from the new place.
 
-1. Open `chrome://extensions` and turn on **Developer mode**
-2. Click **Load unpacked** and pick the `chrome-extension` folder
+## Uninstall
+
+Settings → Apps → Installed apps → **XR Video Player** → Uninstall (or double-click `Uninstall XR Video Player.bat` in the app folder). It closes the app, removes the shortcuts and registrations, asks whether to delete your settings and the app folder, and opens Chrome's extensions page so you can click **Remove** on the extension.
 
 ## Use
 
-- Start the app with `XR Video Player.vbs` (or `npm start`), or just click the extension on a page with a video
+- Start the app from the Start Menu or Desktop shortcut, or just click the extension on a page with a video
 - In the app, open any video page and press **🥽 Play in VR** (it starts by itself when opened from the extension)
 - In VR: press the trigger to show the menu; the right stick zooms and turns 180°/360° videos, and clicking it faces the front again
 - `node make-bookmarks.js` writes `VR videos bookmarks.html` from `vr-videos.js`, to import into Chrome
+
+## Running from the source code
+
+With [Node.js](https://nodejs.org) 18 or newer: `npm install`, then `npm start` (the first run sets things up as above).
+Optional: `pip install --target py openvr` lets the app open the SteamVR desktop view for you (needs [Python](https://www.python.org) 3).
+`node build-release.js` builds the ready-to-run ZIP (with Node.js included) in `dist/`.
 
 ## Privacy and safety
 

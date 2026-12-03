@@ -28,6 +28,12 @@
               color: #e8e8ea; text-decoration: none; font-size: 14px; }
   .vrlist a:hover { border-color: #1a73e8; background: #20242c; }
   .vrlist a small { display: block; color: #9aa0a6; font-size: 12px; margin-top: 3px; }
+  details.ext { margin-top: 28px; padding: 14px 18px; border-radius: 12px; background: #1c1e24; border: 1px solid #2f3238; }
+  details.ext[open].welcome { border-color: #1a73e8; }
+  details.ext summary { cursor: pointer; font-weight: 600; }
+  details.ext ol { margin: 10px 0; padding-left: 22px; }
+  details.ext li { margin: 4px 0; }
+  details.ext code { background: #2a2d35; padding: 1px 6px; border-radius: 5px; }
 </style>
 <script src="vr-videos.js"></script>
 </head>
@@ -43,6 +49,20 @@
   </form>
   <p id="pmsg" class="pmsg"></p>
   <video id="v" controls></video>
+
+  <details class="ext" id="ext">
+    <summary>🧩 Add the Chrome extension: send any video here from your normal Chrome with one click</summary>
+    <ol>
+      <li>Click <button type="button" id="extsetup" class="alt" style="padding:6px 12px">Open Chrome's extensions page</button>
+        (it also opens the app folder with <code>chrome-extension</code> selected)</li>
+      <li>In Chrome, turn on <b>Developer mode</b> (top right of the extensions page)</li>
+      <li>Drag the <code>chrome-extension</code> folder onto that page, or click <b>Load unpacked</b> and choose it</li>
+      <li>Pin it: click the puzzle piece 🧩 in Chrome's toolbar, then the pin next to <b>Open in XR Video Player</b></li>
+    </ol>
+    <p class="note" style="color:#9aa0a6;font-size:14px;margin:0">Then, on any page with a video, click the extension: the video opens here and VR starts.
+      With no video on the page, it just opens this app. It works even when the app is closed.</p>
+    <p id="extmsg" class="pmsg"></p>
+  </details>
 
   <div class="vrlist">
     <h2>🌐 VR video websites</h2>
@@ -94,6 +114,18 @@
     if (!link || /\s/.test(link)) { pmsg.textContent = 'The clipboard has no link. Copy a web address first (right-click a link → Copy link address).'; return; }
     document.getElementById('url').value = link;
     open(link);
+  });
+
+  // Chrome extension help: open on the first run, folded away otherwise.
+  if (new URLSearchParams(location.search).get('welcome')) {
+    const d = document.getElementById('ext'); d.open = true; d.classList.add('welcome');
+    document.getElementById('pmsg').textContent = 'Welcome! One more step: add the Chrome extension (below). You only do this once.';
+  }
+  document.getElementById('extsetup').addEventListener('click', async () => {
+    const msg = document.getElementById('extmsg');
+    if (!window.__xrvpApp) { msg.textContent = 'This only works in the XR Video Player app.'; return; }
+    const dir = await window.__xrvpApp('extsetup');
+    msg.textContent = 'Opened. The folder to add is: ' + dir;
   });
 
   // VR websites and top videos (vr-videos.js)
