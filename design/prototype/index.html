@@ -212,7 +212,7 @@ select.dark{height:36px;border-radius:10px;background:#1A1D24;color:#fff;border:
     <div style="display:flex;align-items:center;gap:10px;padding:0 8px 18px"><div style="width:36px;height:36px;border-radius:11px;background:linear-gradient(160deg,#3B82F6,#1E40AF);display:flex;align-items:center;justify-content:center"><svg class="i" viewBox="0 0 24 24" style="color:#fff"><path d="M3 9a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2h-4l-3-3-3 3H5a2 2 0 0 1-2-2z"/></svg></div><b style="font-size:17px">XR Video Player</b><span id="betapill" style="display:none;font-size:10px;font-weight:800;padding:2px 6px;border-radius:999px;background:#F59E0B;color:#111">BETA</span></div>
     <button class="nav on" data-tab="home"><svg class="i" viewBox="0 0 24 24"><path d="M3 10 12 3l9 7v10a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>Home</button>
     <button class="nav" data-tab="sites"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3a14 14 0 0 1 0 18"/></svg>Sites</button>
-    <button class="nav" data-tab="top"><svg class="i" viewBox="0 0 24 24"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg>Hand-picked</button>
+    <button class="nav" data-tab="top"><svg class="i" viewBox="0 0 24 24"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg>Most liked</button>
     <button class="nav" data-tab="fav"><svg class="i" viewBox="0 0 24 24"><path d="M12 20s-7-4.5-9-9a4.5 4.5 0 0 1 9-3 4.5 4.5 0 0 1 9 3c-2 4.5-9 9-9 9z"/></svg>Favourites</button>
     <button class="nav" data-tab="hist"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>History</button>
     <button class="nav" data-tab="help"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14"/><path d="M12 17.5v.01"/></svg>Help</button>
@@ -232,6 +232,7 @@ select.dark{height:36px;border-radius:10px;background:#1A1D24;color:#fff;border:
     <div id="novid" style="display:none;flex-direction:column;gap:8px"><div class="muted" style="font-size:13px">No video on this page. Open one and <b style="color:#fff">Play in VR</b> appears here.</div><button class="btn" id="novidhome" style="justify-content:center;height:44px">⌂ App home</button></div>
     <div id="drm" style="display:none;flex-direction:column;gap:6px;border-radius:14px;padding:10px 12px;background:rgba(245,158,11,.14);border:1px solid rgba(245,158,11,.45)"><b style="font-size:14px">🔒 This video is protected</b><div class="muted" style="font-size:12px">This site protects its videos, so they can't play in VR. You can still watch it here in the window.</div></div>
     <button id="fmtrow" style="display:flex;align-items:center;gap:10px;border:0;background:rgba(255,255,255,.08);border-radius:14px;padding:8px 10px;text-align:left"><span id="fmtdia"></span><span style="flex:1"><b id="fmtlabel" style="font-size:14px"></b><div id="fmtwhy" class="muted" style="font-size:11px"></div></span><span class="muted" style="font-size:12px">Change</span></button>
+    <button id="p-like" class="sb" style="flex:none;height:38px;justify-content:space-between;display:none;padding:0 12px"><span>👍 <b id="likev"></b></span><span style="font-size:12px">Like on GitHub ↗</span></button>
     <div id="pmore" style="display:none;flex-direction:column;gap:10px">
       <div class="fmt" id="fmts"></div>
       <div style="display:flex;gap:8px"><button class="sb">Paste link</button><button class="sb">Copy link</button></div>
@@ -361,6 +362,7 @@ const SITES = [
   ['Escape VR','180° 3D','#065F46,#14532D','youtube.com/@EscapeVR3D'],['afarTV','Live','#9A3412,#7C2D12','youtube.com/@afartv'],['Hugh Hou','8K','#1E3A8A,#312E81','youtube.com/@hughhou'],
   ['3D Cinema Online','3D','#B45309,#78350F','3dstreaming.org'],['3DMTrailers','3D','#A21CAF,#701A75','youtube.com/3DMTrailers'],['360Cities','360°','#0369A1,#0C4A6E','360cities.net'],
   ['Matterport','Tours','#4D7C0F,#365314','discover.matterport.com'],['Access Mars','Space','#C2410C,#7C2D12','experiments.withgoogle.com'],['Robot-check site','Demo','#475569,#1E293B','example-checks.com'],['StreamFlix','Protected','#991B1B,#111827','streamflix.example']];
+const LIKES = [412,377,290,251,198,143];
 const TOP = [['Iceland & Beyond','8K · 180° 3D','#1E3A8A,#0F766E'],['Swiss Alps Hike','8K · 180° 3D','#065F46,#14532D'],['Kasai Aquarium','360°','#0E7490,#164E63'],['Dancing Auroras','360°','#14532D,#4C1D95'],['Sunset Waves','180° 3D','#9A3412,#7C2D12'],['Galactic Nebula','360°','#312E81,#701A75']];
 // The app's real formats (inject.js MODES), in the same order
 const FORMATS = ['Flat 2D','3D SBS','3D TB','180° 3D','180° 2D','360° 2D','360° 3D TB','360° 3D SBS'];
@@ -456,7 +458,7 @@ function startVR(){
 
 /* --- app home --- */
 function tile(s,i){ return `<button class="tile glass" data-site="${i}"><div class="thumb" style="background:linear-gradient(135deg,${s[2]})"><span class="tag">${s[1]}</span>${heart('s'+i)}</div><b style="font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${s[0]}</b></button>`; }
-function vidcard(v,i){ return `<button class="tile glass" data-top="${i}"><div class="thumb" style="height:120px;background:linear-gradient(135deg,${v[2]})"><span class="tag">${v[1]}</span>${heart('v'+i)}</div><b style="font-size:15px">${v[0]}</b></button>`; }
+function vidcard(v,i){ return `<button class="tile glass" data-top="${i}"><div class="thumb" style="height:120px;background:linear-gradient(135deg,${v[2]})"><span class="tag">${v[1]}</span>${heart('v'+i)}</div><div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><b style="font-size:15px">${v[0]}</b><span class="muted" style="font-size:13px;white-space:nowrap">👍 ${LIKES[i]}</span></div></button>`; }
 // The background takes the colours of the site or video you're on: a big, soft blur of its main colours.
 // (In the real app: the site's theme colour and icon, or a tiny frame grab of the video, averaged.)
 st.bg = null;   // no website yet: plain, like a blank Chrome tab
@@ -476,9 +478,9 @@ function renderHome(){
   if(st.tab==='home') m.innerHTML = search + (st.extAdded ? '' : `
     <div class="glass" id="extcard" style="border-radius:22px;padding:12px 12px 12px 22px;display:flex;align-items:center;gap:14px;flex:none"><span style="flex:1;font-size:16px"><b>Add the browser button</b> <span class="muted">send videos here in one click · Chrome or Edge</span></span><button class="btn" id="addchrome" style="height:40px">Add to Chrome</button><button class="chip" id="extx" aria-label="Hide" style="background:transparent;font-size:18px">✕</button></div>`) + `
     ${contRow()}${head('Sites','sites')}<div class="tiles">${SITES.slice(0,6).map(tile).join('')}</div>
-    ${head('Hand-picked','top')}<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:18px">${TOP.slice(0,3).map(vidcard).join('')}</div>`;
+    ${head('Most liked','top')}<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:18px">${TOP.slice(0,3).map(vidcard).join('')}</div>`;
   else if(st.tab==='sites') m.innerHTML = search + `<div style="display:flex;justify-content:space-between;align-items:center;flex:none"><h2 style="margin:0;font-size:28px">Sites</h2><div class="chips" id="schips">${['All','180° / 360°','3D movies','Tours & places'].map((c,i)=>`<button class="chip${(st.sf||0)===i?' on':''}" data-sf="${i}">${c}</button>`).join('')}</div></div><div class="tiles">${SITES.map((s,i)=>[i,s]).filter(([i])=>{const f=st.sf||0; return f===0||(f===1&&i<6)||(f===2&&(i>=6&&i<8||i===12))||(f===3&&i>=8&&i<12);}).map(([i,s])=>tile(s,i)).join('')}</div><div class="muted" style="font-size:14px">The real app lists all 33 here.</div>`;
-  else if(st.tab==='top') m.innerHTML = search + `<h2 style="margin:0;font-size:28px">Hand-picked videos</h2><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:18px">${TOP.map(vidcard).join('')}</div>`;
+  else if(st.tab==='top') m.innerHTML = search + `<div style="display:flex;justify-content:space-between;align-items:baseline;flex:none"><h2 style="margin:0;font-size:28px">Most liked</h2><span class="muted" style="font-size:14px">Votes from GitHub · updated every day · vote on any video's page</span></div><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:18px">${TOP.map(vidcard).join('')}</div>`;
   else if(st.tab==='fav') m.innerHTML = favPage();
   else if(st.tab==='hist') m.innerHTML = histPage();
   else if(st.tab==='settings') m.innerHTML = settingsPage();
@@ -782,7 +784,12 @@ function histPage(){
 // Favourites
 function heart(k){ const on = st.favs.has(k); return `<span class="heart${on ? ' on' : ''}" data-fav="${k}" role="button" aria-label="${on ? 'Remove from' : 'Add to'} favourites">${on ? '♥' : '♡'}</span>`; }
 function toggleFav(k){ st.favs.has(k) ? st.favs.delete(k) : st.favs.add(k); }
-function favUI(){ const b = $('#p-fav'); b.style.display = st.favKey ? '' : 'none'; const on = st.favs.has(st.favKey); b.textContent = on ? '♥' : '♡'; b.style.color = on ? '#F87171' : ''; }
+function likeUI(){ const v = st.favKey && st.favKey[0] === 'v'; $('#p-like').style.display = v ? 'flex' : 'none'; if (v) $('#likev').textContent = LIKES[+st.favKey.slice(1)]; }
+$('#p-like').onclick = () => {
+  modal(`<b style="font-size:20px">Vote on GitHub</b><div class="muted" style="font-size:14px">This opens <b style="color:#fff">${st.title}</b> on GitHub in your browser. Press <b style="color:#fff">▲</b> there to vote (you need a free GitHub account, one vote each). The Most liked list updates once a day.</div><div style="display:flex;gap:10px;justify-content:flex-end"><button class="pill" id="m-no" style="color:#fff">Cancel</button><button class="btn" id="m-yes">Open GitHub ↗</button></div>`);
+  $('#m-no').onclick = closeModal;
+  $('#m-yes').onclick = () => { modal(`<b style="font-size:20px">Opened in your browser</b><div class="muted" style="font-size:14px">(Prototype: no page was opened.)</div><div style="display:flex;justify-content:flex-end"><button class="btn" id="m-ok">OK</button></div>`); $('#m-ok').onclick = closeModal; }; };
+function favUI(){ likeUI(); const b = $('#p-fav'); b.style.display = st.favKey ? '' : 'none'; const on = st.favs.has(st.favKey); b.textContent = on ? '♥' : '♡'; b.style.color = on ? '#F87171' : ''; }
 $('#p-fav').onclick = () => { if (st.favKey) { toggleFav(st.favKey); favUI(); } };
 function favPage(){ const ks = [...st.favs], ss = ks.filter(k => k[0] === 's').map(k => +k.slice(1)), vs = ks.filter(k => k[0] === 'v').map(k => +k.slice(1));
   return `<h2 style="margin:0;font-size:28px">Favourites</h2>` + (!ks.length
