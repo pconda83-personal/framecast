@@ -57,12 +57,28 @@ there first, then into the code.
 
 ## Testing
 
-Automated tests are being added (`npm test`, plan step R5). Until then, check by hand:
+Before every pull request:
 
-1. `node --check` on every file you changed.
-2. Start the app: the home page opens, and `launcher.log` shows `started` and `opened start page` with no `error:`.
-3. Start it a second time: the log shows `handed to running app`.
-4. Click the extension on a video page: the app opens it.
+```powershell
+npm test
+```
+
+```powershell
+npm run lint
+```
+
+- `npm test` runs everything in `tests/` with Node's own test runner (no extra tools). The `*.browser.test.js`
+  files open a hidden Chrome to check the page script: format guessing, the VR menu, drawing the video, the
+  Play in VR panel and the home page. They are skipped if Chrome isn't installed.
+- `npm run lint` checks the code for mistakes (ESLint, `eslint.config.js`). The page script is checked joined
+  together, as the app uses it (`scripts/lint-page.js`).
+- Fixed a bug? Add a test that would have caught it, in the `tests/` file for that part.
+
+Then a quick check by hand:
+
+1. Start the app: the home page opens, and `launcher.log` shows `started` and `opened start page` with no `error:`.
+2. Start it a second time: the log shows `handed to running app`.
+3. Click the extension on a video page: the app opens it.
 
 ### In the headset
 

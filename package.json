@@ -7,9 +7,16 @@
   "main": "launcher.js",
   "scripts": {
     "start": "node launcher.js",
-    "build": "node scripts/build-release.js"
+    "build": "node scripts/build-release.js",
+    "test": "node --test tests/",
+    "lint": "eslint . && node scripts/lint-page.js"
   },
   "dependencies": {
     "puppeteer-core": "^24.43.1"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.39.5",
+    "eslint": "^9.39.5",
+    "globals": "^17.15.0"
   }
 }

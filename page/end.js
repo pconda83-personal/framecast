@@ -1,5 +1,5 @@
 // page/end.js: the closing: exports for tests, then shows the panel.
 // One part of the page script: page/index.js joins the parts, in order, into one function.
-  Object.assign(window.__xrvp, { MODES, guessMode, createRenderer, mul, trs, hitPanel, panelMatrix, drawMenu, menuTarget, MENU_W, MENU_H, drawHelp, helpPanel, HELP_W, HELP_H, HELP_ROWS, analyzeFrame, guessMode, sampleLooks, pictureLayout, formatOrder, makeReadable });
+  Object.assign(window.__xrvp, { MODES, guessMode, createRenderer, mul, trs, hitPanel, panelMatrix, drawMenu, menuTarget, MENU_W, MENU_H, drawHelp, helpPanel, HELP_W, HELP_H, HELP_ROWS, analyzeFrame, sampleLooks, pictureLayout, formatOrder, makeReadable });
   if (!window.__xrvpNoPanel) buildPanel();
 })();

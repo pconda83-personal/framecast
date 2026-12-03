@@ -1,0 +1,227 @@
+// The page script and home page in a real (hidden) Chrome: format guessing, the VR menu, the video
+// drawing, the Play in VR panel, and the "Open this link?" card. Skipped if Chrome isn't installed.
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('fs');
+const path = require('path');
+const http = require('http');
+const { findBrowser } = require('../app/paths');
+const pageScript = require('../page')();
+
+const exe = findBrowser();
+let puppeteer = null;
+try { puppeteer = require('puppeteer-core'); } catch {}
+const skip = !exe || !puppeteer ? 'needs Chrome (or Edge) and npm install' : false;
+
+let browser, server, base;
+// Little pages served from this PC; the app folder too, for start.html.
+const PAGES = {
+  '/blank': '<title>Test</title><body></body>',
+  '/novideo': '<title>Hello</title><body><p>Nothing to watch here.</p></body>',
+  '/embed': '<title>Blog</title><body><iframe src="https://player.invalid/embed/1" width="640" height="360" allow="autoplay; fullscreen"></iframe></body>',
+  '/robot': '<title>Just a moment...</title><body>Checking your browser</body>',
+};
+test.before(async () => {
+  if (skip) return;
+  server = http.createServer((req, res) => {
+    const u = new URL(req.url, 'http://x');
+    if (PAGES[u.pathname]) { res.writeHead(200, { 'Content-Type': 'text/html' }); return res.end(PAGES[u.pathname]); }
+    const file = path.join(__dirname, '..', 'app', path.basename(u.pathname));
+    if (u.pathname.startsWith('/app/') && fs.existsSync(file)) {
+      res.writeHead(200, { 'Content-Type': file.endsWith('.js') ? 'text/javascript' : 'text/html' });
+      return res.end(fs.readFileSync(file));
+    }
+    res.writeHead(404); res.end();
+  });
+  await new Promise(r => server.listen(0, '127.0.0.1', r));
+  base = 'http://127.0.0.1:' + server.address().port;
+  browser = await puppeteer.launch({ executablePath: exe, headless: true,
+    args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--no-first-run'] });
+});
+test.after(async () => { if (browser) await browser.close(); if (server) server.close(); });
+
+// A page with the page script added, like the app does. panel: show the Play in VR panel.
+async function open(pathName, { panel = false } = {}) {
+  const page = await browser.newPage();
+  page.on('pageerror', e => { throw e; });
+  if (!panel) await page.evaluateOnNewDocument(() => { window.__xrvpNoPanel = true; });
+  await page.evaluateOnNewDocument(pageScript);
+  await page.goto(base + pathName);
+  return page;
+}
+
+test('format guess from the title, address and shape', { skip }, async () => {
+  const page = await open('/blank');
+  const got = await page.evaluate(() => {
+    localStorage.clear();
+    const { guessMode } = window.__xrvp;
+    const v = (title, w, h, src = '') => ({ dataset: { title }, currentSrc: src, videoWidth: w, videoHeight: h });
+    return {
+      plain: guessMode(v('Holiday clip', 1920, 1080)),
+      vr180: guessMode(v('Beach VR180', 5760, 2880)),
+      sbs: guessMode(v('Movie SBS', 3840, 1080)),
+      tb: guessMode(v('Concert', 3840, 3840, 'https://a.com/show_TB.mp4')),
+      t360: guessMode(v('City 360 tour', 3840, 1920)),
+      vrShape: guessMode(v('Oculus demo', 5400, 2700)),
+      res360p: guessMode(v('Low quality', 640, 360, 'https://a.com/v_360p.mp4')),
+    };
+  });
+  assert.deepEqual(got, { plain: 'flat', vr180: '180sbs', sbs: 'sbs3d', tb: '360tb', t360: '360mono', vrShape: '180sbs', res360p: 'flat' });
+  await page.close();
+});
+
+test('format guess from the picture: two matching halves mean 3D', { skip }, async () => {
+  const page = await open('/blank');
+  const got = await page.evaluate(async () => {
+    localStorage.clear();
+    // The format code looks at most once every 1.5 s, counted from page load.
+    await new Promise(r => setTimeout(r, Math.max(0, 1600 - performance.now())));
+    const { analyzeFrame, sampleLooks, pictureLayout, guessMode, formatOrder } = window.__xrvp;
+    // A frame of random blocks; for 3D, the same blocks in both halves.
+    function frame(w, h, layout) {
+      const c = document.createElement('canvas'); c.width = w; c.height = h;
+      const g = c.getContext('2d');
+      const eyeW = layout === 'sbs' ? w / 2 : w, eyeH = layout === 'tb' ? h / 2 : h, n = 12;
+      let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+      for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+        const shade = Math.floor(rnd() * 255);
+        g.fillStyle = `rgb(${shade},${shade},${shade})`;
+        g.fillRect(x * eyeW / n, y * eyeH / n, eyeW / n + 1, eyeH / n + 1);
+      }
+      if (layout === 'sbs') g.drawImage(c, 0, 0, eyeW, h, eyeW, 0, eyeW, h);
+      if (layout === 'tb') g.drawImage(c, 0, 0, w, eyeH, 0, eyeH, w, eyeH);
+      // Looks enough like a playing video for the format code.
+      Object.assign(c, { videoWidth: w, videoHeight: h, readyState: 4, seeking: false, currentTime: 1 });
+      return c;
+    }
+    const out = {};
+    for (const [name, w, h, layout] of [['sbs180', 1920, 960, 'sbs'], ['sbsMovie', 1920, 1080, 'sbs'],
+      ['tbSquare', 1024, 1024, 'tb'], ['flat', 1280, 720, null]]) {
+      const c = frame(w, h, layout);
+      const a = analyzeFrame(c);
+      sampleLooks(c);
+      out[name] = { sbs: a.sbs > 0.8, tb: a.tb > 0.8, layout: pictureLayout(c).layout, mode: guessMode(c) };
+      if (name === 'sbs180') out.order = formatOrder(c, 'flat');
+    }
+    return out;
+  });
+  assert.deepEqual(got.sbs180, { sbs: true, tb: false, layout: 'sbs', mode: '180sbs' });
+  assert.deepEqual(got.sbsMovie, { sbs: true, tb: false, layout: 'sbs', mode: 'sbs3d' });
+  assert.equal(got.tbSquare.layout, 'tb');
+  assert.equal(got.tbSquare.mode, '360tb');
+  assert.deepEqual(got.flat, { sbs: false, tb: false, layout: 'mono', mode: 'flat' });
+  // The Format button: current first, then the guess, then the other side-by-side formats.
+  assert.deepEqual(got.order.slice(0, 4), ['flat', '180sbs', 'sbs3d', '360sbs']);
+  await page.close();
+});
+
+test('pointing at the VR menu finds the right button', { skip }, async () => {
+  const page = await open('/blank');
+  const got = await page.evaluate(() => {
+    const { menuTarget, MENU_W, MENU_H, hitPanel } = window.__xrvp;
+    // The centre of button i in a row, as (u, v) on the panel.
+    const at = (row, i, count) => {
+      const w = (MENU_W - 80 - 16 * (count - 1)) / count;
+      return { u: (40 + i * (w + 16) + w / 2) / MENU_W, v: 1 - (180 + row * 116 + 48) / MENU_H };
+    };
+    const row0 = [0, 1, 2, 3, 4, 5, 6].map(i => menuTarget(at(0, i, 7)).id);
+    const row1 = [0, 1, 2, 3, 4, 5, 6, 7].map(i => menuTarget(at(1, i, 8)).id);
+    const bar = menuTarget({ u: 0.5, v: 1 - 137 / MENU_H });
+    const edge = menuTarget({ u: 0.5, v: 0.97 }).id;
+    // A panel 2 m ahead, 2 m wide and 1 m tall, facing you.
+    const p = { c: [0, 0, -2], r: [1, 0, 0], u: [0, 1, 0], n: [0, 0, 1], w: 2, h: 1 };
+    return { row0, row1, bar, edge,
+      ahead: hitPanel(p, [0, 0, 0], [0, 0, -1]),
+      upRight: hitPanel(p, [0.5, 0.25, 0], [0, 0, -1]),
+      away: hitPanel(p, [0, 0, 0], [0, 0, 1]),
+      beside: hitPanel(p, [3, 0, 0], [0, 0, -1]) };
+  });
+  assert.deepEqual(got.row0, ['back', 'play', 'fwd', 'mode', 'rotate', 'room', 'see']);
+  assert.deepEqual(got.row1, ['small', 'big', 'dless', 'dmore', 'help', 'apphome', 'exit', 'chrome']);
+  assert.equal(got.bar.id, 'bar');
+  assert.ok(Math.abs(got.bar.frac - 0.5) < 0.01);
+  assert.equal(got.edge, 'panel');
+  assert.deepEqual(got.ahead, { u: 0.5, v: 0.5 });
+  assert.deepEqual(got.upRight, { u: 0.75, v: 0.75 });
+  assert.equal(got.away, null);
+  assert.equal(got.beside, null);
+  await page.close();
+});
+
+test('the video is drawn the right way up, and Rotate turns it', { skip }, async () => {
+  const page = await open('/blank');
+  const got = await page.evaluate(() => {
+    const { createRenderer, MODES } = window.__xrvp;
+    const canvas = document.createElement('canvas'); canvas.width = canvas.height = 400;
+    const gl = canvas.getContext('webgl2', { preserveDrawingBuffer: true });
+    if (!gl) return { noWebGL: true };
+    const r = createRenderer(gl);
+    // A test picture: red on one side, blue on the other.
+    const pic = split => {
+      const c = document.createElement('canvas'); c.width = c.height = 64;
+      const g = c.getContext('2d');
+      g.fillStyle = 'blue'; g.fillRect(0, 0, 64, 64);
+      g.fillStyle = 'red'; if (split === 'top') g.fillRect(0, 0, 64, 32); else g.fillRect(0, 0, 32, 64);
+      return c;
+    };
+    const I = new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]);
+    const flat = MODES.find(m => m.id === 'flat');
+    // Colour near the top middle of the drawn picture (readPixels counts rows from the bottom).
+    const topColour = (split, rot) => {
+      r.upload(r.videoTex, pic(split));
+      gl.viewport(0, 0, 400, 400); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT);
+      r.begin();
+      r.drawVideo(I, 0, flat, 64, 64, { y: 0, dist: 0.5, width: 1 }, [0, 0, 0], { zoom: 1, depth: 0, rot });
+      r.end();
+      const px = new Uint8Array(4); gl.readPixels(200, 260, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
+      return px[0] > 128 && px[2] < 128 ? 'red' : px[2] > 128 && px[0] < 128 ? 'blue' : `other ${[...px]}`;
+    };
+    return { upright: topColour('top', 0), upsideDown: topColour('top', 2), quarter: topColour('left', 1), back: topColour('left', 3) };
+  });
+  if (got.noWebGL) return;   // no WebGL2 on this machine
+  assert.deepEqual(got, { upright: 'red', upsideDown: 'blue', quarter: 'red', back: 'blue' });
+  await page.close();
+});
+
+// The panel lives in a shadow root; its main button says what it will do.
+const panelButton = page => page.evaluate(() => {
+  const root = document.querySelector('[data-xrvp]')?.shadowRoot;
+  return root ? { go: root.querySelector('.go:not(.inchrome)').textContent, inChrome: root.querySelector('.inchrome').style.display !== 'none' } : null;
+});
+const waitPanel = (page, check) => page.waitForFunction(check, { timeout: 5000 }).catch(() => {});
+
+test('the Play in VR panel: no video, an embedded player, a robot check', { skip }, async () => {
+  let page = await open('/novideo', { panel: true });
+  await waitPanel(page, () => document.querySelector('[data-xrvp]')?.shadowRoot?.querySelector('.go'));
+  assert.deepEqual(await panelButton(page), { go: 'No video on page', inChrome: false });
+  await page.close();
+
+  page = await open('/embed', { panel: true });
+  await waitPanel(page, () => /embedded/.test(document.querySelector('[data-xrvp]')?.shadowRoot?.querySelector('.go')?.textContent || ''));
+  assert.equal((await panelButton(page)).go, '▶ Open the embedded video');
+  await page.close();
+
+  page = await open('/robot', { panel: true });
+  await waitPanel(page, () => document.querySelector('[data-xrvp]')?.shadowRoot?.querySelector('.inchrome')?.style.display === '');
+  assert.equal((await panelButton(page)).inChrome, true, 'Open in my Chrome is offered');
+  await page.close();
+});
+
+test('a link from outside the app waits for you to click Open', { skip }, async () => {
+  const page = await browser.newPage();
+  const target = 'https://example.com/watch?v=1';
+  await page.goto(base + '/app/start.html?' + new URLSearchParams({ confirm: target, kind: 'page' }));
+  const got = await page.evaluate(() => ({
+    shown: document.getElementById('confirm').style.display !== 'none',
+    site: document.getElementById('confirmsite').textContent,
+    url: document.getElementById('confirmurl').textContent }));
+  assert.deepEqual(got, { shown: true, site: 'example.com', url: target });
+  // Not a web address: no card.
+  await page.goto(base + '/app/start.html?' + new URLSearchParams({ confirm: 'file:///C:/x', kind: 'page' }));
+  assert.equal(await page.evaluate(() => document.getElementById('confirm').style.display), 'none');
+  // Cancel goes back to the plain home page.
+  await page.goto(base + '/app/start.html?' + new URLSearchParams({ confirm: target, kind: 'page' }));
+  await Promise.all([page.waitForNavigation(), page.click('#confirmno')]);
+  assert.equal(new URL(page.url()).search, '');
+  await page.close();
+});

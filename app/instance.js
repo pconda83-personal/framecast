@@ -43,7 +43,7 @@ function listen(onOpen) {
     fs.mkdirSync(DATA, { recursive: true });
     fs.writeFileSync(INSTANCE, JSON.stringify({ port: server.address().port, token, pid: process.pid }));
   });
-  listenForExtension(onOpen);
+  server.extension = listenForExtension(onOpen);   // the extension's port, so tests can close it too
   return server;
 }
 
@@ -78,6 +78,7 @@ function listenForExtension(onOpen) {
   });
   server.on('error', e => log('extension port', EXT_PORT, 'unavailable:', e.message));
   server.listen(EXT_PORT, '127.0.0.1');
+  return server;
 }
 
-module.exports = { handOver, listen, forgetInstance, EXT_PORT };
+module.exports = { handOver, listen, listenForExtension, forgetInstance, EXT_PORT };

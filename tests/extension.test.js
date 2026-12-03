@@ -1,0 +1,98 @@
+// The Chrome extension (extension/background.js), run with a pretend `chrome` so no browser is needed.
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('fs');
+const path = require('path');
+const vm = require('vm');
+
+// Loads the extension with a pretend Chrome. `videos` is what the page reports; `appOpen` whether the app answers.
+function loadExtension({ videos = [], appOpen = true } = {}) {
+  const sent = [], tabs = [];
+  const chrome = {
+    action: { onClicked: { addListener() {} }, setBadgeText: async () => {}, setTitle: async () => {} },
+    runtime: { onInstalled: { addListener() {} }, getURL: p => 'chrome-extension://id/' + p,
+      sendNativeMessage: async () => { throw new Error('no helper'); } },
+    contextMenus: { onClicked: { addListener() {} } },
+    scripting: { executeScript: async ({ func }) => func.name === 'describeVideos' ? [{ result: videos }] : [] },
+    tabs: { create: t => tabs.push(t) },
+  };
+  const fetch = async (url, opts) => { sent.push(JSON.parse(opts.body)); if (!appOpen) throw new Error('closed'); return { ok: true }; };
+  const ctx = vm.createContext({ chrome, fetch, URLSearchParams, setTimeout() {}, console });
+  const src = fs.readFileSync(path.join(__dirname, '..', 'extension', 'background.js'), 'utf8');
+  vm.runInContext(src + '\n;this.__t = { isMainVideo, VIDEO_PAGE, openInPlayer };', ctx);
+  return { ...ctx.__t, sent, tabs };
+}
+
+// A video as describeVideos() reports it; override what a case needs.
+const video = o => ({ src: 'https://cdn.example.com/v.mp4', rank: 720, sources: [], time: 0, duration: 600,
+  playing: true, muted: false, loop: false, area: 640 * 360, w: 640, h: 360, ready: 4, live: false,
+  visible: true, title: 'A video', ...o });
+
+test('a normal video counts; ads, previews and background loops do not', () => {
+  const { isMainVideo } = loadExtension();
+  assert.equal(isMainVideo(video({})), true);
+  assert.equal(isMainVideo(video({ duration: 15 })), false, 'short clip (ad)');
+  assert.equal(isMainVideo(video({ loop: true, muted: true })), false, 'background loop');
+  assert.equal(isMainVideo(video({ w: 200, h: 112, area: 200 * 112 })), false, 'tiny');
+  assert.equal(isMainVideo(video({ visible: false })), false, 'hidden');
+  assert.equal(isMainVideo(video({ src: '', sources: [] })), false, 'nothing loaded');
+  assert.equal(isMainVideo(video({ live: true, duration: 0 })), true, 'live stream');
+  assert.equal(isMainVideo(video({ duration: 0, ready: 0 })), true, 'big, still loading');
+  assert.equal(isMainVideo(video({ duration: 0, ready: 0, w: 300, h: 150, area: 300 * 150 })), false, 'small, still loading');
+});
+
+test('video pages are recognised before their player loads', () => {
+  const { VIDEO_PAGE } = loadExtension();
+  for (const u of ['https://www.youtube.com/watch?v=abc', 'https://youtube.com/shorts/x', 'https://youtu.be/abc',
+    'https://vimeo.com/123456', 'https://deovr.com/abc123', 'https://www.dailymotion.com/video/x8',
+    'https://www.twitch.tv/videos/99']) assert.match(u, VIDEO_PAGE);
+  for (const u of ['https://www.youtube.com/', 'https://vimeo.com/channels', 'https://deovr.com/search?q=a',
+    'https://deovr.com/videos', 'https://example.com/watch']) assert.doesNotMatch(u, VIDEO_PAGE);
+});
+
+const tab = url => ({ id: 1, index: 0, url });
+
+test('the best-quality real file is sent, with where you were', async () => {
+  const ext = loadExtension({ videos: [video({ src: 'blob:https://a.com/x', rank: 1080, time: 42.34,
+    sources: [{ src: 'https://a.com/480.mp4', rank: 480 }, { src: 'https://a.com/2160.mp4', rank: 2160 }] })] });
+  await ext.openInPlayer(tab('https://a.com/watch'));
+  assert.equal(ext.sent.length, 1);
+  assert.equal(ext.sent[0].kind, 'video');
+  assert.equal(ext.sent[0].url, 'https://a.com/2160.mp4');
+  assert.equal(ext.sent[0].t, '42.3');
+  assert.equal(ext.sent[0].page, 'https://a.com/watch');
+});
+
+test('a stream with no file to pass on sends the page instead', async () => {
+  const ext = loadExtension({ videos: [video({ src: 'blob:https://a.com/x', time: 5 })] });
+  await ext.openInPlayer(tab('https://a.com/watch'));
+  assert.equal(ext.sent[0].kind, 'page');
+  assert.equal(ext.sent[0].url, 'https://a.com/watch');
+});
+
+test('no video: a video site still sends the page, anything else opens app home', async () => {
+  let ext = loadExtension();
+  await ext.openInPlayer(tab('https://www.youtube.com/watch?v=abc'));
+  assert.deepEqual({ ...ext.sent[0] }, { kind: 'page', url: 'https://www.youtube.com/watch?v=abc' });
+  ext = loadExtension({ videos: [video({ duration: 10 })] });   // only an ad
+  await ext.openInPlayer(tab('https://news.example.com/'));
+  assert.deepEqual({ ...ext.sent[0] }, { kind: 'home' });
+  ext = loadExtension();
+  await ext.openInPlayer(tab('chrome://extensions'));
+  assert.deepEqual({ ...ext.sent[0] }, { kind: 'home' });
+});
+
+test('a right-clicked link is sent as it is', async () => {
+  const ext = loadExtension();
+  await ext.openInPlayer(tab('https://a.com/list'), 'https://b.com/v.mp4');
+  assert.deepEqual({ ...ext.sent[0] }, { url: 'https://b.com/v.mp4', page: 'https://a.com/list' });
+});
+
+test('app closed and no helper: a tab opens to start it, with the request', async () => {
+  const ext = loadExtension({ appOpen: false });
+  await ext.openInPlayer(tab('https://www.youtube.com/watch?v=abc'));
+  assert.equal(ext.tabs.length, 1);
+  const q = new URL(ext.tabs[0].url).searchParams;
+  assert.equal(q.get('kind'), 'page');
+  assert.equal(q.get('url'), 'https://www.youtube.com/watch?v=abc');
+});

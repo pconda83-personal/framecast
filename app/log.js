@@ -5,7 +5,7 @@ const fs = require('fs');
 const path = require('path');
 const { ROOT } = require('./paths');
 
-const LOG = path.join(ROOT, 'launcher.log');
+const LOG = process.env.XRVP_LOG || path.join(ROOT, 'launcher.log');   // XRVP_LOG: tests log elsewhere
 const siteOnly = s => String(s).replace(/\b(?:https?|xrplayer):\/\/[^\s"'<>]*/gi, u => {
   try { return new URL(u).hostname || 'link'; } catch { return 'link'; }
 });

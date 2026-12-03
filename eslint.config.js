@@ -1,0 +1,20 @@
+// Code checks (npm run lint): catches mistakes like misspelt names and unused variables.
+// The page script (page/*.js) is checked as one joined script by scripts/lint-page.js,
+// because its parts only make sense together.
+const js = require('@eslint/js');
+const globals = require('globals');
+
+const rules = {
+  'no-unused-vars': ['warn', { args: 'none', caughtErrors: 'none' }],
+  'no-empty': ['error', { allowEmptyCatch: true }],
+};
+
+module.exports = [
+  { ignores: ['node_modules/**', 'dist/**', 'py/**', 'design/**', 'page/**'] },
+  js.configs.recommended,
+  { files: ['**/*.js'], languageOptions: { ecmaVersion: 2023, sourceType: 'commonjs', globals: globals.node }, rules },
+  { files: ['extension/**/*.js'], languageOptions: { sourceType: 'script', globals: { ...globals.browser, ...globals.webextensions } } },
+  // Node files that hand functions to Chrome to run in a page (puppeteer's page.evaluate).
+  { files: ['app/browser.js', 'scripts/make-store-images.js', 'tests/*.browser.test.js'], languageOptions: { globals: { ...globals.node, ...globals.browser } } },
+  { files: ['app/vr-videos.js'], languageOptions: { sourceType: 'script', globals: globals.browser } },
+];

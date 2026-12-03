@@ -85,7 +85,9 @@ flowchart LR
 | `page/vr-session.js` | Starting VR, controllers, the frame loop |
 | `page/panel.js` | The Play in VR panel on the page, and site helpers (robot checks, embedded players) |
 | `extension/` | The Chrome extension (Manifest V3): `background.js` does the work, `launch.html` is the fallback tab |
-| `scripts/` | Developer tools: `build-release.js`, `make-store-images.js`, `make-bookmarks.js` |
+| `scripts/` | Developer tools: `build-release.js`, `make-store-images.js`, `make-bookmarks.js`, `lint-page.js` |
+| `tests/` | Automated tests (`npm test`); `*.browser.test.js` run in a hidden Chrome |
+| `eslint.config.js` | Code checks (`npm run lint`) |
 | `store/` | Chrome Web Store listing text and images |
 | `design/` | Design kit and the clickable prototype (the reference for the next UI) |
 | `docs/` | This file, the plan (`HARDENING.md`) |
