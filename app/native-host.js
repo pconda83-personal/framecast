@@ -30,7 +30,9 @@ process.stdin.on('data', chunk => {
     // Start the app directly with this same Node.js. "--trusted": the request came from our own
     // extension (Chrome only lets the extension IDs in com.xrvideoplayer.launcher.json run this helper),
     // so the app opens it straight away. xrplayer:// links typed or clicked on websites don't have it.
-    const child = spawn(process.execPath, [path.join(__dirname, '..', 'launcher.js'), '--trusted', link],
+    // From a release, this runs inside "XR Video Player.exe", which starts the app when given no flag.
+    const args = require('node:sea').isSea() ? ['--trusted', link] : [path.join(__dirname, '..', 'launcher.js'), '--trusted', link];
+    const child = spawn(process.execPath, args,
       { detached: true, stdio: 'ignore', windowsHide: true, cwd: path.join(__dirname, '..') });
     child.unref();
     reply({ ok: true });

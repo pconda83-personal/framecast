@@ -10,6 +10,9 @@ const path = require('path');
 const crypto = require('crypto');
 const { execFileSync } = require('child_process');
 const { CHANNEL } = require('./channel');   // the normal app or the Beta: names below differ
+// Release ZIPs start from "XR Video Player.exe" (Node built in: app/starter.js); a copy run from source
+// starts from "XR Video Player.vbs" with the Node.js on this PC.
+const EXE = require('node:sea').isSea() ? process.execPath : null;
 
 const DIR = path.join(__dirname, '..');   // the app folder (launcher, VBS, package.json)
 const APP = __dirname;                     // app/: the helper, icon, uninstaller
@@ -48,12 +51,15 @@ function setup({ force = false } = {}) {
   const icon = path.join(APP, 'xr-player.ico');
   const version = JSON.parse(fs.readFileSync(path.join(DIR, 'package.json'), 'utf8')).version;
 
+  // What starts the app: the exe, or (from source) Windows Script Host running the VBS
+  const target = EXE || wscript, targetArgs = EXE ? '' : `"${vbs}"`;
+
   // Files that hold this PC's paths
-  fs.writeFileSync(path.join(DIR, 'node-path.txt'), node);   // read by XR Video Player.vbs
+  if (!EXE) fs.writeFileSync(path.join(DIR, 'node-path.txt'), node);   // read by XR Video Player.vbs
   // (before 1.5 these two were in the app folder itself: remove the old copies)
   for (const f of ['native-host.bat', 'com.xrvideoplayer.launcher.json']) try { fs.unlinkSync(path.join(DIR, f)); } catch {}
   const bat = path.join(APP, 'native-host.bat');
-  fs.writeFileSync(bat, `@echo off\r\n"${node}" "%~dp0native-host.js" %*\r\n`);
+  fs.writeFileSync(bat, EXE ? `@echo off\r\n"${EXE}" --native-host %*\r\n` : `@echo off\r\n"${node}" "%~dp0native-host.js" %*\r\n`);
   const hostJson = path.join(APP, CHANNEL.host + '.json');
   fs.writeFileSync(hostJson, JSON.stringify({
     name: CHANNEL.host, description: 'Starts ' + CHANNEL.name, path: bat, type: 'stdio',
@@ -66,11 +72,11 @@ function setup({ force = false } = {}) {
   reg(LINK_KEY, '/ve', '/t', 'REG_SZ', '/d', 'URL:' + CHANNEL.name);
   reg(LINK_KEY, '/v', 'URL Protocol', '/t', 'REG_SZ', '/d', '');
   reg(LINK_KEY + '\\DefaultIcon', '/ve', '/t', 'REG_SZ', '/d', icon + ',0');
-  reg(LINK_KEY + '\\shell\\open\\command', '/ve', '/t', 'REG_SZ', '/d', `"${wscript}" "${vbs}" "%1"`);
+  reg(LINK_KEY + '\\shell\\open\\command', '/ve', '/t', 'REG_SZ', '/d', `"${target}" ${targetArgs ? targetArgs + ' ' : ''}"%1"`);
   const uninstall = `powershell.exe -NoProfile -ExecutionPolicy Bypass -File "${path.join(APP, 'uninstall.ps1')}"`;
   reg(APPS_KEY, '/v', 'DisplayName', '/t', 'REG_SZ', '/d', CHANNEL.name);
   reg(APPS_KEY, '/v', 'DisplayVersion', '/t', 'REG_SZ', '/d', version);
-  reg(APPS_KEY, '/v', 'DisplayIcon', '/t', 'REG_SZ', '/d', icon);
+  reg(APPS_KEY, '/v', 'DisplayIcon', '/t', 'REG_SZ', '/d', EXE || icon);
   reg(APPS_KEY, '/v', 'InstallLocation', '/t', 'REG_SZ', '/d', DIR);
   reg(APPS_KEY, '/v', 'UninstallString', '/t', 'REG_SZ', '/d', uninstall);
   reg(APPS_KEY, '/v', 'NoModify', '/t', 'REG_DWORD', '/d', '1');
@@ -83,7 +89,7 @@ function setup({ force = false } = {}) {
   try {
     ps(`Get-ChildItem -LiteralPath ${q(DIR)} -Recurse -File | Unblock-File -ErrorAction SilentlyContinue
 $sh = New-Object -ComObject WScript.Shell
-function Add-Link($file) { $l = $sh.CreateShortcut($file); $l.TargetPath = ${q(wscript)}; $l.Arguments = ${q('"' + vbs + '"')}
+function Add-Link($file) { $l = $sh.CreateShortcut($file); $l.TargetPath = ${q(target)}; $l.Arguments = ${q(targetArgs)}
   $l.WorkingDirectory = ${q(DIR)}; $l.IconLocation = ${q(icon + ',0')}; $l.Description = 'Watch web videos in VR'; $l.Save() }
 Add-Link (Join-Path ([Environment]::GetFolderPath('Programs')) ${q(CHANNEL.name + '.lnk')})
 $desk = Join-Path ([Environment]::GetFolderPath('Desktop')) ${q(CHANNEL.name + '.lnk')}

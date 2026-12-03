@@ -21,6 +21,7 @@ if ((Read-Host "  Remove $name from this PC? (Y/N)") -notmatch '^[Yy]') { Write-
 $esc = [regex]::Escape($dir)
 Get-CimInstance Win32_Process | Where-Object {
   ($_.Name -eq 'node.exe' -and $_.CommandLine -match $esc) -or
+  ($_.ExecutablePath -and $_.ExecutablePath.StartsWith("$dir\", [StringComparison]::OrdinalIgnoreCase)) -or   # XR Video Player.exe
   ($_.Name -match '^(chrome|msedge)\.exe$' -and $_.CommandLine -match [regex]::Escape("$dataName\profile"))
 } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force }
 Start-Sleep 1

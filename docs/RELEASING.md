@@ -112,3 +112,9 @@ npm run build -- --channel beta --version 1.2.0-beta.1
 ```
 
 Files land in `dist/`. Normally you don't need this: GitHub builds every release.
+
+Each app ZIP starts from `XR Video Player.exe` (`XR Video Player Beta.exe` for the Beta): Node.js with
+`app/starter.js` built in, our icon and version in its file details, and no console window
+(`scripts/make-exe.js`). The build runs `--selftest` on it and stops if it fails. It is not code-signed,
+so Windows SmartScreen may show "Windows protected your PC" the first time (More info → Run anyway).
+Signing needs a certificate, which costs money every year: the owner's decision.

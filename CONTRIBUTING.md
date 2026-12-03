@@ -36,6 +36,9 @@ To try changes without a headset you only need Chrome; the VR part needs SteamVR
 | What the extension sends | `extension/background.js` |
 | First-run setup or uninstall | `app/setup.js`, `app/uninstall.ps1` |
 
+From source the app starts through `XR Video Player.vbs` and your Node.js; release ZIPs start from
+`XR Video Player.exe` instead (built by `npm run build`, which also runs its self-check).
+
 After changing anything in `launcher.js`, `app/` or `page/`, restart the app (close its window, start it
 again). After changing `extension/`, press the reload button on the extension at `chrome://extensions`.
 

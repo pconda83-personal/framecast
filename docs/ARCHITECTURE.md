@@ -60,12 +60,14 @@ flowchart LR
 
 | Path | What it is |
 |---|---|
-| `XR Video Player.vbs` | What the Start Menu and Desktop shortcuts run: starts `launcher.js` without a console window |
+| `XR Video Player.exe` | Release ZIPs only: Node.js with `app/starter.js` built in (made by `scripts/make-exe.js`). What the shortcuts, the `xrplayer://` link and the extension helper run |
+| `XR Video Player.vbs` | Running from source: starts `launcher.js` with the PC's Node.js, without a console window (not in release ZIPs) |
 | `launcher.js` | The app's entry point: single instance, first-run setup, start Chrome. Short on purpose |
 | `Uninstall XR Video Player.bat` | Runs `app/uninstall.ps1` |
 | `app/channel.js` | Normal app or Beta (from `channel.json`, written by the build): name, data folder, port, helper, link type. See `docs/RELEASING.md` |
 | `app/errors.js` | Error reports: keeps failures in `errors.jsonl` (private details removed), the home page's "Report it" opens a filled-in GitHub issue. See `docs/ERROR-TRIAGE.md` |
 | `app/updates.js` | "Update available": asks GitHub Releases (at most every 12 hours) for a newer version of this channel; the home page links to it |
+| `app/starter.js` | What the exe runs: the app (`launcher.js`), the extension helper (`--native-host`) or a self-check (`--selftest`) |
 | `app/paths.js` | Where things are: app folder, data folder, Chrome's location |
 | `app/log.js` | `launcher.log`: site names only, never full addresses; kept small |
 | `app/requests.js` | Checks every link passed in (http/https only) |
@@ -88,7 +90,7 @@ flowchart LR
 | `page/vr-session.js` | Starting VR, controllers, the frame loop |
 | `page/panel.js` | The Play in VR panel on the page, and site helpers (robot checks, embedded players) |
 | `extension/` | The Chrome extension (Manifest V3): `background.js` does the work, `launch.html` is the fallback tab, `channel.js` says which app to talk to |
-| `scripts/` | Developer tools: `build-release.js`, `make-store-images.js`, `make-bookmarks.js`, `lint-page.js` |
+| `scripts/` | Developer tools: `build-release.js`, `make-store-images.js`, `make-bookmarks.js`, `lint-page.js`, `make-exe.js` |
 | `tests/` | Automated tests (`npm test`); `*.browser.test.js` run in a hidden Chrome |
 | `eslint.config.js` | Code checks (`npm run lint`) |
 | `.github/` | GitHub's **Checks** on every change (`workflows/ci.yml`), releases from version tags (`workflows/release.yml`), the pull request and error report forms |

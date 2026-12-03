@@ -14,7 +14,8 @@ Open a page in the app (or click the Chrome extension on any video) and it start
 You need Windows 10 or 11, SteamVR with a headset, and Google Chrome (or Microsoft Edge). Nothing else: the download includes everything.
 
 1. Download the ZIP from the [Releases](../../releases) page and unzip it anywhere (for example your Documents folder)
-2. Double-click **XR Video Player.vbs**. If Windows asks whether to open it, click **Open**
+2. Double-click **XR Video Player** (`XR Video Player.exe`). Windows may say it protected your PC, because the app
+   isn't code-signed: click **More info** → **Run anyway** (only the first time)
 3. The app opens and shows how to add the Chrome extension (one time):
    click **Open Chrome's extensions page**, turn on **Developer mode**, and drag the selected `extension` folder onto the page
 

@@ -18,6 +18,8 @@
   "devDependencies": {
     "@eslint/js": "^9.39.5",
     "eslint": "^9.39.5",
-    "globals": "^17.15.0"
+    "globals": "^17.15.0",
+    "postject": "^1.0.0-alpha.6",
+    "resedit": "^3.1.1"
   }
 }

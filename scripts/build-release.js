@@ -2,13 +2,15 @@
 //   node scripts/build-release.js                                  the normal app, version from package.json
 //   node scripts/build-release.js --channel beta --version 1.2.0-beta.1   the Beta (side by side with the normal app)
 // (npm run build -- --channel beta --version 1.2.0-beta.1 does the same.)
-// The app ZIP holds the app, the Chrome extension, its one library (node_modules) and Node.js itself
-// (node\node.exe), so people only unzip it and double-click "XR Video Player.vbs". Its channel.json says
+// The app ZIP holds the app, the Chrome extension, its one library (node_modules) and
+// "XR Video Player.exe" (Node.js with app/starter.js built in: scripts/make-exe.js), so people only unzip
+// it and double-click the exe. Its channel.json says
 // which channel it is (app/channel.js). Files land in dist/; the GitHub release workflow uploads them.
 const fs = require('fs');
 const path = require('path');
 const { execFileSync, execSync } = require('child_process');
 const { CHANNELS } = require('../app/channel');
+const { makeExe } = require('./make-exe');
 
 const ROOT = path.join(__dirname, '..');
 const arg = name => { const i = process.argv.indexOf('--' + name); return i > 0 ? process.argv[i + 1] : undefined; };
@@ -33,6 +35,7 @@ fs.mkdirSync(STAGE, { recursive: true });
 // The project's own files: everything Git would publish (so logs and this PC's files stay out).
 const files = execFileSync('git', ['ls-files', '--cached', '--others', '--exclude-standard'], { cwd: ROOT, encoding: 'utf8' })
   .split('\n').map(s => s.trim()).filter(Boolean)
+  .filter(f => f !== 'XR Video Player.vbs')   // from source only: releases start from the exe
   .filter(f => fs.existsSync(path.join(ROOT, f)) && !/^(\.gitignore|eslint\.config\.js|(\.github|\.claude|scripts|store|design|docs|tests)\/.*)$/.test(f));   // developer files (scripts, checks, store, design kit, docs, tests): not needed in the app
 for (const f of files) {
   fs.mkdirSync(path.dirname(path.join(STAGE, f)), { recursive: true });
@@ -62,14 +65,19 @@ function channelExtension(dir) {
 }
 channelExtension(path.join(STAGE, 'extension'));
 
-// Node.js (the one running this script) and its license
-fs.mkdirSync(path.join(STAGE, 'node'));
-fs.copyFileSync(process.execPath, path.join(STAGE, 'node', 'node.exe'));
-const nodeLicense = path.join(path.dirname(process.execPath), 'LICENSE');
-if (fs.existsSync(nodeLicense)) fs.copyFileSync(nodeLicense, path.join(STAGE, 'node', 'LICENSE'));
-
+async function finish() {
 // The app's library, fresh from the lock file
 execSync('npm ci --omit=dev --no-audit --no-fund', { cwd: STAGE, stdio: 'inherit' });
+
+// "XR Video Player.exe": Node.js (the one running this script) with the starter built in, and Node's license
+const EXE = path.join(STAGE, channel.name + '.exe');
+await makeExe({ out: EXE, name: channel.name, version });
+const nodeLicense = path.join(path.dirname(process.execPath), 'LICENSE');
+if (fs.existsSync(nodeLicense)) fs.copyFileSync(nodeLicense, path.join(STAGE, 'NODE-LICENSE.txt'));
+// Does it start? Its self-check loads the app's files and library, then quits.
+const check = JSON.parse(execFileSync(EXE, ['--selftest'], { encoding: 'utf8', timeout: 60000 }));
+if (!check.ok || check.version !== version) throw new Error('The exe failed its self-check: ' + JSON.stringify(check));
+console.log(`${path.basename(EXE)}: self-check ok (Node ${check.node}, ${check.channel})`);
 
 // Optional: Valve's OpenVR bindings for Python, if they are installed here (see README)
 if (fs.existsSync(path.join(ROOT, 'py'))) fs.cpSync(path.join(ROOT, 'py'), path.join(STAGE, 'py'), { recursive: true });
@@ -91,3 +99,6 @@ const STORE_ZIP = path.join(DIST, `${label}-extension-${manifest.version}-chrome
 fs.rmSync(STORE_ZIP, { force: true });
 execFileSync(tar, ['-a', '-c', '-f', STORE_ZIP, ...fs.readdirSync(STORE)], { cwd: STORE, stdio: 'inherit' });
 console.log(`Built ${STORE_ZIP} (upload this one to the Chrome Web Store${beta ? ': the Beta item' : ''})`);
+}
+
+finish().catch(e => { console.error(e); process.exit(1); });
