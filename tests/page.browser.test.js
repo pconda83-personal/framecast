@@ -12,6 +12,8 @@ const exe = findBrowser();
 let puppeteer = null;
 try { puppeteer = require('puppeteer-core'); } catch {}
 const skip = !exe || !puppeteer ? 'needs Chrome (or Edge) and npm install' : false;
+// On GitHub's checks a missing Chrome is a failure, not a quiet skip.
+if (skip && process.env.CI) throw new Error('Browser tests: ' + skip);
 
 let browser, server, base;
 // Little pages served from this PC; the app folder too, for start.html.

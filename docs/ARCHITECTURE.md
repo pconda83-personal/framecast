@@ -88,9 +88,10 @@ flowchart LR
 | `scripts/` | Developer tools: `build-release.js`, `make-store-images.js`, `make-bookmarks.js`, `lint-page.js` |
 | `tests/` | Automated tests (`npm test`); `*.browser.test.js` run in a hidden Chrome |
 | `eslint.config.js` | Code checks (`npm run lint`) |
+| `.github/` | GitHub's **Checks** on every change (`workflows/ci.yml`: lint, tests, release build) and the pull request form |
 | `store/` | Chrome Web Store listing text and images |
 | `design/` | Design kit and the clickable prototype (the reference for the next UI) |
-| `docs/` | This file, the plan (`HARDENING.md`) |
+| `docs/` | This file, the plan (`HARDENING.md`), the headset checklist |
 
 ## Where it keeps things on a PC
 

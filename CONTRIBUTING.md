@@ -82,16 +82,15 @@ Then a quick check by hand:
 
 ### In the headset
 
-Do this for anything that touches `page/` or `app/browser.js`. Put the headset on with SteamVR running.
+Do this for anything that touches `page/` or `app/browser.js`, and before every release:
+[docs/HEADSET-CHECKLIST.md](docs/HEADSET-CHECKLIST.md).
 
-- [ ] YouTube VR video: starts in VR by itself, picture is the right format
-- [ ] A flat video (any normal YouTube video): big screen, not a sphere
-- [ ] A 180° 3D video (e.g. DeoVR): both eyes look right, no doubled picture
-- [ ] A 360° video: you can look all the way round
-- [ ] Trigger shows the menu; play/pause, back/forward, format and exit all work
-- [ ] Right stick zooms and turns 180°/360° videos; clicking it faces the front again
-- [ ] Exit → App home and Exit → Chrome both get you out of VR
-- [ ] `launcher.log` has no `error:` lines
+### On GitHub
+
+Every push to `main` and every pull request runs **Checks** on a clean Windows PC
+(`.github/workflows/ci.yml`): `npm run lint`, `npm test` (with Chrome) and `npm run build`. A red ✗ on your
+pull request means one of them failed: click **Details** to see which. The release ZIPs it built are under
+the run's **Artifacts** for 14 days, so you can try exactly what the change would ship.
 
 ## Making a release
 

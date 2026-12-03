@@ -1,0 +1,48 @@
+# Checks every change on a clean Windows PC at GitHub: code checks, the automated tests (including the
+# ones in a hidden Chrome), and that the release ZIPs still build. The ZIPs are kept for 14 days under
+# the run's "Artifacts", so anyone can try exactly what a change would ship.
+name: Checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install
+        run: npm ci --no-audit --no-fund
+
+      - name: Code checks
+        run: npm run lint
+
+      - name: Tests
+        run: npm test
+
+      - name: Build the release ZIPs
+        run: npm run build
+
+      - name: Keep the ZIPs
+        uses: actions/upload-artifact@v4
+        with:
+          name: xr-video-player-${{ github.sha }}
+          path: dist/*.zip
+          retention-days: 14

@@ -18,7 +18,7 @@ fs.mkdirSync(STAGE, { recursive: true });
 // The project's own files: everything Git would publish (so logs and this PC's files stay out).
 const files = execFileSync('git', ['ls-files', '--cached', '--others', '--exclude-standard'], { cwd: ROOT, encoding: 'utf8' })
   .split('\n').map(s => s.trim()).filter(Boolean)
-  .filter(f => fs.existsSync(path.join(ROOT, f)) && !/^(\.gitignore|(scripts|store|design|docs|tests)\/.*)$/.test(f));   // developer scripts, store, design kit, docs, tests: not needed in the app
+  .filter(f => fs.existsSync(path.join(ROOT, f)) && !/^(\.gitignore|eslint\.config\.js|(\.github|scripts|store|design|docs|tests)\/.*)$/.test(f));   // developer files (scripts, checks, store, design kit, docs, tests): not needed in the app
 for (const f of files) {
   fs.mkdirSync(path.dirname(path.join(STAGE, f)), { recursive: true });
   fs.copyFileSync(path.join(ROOT, f), path.join(STAGE, f));
