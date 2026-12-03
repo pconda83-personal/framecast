@@ -8,6 +8,7 @@ const { webUrl } = require('./requests');
 const { clipboard, focusAppWindow, focusOwnChrome } = require('./windows');
 const { openSteamVRDesktop, hideSteamVRMenu } = require('./steamvr');
 const errors = require('./errors');
+const updates = require('./updates');
 
 // browser: the app's puppeteer browser; exe: Chrome's path; goHome(): opens the app home in the app's tab.
 function makeAppAction({ browser, exe, goHome }) {
@@ -56,6 +57,17 @@ function makeAppAction({ browser, exe, goHome }) {
     }
     if (action === 'copyreport') { const g = group(); return g ? clipboard('write', errors.reportText(g)) : 'none'; }
     if (action === 'dismiss') { errors.markHandled(arg); return 'ok'; }
+
+    // Updates (app/updates.js): is there a newer version? Download opens its GitHub release page in your
+    // own Chrome; nothing is downloaded or installed by the app.
+    if (action === 'update') return updates.status();
+    if (action === 'openupdate') {
+      const s = await updates.status();
+      if (s.latest && /^https:\/\/github\.com\//.test(s.latest.url)) { startChrome([s.latest.url]); log('opened the update page for', s.latest.version); }
+      return 'ok';
+    }
+    if (action === 'skipupdate') { updates.skip(arg); return 'ok'; }
+    if (action === 'updates') { updates.setEnabled(arg === 'on'); return updates.status(); }
 
     // Back to your Chrome: bring its window to the front; only if none is open, start Chrome.
     if (action === 'chrome') {

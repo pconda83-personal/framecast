@@ -256,3 +256,27 @@ test('no problems: no notice', { skip }, async () => {
   assert.equal(await page.$eval('#problem', e => getComputedStyle(e).display), 'none');
   await page.close();
 });
+
+test('the home page offers a newer version, and Download asks the app to open it', { skip }, async () => {
+  const page = await browser.newPage();
+  await page.evaluateOnNewDocument(() => {
+    window.__calls = [];
+    window.__xrvpApp = async (action, arg) => {
+      window.__calls.push([action, arg]);
+      if (action === 'update') return { current: '1.0.0', channel: 'production', enabled: true, checks: true,
+        latest: { version: '1.2.0', beta: false, url: 'https://github.com/o/r/releases/tag/v1.2.0' } };
+      return action === 'errors' ? [] : 'ok';
+    };
+  });
+  await page.goto(base + '/app/start.html');
+  await page.waitForFunction(() => document.getElementById('update').style.display === 'block', { timeout: 5000 });
+  assert.equal(await page.$eval('#updatewhat', e => e.textContent), '⬆ Update available: 1.2.0 (you have 1.0.0)');
+  assert.match(await page.$eval('#version', e => e.textContent), /^Version 1\.0\.0 \(production\) · Update check on/);
+  await page.click('#updatego');
+  await page.click('#updateskip');
+  await page.waitForFunction(() => document.getElementById('update').style.display === 'none');
+  const calls = await page.evaluate(() => window.__calls.map(c => c.join(':')));
+  assert.ok(calls.includes('openupdate:'), calls.join(' '));
+  assert.ok(calls.includes('skipupdate:1.2.0'), calls.join(' '));
+  await page.close();
+});

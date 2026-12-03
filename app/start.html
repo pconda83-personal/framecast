@@ -19,6 +19,9 @@
   #problem .what { color: #f2b8b5; margin: 4px 0 10px; word-break: break-word; }
   #problem button { padding: 8px 14px; margin-right: 6px; }
   .small { color: #9aa0a6; font-size: 13px; }
+  #update { display: none; margin-top: 18px; padding: 14px 18px; border-radius: 12px; background: #13263d; border: 1px solid #1a73e8; }
+  #update button { padding: 8px 14px; margin-right: 6px; }
+  #version button { padding: 2px 8px; font-size: 12px; font-weight: 400; }
   .pmsg { color: #ffb74d; font-size: 14px; min-height: 1em; margin: 8px 0 0; }
   video { width: 100%; margin-top: 20px; border-radius: 10px; background: #000; display: none; }
   .tips { margin-top: 36px; color: #9aa0a6; font-size: 14px; }
@@ -54,6 +57,12 @@
     <button type="button" id="paste" class="alt" title="Open the link you copied on this PC">📋 Paste link</button>
   </form>
   <p id="pmsg" class="pmsg"></p>
+  <div id="update">
+    <b id="updatewhat">⬆ Update available</b>
+    <p class="small" style="margin:6px 0 10px">Download opens the release page on GitHub in your Chrome. Unzip the new version, start it, and it
+      takes over (your settings stay). Then you can delete the old folder.</p>
+    <button type="button" id="updatego">Download</button><button type="button" id="updateskip" class="alt">Skip this version</button>
+  </div>
   <div id="problem" role="alert">
     <b>⚠ Something went wrong</b>
     <div class="what" id="problemwhat"></div>
@@ -115,6 +124,7 @@
     Browser security stays on in this window, but it is made for watching videos: sign in to your accounts in your normal Chrome.</p>
     <p>Something not working? <button type="button" id="reportproblem" class="alt" style="padding:6px 12px">Report a problem</button>
       <span class="small">opens a GitHub issue in your Chrome; the newest error the app noticed is filled in.</span></p>
+    <p id="version" class="small"></p>
   </div>
 </main>
 <script>
@@ -160,6 +170,35 @@
       } else location.href = url;
     });
     document.getElementById('confirmno').addEventListener('click', () => { location.href = location.pathname; });
+  })();
+
+  // Updates: a newer version for this channel on GitHub (app/updates.js), and the version line under the tips.
+  (async () => {
+    if (!window.__xrvpApp) return;
+    const show = s => {
+      const line = document.getElementById('version');
+      line.textContent = `Version ${s.current} (${s.channel})` + (s.checks ? ` · Update check ${s.enabled ? 'on' : 'off'} ` : ' · run from source: update with git');
+      if (s.checks) {
+        const b = document.createElement('button'); b.type = 'button'; b.className = 'alt'; b.id = 'updatetoggle';
+        b.textContent = s.enabled ? 'Turn off' : 'Turn on';
+        b.title = 'Asks GitHub for a newer version at most twice a day. Nothing about you or what you watch is sent.';
+        b.addEventListener('click', async () => show(await window.__xrvpApp('updates', s.enabled ? 'off' : 'on')));
+        line.appendChild(b);
+      }
+      const box = document.getElementById('update');
+      if (!s.latest) { box.style.display = 'none'; return; }
+      document.getElementById('updatewhat').textContent = `⬆ Update available: ${s.latest.beta ? 'Beta ' : ''}${s.latest.version} (you have ${s.current})`;
+      box.style.display = 'block';
+    };
+    const s = await window.__xrvpApp('update').catch(() => null);
+    if (!s) return;
+    show(s);
+    document.getElementById('updatego').addEventListener('click', () => window.__xrvpApp('openupdate'));
+    document.getElementById('updateskip').addEventListener('click', async () => {
+      const now = await window.__xrvpApp('update');
+      if (now.latest) await window.__xrvpApp('skipupdate', now.latest.version);
+      document.getElementById('update').style.display = 'none';
+    });
   })();
 
   // Error reports: the newest problem the app noticed, until you report or dismiss it (app/errors.js).

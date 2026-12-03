@@ -77,15 +77,17 @@ function setup({ force = false } = {}) {
   reg(APPS_KEY, '/v', 'NoRepair', '/t', 'REG_DWORD', '/d', '1');
 
   // Files downloaded in a ZIP are marked "from the internet"; unmark ours so Windows doesn't ask
-  // about them every time the extension starts the app. Then the shortcuts (Desktop: first run only,
-  // so it doesn't come back if you delete it).
+  // about them every time the extension starts the app. Then the shortcuts (Desktop: made on the first
+  // run only, so it doesn't come back if you delete it; if it's there, it now points at this folder,
+  // e.g. after unzipping a new version).
   try {
     ps(`Get-ChildItem -LiteralPath ${q(DIR)} -Recurse -File | Unblock-File -ErrorAction SilentlyContinue
 $sh = New-Object -ComObject WScript.Shell
 function Add-Link($file) { $l = $sh.CreateShortcut($file); $l.TargetPath = ${q(wscript)}; $l.Arguments = ${q('"' + vbs + '"')}
   $l.WorkingDirectory = ${q(DIR)}; $l.IconLocation = ${q(icon + ',0')}; $l.Description = 'Watch web videos in VR'; $l.Save() }
 Add-Link (Join-Path ([Environment]::GetFolderPath('Programs')) ${q(CHANNEL.name + '.lnk')})
-${firstRun ? `Add-Link (Join-Path ([Environment]::GetFolderPath('Desktop')) ${q(CHANNEL.name + '.lnk')})` : ''}`);
+$desk = Join-Path ([Environment]::GetFolderPath('Desktop')) ${q(CHANNEL.name + '.lnk')}
+${firstRun ? 'Add-Link $desk' : 'if (Test-Path -LiteralPath $desk) { Add-Link $desk }'}`);
   } catch {}
 
   fs.mkdirSync(DATA, { recursive: true });

@@ -1,0 +1,76 @@
+// "Update available" (app/updates.js): which GitHub release each channel offers, the 12-hour limit,
+// Skip this version, and turning it off. Runs as the Beta in a temporary data folder.
+const os = require('os');
+const fs = require('fs');
+const path = require('path');
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'xrvp-upd-'));
+process.env.LOCALAPPDATA = tmp;
+process.env.XRVP_LOG = path.join(tmp, 'test.log');
+process.env.XRVP_CHANNEL = 'beta';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const updates = require('../app/updates');
+const { newer, pick } = updates;
+const current = require('../package.json').version;
+
+const rel = (tag, more) => ({ tag_name: tag, html_url: 'https://github.com/o/r/releases/tag/' + tag, draft: false, prerelease: /beta/.test(tag), ...more });
+
+test('versions compare the way people expect', () => {
+  assert.equal(newer('1.2.0', '1.1.9'), true);
+  assert.equal(newer('1.10.0', '1.9.0'), true);
+  assert.equal(newer('1.2.0', '1.2.0-beta.5'), true, 'a release is newer than its betas');
+  assert.equal(newer('1.2.0-beta.2', '1.2.0-beta.1'), true);
+  assert.equal(newer('1.2.0-beta.10', '1.2.0-beta.9'), true);
+  assert.equal(newer('1.2.0-beta.1', '1.1.0'), true);
+  assert.equal(newer('1.2.0-beta.1', '1.2.0'), false);
+  assert.equal(newer('1.2.0', '1.2.0'), false);
+  assert.equal(newer('nonsense', '1.0.0'), false);
+});
+
+test('the normal app is offered normal releases only; the Beta also newer Betas', () => {
+  const list = [rel('v1.3.0-beta.1'), rel('v1.2.0'), rel('v1.1.0'), rel('v9.0.0', { draft: true }), rel('not-a-version')];
+  assert.equal(pick(list, 'production', '1.1.0').version, '1.2.0');
+  assert.equal(pick(list, 'production', '1.2.0'), null);
+  assert.equal(pick(list, 'beta', '1.2.0').version, '1.3.0-beta.1');
+  assert.equal(pick(list, 'beta', '1.2.0').beta, true);
+  assert.equal(pick([rel('v1.3.0-beta.1'), rel('v1.3.0')], 'beta', '1.3.0-beta.1').version, '1.3.0');
+  assert.equal(pick(list, 'beta', '1.3.0-beta.1'), null);
+});
+
+test('asks GitHub at most every 12 hours; Skip and Off are remembered', async () => {
+  let asked = 0;
+  const getReleases = async () => { asked++; return [rel('v99.0.0')]; };
+  const t0 = Date.parse('2026-12-01T00:00:00Z');
+  let s = await updates.status({ now: t0, getReleases });
+  assert.equal(s.channel, 'beta');
+  assert.equal(s.current, current);
+  assert.equal(s.latest.version, '99.0.0');
+  await updates.status({ now: t0 + 3600e3, getReleases });
+  assert.equal(asked, 1, 'cached for 12 hours');
+  await updates.status({ now: t0 + 13 * 3600e3, getReleases });
+  assert.equal(asked, 2, 'asks again after 12 hours');
+
+  updates.skip('99.0.0');
+  s = await updates.status({ now: t0 + 13 * 3600e3, getReleases });
+  assert.equal(s.latest, null, 'skipped');
+
+  updates.setEnabled(false);
+  s = await updates.status({ now: t0 + 99 * 3600e3, getReleases });
+  assert.equal(s.enabled, false);
+  assert.equal(asked, 2, 'off: GitHub is not asked');
+  updates.setEnabled(true);
+});
+
+test('GitHub unreachable: no notice, no error', async () => {
+  fs.rmSync(updates.FILE, { force: true });
+  const s = await updates.status({ getReleases: async () => { throw new Error('offline'); } });
+  assert.equal(s.latest, null);
+  assert.equal(s.checks, true);
+});
+
+test('asks the public API of this repository', () => {
+  assert.match(updates.API, /^https:\/\/api\.github\.com\/repos\/[^/]+\/[^/]+\/releases\?per_page=30$/);
+});
+
+test.after(() => fs.rmSync(tmp, { recursive: true, force: true }));
