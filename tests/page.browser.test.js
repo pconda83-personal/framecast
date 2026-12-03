@@ -227,3 +227,32 @@ test('a link from outside the app waits for you to click Open', { skip }, async 
   assert.equal(new URL(page.url()).search, '');
   await page.close();
 });
+
+test('the home page shows a problem the app noticed, and Report it asks the app to open the form', { skip }, async () => {
+  const page = await browser.newPage();
+  await page.evaluateOnNewDocument(() => {
+    window.__calls = [];
+    window.__xrvpApp = async (action, arg) => {
+      window.__calls.push([action, arg]);
+      return action === 'errors' ? [{ fp: 'abc123', where: 'page: starting VR', message: 'it broke', count: 3, last: '' }] : 'ok';
+    };
+  });
+  await page.goto(base + '/app/start.html');
+  await page.waitForFunction(() => document.getElementById('problem').style.display === 'block', { timeout: 5000 });
+  assert.equal(await page.$eval('#problemwhat', e => e.textContent), 'page: starting VR: it broke · 3 times');
+  await page.click('#report');
+  await page.waitForFunction(() => window.__calls.some(c => c[0] === 'report'));
+  assert.deepEqual(await page.evaluate(() => window.__calls.find(c => c[0] === 'report')), ['report', 'abc123']);
+  await page.click('#dismiss');
+  await page.waitForFunction(() => document.getElementById('problem').style.display === 'none');
+  await page.close();
+});
+
+test('no problems: no notice', { skip }, async () => {
+  const page = await browser.newPage();
+  await page.evaluateOnNewDocument(() => { window.__xrvpApp = async a => a === 'errors' ? [] : 'ok'; });
+  await page.goto(base + '/app/start.html');
+  await new Promise(r => setTimeout(r, 300));
+  assert.equal(await page.$eval('#problem', e => getComputedStyle(e).display), 'none');
+  await page.close();
+});

@@ -17,13 +17,19 @@ The extension does not store this information, does not track your browsing, has
 
 ## The XR Video Player app
 
-The app opens the pages you choose in its own browser window on your PC, like any web browser. That window keeps its own cookies, history and settings in `%LOCALAPPDATA%\XRVideoPlayer` on your PC. The app writes a log of the pages it opened (`launcher.log` in the app folder) to help with troubleshooting; it stays on your PC.
+The app opens the pages you choose in its own browser window on your PC, like any web browser. That window keeps its own cookies, history and settings in `%LOCALAPPDATA%\XRVideoPlayer` on your PC. The app writes a log (`launcher.log` in the app folder) to help with troubleshooting; it names the sites you opened, not the pages or videos, and it stays on your PC.
+
+### Error reports (only if you send one)
+
+When something goes wrong, the app keeps a short record of the error on your PC (`errors.jsonl` in the folder above): what failed, where in the app's code, and the versions of the app, Chrome, Node.js and Windows. Web addresses are cut down to the site name, and your Windows user folder and name are removed. The newest 200 are kept.
+
+Nothing is sent automatically. If you click **Report it** or **Report a problem**, the app opens a GitHub issue form in your own Chrome with that record filled in. You can read and change all of it, and it is only sent if you press Submit on GitHub, under your GitHub account and GitHub's privacy policy. A submitted issue is public.
 
 The websites you open in the app see your visit as they would in any browser, under their own privacy policies.
 
 ## Sharing and selling
 
-We don't collect any data, so there is nothing to share, sell or transfer.
+We don't collect any data, so there is nothing to share, sell or transfer. Error reports you choose to submit are public GitHub issues, read only to fix problems.
 
 ## Removing everything
 

@@ -5,8 +5,9 @@ const { spawn } = require('child_process');
 const { ROOT } = require('./paths');
 const { log } = require('./log');
 const { webUrl } = require('./requests');
-const { focusAppWindow, focusOwnChrome } = require('./windows');
+const { clipboard, focusAppWindow, focusOwnChrome } = require('./windows');
 const { openSteamVRDesktop, hideSteamVRMenu } = require('./steamvr');
+const errors = require('./errors');
 
 // browser: the app's puppeteer browser; exe: Chrome's path; goHome(): opens the app home in the app's tab.
 function makeAppAction({ browser, exe, goHome }) {
@@ -41,6 +42,20 @@ function makeAppAction({ browser, exe, goHome }) {
       log('extension setup: opened the extensions page and the folder');
       return folder;
     }
+
+    // Error reports (app/errors.js): the home page's notice lists what went wrong; Report opens a
+    // pre-filled GitHub issue in your own Chrome (you see it all and choose to submit); nothing is sent by the app.
+    if (action === 'errors') return errors.pending().map(g => ({ fp: g.fp, where: g.where, message: g.message, count: g.count, last: g.last }));
+    const group = () => errors.groups().find(g => g.fp === arg);
+    if (action === 'report') {
+      const g = arg ? group() : errors.groups()[0];   // no fingerprint: "Report a problem", with the newest error if any
+      startChrome([errors.issueUrl(g || null)]);
+      if (g) errors.markHandled(g.fp);
+      log('opened an error report form on GitHub');
+      return 'ok';
+    }
+    if (action === 'copyreport') { const g = group(); return g ? clipboard('write', errors.reportText(g)) : 'none'; }
+    if (action === 'dismiss') { errors.markHandled(arg); return 'ok'; }
 
     // Back to your Chrome: bring its window to the front; only if none is open, start Chrome.
     if (action === 'chrome') {

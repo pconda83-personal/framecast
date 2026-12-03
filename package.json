@@ -3,6 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "license": "MIT",
+  "homepage": "https://github.com/pconda83-personal/xr-video-player",
   "description": "Play web videos in SteamVR: open a page, press Play in VR.",
   "main": "launcher.js",
   "scripts": {

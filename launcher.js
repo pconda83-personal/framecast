@@ -12,6 +12,11 @@ const { findBrowser } = require('./app/paths');
 const { requestFromArgs } = require('./app/requests');
 const { handOver } = require('./app/instance');
 const { launch, run } = require('./app/browser');
+const errors = require('./app/errors');
+
+// Anything that goes wrong and isn't handled is kept for an error report (app/errors.js).
+process.on('uncaughtException', e => { errors.record('launcher', e); log('error:', e.stack || e.message); process.exit(1); });
+process.on('unhandledRejection', e => { errors.record('launcher (async)', e); log('error (async):', (e && e.stack) || e); });
 
 async function main() {
   const args = process.argv.slice(2);
@@ -28,7 +33,7 @@ async function main() {
     const s = require('./app/setup.js').setup();
     if (s.changed) log(s.firstRun ? 'first run: set up the extension helper, link and shortcuts' : 'setup updated for this folder');
     welcome = s.firstRun;
-  } catch (e) { log('setup failed:', e.message); }
+  } catch (e) { log('setup failed:', e.message); errors.record('setup', e); }
 
   const exe = findBrowser();
   if (!exe) throw new Error('Chrome or Edge not found.');
@@ -37,4 +42,4 @@ async function main() {
   return run(browser, wanted, exe, welcome);
 }
 
-main().catch(e => { log('error:', e.stack || e.message); process.exit(1); });
+main().catch(e => { errors.record('launcher', e); log('error:', e.stack || e.message); process.exit(1); });

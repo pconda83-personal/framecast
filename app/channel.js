@@ -26,10 +26,18 @@ const CHANNELS = {
   },
 };
 
+const readFile = root => { try { return JSON.parse(fs.readFileSync(path.join(root, 'channel.json'), 'utf8')); } catch { return null; } };
 function readChannel(root = path.join(__dirname, '..')) {
-  let id = process.env.XRVP_CHANNEL;
-  if (!id) try { id = JSON.parse(fs.readFileSync(path.join(root, 'channel.json'), 'utf8')).channel; } catch {}
+  const id = process.env.XRVP_CHANNEL || (readFile(root) || {}).channel;
   return CHANNELS[id] || CHANNELS.production;
 }
+// For error reports, where this copy came from: dev (run from source), integ (a GitHub Checks build),
+// beta or production (a release).
+function channelLabel(root = path.join(__dirname, '..')) {
+  const file = readFile(root);
+  if (!file && !process.env.XRVP_CHANNEL) return 'dev';
+  if (file && file.build === 'integ') return 'integ';
+  return readChannel(root).id;
+}
 
-module.exports = { CHANNEL: readChannel(), CHANNELS, readChannel };
+module.exports = { CHANNEL: readChannel(), CHANNEL_LABEL: channelLabel(), CHANNELS, readChannel, channelLabel };

@@ -7,6 +7,7 @@ const { handOver, listen, forgetInstance } = require('./instance');
 const { clipboard, focusAppWindow } = require('./windows');
 const { makeAppAction } = require('./actions');
 const { allowVideoReading } = require('./video-access.js');
+const errors = require('./errors');
 const pageScript = require('../page');
 
 function launchOptions(exe) {
@@ -47,6 +48,7 @@ async function launch(exe, wanted) {
 // Runs the app in the launched browser. welcome: first run, so the start page shows how to add the extension.
 async function run(browser, wanted, exe, welcome) {
   const INJECT = pageScript();   // the page script, joined from page/*.js
+  errors.setContext({ chrome: await browser.version().catch(() => '') });   // for error reports
 
   // Allow VR on every site in this app's own browser profile, so Chrome doesn't ask
   // "wants to use virtual reality devices" for each website. Your normal Chrome is not changed.
@@ -71,11 +73,13 @@ async function run(browser, wanted, exe, welcome) {
       await page.exposeFunction('__xrvpLog', msg => log('[page]', msg)).catch(() => {});
       await page.exposeFunction('__xrvpClipboard', clipboard).catch(() => {});
       await page.exposeFunction('__xrvpApp', appAction).catch(() => {});
+      // The page script's failures (VR start, video upload…), kept for an error report.
+      await page.exposeFunction('__xrvpError', (where, e) => { errors.record('page: ' + where, e || {}); log('[page] error in', where); }).catch(() => {});
       // Which app this is, so the home page can show the Beta's BETA mark.
       await page.evaluateOnNewDocument(c => { window.__xrvpChannel = c; }, { id: CHANNEL.id, name: CHANNEL.name });
       await page.evaluateOnNewDocument(INJECT);
       await page.evaluate(INJECT).catch(() => {});
-    } catch (e) { log('setup failed:', e.message); }
+    } catch (e) { log('setup failed:', e.message); errors.record('page setup', e); }
   };
   browser.on('targetcreated', async t => {
     if (t.type() !== 'page') return;
@@ -142,7 +146,7 @@ async function run(browser, wanted, exe, welcome) {
       await openRequest(page, req);
       await page.bringToFront();
       focusAppWindow();
-    } catch (e) { log('open failed:', e.message); }
+    } catch (e) { log('open failed:', e.message); errors.record('open link', e); }
   });
 
   browser.on('disconnected', () => {

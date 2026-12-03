@@ -64,6 +64,7 @@ flowchart LR
 | `launcher.js` | The app's entry point: single instance, first-run setup, start Chrome. Short on purpose |
 | `Uninstall XR Video Player.bat` | Runs `app/uninstall.ps1` |
 | `app/channel.js` | Normal app or Beta (from `channel.json`, written by the build): name, data folder, port, helper, link type. See `docs/RELEASING.md` |
+| `app/errors.js` | Error reports: keeps failures in `errors.jsonl` (private details removed), the home page's "Report it" opens a filled-in GitHub issue. See `docs/ERROR-TRIAGE.md` |
 | `app/paths.js` | Where things are: app folder, data folder, Chrome's location |
 | `app/log.js` | `launcher.log`: site names only, never full addresses; kept small |
 | `app/requests.js` | Checks every link passed in (http/https only) |
@@ -89,10 +90,11 @@ flowchart LR
 | `scripts/` | Developer tools: `build-release.js`, `make-store-images.js`, `make-bookmarks.js`, `lint-page.js` |
 | `tests/` | Automated tests (`npm test`); `*.browser.test.js` run in a hidden Chrome |
 | `eslint.config.js` | Code checks (`npm run lint`) |
-| `.github/` | GitHub's **Checks** on every change (`workflows/ci.yml`), releases from version tags (`workflows/release.yml`), the pull request form |
+| `.github/` | GitHub's **Checks** on every change (`workflows/ci.yml`), releases from version tags (`workflows/release.yml`), the pull request and error report forms |
 | `store/` | Chrome Web Store listing text and images |
 | `design/` | Design kit and the clickable prototype (the reference for the next UI) |
-| `docs/` | This file, releasing (`RELEASING.md`), the headset checklist, the plan (`HARDENING.md`) |
+| `docs/` | This file, releasing (`RELEASING.md`), error reports (`ERROR-TRIAGE.md`), the headset checklist, the plan (`HARDENING.md`) |
+| `.claude/skills/` | `/review-errors` for Claude Code: reviews the error reports on request |
 
 ## Where it keeps things on a PC
 
@@ -101,6 +103,7 @@ flowchart LR
 | `%LOCALAPPDATA%\XRVideoPlayer-Beta\…` | The same, for the Beta (it lives side by side with the normal app) |
 | `%LOCALAPPDATA%\XRVideoPlayer\profile` | The app's own Chrome profile (your normal Chrome is never touched) |
 | `%LOCALAPPDATA%\XRVideoPlayer\instance.json` | Port and secret of the running app |
+| `%LOCALAPPDATA%\XRVideoPlayer\errors.jsonl` | Errors kept for a report (newest 200, private details removed); `errors-state.json`: which were reported or dismissed |
 | `%LOCALAPPDATA%\XRVideoPlayer\setup.json` | What setup did, so it only runs again when something changes |
 | `launcher.log` (app folder) | The log, for troubleshooting |
 | Registry, current user only | Extension helper (Chrome and Edge), `xrplayer://` link, Installed apps entry |
@@ -113,7 +116,7 @@ flowchart LR
   registered for our ID only; everything else needs your click.
 - **Links are checked** (`app/requests.js`): http/https only, so nothing can make the app open local files.
 - **The log names sites, not pages** (`app/log.js`).
-- **No server, no account, nothing sent anywhere.**
+- **No server, no account, nothing sent anywhere.** Error reports go to GitHub only when the person presses Submit there.
 
 ## Words used in the code
 

@@ -2,7 +2,7 @@
 const fs = require('fs');
 const path = require('path');
 const { pathToFileURL } = require('url');
-const { CHANNEL } = require('./channel');
+const { CHANNEL, CHANNEL_LABEL } = require('./channel');
 
 const ROOT = path.join(__dirname, '..');                                    // the app's folder
 const DATA = path.join(process.env.LOCALAPPDATA || ROOT, CHANNEL.data);   // per-user data (the Beta has its own)
@@ -20,4 +20,4 @@ const BROWSERS = [
 ];
 const findBrowser = () => BROWSERS.find(p => fs.existsSync(p));
 
-module.exports = { CHANNEL, ROOT, DATA, INSTANCE, PROFILE, START, BROWSERS, findBrowser };
+module.exports = { CHANNEL, CHANNEL_LABEL, ROOT, DATA, INSTANCE, PROFILE, START, BROWSERS, findBrowser };

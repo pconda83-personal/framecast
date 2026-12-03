@@ -15,6 +15,10 @@
   input[type=text] { flex: 1; font: inherit; padding: 12px 14px; border-radius: 10px; border: 1px solid #3c4043; background: #1c1e24; color: inherit; }
   button { font: inherit; padding: 12px 18px; border-radius: 10px; border: 1px solid #1a73e8; background: #1a73e8; color: #fff; font-weight: 600; cursor: pointer; }
   button.alt { background: #2a2d35; border-color: #3c4043; }
+  #problem { display: none; margin-top: 18px; padding: 14px 18px; border-radius: 12px; background: #2b1a1a; border: 1px solid #8a3a3a; }
+  #problem .what { color: #f2b8b5; margin: 4px 0 10px; word-break: break-word; }
+  #problem button { padding: 8px 14px; margin-right: 6px; }
+  .small { color: #9aa0a6; font-size: 13px; }
   .pmsg { color: #ffb74d; font-size: 14px; min-height: 1em; margin: 8px 0 0; }
   video { width: 100%; margin-top: 20px; border-radius: 10px; background: #000; display: none; }
   .tips { margin-top: 36px; color: #9aa0a6; font-size: 14px; }
@@ -50,6 +54,14 @@
     <button type="button" id="paste" class="alt" title="Open the link you copied on this PC">📋 Paste link</button>
   </form>
   <p id="pmsg" class="pmsg"></p>
+  <div id="problem" role="alert">
+    <b>⚠ Something went wrong</b>
+    <div class="what" id="problemwhat"></div>
+    <button type="button" id="report">Report it</button><button type="button" id="copyreport" class="alt">Copy report</button><button type="button" id="dismiss" class="alt">Dismiss</button>
+    <p class="small" style="margin:10px 0 0">Report it opens a GitHub issue in your Chrome with the details filled in. You see everything before
+      you press Submit (needs a free GitHub account). It names sites, never full addresses, video titles or your Windows user name.</p>
+    <p id="problemmsg" class="pmsg"></p>
+  </div>
   <div id="confirm" style="display:none;margin-top:18px;padding:16px 18px;border-radius:12px;background:#2a2410;border:1px solid #8a6d1a">
     <b>A link asked XR Video Player to open:</b>
     <div id="confirmsite" style="font-size:20px;margin:8px 0 2px"></div>
@@ -100,7 +112,9 @@
     </table>
     <p><b>From your normal Chrome:</b> play a video, then click the blue VR button in the toolbar (the "Open in XR Video Player" extension) to send it here.</p>
     <p>SteamVR starts by itself when you press Play in VR. Protected videos (Netflix, Disney+ and similar) can't be shown in VR.
-    Use this window only for watching videos: it runs with some browser security turned off, so don't sign in to accounts here.</p>
+    Browser security stays on in this window, but it is made for watching videos: sign in to your accounts in your normal Chrome.</p>
+    <p>Something not working? <button type="button" id="reportproblem" class="alt" style="padding:6px 12px">Report a problem</button>
+      <span class="small">opens a GitHub issue in your Chrome; the newest error the app noticed is filled in.</span></p>
   </div>
 </main>
 <script>
@@ -147,6 +161,29 @@
     });
     document.getElementById('confirmno').addEventListener('click', () => { location.href = location.pathname; });
   })();
+
+  // Error reports: the newest problem the app noticed, until you report or dismiss it (app/errors.js).
+  (async () => {
+    if (!window.__xrvpApp) return;
+    const list = await window.__xrvpApp('errors').catch(() => []);
+    if (!list || !list.length) return;
+    const g = list[0], box = document.getElementById('problem'), pmsg = document.getElementById('problemmsg');
+    const more = list.length > 1 ? ` (and ${list.length - 1} other kind${list.length > 2 ? 's' : ''})` : '';
+    document.getElementById('problemwhat').textContent = `${g.where}: ${g.message}` + (g.count > 1 ? ` · ${g.count} times` : '') + more;
+    box.style.display = 'block';
+    document.getElementById('report').addEventListener('click', async () => {
+      await window.__xrvpApp('report', g.fp);
+      pmsg.textContent = 'Opened in your Chrome: check it, then press Submit there. Thank you!';
+      setTimeout(() => { box.style.display = 'none'; }, 4000);
+    });
+    document.getElementById('copyreport').addEventListener('click', async () => {
+      pmsg.textContent = (await window.__xrvpApp('copyreport', g.fp)) === 'ok' ? 'Copied: paste it into an email or a GitHub issue.' : 'Could not copy.';
+    });
+    document.getElementById('dismiss').addEventListener('click', async () => { await window.__xrvpApp('dismiss', g.fp); box.style.display = 'none'; });
+  })();
+  document.getElementById('reportproblem').addEventListener('click', () => {
+    if (window.__xrvpApp) window.__xrvpApp('report');
+  });
 
   // Chrome extension help: open on the first run, folded away otherwise.
   if (new URLSearchParams(location.search).get('welcome')) {

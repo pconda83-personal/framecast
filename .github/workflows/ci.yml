@@ -38,6 +38,8 @@ jobs:
         run: npm test
 
       - name: Build the release ZIPs (normal app and Beta)
+        env:
+          XRVP_BUILD: integ   # error reports from these builds say "integ"
         run: |
           npm run build
           npm run build -- --channel beta --version "$((Get-Content package.json -Raw | ConvertFrom-Json).version)-beta.0"

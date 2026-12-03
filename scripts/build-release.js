@@ -33,14 +33,14 @@ fs.mkdirSync(STAGE, { recursive: true });
 // The project's own files: everything Git would publish (so logs and this PC's files stay out).
 const files = execFileSync('git', ['ls-files', '--cached', '--others', '--exclude-standard'], { cwd: ROOT, encoding: 'utf8' })
   .split('\n').map(s => s.trim()).filter(Boolean)
-  .filter(f => fs.existsSync(path.join(ROOT, f)) && !/^(\.gitignore|eslint\.config\.js|(\.github|scripts|store|design|docs|tests)\/.*)$/.test(f));   // developer files (scripts, checks, store, design kit, docs, tests): not needed in the app
+  .filter(f => fs.existsSync(path.join(ROOT, f)) && !/^(\.gitignore|eslint\.config\.js|(\.github|\.claude|scripts|store|design|docs|tests)\/.*)$/.test(f));   // developer files (scripts, checks, store, design kit, docs, tests): not needed in the app
 for (const f of files) {
   fs.mkdirSync(path.dirname(path.join(STAGE, f)), { recursive: true });
   fs.copyFileSync(path.join(ROOT, f), path.join(STAGE, f));
 }
 
 // Which channel this is, and its version (shown in Installed apps).
-fs.writeFileSync(path.join(STAGE, 'channel.json'), JSON.stringify({ channel: channel.id, version }, null, 2) + '\n');
+fs.writeFileSync(path.join(STAGE, 'channel.json'), JSON.stringify({ channel: channel.id, version, ...(process.env.XRVP_BUILD ? { build: process.env.XRVP_BUILD } : {}) }, null, 2) + '\n');
 fs.writeFileSync(path.join(STAGE, 'package.json'), JSON.stringify({ ...pkg, version }, null, 2) + '\n');
 
 // The extension, set up for this channel (the Beta: its own name, ID, port and helper).

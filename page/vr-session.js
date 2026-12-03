@@ -3,6 +3,10 @@
   // ---------- VR session ----------
   let active = null;
   const vlog = (...a) => { try { window.__xrvpLog && window.__xrvpLog(a.join(' ')); } catch {} };
+  // A failure worth an error report (the app keeps it, private details removed: app/errors.js).
+  // Problems that are not bugs (no headset, a site that blocks VR) are marked expected and skipped.
+  const vreport = (where, e) => { try { if (e && !e.expected && window.__xrvpError) window.__xrvpError(where, { name: e.name, message: e.message, stack: e.stack }); } catch {} };
+  const expected = message => Object.assign(new Error(message), { expected: true });
 
   async function enterVR(video, modeId) {
     if (active) return;
@@ -10,7 +14,7 @@
     vlog('Play in VR clicked; mode', modeId, 'video', video.videoWidth + 'x' + video.videoHeight);
     if (!navigator.xr) throw new Error('WebXR is not available in this browser.');
     if (!(await navigator.xr.isSessionSupported('immersive-vr')))
-      throw new Error('No VR headset found. Start SteamVR, make sure the headset is connected, then try again.');
+      throw expected('No VR headset found. Start SteamVR, make sure the headset is connected, then try again.');
 
     // A session left over from an earlier failed start would block a new one.
     if (window.__xrvp.session) { try { await window.__xrvp.session.end(); } catch {} window.__xrvp.session = null; }
@@ -241,7 +245,7 @@
               st.makingReadable = false; st.uploaded = false;
               if (!ok && active) { st.error = e; session.end(); }
             });
-          } else { st.error = e; vlog('video upload failed:', e.name, e.message); session.end(); return; }
+          } else { st.error = e; vlog('video upload failed:', e.name, e.message); vreport('VR video upload', e); session.end(); return; }
         }
       }
       handleInput(frame);

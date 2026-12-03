@@ -35,6 +35,7 @@ process.stdin.on('data', chunk => {
     child.unref();
     reply({ ok: true });
   } catch (e) {
+    require('./errors').record('native helper', e);
     reply({ ok: false, error: e.message });
   }
 });

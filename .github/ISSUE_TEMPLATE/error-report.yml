@@ -1,0 +1,33 @@
+# The form the app's "Report it" button opens, filled in (app/errors.js). Reviewed on request: docs/ERROR-TRIAGE.md.
+name: Error report
+description: Something went wrong in XR Video Player (the app fills in the details).
+title: "Error: "
+labels: [error-report]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting. The box at the bottom was filled in by the app: it names sites, never full
+        addresses, video titles or your Windows user name. Look it over, then press **Submit**.
+  - type: textarea
+    id: doing
+    attributes:
+      label: What were you doing?
+      description: For example "pressed Play in VR on a 180° video on deovr.com".
+    validations:
+      required: false
+  - type: input
+    id: headset
+    attributes:
+      label: Headset
+      placeholder: e.g. Steam Frame, Valve Index, Quest 3 via Steam Link
+    validations:
+      required: false
+  - type: textarea
+    id: report
+    attributes:
+      label: Error report (from the app)
+      description: Filled in by the app. To report a problem it didn't notice, describe it above and leave this empty.
+      render: text
+    validations:
+      required: false

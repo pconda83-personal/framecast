@@ -202,6 +202,7 @@
           : 'VR stopped: ' + err.message);
       } catch (e) {
         vlog('enter VR failed:', e.name, e.message);
+        if (!(e.name === 'InvalidStateError' && /already an active/i.test(e.message))) vreport('starting VR', e);
         sayErr(e.name === 'InvalidStateError' && /already an active/i.test(e.message)
           ? 'The site\'s own VR mode is already running. Leave it first (or keep watching in it).'
           : e.message || String(e));
