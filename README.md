@@ -43,3 +43,7 @@ Then double-click `register.bat`. It sets up the helper that lets the extension 
 - The app window uses its own Chrome profile (`%LOCALAPPDATA%\XRVideoPlayer`) with some browser security relaxed so it can read video pictures from other sites. Use it only for watching videos; don't sign in to accounts there
 - `launcher.log` lists the pages you opened; it stays on your PC
 - DRM-protected services (Netflix, Disney+ and similar) can't be shown in VR
+
+## License
+
+MIT, see [LICENSE](LICENSE).

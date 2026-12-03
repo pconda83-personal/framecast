@@ -2,6 +2,7 @@
   "name": "xr-video-player",
   "version": "1.0.0",
   "private": true,
+  "license": "MIT",
   "description": "Play web videos in SteamVR: open a page, press Play in VR.",
   "main": "launcher.js",
   "scripts": {
