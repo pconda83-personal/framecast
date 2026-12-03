@@ -1,0 +1,122 @@
+# How XR Video Player works
+
+XR Video Player plays web videos in a VR headset (SteamVR on Windows). It has two halves:
+
+- **The Chrome extension** (`extension/`): a button in your own Chrome that sends the video you are watching.
+- **The app** (`launcher.js`, `app/`, `page/`): a Windows program that opens its own Chrome window,
+  adds a "Play in VR" panel to every page, and shows the video in the headset through **WebXR**
+  (the browser's built-in VR support), which SteamVR displays.
+
+There is no server and no build step: plain JavaScript, run by Node.js, and a Chrome driven with
+[puppeteer-core](https://pptr.dev).
+
+## The big picture
+
+```mermaid
+flowchart LR
+  subgraph You["Your Chrome"]
+    EXT["Extension<br/>extension/background.js"]
+  end
+  subgraph PC["This PC (Windows)"]
+    HOST["Extension helper<br/>app/native-host.js"]
+    LAUNCH["App<br/>launcher.js + app/"]
+    APPCHROME["The app's own Chrome window<br/>(separate profile)"]
+    PAGE["Page script<br/>page/*.js"]
+  end
+  VR["SteamVR + headset"]
+
+  EXT -- "app open: POST 127.0.0.1:47810/open" --> LAUNCH
+  EXT -- "app closed: Chrome native messaging" --> HOST
+  HOST -- "starts it (--trusted)" --> LAUNCH
+  LAUNCH -- "puppeteer: opens pages,<br/>adds the page script" --> APPCHROME
+  APPCHROME --> PAGE
+  PAGE -- "WebXR immersive-vr" --> VR
+  PAGE -- "button presses: window.__xrvpApp()" --> LAUNCH
+```
+
+## What happens when you click the extension
+
+1. **The extension looks at the page** (`extension/background.js`, `findVideo`): it lists every video in every
+   frame and picks the real one (not an ad, preview or background loop). It takes the best-quality file and
+   where you were in it; on sites like YouTube it sends the page instead.
+2. **It sends that to the app** (`send`):
+   - If the app is open, it posts to `http://127.0.0.1:47810/open` (`app/instance.js`, `listenForExtension`).
+     Only our extension's ID is accepted there, so websites can't use it.
+   - If the app is closed, Chrome starts the **extension helper** (`app/native-host.bat` → `app/native-host.js`)
+     through "native messaging", and the helper starts the app with the request and `--trusted`.
+   - If neither works, a tab (`extension/launch.html`) explains how to start the app.
+3. **The app checks the request** (`app/requests.js`): only http/https addresses; times and titles are cleaned up.
+   Links that did not come from our extension (an `xrplayer://` link on a website) are shown first and wait for
+   you to click Open.
+4. **The app opens it** in its own Chrome window (`app/browser.js`, `openRequest`): a video file plays on the app
+   home page (`app/start.html`); a web page opens as it is.
+5. **The page script finds the video and starts VR** (`page/`): it works out the format (flat, 3D, 180°, 360°),
+   and the app presses Play in VR for you once the video is ready (`autoStartVR`), because Chrome only starts VR
+   after a real click or key press.
+6. **In the headset** (`page/vr-session.js`): the video is drawn every frame by WebGL (`page/renderer.js`) as a
+   screen or a sphere; the controllers point at a menu drawn on a canvas (`page/vr-menu.js`).
+
+## Where things are
+
+| Path | What it is |
+|---|---|
+| `XR Video Player.vbs` | What the Start Menu and Desktop shortcuts run: starts `launcher.js` without a console window |
+| `launcher.js` | The app's entry point: single instance, first-run setup, start Chrome. Short on purpose |
+| `Uninstall XR Video Player.bat` | Runs `app/uninstall.ps1` |
+| `app/paths.js` | Where things are: app folder, data folder, Chrome's location |
+| `app/log.js` | `launcher.log`: site names only, never full addresses; kept small |
+| `app/requests.js` | Checks every link passed in (http/https only) |
+| `app/instance.js` | One app at a time: a second launch hands its link to the running one (random port + secret). Also the fixed port for the extension |
+| `app/browser.js` | Starts the app's Chrome, adds the page script and the app's functions to every page, opens links, starts VR automatically |
+| `app/actions.js` | The app's buttons (`window.__xrvpApp(action)`): home, back to Chrome, open in your Chrome, close, SteamVR menu |
+| `app/steamvr.js` + `app/steamvr-desktop.py` | Show the SteamVR desktop view in the headset, or close the SteamVR menu |
+| `app/windows.js` + `app/focus-chrome.ps1` | Clipboard and bringing windows to the front |
+| `app/video-access.js` | Lets the VR view read a video from another site (adds a permission header to video downloads only, for the page you opened) |
+| `app/setup.js` | First run, for your Windows account only: extension helper, `xrplayer://` link, shortcuts, the Installed apps entry. Runs again if the folder moves |
+| `app/native-host.js` | The extension helper (Chrome starts it through `app/native-host.bat`, which setup writes) |
+| `app/start.html` + `app/vr-videos.js` | The app home page and its lists of VR sites and videos |
+| `app/uninstall.ps1` | Removes everything setup added |
+| `page/index.js` | Joins the page script's parts, in order, into one function (they share one scope) |
+| `page/formats.js` | The formats (`MODES`) and working out which one a video is |
+| `page/videos.js` | Finding the video on the page; a site's own VR button |
+| `page/math.js` | 3D math and pointing at panels |
+| `page/renderer.js` | WebGL: the video as a screen or a 180°/360° sphere |
+| `page/vr-menu.js` | The menu and help card in the headset |
+| `page/vr-session.js` | Starting VR, controllers, the frame loop |
+| `page/panel.js` | The Play in VR panel on the page, and site helpers (robot checks, embedded players) |
+| `extension/` | The Chrome extension (Manifest V3): `background.js` does the work, `launch.html` is the fallback tab |
+| `scripts/` | Developer tools: `build-release.js`, `make-store-images.js`, `make-bookmarks.js` |
+| `store/` | Chrome Web Store listing text and images |
+| `design/` | Design kit and the clickable prototype (the reference for the next UI) |
+| `docs/` | This file, the plan (`HARDENING.md`) |
+
+## Where it keeps things on a PC
+
+| Where | What |
+|---|---|
+| `%LOCALAPPDATA%\XRVideoPlayer\profile` | The app's own Chrome profile (your normal Chrome is never touched) |
+| `%LOCALAPPDATA%\XRVideoPlayer\instance.json` | Port and secret of the running app |
+| `%LOCALAPPDATA%\XRVideoPlayer\setup.json` | What setup did, so it only runs again when something changes |
+| `launcher.log` (app folder) | The log, for troubleshooting |
+| Registry, current user only | Extension helper (Chrome and Edge), `xrplayer://` link, Installed apps entry |
+
+## Safety rules the design keeps
+
+- **Browser security stays on.** Reading a video from another site is allowed narrowly (`app/video-access.js`),
+  not by turning security off.
+- **Only our extension can talk to the app.** The fixed port checks the extension's ID; the native helper is
+  registered for our ID only; everything else needs your click.
+- **Links are checked** (`app/requests.js`): http/https only, so nothing can make the app open local files.
+- **The log names sites, not pages** (`app/log.js`).
+- **No server, no account, nothing sent anywhere.**
+
+## Words used in the code
+
+| Word | Meaning |
+|---|---|
+| WebXR | The browser's VR support; `navigator.xr.requestSession('immersive-vr')` starts it |
+| Mode / format | How a video is laid out: flat, 3D side by side or top/bottom, 180°, 360° (`MODES` in `page/formats.js`) |
+| SBS / TB | Side by side / top and bottom: the two eyes' pictures in one frame |
+| Native messaging | Chrome's way for an extension to start a program on the PC |
+| Page script | `page/*.js`, added to every page the app opens; exports live on `window.__xrvp` |
+| `__xrvpApp`, `__xrvpLog`, `__xrvpClipboard` | Functions the app gives each page (`app/browser.js`) |

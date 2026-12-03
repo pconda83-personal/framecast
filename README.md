@@ -37,6 +37,8 @@ With [Node.js](https://nodejs.org) 18 or newer: `npm install`, then `npm start` 
 Optional: `pip install --target py openvr` lets the app open the SteamVR desktop view for you (needs [Python](https://www.python.org) 3).
 `npm run build` (or `node scripts/build-release.js`) builds the ready-to-run ZIP (with Node.js included) in `dist/`.
 
+How it all fits together: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). How to make a change, test it and release it: [CONTRIBUTING.md](CONTRIBUTING.md).
+
 Where things are:
 
 | Folder | What's in it |
