@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>XR Video Player – clickable prototype</title>
+<title>Framestream – clickable prototype</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -365,7 +365,7 @@ select.dark{background:#16181F;border-color:var(--line2);border-radius:9px}
   <div style="height:38px;background:#C9CDD3;display:flex;align-items:flex-end;gap:2px;padding:0 10px"><button class="ctab on" data-ct="video">ExampleTube · Iceland &amp; Beyond</button><button class="ctab" data-ct="news">Daily News · no video</button></div>
   <div class="cbar">
     <div class="curl" id="curl1">exampletube.com/watch?v=iceland</div>
-    <button class="xicon" id="ext" aria-label="XR Video Player extension"><svg class="i" viewBox="0 0 24 24" style="color:#fff;width:20px;height:20px"><path d="M3 9a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2h-4l-3-3-3 3H5a2 2 0 0 1-2-2z"/></svg><span class="badge" id="badge"></span></button>
+    <button class="xicon" id="ext" aria-label="Framestream extension"><svg class="i" viewBox="0 0 24 24" style="color:#fff;width:20px;height:20px"><path d="M3 9a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2h-4l-3-3-3 3H5a2 2 0 0 1-2-2z"/></svg><span class="badge" id="badge"></span></button>
   </div>
   <div id="ct-news" style="display:none">
     <div style="height:56px;background:#fff;border-bottom:1px solid #E5E7EB;display:flex;align-items:center;padding:0 24px;font-weight:800;font-family:Georgia,serif;font-size:22px">Daily News</div>
@@ -383,17 +383,17 @@ select.dark{background:#16181F;border-color:var(--line2);border-radius:9px}
   </div>
   </div>
   <div class="toast dglass" id="toast"></div>
-  <div class="hint" id="h-ext" style="right:60px;top:8px">Click the XR button →</div>
+  <div class="hint" id="h-ext" style="right:60px;top:8px">Click the Framestream button →</div>
 </section>
 
 <!-- 1b. extension: app isn't running -->
 <section class="screen" id="s-notrun" style="background:#202124"><div class="bg a"></div><div class="bg b" style="opacity:0"></div><div class="bgshade"></div>
-  <div class="cbar" style="color:#111"><div class="curl">XR Video Player</div></div>
+  <div class="cbar" style="color:#111"><div class="curl">Framestream</div></div>
   <div class="glass" style="position:absolute;left:50%;top:50%;transform:translate(-50%,-46%);width:620px;border-radius:30px;padding:44px;display:flex;flex-direction:column;align-items:center;gap:18px;text-align:center">
     <div style="width:88px;height:88px;border-radius:26px;background:linear-gradient(160deg,#3B82F6,#1E40AF);display:flex;align-items:center;justify-content:center"><svg class="i" viewBox="0 0 24 24" style="width:48px;height:48px;color:#fff"><path d="M3 9a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2h-4l-3-3-3 3H5a2 2 0 0 1-2-2z"/></svg></div>
-    <h1 style="margin:0;font-size:32px">XR Video Player isn't open</h1>
+    <h1 style="margin:0;font-size:32px">Framestream isn't open</h1>
     <p class="muted" style="margin:0;font-size:17px">Start it and we'll send <b style="color:#fff">Iceland &amp; Beyond</b> to your headset straight away.</p>
-    <button class="btn" id="startapp" style="height:56px;font-size:18px;padding:0 32px">▶ Start XR Video Player</button>
+    <button class="btn" id="startapp" style="height:56px;font-size:18px;padding:0 32px">▶ Start Framestream</button>
     <div class="muted" style="font-size:14px">Don't have the app? <span style="color:#fff;font-weight:600;text-decoration:underline">Download it (free, Windows)</span></div>
   </div>
 </section>
@@ -412,7 +412,7 @@ select.dark{background:#16181F;border-color:var(--line2);border-radius:9px}
 <!-- 3. app home -->
 <section class="screen" id="s-home" style="background:#202124"><div class="bg a"></div><div class="bg b" style="opacity:0"></div><div class="bgshade"></div>
   <aside class="side glass">
-    <div class="brand"><svg width="34" height="34" viewBox="0 0 32 32" aria-hidden="true" style="flex:none"><defs><linearGradient id="lgx" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6FA0FF"/><stop offset="1" stop-color="#2D5BF5"/></linearGradient></defs><rect width="32" height="32" rx="9" fill="url(#lgx)"/><rect x=".5" y=".5" width="31" height="31" rx="8.5" fill="none" stroke="#fff" stroke-opacity=".25"/><path d="M6.5 12.6a3.1 3.1 0 0 1 3.1-3.1h12.8a3.1 3.1 0 0 1 3.1 3.1v5.8a3.1 3.1 0 0 1-3.1 3.1h-3.3l-3.1-2.8-3.1 2.8H9.6a3.1 3.1 0 0 1-3.1-3.1z" fill="#fff"/><path d="M14.2 12.9v5.2l4.4-2.6z" fill="#2D5BF5"/></svg><div><b>XR Video Player<span id="betapill" style="display:none;font-size:9.5px;font-weight:800;letter-spacing:.04em;padding:2px 6px;border-radius:5px;background:#FFB224;color:#111">BETA</span></b><small>Web videos in SteamVR</small></div></div>
+    <div class="brand"><svg width="34" height="34" viewBox="0 0 32 32" aria-hidden="true" style="flex:none"><defs><linearGradient id="lgx" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6FA0FF"/><stop offset="1" stop-color="#2D5BF5"/></linearGradient></defs><rect width="32" height="32" rx="9" fill="url(#lgx)"/><rect x=".5" y=".5" width="31" height="31" rx="8.5" fill="none" stroke="#fff" stroke-opacity=".25"/><path d="M6.5 12.6a3.1 3.1 0 0 1 3.1-3.1h12.8a3.1 3.1 0 0 1 3.1 3.1v5.8a3.1 3.1 0 0 1-3.1 3.1h-3.3l-3.1-2.8-3.1 2.8H9.6a3.1 3.1 0 0 1-3.1-3.1z" fill="#fff"/><path d="M14.2 12.9v5.2l4.4-2.6z" fill="#2D5BF5"/></svg><div><b>Framestream<span id="betapill" style="display:none;font-size:9.5px;font-weight:800;letter-spacing:.04em;padding:2px 6px;border-radius:5px;background:#FFB224;color:#111">BETA</span></b><small>Web videos in SteamVR</small></div></div>
     <div class="navsec">Watch</div>
     <button class="nav on" data-tab="home"><svg class="i" viewBox="0 0 24 24"><path d="M3 10 12 3l9 7v10a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>Home</button>
     <button class="nav" data-tab="sites"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3a14 14 0 0 1 0 18"/></svg>Sites</button>
@@ -748,7 +748,7 @@ function sendCard(open){
 }
 function send(){
   clearTimeout(sendTimer);
-  toast('<div style="display:flex;gap:10px;align-items:center"><div style="width:22px;height:22px;border-radius:999px;border:3px solid rgba(255,255,255,.25);border-top-color:#fff;animation:sp .9s linear infinite"></div><b>Sending to XR Video Player</b></div><div class="muted" style="font-size:13px">As '+FORMATS[st.fmt]+' · pausing the video here…</div>');
+  toast('<div style="display:flex;gap:10px;align-items:center"><div style="width:22px;height:22px;border-radius:999px;border:3px solid rgba(255,255,255,.25);border-top-color:#fff;animation:sp .9s linear infinite"></div><b>Sending to Framestream</b></div><div class="muted" style="font-size:13px">As '+FORMATS[st.fmt]+' · pausing the video here…</div>');
   setTimeout(()=>{
     if(sim('notrun')){ badge('!','#B42318'); setTimeout(()=>go('notrun'),700); return; }
     startVR();
@@ -760,7 +760,7 @@ $$('.ctab').forEach(t=>t.onclick=()=>{ st.ctab=t.dataset.ct; $$('.ctab').forEach
 // No video on this page: the button simply opens the app home.
 function openHomeFromChrome(){
   $('#h-ext').style.visibility='hidden'; badge('⌂','#2563EB');
-  toast('<div style="display:flex;gap:10px;align-items:center"><div style="width:22px;height:22px;border-radius:999px;border:3px solid rgba(255,255,255,.25);border-top-color:#fff;animation:sp .9s linear infinite"></div><b>Opening XR Video Player home</b></div><div class="muted" style="font-size:13px">No video on this page, so we\'ll take you to the app.</div>');
+  toast('<div style="display:flex;gap:10px;align-items:center"><div style="width:22px;height:22px;border-radius:999px;border:3px solid rgba(255,255,255,.25);border-top-color:#fff;animation:sp .9s linear infinite"></div><b>Opening Framestream home</b></div><div class="muted" style="font-size:13px">No video on this page, so we\'ll take you to the app.</div>');
   setTimeout(()=>{ if(sim('notrun')){ badge('!','#B42318'); setTimeout(()=>go('notrun'),600); return; } st.bg=null; st.tab='home'; st.site=null; go('home'); }, 1400);
 }
 $('#ext').onclick=()=>{
@@ -796,7 +796,7 @@ function sendVotes(after){ const n=[...st.likes.values()].filter(v=>v==='pending
   $('#m-yes').onclick=()=>{ st.likes.forEach((v,k)=>st.likes.set(k,'sent')); closeModal(); after(); }; }
 // Leaving VR for Chrome: the extension's message also asks about likes made in VR
 function chromeBack(){ const t=[...st.likes].filter(([,v])=>v==='pending').map(([k])=>k);
-  toast(`<b>Back in your Chrome</b><div class="muted" style="font-size:13px">${st.title} paused at ${mmss(st.t)}. Press the XR button to go back into VR.</div>`
+  toast(`<b>Back in your Chrome</b><div class="muted" style="font-size:13px">${st.title} paused at ${mmss(st.t)}. Press the Framestream button to go back into VR.</div>`
     + (t.length ? `<div style="border-top:1px solid rgba(255,255,255,.12);padding-top:10px;display:flex;flex-direction:column;gap:8px"><div style="font-size:13px"><b>You liked ${t.length===1 ? t[0] : t.length+' videos'} in VR.</b> <span class="muted">Send your vote${t.length>1?'s':''} on GitHub?</span></div><div style="display:flex;gap:8px"><button class="pill" id="cv-later" style="height:34px;font-size:13px;color:#fff;flex:1;justify-content:center">Later</button><button class="btn" id="cv-send" style="height:34px;font-size:13px;flex:1;justify-content:center">Send vote${t.length>1?'s':''}</button></div></div>` : ''));
   const cs=$('#cv-send'); if(cs) cs.onclick=()=>sendVotes(()=>toast('<b>✓ Opened on GitHub</b><div class="muted" style="font-size:13px">Press ▲ there to vote. Most liked updates once a day.</div>'));
   const cl=$('#cv-later'); if(cl) cl.onclick=()=>toast(`<b>Back in your Chrome</b><div class="muted" style="font-size:13px">No problem. We'll remind you on the app home page.</div>`); }
@@ -883,7 +883,7 @@ $('#vrpill').onclick=()=>{ $('#panel').style.display='flex'; $('#vrpill').style.
 $('#p-home').onclick=$('#p-home2').onclick=$('#novidhome').onclick=()=>{ st.tab='home'; go('home'); };
 $('#p-controls').onclick=()=>alert('The Controls table opens here (same as Help in the headset).');
 $('#playvr').onclick=()=>{ st.from='app'; $('#h-play').style.visibility='hidden'; startVR(); };
-$('#r-chrome').onclick=()=>{ go('chrome'); toast('<b>Opened in your Chrome</b><div class="muted" style="font-size:13px">Pass the check there, then press the XR button.</div>'); };
+$('#r-chrome').onclick=()=>{ go('chrome'); toast('<b>Opened in your Chrome</b><div class="muted" style="font-size:13px">Pass the check there, then press the Framestream button.</div>'); };
 $('#r-here').onclick=()=>{ $('#robot').style.display='none'; $('#pg-body').innerHTML='<div style="position:absolute;top:44px;left:0;right:0;bottom:0;background:#fff;color:#111;display:flex;align-items:center;justify-content:center;font-size:18px">(Check passed. The site loads here.)</div>'; $('#panel').style.display='flex'; };
 
 /* --- headset --- */
@@ -1182,7 +1182,7 @@ function settingsPage(){
       ${card('Updates', row('Update channel', ch === 'beta' ? 'Beta: new things first, may have bugs' : 'Normal: tested releases', `<div class="seg"><button data-chan="normal" class="${ch === 'normal' ? 'on' : ''}">Normal</button><button data-chan="beta" class="${ch === 'beta' ? 'on' : ''}">Beta</button></div>`))}
       ${card('Privacy', row('Keep an error log', 'Stays on this PC. Nothing is sent unless you press Report a problem.', sw('log', store.get('xrvp-log') !== 'off'))
         + row('Error log', 'See what was recorded', `<button class="vc setbtn" id="set-logs">Open folder</button>`))}
-      ${card('About', row('XR Video Player 1.4.0', 'Windows · works with Chrome and Microsoft Edge', `<button class="vc setbtn" id="set-uninst" style="background:#B42318">Uninstall</button>`))}
+      ${card('About', row('Framestream 1.4.0', 'Windows · works with Chrome and Microsoft Edge', `<button class="vc setbtn" id="set-uninst" style="background:#B42318">Uninstall</button>`))}
     </div></div>`; }
 
 function wireExtras(){
@@ -1199,9 +1199,9 @@ function wireExtras(){
     renderHome(); });
   $$('[data-chan]').forEach(b => b.onclick = () => { store.set('xrvp-channel', b.dataset.chan); renderHome(); });
   const w = $('#set-walk'); if (w) w.onclick = () => { store.set('xrvp-walk', ''); w.textContent = '✓ Next time in VR'; };
-  const lg = $('#set-logs'); if (lg) lg.onclick = () => { modal(`<b style="font-size:20px">Error log</b><div class="muted" style="font-size:14px">Opens <b style="color:#fff">%LOCALAPPDATA%\\XRVideoPlayer\\errors.jsonl</b> in File Explorer. It's a plain text file you can read.</div><div style="display:flex;justify-content:flex-end"><button class="btn" id="m-ok">OK</button></div>`); $('#m-ok').onclick = closeModal; };
+  const lg = $('#set-logs'); if (lg) lg.onclick = () => { modal(`<b style="font-size:20px">Error log</b><div class="muted" style="font-size:14px">Opens <b style="color:#fff">%LOCALAPPDATA%\\Framestream\\errors.jsonl</b> in File Explorer. It's a plain text file you can read.</div><div style="display:flex;justify-content:flex-end"><button class="btn" id="m-ok">OK</button></div>`); $('#m-ok').onclick = closeModal; };
   const un = $('#set-uninst'); if (un) un.onclick = () => {
-    modal(`<b style="font-size:20px">Uninstall XR Video Player?</b><div class="muted" style="font-size:14px">This removes the app, its settings, history and favourites from this PC. The browser button stays until you remove it in Chrome or Edge.</div><div style="display:flex;gap:10px;justify-content:flex-end"><button class="pill" id="m-no" style="color:#fff">Cancel</button><button class="btn" id="m-yes" style="background:#B42318">Uninstall</button></div>`);
+    modal(`<b style="font-size:20px">Uninstall Framestream?</b><div class="muted" style="font-size:14px">This removes the app, its settings, history and favourites from this PC. The browser button stays until you remove it in Chrome or Edge.</div><div style="display:flex;gap:10px;justify-content:flex-end"><button class="pill" id="m-no" style="color:#fff">Cancel</button><button class="btn" id="m-yes" style="background:#B42318">Uninstall</button></div>`);
     $('#m-no').onclick = closeModal;
     $('#m-yes').onclick = () => { modal(`<b style="font-size:20px">Uninstalled</b><div class="muted" style="font-size:14px">(Prototype: nothing was actually removed.)</div><div style="display:flex;justify-content:flex-end"><button class="btn" id="m-ok">OK</button></div>`); $('#m-ok').onclick = closeModal; }; };
 }
