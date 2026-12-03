@@ -42,6 +42,8 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke
 @keyframes drift{0%{background-position:0% 50%}50%{background-position:100% 50%}100%{background-position:0% 50%}}
 /* chrome */
 .cbar{height:44px;background:#DEE1E6;display:flex;align-items:center;gap:10px;padding:0 12px}
+.ctab{height:30px;padding:0 16px;border:0;border-radius:10px 10px 0 0;background:transparent;font-size:13px;color:#333;max-width:240px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ctab.on{background:#DEE1E6;font-weight:600}
 .curl{flex:1;height:30px;border-radius:999px;background:#fff;color:#444;font-size:14px;display:flex;align-items:center;padding:0 14px}
 .xicon{width:32px;height:32px;border-radius:9px;background:linear-gradient(160deg,#3B82F6,#1E40AF);border:0;display:flex;align-items:center;justify-content:center;position:relative;box-shadow:inset 0 1px 0 rgba(255,255,255,.45)}
 .xicon:hover{box-shadow:0 0 0 3px rgba(37,99,235,.35),inset 0 1px 0 rgba(255,255,255,.45)}
@@ -118,14 +120,25 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke
 
 <!-- 1. the user's own Chrome -->
 <section class="screen show" id="s-chrome" style="background:#F3F4F6;color:#111">
+  <div style="height:38px;background:#C9CDD3;display:flex;align-items:flex-end;gap:2px;padding:0 10px"><button class="ctab on" data-ct="video">ExampleTube · Iceland &amp; Beyond</button><button class="ctab" data-ct="news">Daily News · no video</button></div>
   <div class="cbar">
-    <div class="curl">exampletube.com/watch?v=iceland</div>
+    <div class="curl" id="curl1">exampletube.com/watch?v=iceland</div>
     <button class="xicon" id="ext" aria-label="XR Video Player extension"><svg class="i" viewBox="0 0 24 24" style="color:#fff;width:20px;height:20px"><path d="M3 9a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2h-4l-3-3-3 3H5a2 2 0 0 1-2-2z"/></svg><span class="badge" id="badge"></span></button>
   </div>
+  <div id="ct-news" style="display:none">
+    <div style="height:56px;background:#fff;border-bottom:1px solid #E5E7EB;display:flex;align-items:center;padding:0 24px;font-weight:800;font-family:Georgia,serif;font-size:22px">Daily News</div>
+    <div style="padding:30px 120px;display:flex;flex-direction:column;gap:14px;max-width:1000px">
+      <h1 style="margin:0;font-family:Georgia,serif;font-size:34px">Local museum opens a new space wing</h1>
+      <div style="height:260px;border-radius:10px;background:linear-gradient(135deg,#CBD5E1,#94A3B8)"></div>
+      <div style="height:14px;width:92%;border-radius:4px;background:#E5E7EB"></div><div style="height:14px;width:86%;border-radius:4px;background:#E5E7EB"></div><div style="height:14px;width:90%;border-radius:4px;background:#E5E7EB"></div><div style="height:14px;width:60%;border-radius:4px;background:#E5E7EB"></div>
+    </div>
+  </div>
+  <div id="ct-video">
   <div style="height:56px;background:#fff;border-bottom:1px solid #E5E7EB;display:flex;align-items:center;padding:0 24px;font-weight:700">ExampleTube</div>
   <div style="padding:24px;display:flex;gap:24px">
     <div><div class="vid" style="width:900px;height:506px"></div><h2 style="margin:14px 0 4px">Iceland &amp; Beyond: VR180 Showreel (8K)</h2><div style="color:#666">1.2M views</div></div>
     <div style="flex:1;display:flex;flex-direction:column;gap:12px"><div style="height:90px;border-radius:10px;background:#E5E7EB"></div><div style="height:90px;border-radius:10px;background:#E5E7EB"></div><div style="height:90px;border-radius:10px;background:#E5E7EB"></div></div>
+  </div>
   </div>
   <div class="toast dglass" id="toast"></div>
   <div class="hint" id="h-ext" style="right:60px;top:8px">Click the XR button →</div>
@@ -174,13 +187,14 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke
   <div id="pg-body"></div>
   <div id="panel" class="dglass">
     <button class="btn" id="playvr" style="justify-content:center;height:48px">▶ Play in VR</button>
+    <div id="novid" style="display:none;flex-direction:column;gap:8px"><div class="muted" style="font-size:13px">No video on this page. Open one and <b style="color:#fff">Play in VR</b> appears here.</div><button class="btn" id="novidhome" style="justify-content:center;height:44px">⌂ App home</button></div>
     <button id="fmtrow" style="display:flex;align-items:center;gap:10px;border:0;background:rgba(255,255,255,.08);border-radius:14px;padding:8px 10px;text-align:left"><span id="fmtdia"></span><span style="flex:1"><b id="fmtlabel" style="font-size:14px"></b><div id="fmtwhy" class="muted" style="font-size:11px"></div></span><span class="muted" style="font-size:12px">Change</span></button>
     <div id="pmore" style="display:none;flex-direction:column;gap:10px">
       <div class="fmt" id="fmts"></div>
       <div style="display:flex;gap:8px"><button class="sb">Paste link</button><button class="sb">Copy link</button></div>
       <div style="display:flex;gap:8px"><button class="sb" id="p-home">Home</button><button class="sb" id="p-controls">Controls</button></div>
     </div>
-    <div style="display:flex;gap:8px"><button class="sb" id="p-more">More</button><button class="sb" id="p-min" aria-label="Collapse">—</button></div>
+    <div style="display:flex;gap:8px"><button class="sb" id="p-more">More</button><button class="sb" id="p-home2" aria-label="App home" title="App home" style="flex:none;width:44px;font-size:16px">⌂</button><button class="sb" id="p-min" aria-label="Collapse" style="flex:none;width:44px">—</button></div>
   </div>
   <button id="vrpill" class="dglass">VR</button>
   <div class="dglass" id="robot" style="display:none;position:absolute;right:16px;top:60px;width:320px;border-radius:24px;padding:16px;flex-direction:column;gap:12px;z-index:6">
@@ -197,7 +211,7 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke
   <div id="room"><div class="win"></div><div class="sofa"></div></div>
   <div id="screenwin" class="vid"></div>
   <div id="vrtoast" style="position:absolute;left:50%;top:24px;transform:translateX(-50%);display:none;align-items:center;gap:8px;padding:12px 20px;border-radius:999px;font-size:17px;background:rgba(24,22,44,.8);box-shadow:inset 1.5px 1.5px 0 rgba(255,255,255,.4),0 10px 30px rgba(0,0,0,.4);z-index:20;animation:fadein .25s"></div>
-  <div id="vrnote">Headset view · click the video to show/hide the menu</div>
+  <div id="vrnote">Headset view · controls hide after 4 s of playing · move the pointer to bring them back</div>
   <button id="helptab" aria-label="Help"><span style="font-size:26px">?</span>Help</button>
   <div id="help">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px"><b style="font-size:30px">Controls</b><button class="vc" id="helpx" style="height:48px;width:48px">✕</button></div>
@@ -319,7 +333,17 @@ function send(){
     startVR();
   },1000);
 }
+$$('.ctab').forEach(t=>t.onclick=()=>{ st.ctab=t.dataset.ct; $$('.ctab').forEach(x=>x.classList.toggle('on',x===t));
+  $('#ct-news').style.display = st.ctab==='news'?'block':'none'; $('#ct-video').style.display = st.ctab==='news'?'none':'block';
+  $('#curl1').textContent = st.ctab==='news' ? 'dailynews.example/museum-space-wing' : 'exampletube.com/watch?v=iceland'; resetChrome(); });
+// No video on this page: the button simply opens the app home.
+function openHomeFromChrome(){
+  $('#h-ext').style.visibility='hidden'; badge('⌂','#2563EB');
+  toast('<div style="display:flex;gap:10px;align-items:center"><div style="width:22px;height:22px;border-radius:999px;border:3px solid rgba(255,255,255,.25);border-top-color:#fff;animation:sp .9s linear infinite"></div><b>Opening XR Video Player home</b></div><div class="muted" style="font-size:13px">No video on this page, so we\'ll take you to the app.</div>');
+  setTimeout(()=>{ if($('#notrunning').checked){ badge('!','#B42318'); setTimeout(()=>go('notrun'),600); return; } st.bg=null; st.tab='home'; st.site=null; go('home'); }, 1400);
+}
 $('#ext').onclick=()=>{
+  if(st.ctab==='news') return openHomeFromChrome();
   st.bg=['#1E3A8A','#0F766E']; setBg(st.bg);
   st.from='chrome';
   $('#h-ext').style.visibility='hidden';
@@ -378,8 +402,11 @@ function openPage(site, title){
   st.site=site; st.title = title || (site[0]+' – featured VR video');
   { const tag=(title?TOP.find(v=>v[0]===title)[1]:site[1])||''; const g = /360/.test(tag)?5 : /180|Live|8K|Tours/.test(tag)?3 : /3D/.test(tag)?1 : 0;
     st.fmt=g; st.auto=true; st.why = g===5?'The picture wraps all the way round (360°)' : g===3?'Found “VR180” in the title, and the left and right halves match' : g===1?'The left and right halves match (3D movie)':'A normal video'; fmtUI(); }
-  $('#pg-url').textContent=site[3]; const robot = site[1]==='Demo';
-  $('#pg-body').innerHTML = robot
+  $('#pg-url').textContent=site[3]; const robot = site[1]==='Demo', novid = site[1]==='Tours';
+  $('#playvr').style.display=novid?'none':''; $('#novid').style.display=novid?'flex':'none'; $('#fmtrow').style.display=novid?'none':'';
+  $('#pg-body').innerHTML = novid
+    ? `<div style="position:absolute;top:44px;left:0;right:0;bottom:0;background:#fff;color:#111"><div style="height:52px;border-bottom:1px solid #E5E7EB;display:flex;align-items:center;padding:0 22px;font-weight:700">${site[0]}</div><div style="padding:22px;display:grid;grid-template-columns:repeat(3,1fr);gap:16px;max-width:980px">${['Museum tour','City loft','National park'].map(t=>`<div><div style="height:150px;border-radius:10px;background:linear-gradient(135deg,${site[2]})"></div><b style="display:block;margin-top:8px">${t}</b></div>`).join('')}</div></div>`
+    : robot
     ? `<div style="background:#FAFAFA;color:#222;position:absolute;top:44px;left:0;right:0;bottom:0;text-align:center;padding-top:160px"><h2>Verify you are human</h2><p style="color:#555">${site[3]} needs to review the security of your connection.</p><div style="margin:20px auto;width:260px;height:64px;border:1px solid #ccc;border-radius:6px;background:#fff"></div></div>`
     : `<div style="position:absolute;top:44px;left:0;right:0;bottom:0;background:#fff;color:#111"><div style="height:52px;border-bottom:1px solid #E5E7EB;display:flex;align-items:center;padding:0 22px;font-weight:700">${site[0]}</div><div style="padding:22px;display:flex;gap:22px"><div><div class="vid" style="width:860px;height:484px;background-image:linear-gradient(120deg,${site[2]},${site[2]})"></div><h2 style="margin:14px 0 4px">${st.title}</h2></div><div style="flex:1;display:flex;flex-direction:column;gap:12px"><div style="height:90px;border-radius:10px;background:#E5E7EB"></div><div style="height:90px;border-radius:10px;background:#E5E7EB"></div></div></div></div>`;
   $('#panel').style.display = robot?'none':'flex'; $('#robot').style.display = robot?'flex':'none';
@@ -399,7 +426,7 @@ $('#fmtrow').onclick=()=>$('#p-more').click();
 $('#p-more').onclick=()=>{ const o=$('#pmore').style.display==='none'; $('#pmore').style.display=o?'flex':'none'; $('#p-more').textContent=o?'Less':'More'; };
 $('#p-min').onclick=()=>{ $('#panel').style.display='none'; $('#vrpill').style.display='flex'; };
 $('#vrpill').onclick=()=>{ $('#panel').style.display='flex'; $('#vrpill').style.display='none'; };
-$('#p-home').onclick=()=>go('home');
+$('#p-home').onclick=$('#p-home2').onclick=$('#novidhome').onclick=()=>{ st.tab='home'; go('home'); };
 $('#p-controls').onclick=()=>alert('The Controls table opens here (same as Help in the headset).');
 $('#playvr').onclick=()=>{ st.from='app'; $('#h-play').style.visibility='hidden'; startVR(); };
 $('#r-chrome').onclick=()=>{ go('chrome'); toast('<b>Opened in your Chrome</b><div class="muted" style="font-size:13px">Pass the check there, then press the XR button.</div>'); };
@@ -423,7 +450,7 @@ function vrUI(){
   if(!st.menu) $('#more').style.display='none';
 }
 let timer;
-function enterVR(){ st.menu=true; st.paused=false; $('#leave').style.display='none'; $('#more').style.display='none'; helpOpen(false); vrUI(); clearInterval(timer); timer=setInterval(()=>{ if(!st.paused){ st.t=Math.min(st.dur,st.t+1); vrUI(); } },1000); }
+function enterVR(){ st.menu=true; st.paused=false; $('#leave').style.display='none'; $('#more').style.display='none'; helpOpen(false); vrUI(); chrome(true); idleLater(); clearInterval(timer); timer=setInterval(()=>{ if(!st.paused){ st.t=Math.min(st.dur,st.t+1); vrUI(); } },1000); }
 $('#v-play').onclick=()=>{ st.paused=!st.paused; vrUI(); };
 $('#v-back').onclick=()=>{ st.t=Math.max(0,st.t-10); vrUI(); };
 $('#v-fwd').onclick=()=>{ st.t=Math.min(st.dur,st.t+10); vrUI(); };
@@ -452,7 +479,16 @@ $('#t-pass').onclick=()=>{ st.pass=!st.pass; vrUI(); };
 function helpOpen(o){ if(o){ $('#leave').style.display='none'; $('#more').style.display='none'; } $('#help').classList.toggle('open',o); $('#helptab').classList.toggle('open',o); }
 $('#helptab').onclick=()=>helpOpen(!$('#help').classList.contains('open'));
 $('#helpx').onclick=()=>helpOpen(false);
-$('#scene').onclick=$('#screenwin').onclick=$('#room').onclick=()=>{ st.menu=!st.menu; vrUI(); };
+$('#scene').onclick=$('#screenwin').onclick=$('#room').onclick=()=>{ st.menu=!st.menu; vrUI(); chrome(st.menu); if(st.menu) idleLater(); };
+// While the video plays, the controls fade away after 4 s of not pointing at anything.
+// Pointing (moving the mouse here) brings them back. They stay while paused or while a panel is open.
+let idleT;
+const panelOpen = () => $('#more').style.display==='grid' || $('#leave').style.display==='flex' || $('#help').classList.contains('open');
+function chrome(show){ ['#helptab','#vrnote'].forEach(q=>{ const e=$(q); e.style.transition='opacity .4s'; e.style.opacity=show?1:0; e.style.pointerEvents=show?'auto':'none'; }); if(!show) $('#vrtoast').style.display='none'; }
+function idleLater(){ clearTimeout(idleT); idleT=setTimeout(()=>{ if(st.screen!=='vr' || st.paused || panelOpen()) return idleLater(); st.menu=false; vrUI(); chrome(false); }, 4000); }
+function wake(){ if(st.screen!=='vr') return; if(!st.menu){ st.menu=true; vrUI(); } chrome(true); idleLater(); }
+$('#s-vr').addEventListener('mousemove', wake);
+$('#s-vr').addEventListener('click', e=>{ if(!e.target.closest('#scene,#screenwin,#room')) idleLater(); });
 // laser pointer that follows the mouse in the headset view
 $('#s-vr').addEventListener('mousemove',e=>{ const f=$('#frame').getBoundingClientRect(), k=f.width/1440; const x=(e.clientX-f.left)/k, y=(e.clientY-f.top)/k; const L=$('#laser'); const ox=720, oy=900; const ang=Math.atan2(x-ox,oy-y); const len=Math.hypot(x-ox,oy-y); L.style.display='block'; L.style.left=(ox-2)+'px'; L.style.top=(oy-len)+'px'; L.style.height=len+'px'; L.style.transform=`rotate(${ang}rad)`; });
 go('chrome');
