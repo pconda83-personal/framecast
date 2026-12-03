@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>XR Video Player design system</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#8AB4FF}a:hover{color:#B8D0FF}
+</style>
+</helmet>
+<div style="width: 1440px; height: 1000px; box-sizing: border-box; padding: 64px 72px; background: #0B0D12; font-family: Inter, system-ui, sans-serif; color: #F5F6F8; position: relative; overflow: hidden; display: flex; flex-direction: column; gap: 40px">
+  <div style="position: absolute; left: -120px; top: 420px; width: 760px; height: 520px; border-radius: 50%; background: #1D3A7A; filter: blur(120px); opacity: 0.55" aria-hidden="true"></div>
+  <div style="position: absolute; right: -160px; top: -120px; width: 620px; height: 460px; border-radius: 50%; background: #3B2470; filter: blur(130px); opacity: 0.5" aria-hidden="true"></div>
+
+  <div style="position: relative; display: flex; justify-content: space-between; align-items: flex-end">
+    <div>
+      <div style="font-size: 15px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: #9FB4D8">XR Video Player · design system v1</div>
+      <h1 style="margin: 8px 0 0; font-size: 52px; font-weight: 700; letter-spacing: -0.02em">Liquid Glass, tuned for a headset</h1>
+      <p style="margin: 10px 0 0; font-size: 19px; color: #C9CFDA; max-width: 860px">Translucent layers over the video, soft depth, rounded shapes. Frosted and darker behind text, so it stays readable over bright VR footage.</p>
+    </div>
+  </div>
+
+  <div style="position: relative; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px">
+    <div style="border-radius: 28px; padding: 28px; background: rgba(30,33,44,0.55); backdrop-filter: blur(30px) saturate(160%); border: 1px solid rgba(255,255,255,0.14); box-shadow: inset 0 1px 0 rgba(255,255,255,0.22), 0 24px 60px rgba(0,0,0,0.45); display: flex; flex-direction: column; gap: 16px">
+      <h2 style="margin: 0; font-size: 22px; font-weight: 600">Colour</h2>
+      <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
+        <div style="display: flex; gap: 10px; align-items: center"><div style="width: 44px; height: 44px; border-radius: 12px; background: #0B0D12; border: 1px solid rgba(255,255,255,0.2)"></div><div><div style="font-size: 15px; font-weight: 600">Ground</div><div style="font-size: 13px; color: #C9CFDA">#0B0D12</div></div></div>
+        <div style="display: flex; gap: 10px; align-items: center"><div style="width: 44px; height: 44px; border-radius: 12px; background: #F5F6F8"></div><div><div style="font-size: 15px; font-weight: 600">Text</div><div style="font-size: 13px; color: #C9CFDA">#F5F6F8</div></div></div>
+        <div style="display: flex; gap: 10px; align-items: center"><div style="width: 44px; height: 44px; border-radius: 12px; background: #C9CFDA"></div><div><div style="font-size: 15px; font-weight: 600">Text 2</div><div style="font-size: 13px; color: #C9CFDA">#C9CFDA</div></div></div>
+        <div style="display: flex; gap: 10px; align-items: center"><div style="width: 44px; height: 44px; border-radius: 12px; background: #2563EB"></div><div><div style="font-size: 15px; font-weight: 600">Accent</div><div style="font-size: 13px; color: #C9CFDA">#2563EB</div></div></div>
+        <div style="display: flex; gap: 10px; align-items: center"><div style="width: 44px; height: 44px; border-radius: 12px; background: #15803D"></div><div><div style="font-size: 15px; font-weight: 600">On</div><div style="font-size: 13px; color: #C9CFDA">#15803D</div></div></div>
+        <div style="display: flex; gap: 10px; align-items: center"><div style="width: 44px; height: 44px; border-radius: 12px; background: #B42318"></div><div><div style="font-size: 15px; font-weight: 600">Leave / stop</div><div style="font-size: 13px; color: #C9CFDA">#B42318</div></div></div>
+        <div style="display: flex; gap: 10px; align-items: center"><div style="width: 44px; height: 44px; border-radius: 12px; background: #F59E0B"></div><div><div style="font-size: 15px; font-weight: 600">Notice</div><div style="font-size: 13px; color: #C9CFDA">#F59E0B</div></div></div>
+        <div style="display: flex; gap: 10px; align-items: center"><div style="width: 44px; height: 44px; border-radius: 12px; background: rgba(30,33,44,0.55); border: 1px solid rgba(255,255,255,0.14)"></div><div><div style="font-size: 15px; font-weight: 600">Glass</div><div style="font-size: 13px; color: #C9CFDA">30 33 44 / 55%</div></div></div>
+      </div>
+      <p style="margin: 0; font-size: 13px; color: #C9CFDA">White text passes 4.5:1 on Accent, On and Leave. On/off is never colour alone: "On" carries a check icon.</p>
+    </div>
+
+    <div style="border-radius: 28px; padding: 28px; background: rgba(30,33,44,0.55); backdrop-filter: blur(30px) saturate(160%); border: 1px solid rgba(255,255,255,0.14); box-shadow: inset 0 1px 0 rgba(255,255,255,0.22), 0 24px 60px rgba(0,0,0,0.45); display: flex; flex-direction: column; gap: 14px">
+      <h2 style="margin: 0; font-size: 22px; font-weight: 600">Type · Inter</h2>
+      <div style="font-size: 40px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.1">Display 40</div>
+      <div style="font-size: 28px; font-weight: 600; letter-spacing: -0.01em">Title 28</div>
+      <div style="font-size: 22px; font-weight: 600">Heading 22</div>
+      <div style="font-size: 17px; font-weight: 500">Body 17 medium</div>
+      <div style="font-size: 15px; color: #C9CFDA">Secondary 15</div>
+      <div style="font-size: 13px; color: #C9CFDA">Caption 13</div>
+      <p style="margin: 0; font-size: 13px; color: #C9CFDA">In VR: nothing under 30 px on the 1700 px menu canvas; weights 600–700 only.</p>
+    </div>
+
+    <div style="border-radius: 28px; padding: 28px; background: rgba(30,33,44,0.55); backdrop-filter: blur(30px) saturate(160%); border: 1px solid rgba(255,255,255,0.14); box-shadow: inset 0 1px 0 rgba(255,255,255,0.22), 0 24px 60px rgba(0,0,0,0.45); display: flex; flex-direction: column; gap: 16px">
+      <h2 style="margin: 0; font-size: 22px; font-weight: 600">Shape &amp; material</h2>
+      <div style="display: flex; gap: 12px; align-items: flex-end">
+        <div style="width: 72px; height: 44px; border-radius: 999px; background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.18)"></div>
+        <div style="width: 72px; height: 56px; border-radius: 14px; background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.18)"></div>
+        <div style="width: 72px; height: 72px; border-radius: 22px; background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.18)"></div>
+        <div style="width: 72px; height: 88px; border-radius: 28px; background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.18)"></div>
+      </div>
+      <div style="font-size: 13px; color: #C9CFDA">Radius: pill 999 · control 14 · card 22 · sheet 28 · VR panel 48 · VR button 28</div>
+      <div style="font-size: 15px; font-weight: 600">Glass recipe (CSS)</div>
+      <div style="font-size: 13px; color: #C9CFDA; line-height: 1.55">fill rgba(30,33,44,.55) · backdrop blur 30 + saturate 160% · border 1px white/14% · inner top light white/22% · shadow 0 24 60 black/45%. Over light websites use fill rgba(22,24,32,.72).</div>
+      <div style="font-size: 15px; font-weight: 600">Glass recipe (VR canvas, no blur)</div>
+      <div style="font-size: 13px; color: #C9CFDA; line-height: 1.55">fill linear 180° #2C303C/94% → #161820/94% · top edge 2 px white/35% · inner stroke 1.5 px white/12% · outer glow 24 px black/50%.</div>
+    </div>
+  </div>
+
+  <div style="position: relative; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px">
+    <div style="border-radius: 28px; padding: 28px; background: rgba(30,33,44,0.55); backdrop-filter: blur(30px) saturate(160%); border: 1px solid rgba(255,255,255,0.14); box-shadow: inset 0 1px 0 rgba(255,255,255,0.22), 0 24px 60px rgba(0,0,0,0.45); display: flex; flex-direction: column; gap: 18px">
+      <h2 style="margin: 0; font-size: 22px; font-weight: 600">Buttons</h2>
+      <div style="display: flex; gap: 12px; flex-wrap: wrap; align-items: center">
+        <button type="button" style="font: inherit; font-size: 16px; font-weight: 600; height: 48px; padding: 0 22px; border-radius: 999px; border: 0; background: #2563EB; color: #FFFFFF; display: flex; align-items: center; gap: 8px; box-shadow: inset 0 1px 0 rgba(255,255,255,0.35)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2h-4l-3-3-3 3H5a2 2 0 0 1-2-2z"/></svg>Play in VR</button>
+        <button type="button" style="font: inherit; font-size: 16px; font-weight: 600; height: 48px; padding: 0 20px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.18); background: rgba(255,255,255,0.10); color: #F5F6F8">Secondary</button>
+        <button type="button" style="font: inherit; font-size: 16px; font-weight: 600; height: 48px; padding: 0 20px; border-radius: 999px; border: 0; background: #15803D; color: #FFFFFF; display: flex; align-items: center; gap: 8px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Room on</button>
+        <button type="button" disabled style="font: inherit; font-size: 16px; font-weight: 600; height: 48px; padding: 0 20px; border-radius: 999px; border: 1px dashed rgba(255,255,255,0.25); background: transparent; color: #8D94A3">Unavailable</button>
+        <button type="button" style="font: inherit; font-size: 16px; font-weight: 600; height: 48px; padding: 0 20px; border-radius: 999px; border: 0; background: #B42318; color: #FFFFFF">Exit VR</button>
+      </div>
+      <div style="font-size: 13px; color: #C9CFDA">Focus: 3 px ring #8AB4FF, 2 px offset. Hover: fill +6% white. Pressed: scale .97. Targets ≥ 44 px on PC, ≥ 104 × 150 px in VR.</div>
+    </div>
+    <div style="border-radius: 28px; padding: 28px; background: rgba(30,33,44,0.55); backdrop-filter: blur(30px) saturate(160%); border: 1px solid rgba(255,255,255,0.14); box-shadow: inset 0 1px 0 rgba(255,255,255,0.22), 0 24px 60px rgba(0,0,0,0.45); display: flex; flex-direction: column; gap: 18px">
+      <h2 style="margin: 0; font-size: 22px; font-weight: 600">Icons · Lucide (ISC licence), 2 px stroke</h2>
+      <div style="display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 14px; color: #F5F6F8">
+        <div style="display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 12px; color: #C9CFDA"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#F5F6F8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg>Play</div>
+        <div style="display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 12px; color: #C9CFDA"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#F5F6F8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>Pause</div>
+        <div style="display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 12px; color: #C9CFDA"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#F5F6F8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>Back 10</div>
+        <div style="display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 12px; color: #C9CFDA"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#F5F6F8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg>Fwd 10</div>
+        <div style="display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 12px; color: #C9CFDA"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#F5F6F8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3a14 14 0 0 1 0 18"/><path d="M12 3a14 14 0 0 0 0 18"/></svg>Format</div>
+        <div style="display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 12px; color: #C9CFDA"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#F5F6F8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-9-9c2.5 0 4.8 1 6.5 2.7L21 8"/><path d="M21 3v5h-5"/></svg>Rotate</div>
+        <div style="display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 12px; color: #C9CFDA"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#F5F6F8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>Passthrough</div>
+        <div style="display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 12px; color: #C9CFDA"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#F5F6F8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10 12 3l9 7v10a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>Home</div>
+      </div>
+      <div style="font-size: 13px; color: #C9CFDA">Replaces today's emoji. Apple's SF Symbols and SF Pro are licensed for Apple platforms only, so this kit uses Lucide and Inter.</div>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1000}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

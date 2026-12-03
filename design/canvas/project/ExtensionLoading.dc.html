@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Extension loading</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.step{display:flex;flex-direction:column;gap:12px}
+.num{display:flex;align-items:center;gap:10px;font-size:16px;font-weight:700}
+.num span{width:28px;height:28px;border-radius:999px;background:#2563EB;display:flex;align-items:center;justify-content:center;font-size:14px}
+.win{height:430px;border-radius:18px;overflow:hidden;border:1px solid rgba(255,255,255,0.12);background:#F3F4F6;position:relative}
+.bar{height:40px;background:#DEE1E6;display:flex;align-items:center;gap:8px;padding:0 10px}
+.url{flex:1;height:26px;border-radius:999px;background:#fff}
+.ico{width:28px;height:28px;border-radius:8px;display:flex;align-items:center;justify-content:center;position:relative}
+.badge{position:absolute;right:-6px;bottom:-5px;min-width:18px;height:16px;padding:0 3px;border-radius:5px;font-size:11px;font-weight:700;color:#fff;display:flex;align-items:center;justify-content:center;box-sizing:border-box}
+.toast{position:absolute;right:10px;top:50px;width:260px;border-radius:20px;padding:14px;background:rgba(22,24,32,0.82);backdrop-filter:blur(24px) saturate(170%);border:1px solid rgba(255,255,255,0.16);box-shadow:inset 0 1px 0 rgba(255,255,255,0.22),0 18px 40px rgba(0,0,0,0.35);color:#F5F6F8;display:flex;flex-direction:column;gap:8px}
+.cap{font-size:14px;color:#C9CFDA;line-height:1.5}
+.lbl{font-size:13px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:#9FB4D8}
+@keyframes sp{to{transform:rotate(360deg)}}
+</style>
+</helmet>
+<div style="width: 1280px; height: 800px; box-sizing: border-box; padding: 40px 44px; background: #0B0D12; font-family: Inter, system-ui, sans-serif; color: #F5F6F8; display: flex; flex-direction: column; gap: 22px">
+  <div>
+    <div class="lbl">Extension · from your normal Chrome to the headset</div>
+    <p style="margin: 6px 0 0; font-size: 15px; color: #C9CFDA">One click. The toolbar badge and a small glass card tell you what is happening, so it never looks like nothing happened.</p>
+  </div>
+  <div style="display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 20px">
+
+    <div class="step">
+      <div class="num"><span>1</span>Click</div>
+      <div class="win">
+        <div class="bar"><div class="url"></div><div class="ico" style="background: #fff; box-shadow: 0 0 0 3px #2563EB"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1E40AF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2h-4l-3-3-3 3H5a2 2 0 0 1-2-2z"/></svg></div></div>
+        <div style="margin: 12px; height: 150px; border-radius: 10px; background: linear-gradient(135deg,#1E3A8A,#0F766E)"></div>
+        <div style="margin: 0 12px; height: 12px; width: 70%; border-radius: 4px; background: #E5E7EB"></div>
+      </div>
+      <div class="cap">On a page with a video, click the XR button in the toolbar (or right-click the video: "Open this video in XR Video Player").</div>
+    </div>
+
+    <div class="step">
+      <div class="num"><span>2</span>Sending</div>
+      <div class="win">
+        <div class="bar"><div class="url"></div><div class="ico" style="background: #fff"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1E40AF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2h-4l-3-3-3 3H5a2 2 0 0 1-2-2z"/></svg><div class="badge" style="background: #6B7280">···</div></div></div>
+        <div style="margin: 12px; height: 150px; border-radius: 10px; background: linear-gradient(135deg,#1E3A8A,#0F766E); opacity: 0.7"></div>
+        <div class="toast">
+          <div style="display: flex; gap: 10px; align-items: center"><div style="width: 22px; height: 22px; border-radius: 999px; border: 3px solid rgba(255,255,255,0.25); border-top-color: #fff; animation: sp 0.9s linear infinite"></div><div style="font-size: 15px; font-weight: 700">Sending to XR Video Player</div></div>
+          <div style="font-size: 13px; color: #C9CFDA">Pausing the video here…</div>
+        </div>
+      </div>
+      <div class="cap">The badge shows "···" (grey). The page's video pauses so sound doesn't play twice.</div>
+    </div>
+
+    <div class="step">
+      <div class="num"><span>3</span>Starting</div>
+      <div class="win" style="background: #0B0D12">
+        <div class="bar" style="background: #1C1F26"><div class="url" style="background: #2A2E37"></div></div>
+        <div style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; height: 340px">
+          <div style="width: 64px; height: 64px; border-radius: 20px; background: linear-gradient(160deg,#3B82F6,#1E40AF); display: flex; align-items: center; justify-content: center; box-shadow: 0 0 40px rgba(37,99,235,0.6)"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2h-4l-3-3-3 3H5a2 2 0 0 1-2-2z"/></svg></div>
+          <div style="font-size: 17px; font-weight: 700">Starting VR…</div>
+          <div style="font-size: 13px; color: #C9CFDA; text-align: center; max-width: 200px">Put on your headset. The video starts there in a moment.</div>
+          <div style="width: 180px; height: 6px; border-radius: 999px; background: rgba(255,255,255,0.12)"><div style="width: 60%; height: 6px; border-radius: 999px; background: #2563EB"></div></div>
+        </div>
+      </div>
+      <div class="cap">The app window opens on the video with a calm loading card. If the app wasn't running it starts first (adds ~3 s).</div>
+    </div>
+
+    <div class="step">
+      <div class="num"><span style="background: #15803D">4</span>In VR</div>
+      <div class="win">
+        <div class="bar"><div class="url"></div><div class="ico" style="background: #fff"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1E40AF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2h-4l-3-3-3 3H5a2 2 0 0 1-2-2z"/></svg><div class="badge" style="background: #15803D">▶</div></div></div>
+        <div style="margin: 12px; height: 150px; border-radius: 10px; background: linear-gradient(135deg,#1E3A8A,#0F766E); opacity: 0.7"></div>
+        <div class="toast">
+          <div style="display: flex; gap: 10px; align-items: center"><div style="width: 24px; height: 24px; border-radius: 999px; background: #15803D; display: flex; align-items: center; justify-content: center"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></div><div style="font-size: 15px; font-weight: 700">Playing in your headset</div></div>
+          <div style="font-size: 13px; color: #C9CFDA">Iceland &amp; Beyond · 180° 3D</div>
+          <div style="display: flex; gap: 8px"><button type="button" style="font: inherit; font-size: 13px; font-weight: 600; height: 32px; padding: 0 12px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.18); background: rgba(255,255,255,0.10); color: #F5F6F8">Show app</button><button type="button" style="font: inherit; font-size: 13px; font-weight: 600; height: 32px; padding: 0 12px; border-radius: 999px; border: 0; background: #B42318; color: #fff">Stop</button></div>
+        </div>
+      </div>
+      <div class="cap">Badge turns green "▶". The card stays 6 s, then fades. Other badges: "⌂" home opened, "!" couldn't start (opens the "app isn't running" page).</div>
+    </div>
+
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":800}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

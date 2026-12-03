@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>VR menu</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.b{height:112px;border-radius:28px;background:linear-gradient(180deg,rgba(255,255,255,0.13),rgba(255,255,255,0.05));box-shadow:inset 0 0 0 1.5px rgba(255,255,255,0.16),inset 0 2px 0 rgba(255,255,255,0.22);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:30px;font-weight:600;color:#F5F6F8;position:relative}
+.b svg{width:38px;height:38px}
+.hover{background:#2563EB;box-shadow:inset 0 0 0 3px #8AB4FF,inset 0 2px 0 rgba(255,255,255,0.4),0 0 28px rgba(37,99,235,0.6)}
+.on{background:#15803D;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,0.25),inset 0 2px 0 rgba(255,255,255,0.3)}
+.off{background:transparent;box-shadow:inset 0 0 0 2px rgba(255,255,255,0.14);color:#7C8392}
+.red{background:#B42318;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,0.22),inset 0 2px 0 rgba(255,255,255,0.3)}
+.chk{position:absolute;right:14px;top:12px;width:26px;height:26px;border-radius:999px;background:#fff;display:flex;align-items:center;justify-content:center}
+.chk svg{width:18px;height:18px}
+.spec{font-size:15px;color:#C9CFDA;line-height:1.55}
+.lbl{font-size:13px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:#9FB4D8}
+</style>
+</helmet>
+<div style="width: 1700px; height: 900px; box-sizing: border-box; background: #0B0D12; font-family: Inter, system-ui, sans-serif; color: #F5F6F8; display: flex; flex-direction: column">
+  <div style="height: 420px; position: relative; background: radial-gradient(ellipse at 30% 0%, #3A7CA5 0%, #173A57 50%, #0A1220 100%)">
+    <div style="position: absolute; inset: 0; border-radius: 48px; background: linear-gradient(180deg, rgba(44,48,60,0.94), rgba(22,24,32,0.94)); border-top: 2px solid rgba(255,255,255,0.35); box-shadow: inset 0 0 0 1.5px rgba(255,255,255,0.12); padding: 22px 36px; box-sizing: border-box; display: flex; flex-direction: column; gap: 14px">
+      <div style="display: flex; justify-content: space-between; align-items: center; height: 40px">
+        <div style="font-size: 32px; font-weight: 700">Iceland &amp; Beyond</div>
+        <div style="font-size: 30px; font-weight: 600; color: #C9CFDA">12:34 / 30:30</div>
+      </div>
+      <div style="height: 12px; border-radius: 999px; background: rgba(255,255,255,0.16); position: relative"><div style="width: 41%; height: 12px; border-radius: 999px; background: #F5F6F8"></div><div style="position: absolute; left: 41%; top: -8px; width: 28px; height: 28px; margin-left: -14px; border-radius: 999px; background: #fff; box-shadow: 0 0 0 4px rgba(37,99,235,0.6)"></div></div>
+      <div style="display: grid; grid-template-columns: repeat(7, minmax(0,1fr)); gap: 14px">
+        <div class="b"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>Back 10</div>
+        <div class="b"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>Pause</div>
+        <div class="b"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg>Fwd 10</div>
+        <div class="b hover"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3a14 14 0 0 1 0 18"/></svg>180° 3D</div>
+        <div class="b"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-9-9c2.5 0 4.8 1 6.5 2.7L21 8"/><path d="M21 3v5h-5"/></svg>Rotate</div>
+        <div class="b on"><div class="chk"><svg viewBox="0 0 24 24" fill="none" stroke="#15803D" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21V9l9-6 9 6v12"/><path d="M3 21h18"/></svg>Room</div>
+        <div class="b"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>Passthrough</div>
+      </div>
+      <div style="display: grid; grid-template-columns: repeat(8, minmax(0,1fr)); gap: 14px">
+        
+        <div class="b"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/><path d="m3 21 7-7"/></svg>Smaller</div>
+        <div class="b"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6"/><path d="M9 21H3v-6"/><path d="m21 3-7 7"/><path d="m3 21 7-7"/></svg>Bigger</div>
+        <div class="b"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/></svg>Depth</div>
+        <div class="b"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg>Depth</div>
+        <div class="b"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14"/><path d="M12 17.5v.01"/></svg>Help</div>
+        <div class="b"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10 12 3l9 7v10a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>App</div>
+        <div class="b red"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>Exit VR</div>
+        <div class="b red"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M8 21h8"/></svg>Chrome</div>
+      </div>
+    </div>
+  </div>
+
+  <div style="flex: 1; padding: 34px 40px; display: grid; grid-template-columns: 1.1fr 1fr; gap: 40px">
+    <div style="display: flex; flex-direction: column; gap: 16px">
+      <div class="lbl">Button states (canvas, no CSS)</div>
+      <div style="display: grid; grid-template-columns: repeat(5, minmax(0,1fr)); gap: 12px">
+        <div style="display: flex; flex-direction: column; gap: 8px"><div class="b" style="height: 96px; font-size: 22px">Normal</div><div class="spec">fill white 13%→5%</div></div>
+        <div style="display: flex; flex-direction: column; gap: 8px"><div class="b hover" style="height: 96px; font-size: 22px">Hover</div><div class="spec">#2563EB, 3 px ring #8AB4FF, glow</div></div>
+        <div style="display: flex; flex-direction: column; gap: 8px"><div class="b on" style="height: 96px; font-size: 22px"><div class="chk"><svg viewBox="0 0 24 24" fill="none" stroke="#15803D" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></div>On</div><div class="spec">#15803D + white check badge</div></div>
+        <div style="display: flex; flex-direction: column; gap: 8px"><div class="b off" style="height: 96px; font-size: 22px">Off</div><div class="spec">no fill, 2 px outline, text #7C8392</div></div>
+        <div style="display: flex; flex-direction: column; gap: 8px"><div class="b red" style="height: 96px; font-size: 22px">Leave</div><div class="spec">#B42318</div></div>
+      </div>
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 10px">
+      <div class="lbl">Spec to redraw in drawMenu()</div>
+      <div class="spec"><b style="color: #F5F6F8">Canvas</b> 1700 × 420. Panel radius 48, fill linear top→bottom rgba(44,48,60,.94) → rgba(22,24,32,.94), top edge 2 px white/35%, inner stroke 1.5 px white/12%.</div>
+      <div class="spec"><b style="color: #F5F6F8">Header</b> y 22–62: title 32 px bold left, time 30 px semibold right, x padding 36.</div>
+      <div class="spec"><b style="color: #F5F6F8">Progress</b> y 76, 12 px tall, track white/16%, fill #F5F6F8, knob 28 px white.</div>
+      <div class="spec"><b style="color: #F5F6F8">Buttons</b> 2 rows (7 + 8), 112 px tall (target ≥ 96), gap 14, ≈190 px wide, radius 28, icon 38 px stroke 2, label 30 px semibold.</div>
+      <div class="spec"><b style="color: #F5F6F8">Row 1</b> (7, ≈218 px wide) Back · Play/Pause · Fwd · Format · Rotate · Room · Passthrough. <b style="color: #F5F6F8">Row 2</b> (8) Smaller · Bigger · Depth − · Depth + · Help · App · Exit VR · Chrome.</div>
+      <div class="spec">On/off never by colour only: "On" adds the check badge, "Off" drops the fill.</div>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1700,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
