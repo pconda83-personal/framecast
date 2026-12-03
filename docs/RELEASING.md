@@ -81,6 +81,18 @@ Uninstalling one leaves the other alone. A copy run from source (no `channel.jso
 8. Upload `XR-Video-Player-extension-…-chrome-web-store.zip` from the release to the public store item
    (see `store/LISTING.md`), if the extension changed.
 
+## How people get the new version
+
+The app's home page checks GitHub's releases (at most every 12 hours, `app/updates.js`) and shows
+**⬆ Update available** with a Download link to the release page:
+
+- the normal app is told about new **releases** only;
+- the Beta is told about new **Betas** and releases.
+
+People unzip the new version and start it; it takes over the shortcuts, the extension helper and the
+links, and keeps their settings. Copies run from source (`dev`) and GitHub Checks builds (`integ`) don't
+check. So a release reaches people only once it is published: publishing a beta tells the Beta testers.
+
 ## When something goes wrong
 
 - **A bad release:** point people to the previous release (Releases → the older one → its ZIP), fix on

@@ -65,6 +65,7 @@ flowchart LR
 | `Uninstall XR Video Player.bat` | Runs `app/uninstall.ps1` |
 | `app/channel.js` | Normal app or Beta (from `channel.json`, written by the build): name, data folder, port, helper, link type. See `docs/RELEASING.md` |
 | `app/errors.js` | Error reports: keeps failures in `errors.jsonl` (private details removed), the home page's "Report it" opens a filled-in GitHub issue. See `docs/ERROR-TRIAGE.md` |
+| `app/updates.js` | "Update available": asks GitHub Releases (at most every 12 hours) for a newer version of this channel; the home page links to it |
 | `app/paths.js` | Where things are: app folder, data folder, Chrome's location |
 | `app/log.js` | `launcher.log`: site names only, never full addresses; kept small |
 | `app/requests.js` | Checks every link passed in (http/https only) |
@@ -104,6 +105,7 @@ flowchart LR
 | `%LOCALAPPDATA%\XRVideoPlayer\profile` | The app's own Chrome profile (your normal Chrome is never touched) |
 | `%LOCALAPPDATA%\XRVideoPlayer\instance.json` | Port and secret of the running app |
 | `%LOCALAPPDATA%\XRVideoPlayer\errors.jsonl` | Errors kept for a report (newest 200, private details removed); `errors-state.json`: which were reported or dismissed |
+| `%LOCALAPPDATA%\XRVideoPlayer\update-check.json` | Last update check, a skipped version, update check on/off |
 | `%LOCALAPPDATA%\XRVideoPlayer\setup.json` | What setup did, so it only runs again when something changes |
 | `launcher.log` (app folder) | The log, for troubleshooting |
 | Registry, current user only | Extension helper (Chrome and Edge), `xrplayer://` link, Installed apps entry |
@@ -116,7 +118,7 @@ flowchart LR
   registered for our ID only; everything else needs your click.
 - **Links are checked** (`app/requests.js`): http/https only, so nothing can make the app open local files.
 - **The log names sites, not pages** (`app/log.js`).
-- **No server, no account, nothing sent anywhere.** Error reports go to GitHub only when the person presses Submit there.
+- **No server, no account, nothing sent anywhere.** The update check only reads GitHub's public release list (and can be turned off). Error reports go to GitHub only when the person presses Submit there.
 
 ## Words used in the code
 
