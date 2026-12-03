@@ -143,6 +143,7 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke
     <div style="width:84px;height:84px;border-radius:24px;background:linear-gradient(160deg,#3B82F6,#1E40AF);display:flex;align-items:center;justify-content:center;box-shadow:0 0 50px rgba(37,99,235,.6)"><svg class="i" viewBox="0 0 24 24" style="width:44px;height:44px;color:#fff"><path d="M3 9a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2h-4l-3-3-3 3H5a2 2 0 0 1-2-2z"/></svg></div>
     <div style="font-size:24px;font-weight:700">Starting VR…</div>
     <div class="muted">Put on your headset. The video starts there in a moment.</div>
+    <div id="startfmt" style="display:flex;align-items:center;gap:10px;font-weight:600;padding:8px 14px;border-radius:999px;background:rgba(255,255,255,.08)"></div>
     <div style="width:260px;height:6px;border-radius:999px;background:rgba(255,255,255,.12);overflow:hidden"><div id="sbar" style="width:0;height:6px;background:#2563EB;transition:width 1.6s linear"></div></div>
   </div>
 </section>
@@ -167,7 +168,7 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke
   <div id="pg-body"></div>
   <div id="panel" class="dglass">
     <button class="btn" id="playvr" style="justify-content:center;height:48px">▶ Play in VR</button>
-    <div style="display:flex;justify-content:space-between;font-size:13px" class="muted"><span>Format</span><b id="fmtlabel" style="color:#fff">Auto · 180° 3D</b></div>
+    <button id="fmtrow" style="display:flex;align-items:center;gap:10px;border:0;background:rgba(255,255,255,.08);border-radius:14px;padding:8px 10px;text-align:left"><span id="fmtdia"></span><span style="flex:1"><b id="fmtlabel" style="font-size:14px"></b><div id="fmtwhy" class="muted" style="font-size:11px"></div></span><span class="muted" style="font-size:12px">Change</span></button>
     <div id="pmore" style="display:none;flex-direction:column;gap:10px">
       <div class="fmt" id="fmts"></div>
       <div style="display:flex;gap:8px"><button class="sb">Paste link</button><button class="sb">Copy link</button></div>
@@ -189,6 +190,7 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke
   <div id="scene"><div class="sun"></div><div class="hills"></div></div>
   <div id="room"><div class="win"></div><div class="sofa"></div></div>
   <div id="screenwin" class="vid"></div>
+  <div id="vrtoast" style="position:absolute;left:50%;top:24px;transform:translateX(-50%);display:none;align-items:center;gap:8px;padding:12px 20px;border-radius:999px;font-size:17px;background:rgba(24,22,44,.8);box-shadow:inset 1.5px 1.5px 0 rgba(255,255,255,.4),0 10px 30px rgba(0,0,0,.4);z-index:20;animation:fadein .25s"></div>
   <div id="vrnote">Headset view · click the video to show/hide the menu</div>
   <div id="help">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px"><b style="font-size:30px">Controls</b><button class="vc" id="helpx" style="height:48px;padding:0 18px">✕ Close</button></div>
@@ -244,8 +246,21 @@ const SITES = [
   ['3D Cinema Online','3D','#B45309,#78350F','3dstreaming.org'],['3DMTrailers','3D','#A21CAF,#701A75','youtube.com/3DMTrailers'],['360Cities','360°','#0369A1,#0C4A6E','360cities.net'],
   ['Matterport','Tours','#4D7C0F,#365314','discover.matterport.com'],['Access Mars','Space','#C2410C,#7C2D12','experiments.withgoogle.com'],['Robot-check site','Demo','#475569,#1E293B','example-checks.com']];
 const TOP = [['Iceland & Beyond','8K · 180° 3D','#1E3A8A,#0F766E'],['Swiss Alps Hike','8K · 180° 3D','#065F46,#14532D'],['Kasai Aquarium','360°','#0E7490,#164E63'],['Dancing Auroras','360°','#14532D,#4C1D95'],['Sunset Waves','180° 3D','#9A3412,#7C2D12'],['Galactic Nebula','360°','#312E81,#701A75']];
-const FORMATS = ['Flat 2D','3D SBS','180°','180° 3D','360°','360° 3D'];
-const st = { screen:'chrome', tab:'home', fmt:3, paused:false, t:754, dur:1830, size:100, depth:0, room:false, pass:false, menu:true, title:'Iceland & Beyond', site:null };
+// The app's real formats (inject.js MODES), in the same order
+const FORMATS = ['Flat 2D','3D SBS','3D TB','180° 3D','180° 2D','360° 2D','360° 3D TB','360° 3D SBS'];
+const LONG = ['Flat screen (2D)','3D screen, side by side','3D screen, top/bottom','180° 3D, side by side','180° 2D','360° 2D','360° 3D, top/bottom','360° 3D, side by side'];
+const STEREO = [1,2,3,6,7], SCREEN = i => i < 3;
+// A small picture of each format: the frame, how it is split for the two eyes, and how far it wraps
+function dia(i, w=44){
+  const h=w*0.6, s=STEREO.includes(i), tb=[2,6].includes(i), deg = i>=5?'360':(i===3||i===4)?'180':'';
+  return `<svg width="${w}" height="${h}" viewBox="0 0 44 26" aria-hidden="true" style="flex:none">
+    <rect x="1" y="1" width="42" height="24" rx="${deg?12:3}" fill="rgba(255,255,255,.12)" stroke="currentColor" stroke-width="1.6"/>
+    ${s&&!tb?'<path d="M22 1v24" stroke="currentColor" stroke-width="1.6" stroke-dasharray="2 2"/>':''}
+    ${tb?'<path d="M1 13h42" stroke="currentColor" stroke-width="1.6" stroke-dasharray="2 2"/>':''}
+    ${deg?`<text x="22" y="${tb?10:17}" text-anchor="middle" font-size="8" font-weight="700" fill="currentColor" font-family="Inter,sans-serif">${deg}</text>`:''}
+  </svg>`;
+}
+const st = { screen:'chrome', tab:'home', fmt:3, auto:true, why:'Found “VR180” in the title, and the left and right halves match', paused:false, t:754, dur:1830, size:100, depth:0, room:false, pass:false, menu:true, title:'Iceland & Beyond', site:null };
 
 /* --- layout: scale the 1440x900 frame to the window --- */
 function fit(){ const W=innerWidth-24, H=innerHeight-48-24; const k=Math.min(W/1440,H/900,1); $('#frame').style.transform=`scale(${k})`; }
@@ -266,19 +281,41 @@ $$('#pbar [data-go]').forEach(b=>b.onclick=()=>go(b.dataset.go));
 function resetChrome(){ $('#badge').style.display='none'; $('#toast').style.display='none'; $('#h-ext').style.visibility='visible'; }
 function toast(html){ const t=$('#toast'); t.innerHTML=html; t.style.display='flex'; }
 function badge(txt,col){ const b=$('#badge'); b.textContent=txt; b.style.background=col; b.style.display='flex'; }
-$('#ext').onclick=()=>{
-  $('#h-ext').style.visibility='hidden';
-  badge('···','#6B7280');
-  toast('<div style="display:flex;gap:10px;align-items:center"><div style="width:22px;height:22px;border-radius:999px;border:3px solid rgba(255,255,255,.25);border-top-color:#fff;animation:sp .9s linear infinite"></div><b>Sending to XR Video Player</b></div><div class="muted" style="font-size:13px">Pausing the video here…</div>');
+// Clicking the extension: show what it found and what it will play as, give 4 seconds to change it, then send.
+let sendTimer;
+function sendCard(open){
+  clearTimeout(sendTimer);
+  toast(`<div class="muted" style="font-size:13px">Opening in your headset as</div>
+    <div style="display:flex;align-items:center;gap:12px">${dia(st.fmt,52)}<div><div style="font-size:20px;font-weight:700">${FORMATS[st.fmt]}</div><div class="muted" style="font-size:12px">${LONG[st.fmt]}</div></div></div>
+    <div style="font-size:12px;border-radius:10px;padding:7px 9px;background:rgba(255,255,255,.08)">${st.auto?'<b>Auto:</b> '+st.why:'<b>Your choice:</b> remembered for this video next time'}</div>
+    <div style="height:4px;border-radius:999px;background:rgba(255,255,255,.15);overflow:hidden"><div id="cd" style="height:4px;width:100%;background:#2563EB;transition:width 4s linear"></div></div>
+    <div style="display:flex;gap:8px"><button class="btn" id="sendnow" style="height:36px;font-size:14px;flex:1;justify-content:center">Send now</button><button class="pill" id="change" style="height:36px;font-size:14px;color:#fff">${open?'Close':'Change'}</button></div>
+    <div id="fmtpick" style="display:${open?'grid':'none'};grid-template-columns:1fr 1fr;gap:6px">${FORMATS.map((f,i)=>`<button data-pf="${i}" style="height:40px;border-radius:12px;border:${i===st.fmt?'2px solid #8AB4FF':'1px solid rgba(255,255,255,.15)'};background:rgba(255,255,255,${i===st.fmt?'.18':'.06'});color:#fff;display:flex;align-items:center;gap:6px;padding:0 6px;font-size:12px;font-weight:600">${dia(i,30)}${f}</button>`).join('')}</div>`);
+  $('#toast').style.width='320px';
+  $('#sendnow').onclick=send;
+  $('#change').onclick=()=>sendCard(!open);
+  $$('[data-pf]').forEach(b=>b.onclick=()=>{ st.fmt=+b.dataset.pf; st.auto=false; st.why='remembered for this video next time'; fmtUI(); sendCard(false); });
+  if(!open){ requestAnimationFrame(()=>requestAnimationFrame(()=>{ const c=$('#cd'); if(c) c.style.width='0'; })); sendTimer=setTimeout(send,4000); }
+}
+function send(){
+  clearTimeout(sendTimer);
+  toast('<div style="display:flex;gap:10px;align-items:center"><div style="width:22px;height:22px;border-radius:999px;border:3px solid rgba(255,255,255,.25);border-top-color:#fff;animation:sp .9s linear infinite"></div><b>Sending to XR Video Player</b></div><div class="muted" style="font-size:13px">As '+FORMATS[st.fmt]+' · pausing the video here…</div>');
   setTimeout(()=>{
     if($('#notrunning').checked){ badge('!','#B42318'); setTimeout(()=>go('notrun'),700); return; }
     startVR();
-  },1200);
+  },1000);
+}
+$('#ext').onclick=()=>{
+  $('#h-ext').style.visibility='hidden';
+  badge('···','#6B7280');
+  st.title='Iceland & Beyond'; st.site=null; st.fmt=3; st.auto=true; st.why='Found “VR180” in the title, and the left and right halves match'; fmtUI();
+  sendCard(false);
 };
 $('#startapp').onclick=startVR;
 function startVR(){
+  $('#startfmt').innerHTML = dia(st.fmt,40)+' '+FORMATS[st.fmt];
   go('starting'); $('#sbar').style.width='0'; requestAnimationFrame(()=>requestAnimationFrame(()=>$('#sbar').style.width='100%'));
-  setTimeout(()=>{ go('vr'); },1800);
+  setTimeout(()=>{ go('vr'); vrToast(`Playing as <b>${FORMATS[st.fmt]}</b> · Looks wrong? Press the format button`); },1800);
 }
 
 /* --- app home --- */
@@ -308,6 +345,8 @@ function renderHome(){
 /* --- video page + in-page panel --- */
 function openPage(site, title){
   st.site=site; st.title = title || (site[0]+' – featured VR video');
+  { const tag=(title?TOP.find(v=>v[0]===title)[1]:site[1])||''; const g = /360/.test(tag)?5 : /180|Live|8K|Tours/.test(tag)?3 : /3D/.test(tag)?1 : 0;
+    st.fmt=g; st.auto=true; st.why = g===5?'The picture wraps all the way round (360°)' : g===3?'Found “VR180” in the title, and the left and right halves match' : g===1?'The left and right halves match (3D movie)':'A normal video'; fmtUI(); }
   $('#pg-url').textContent=site[3]; const robot = site[1]==='Demo';
   $('#pg-body').innerHTML = robot
     ? `<div style="background:#FAFAFA;color:#222;position:absolute;top:44px;left:0;right:0;bottom:0;text-align:center;padding-top:160px"><h2>Verify you are human</h2><p style="color:#555">${site[3]} needs to review the security of your connection.</p><div style="margin:20px auto;width:260px;height:64px;border:1px solid #ccc;border-radius:6px;background:#fff"></div></div>`
@@ -318,9 +357,14 @@ function openPage(site, title){
   go('page');
 }
 $('#pg-back').onclick=()=>go('home');
-$('#fmts').innerHTML = FORMATS.map((f,i)=>`<button data-f="${i}">${f}</button>`).join('');
-function fmtUI(){ $$('#fmts button').forEach(b=>b.classList.toggle('on',+b.dataset.f===st.fmt)); $('#fmtlabel').textContent=FORMATS[st.fmt]; }
-$$('#fmts button').forEach(b=>b.onclick=()=>{ st.fmt=+b.dataset.f; fmtUI(); }); fmtUI();
+$('#fmts').innerHTML = FORMATS.map((f,i)=>`<button data-f="${i}" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;height:52px;font-size:11px">${dia(i,30)}${f}</button>`).join('');
+function fmtUI(){
+  $$('#fmts button').forEach(b=>b.classList.toggle('on',+b.dataset.f===st.fmt));
+  $('#fmtlabel').textContent=(st.auto?'Auto · ':'')+FORMATS[st.fmt]; $('#fmtdia').innerHTML=dia(st.fmt,40);
+  $('#fmtwhy').textContent = st.auto ? st.why : 'Your choice · remembered for this video';
+}
+$$('#fmts button').forEach(b=>b.onclick=()=>{ st.fmt=+b.dataset.f; st.auto=false; fmtUI(); }); fmtUI();
+$('#fmtrow').onclick=()=>$('#p-more').click();
 $('#p-more').onclick=()=>{ const o=$('#pmore').style.display==='none'; $('#pmore').style.display=o?'flex':'none'; $('#p-more').textContent=o?'Less':'More'; };
 $('#p-min').onclick=()=>{ $('#panel').style.display='none'; $('#vrpill').style.display='flex'; };
 $('#vrpill').onclick=()=>{ $('#panel').style.display='flex'; $('#vrpill').style.display='none'; };
@@ -335,12 +379,12 @@ const PLAY='<svg viewBox="0 0 24 24" width="38" height="38" fill="currentColor">
 const mmss = s => `${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,'0')}`;
 function vrUI(){
   $('#vtitle').textContent=st.title; $('#vtime').textContent=`${mmss(st.t)} / ${mmss(st.dur)}`; $('#vfill').style.width=(st.t/st.dur*100)+'%';
-  $('#v-play').innerHTML = st.paused?PLAY:PAUSE; $('#v-fmt').textContent='◎ '+FORMATS[st.fmt];
-  const flat = st.fmt<2; $('#scene').style.display = st.pass?'none':(flat?'none':'block'); $('#screenwin').style.display = (!st.pass && flat)?'block':'none';
+  $('#v-play').innerHTML = st.paused?PLAY:PAUSE; $('#v-fmt').innerHTML=dia(st.fmt,34)+' '+FORMATS[st.fmt];
+  const flat = SCREEN(st.fmt); $('#scene').style.display = st.pass?'none':(flat?'none':'block'); $('#screenwin').style.display = (!st.pass && flat)?'block':'none';
   $('#screenwin').style.transform=`scale(${st.size/100})`; $('#scene').style.transform=`scale(${st.size/100})`;
   $('#room').style.display = (st.pass || st.room || flat) ? 'block':'none'; if(!st.pass && !st.room && flat) $('#room').style.display='none';
   if(flat && !st.room && !st.pass) $('#s-vr').style.background='#05070B';
-  $('#depthrow').style.opacity = [1,3,5].includes(st.fmt)?1:.35;
+  $('#depthrow').style.opacity = STEREO.includes(st.fmt)?1:.35;
   $('#t-room').classList.toggle('on',st.room); $('#roomst').textContent=st.room?'✓ On':'Off';
   $('#t-pass').classList.toggle('on',st.pass); $('#passst').textContent=st.pass?'✓ On':'Off';
   $('#sizev').textContent=st.size+'%'; $('#depthv').textContent=(st.depth>0?'+':'')+st.depth;
@@ -352,11 +396,12 @@ function enterVR(){ st.menu=true; $('#more').style.display='none'; $('#help').st
 $('#v-play').onclick=()=>{ st.paused=!st.paused; vrUI(); };
 $('#v-back').onclick=()=>{ st.t=Math.max(0,st.t-10); vrUI(); };
 $('#v-fwd').onclick=()=>{ st.t=Math.min(st.dur,st.t+10); vrUI(); };
-$('#v-fmt').onclick=()=>{ st.fmt=(st.fmt+1)%FORMATS.length; fmtUI(); vrUI(); };
+$('#v-fmt').onclick=()=>{ st.fmt=(st.fmt+1)%FORMATS.length; st.auto=false; fmtUI(); vrUI(); vrToast(`Now <b>${FORMATS[st.fmt]}</b> · remembered for this video`); };
+let vtt; function vrToast(h){ const t=$('#vrtoast'); t.innerHTML=h; t.style.display='flex'; clearTimeout(vtt); vtt=setTimeout(()=>t.style.display='none',5000); }
 $('#v-more').onclick=()=>{ $('#h-more').style.display='none'; const m=$('#more'); m.style.display = m.style.display==='grid'?'none':'grid'; };
 $('#v-exit').onclick=()=>{ clearInterval(timer); st.site ? go('page') : go('home'); };
 $('#track').onclick=e=>{ const r=e.currentTarget.getBoundingClientRect(); st.t=Math.round((e.clientX-r.left)/r.width*st.dur); vrUI(); };
-$$('[data-step]').forEach(b=>b.onclick=()=>{ const d=+b.dataset.d; if(b.dataset.step==='size') st.size=Math.max(60,Math.min(150,st.size+d*10)); else if([1,3,5].includes(st.fmt)) st.depth=Math.max(-5,Math.min(5,st.depth+d)); vrUI(); });
+$$('[data-step]').forEach(b=>b.onclick=()=>{ const d=+b.dataset.d; if(b.dataset.step==='size') st.size=Math.max(60,Math.min(150,st.size+d*10)); else if(STEREO.includes(st.fmt)) st.depth=Math.max(-5,Math.min(5,st.depth+d)); vrUI(); });
 $('#rotate').onclick=()=>{ const s=$('#scene'); s.dataset.r=((+s.dataset.r||0)+90)%360; s.style.filter=`hue-rotate(${s.dataset.r}deg)`; };
 $('#t-room').onclick=()=>{ st.room=!st.room; vrUI(); };
 $('#t-pass').onclick=()=>{ st.pass=!st.pass; vrUI(); };
