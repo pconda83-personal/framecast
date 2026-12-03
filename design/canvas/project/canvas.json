@@ -1,20 +1,82 @@
 {
   "v": 3,
-  "createdOnFiles": { "v": 1, "at": "2026-12-03T14:40:00Z" },
+  "createdOnFiles": {
+    "v": 1,
+    "at": "2026-12-03T14:40:00Z"
+  },
   "title": "XR Video Player – Liquid Glass redesign",
-  "launch": { "view": "canvas" },
+  "launch": {
+    "view": "canvas"
+  },
   "pages": [],
   "boards": {
-    "Main.dc.html": { "x": 0, "y": 0, "w": 1440, "h": 1000, "title": "Design system: Liquid Glass for XR Video Player" },
-    "Home.dc.html": { "x": 1520, "y": 0, "w": 1440, "h": 1180, "title": "App home (reorganised)" },
-    "Player.dc.html": { "x": 3040, "y": 0, "w": 1440, "h": 1180, "title": "Player: PC screen + in the headset" },
-    "Panel.dc.html": { "x": 0, "y": 1300, "w": 1280, "h": 800, "title": "In-page panel: idle, expanded, robot check" },
-    "VRMenu.dc.html": { "x": 1360, "y": 1300, "w": 1700, "h": 900, "title": "VR menu (1700 × 420 canvas) + states" },
-    "ExtensionLoading.dc.html": { "x": 0, "y": 2320, "w": 1280, "h": 800, "title": "Extension loading: click → sending → starting → in VR" },
-    "Extension.dc.html": { "x": 1360, "y": 2320, "w": 1280, "h": 800, "title": "Extension: app not running, icon, badges, menu" },
-    "VRHelp.dc.html": { "x": 2720, "y": 2320, "w": 1400, "h": 820, "title": "VR help panel" }
+    "Main.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 1440,
+      "h": 1000,
+      "title": "Design system: Liquid Glass for XR Video Player"
+    },
+    "Home.dc.html": {
+      "x": 1520,
+      "y": 0,
+      "w": 1440,
+      "h": 1180,
+      "title": "App home (reorganised)"
+    },
+    "Player.dc.html": {
+      "x": 3040,
+      "y": 0,
+      "w": 1440,
+      "h": 1180,
+      "title": "Player: PC screen + in the headset"
+    },
+    "Panel.dc.html": {
+      "x": 0,
+      "y": 1300,
+      "w": 1280,
+      "h": 800,
+      "title": "In-page panel: idle, expanded, robot check"
+    },
+    "VRMenu.dc.html": {
+      "x": 1360,
+      "y": 1300,
+      "w": 1700,
+      "h": 1080,
+      "title": "VR menu (1700 × 420 canvas) + states"
+    },
+    "ExtensionLoading.dc.html": {
+      "x": 0,
+      "y": 2500,
+      "w": 1280,
+      "h": 800,
+      "title": "Extension loading: click → sending → starting → in VR"
+    },
+    "Extension.dc.html": {
+      "x": 1360,
+      "y": 2500,
+      "w": 1280,
+      "h": 800,
+      "title": "Extension: app not running, icon, badges, menu"
+    },
+    "VRHelp.dc.html": {
+      "x": 2720,
+      "y": 2500,
+      "w": 1400,
+      "h": 820,
+      "title": "VR help panel"
+    }
   },
-  "order": ["Main.dc.html", "Home.dc.html", "Player.dc.html", "Panel.dc.html", "VRMenu.dc.html", "ExtensionLoading.dc.html", "Extension.dc.html", "VRHelp.dc.html"],
+  "order": [
+    "Main.dc.html",
+    "Home.dc.html",
+    "Player.dc.html",
+    "Panel.dc.html",
+    "VRMenu.dc.html",
+    "ExtensionLoading.dc.html",
+    "Extension.dc.html",
+    "VRHelp.dc.html"
+  ],
   "notes": {},
   "designSystems": []
 }

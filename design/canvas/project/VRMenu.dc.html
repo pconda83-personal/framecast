@@ -24,7 +24,7 @@ body{margin:0}
 .step .c{width:76px;height:76px;font-size:36px}
 </style>
 </helmet>
-<div style="width: 1700px; height: 900px; box-sizing: border-box; background: radial-gradient(55% 60% at 20% 10%, #3A8CC0 0%, rgba(58,140,192,0) 70%), radial-gradient(50% 60% at 85% 20%, #E07A4C 0%, rgba(224,122,76,0) 70%), radial-gradient(60% 60% at 50% 100%, #2B6B4A 0%, rgba(43,107,74,0) 70%), #10203A; font-family: Inter, system-ui, sans-serif; color: #F5F6F8; position: relative">
+<div style="width: 1700px; height: 1080px; box-sizing: border-box; background: radial-gradient(55% 60% at 20% 10%, #3A8CC0 0%, rgba(58,140,192,0) 70%), radial-gradient(50% 60% at 85% 20%, #E07A4C 0%, rgba(224,122,76,0) 70%), radial-gradient(60% 60% at 50% 100%, #2B6B4A 0%, rgba(43,107,74,0) 70%), #10203A; font-family: Inter, system-ui, sans-serif; color: #F5F6F8; position: relative">
 
   <div class="panel" style="position: absolute; left: 0; top: 0; width: 1700px; height: 420px; padding: 34px 44px; display: flex; flex-direction: column; gap: 26px">
     <div style="display: flex; justify-content: space-between; align-items: baseline">
@@ -45,8 +45,8 @@ body{margin:0}
 
   <div style="position: absolute; left: 40px; top: 452px; display: flex; gap: 40px">
     <div>
-      <div class="lbl" style="margin-bottom: 10px">"More" opens above the bar (canvas 1100 × 380, shown at 100%)</div>
-      <div class="panel" style="width: 1100px; height: 380px; border-radius: 44px; padding: 28px 34px; display: grid; grid-template-columns: 1fr 1fr 0.8fr; gap: 30px">
+      <div class="lbl" style="margin-bottom: 10px">"More" opens above the bar (760 × 380)</div>
+      <div class="panel" style="width: 760px; height: 380px; border-radius: 44px; padding: 28px 34px; display: grid; grid-template-columns: 1fr 1fr; gap: 30px">
         <div style="display: flex; flex-direction: column; gap: 14px">
           <div class="sec">Picture</div>
           <div class="step"><div class="c">−</div><span style="font-size: 30px; font-weight: 600">Size</span><div class="c">+</div></div>
@@ -58,25 +58,27 @@ body{margin:0}
           <div class="c on" style="height: 96px; font-size: 30px; justify-content: space-between; padding: 0 28px"><span style="display: flex; align-items: center; gap: 12px"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21V9l9-6 9 6v12"/><path d="M3 21h18"/></svg>Room</span><span style="display: flex; align-items: center; gap: 6px; font-size: 24px"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>On</span></div>
           <div class="c" style="height: 96px; font-size: 30px; justify-content: space-between; padding: 0 28px"><span style="display: flex; align-items: center; gap: 12px"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>Passthrough</span><span style="font-size: 24px; color: rgba(255,255,255,0.6)">Off</span></div>
         </div>
-        <div style="display: flex; flex-direction: column; gap: 14px">
-          <div class="sec">Go to</div>
-          <div class="c" style="height: 96px; font-size: 30px"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10 12 3l9 7v10a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>App home</div>
-          <div class="c" style="height: 96px; font-size: 30px"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M8 21h8"/></svg>Chrome</div>
-          <div class="c" style="height: 96px; font-size: 30px"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14"/><path d="M12 17.5v.01"/></svg>Help</div>
-        </div>
+            </div>
+    
+      <div class="lbl" style="margin: 22px 0 10px">✕ opens "Leave VR and go to…"</div>
+      <div class="panel" style="width: 760px; border-radius: 40px; padding: 22px 26px; display: grid; grid-template-columns: 1fr 1fr; gap: 14px">
+        <div class="c" style="height: 110px; border-radius: 28px; background: #2563EB; flex-direction: column; gap: 4px; font-size: 28px">App home<span style="font-size: 18px; opacity: .85">where you came from</span></div>
+        <div class="c" style="height: 110px; border-radius: 28px; font-size: 28px">Chrome browser</div>
       </div>
     </div>
     <div style="width: 480px; display: flex; flex-direction: column; gap: 12px; padding-top: 24px">
       <div class="lbl">What changed</div>
       <div class="spec"><b style="color: #fff">15 buttons → 6.</b> The bar keeps what you use while watching: back 10 s, play/pause (big, white), forward 10 s, format, More, exit.</div>
-      <div class="spec"><b style="color: #fff">More</b> groups the rest in three columns: <i>Picture</i> (Size and Depth as − / + pairs, Rotate), <i>Your room</i> (Room, Passthrough as on/off switches that say On/Off, not colour only), <i>Go to</i> (App home, Chrome, Help). Pointing away or pressing More again closes it.</div>
+      <div class="spec"><b style="color: #fff">More</b> groups the rest in three columns: <i>Picture</i> (Size and Depth as − / + pairs, Rotate), <i>Your room</i> (Room, Passthrough as on/off switches that say On/Off, not colour only), and nothing else. Pointing away or pressing More again closes it.</div>
+      <div class="spec"><b style="color: #fff">✕ asks where to go:</b> App home or Chrome browser. The one you came from is blue (the extension = Chrome, the app = App home). "Keep watching" cancels.</div>
+      <div class="spec"><b style="color: #fff">Help</b> is its own "?" tab on the right edge; it slides in a Controls panel and slides back out.</div>
       <div class="spec"><b style="color: #fff">Sizes</b> main bar 1700 × 420, buttons 120 px (play 150), pills 120 tall; More panel rows 96 tall. Text 30–36 px. Hover = blue with ring; on = green + check + "On".</div>
       <div class="spec">Depth hides when the video isn't 3D; Passthrough hides when the headset can't see through.</div>
     </div>
   </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1700,"height":900}}'>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1700,"height":1080}}'>
 class Component extends DCLogic {
   renderVals() { return {}; }
 }
