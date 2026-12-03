@@ -12,18 +12,16 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
 <style>
 body{margin:0}
-.glass{background:rgba(30,33,44,0.55);backdrop-filter:blur(30px) saturate(160%);border:1px solid rgba(255,255,255,0.14);box-shadow:inset 0 1px 0 rgba(255,255,255,0.22),0 24px 60px rgba(0,0,0,0.45)}
-.nav{display:flex;align-items:center;gap:12px;height:44px;padding:0 14px;border-radius:14px;font-size:16px;font-weight:500;color:#C9CFDA}
+.glass{background:linear-gradient(135deg,rgba(255,255,255,0.24) 0%,rgba(255,255,255,0.06) 55%,rgba(255,255,255,0.12) 100%),rgba(20,16,44,0.22);backdrop-filter:blur(28px) saturate(190%);-webkit-backdrop-filter:blur(28px) saturate(190%);border:1px solid rgba(255,255,255,0.38);box-shadow:inset 1.5px 1.5px 0 rgba(255,255,255,0.6),inset -1px -1px 0 rgba(255,255,255,0.18),inset 0 0 24px rgba(255,255,255,0.08),0 10px 40px rgba(10,6,30,0.35);text-shadow:0 1px 2px rgba(0,0,0,0.18)}
+.nav{display:flex;align-items:center;gap:12px;height:44px;padding:0 14px;border-radius:14px;font-size:16px;font-weight:500;color:rgba(255,255,255,0.82)}
 .nav.on{background:rgba(255,255,255,0.12);color:#F5F6F8;font-weight:600;box-shadow:inset 0 1px 0 rgba(255,255,255,0.18)}
 .tile{border-radius:22px;padding:18px;display:flex;flex-direction:column;gap:10px}
-.thumb{height:96px;border-radius:14px}
+.thumb{height:120px;border-radius:14px}
 .tag{font-size:12px;font-weight:600;padding:4px 10px;border-radius:999px;background:rgba(255,255,255,0.12);color:#E4E8EF;align-self:flex-start}
 .pill{font:inherit;font-size:15px;font-weight:600;height:44px;padding:0 18px;border-radius:999px;border:1px solid rgba(255,255,255,0.18);background:rgba(255,255,255,0.10);color:#F5F6F8;display:flex;align-items:center;gap:8px}
 </style>
 </helmet>
-<div style="width: 1440px; height: 1180px; box-sizing: border-box; background: #0B0D12; font-family: Inter, system-ui, sans-serif; color: #F5F6F8; position: relative; overflow: hidden; display: flex">
-  <div style="position: absolute; left: 200px; top: -160px; width: 900px; height: 520px; border-radius: 50%; background: #1D3A7A; filter: blur(140px); opacity: 0.6" aria-hidden="true"></div>
-  <div style="position: absolute; right: -200px; bottom: -100px; width: 700px; height: 520px; border-radius: 50%; background: #3B2470; filter: blur(140px); opacity: 0.5" aria-hidden="true"></div>
+<div style="width: 1440px; height: 1180px; box-sizing: border-box; background: radial-gradient(60% 55% at 12% 18%, #FF8A4C 0%, rgba(255,138,76,0) 70%), radial-gradient(55% 50% at 88% 12%, #8B5CF6 0%, rgba(139,92,246,0) 70%), radial-gradient(60% 60% at 78% 88%, #22D3EE 0%, rgba(34,211,238,0) 70%), radial-gradient(55% 55% at 18% 92%, #EC4899 0%, rgba(236,72,153,0) 70%), #1B1440; font-family: Inter, system-ui, sans-serif; color: #F5F6F8; position: relative; overflow: hidden; display: flex">
 
   <aside class="glass" style="position: relative; margin: 24px 0 24px 24px; width: 248px; border-radius: 28px; padding: 22px 16px; display: flex; flex-direction: column; gap: 6px">
     <div style="display: flex; align-items: center; gap: 10px; padding: 0 8px 18px">
@@ -41,7 +39,7 @@ body{margin:0}
     <div style="flex: 1"></div>
     <div style="border-radius: 18px; padding: 14px; background: rgba(21,128,61,0.18); border: 1px solid rgba(74,222,128,0.30); display: flex; gap: 10px; align-items: center">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#4ADE80" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
-      <div><div style="font-size: 14px; font-weight: 600">Headset ready</div><div style="font-size: 12px; color: #C9CFDA">SteamVR is running</div></div>
+      <div><div style="font-size: 14px; font-weight: 600">Headset ready</div><div style="font-size: 12px; color: rgba(255,255,255,0.82)">SteamVR is running</div></div>
     </div>
   </aside>
 
@@ -58,7 +56,7 @@ body{margin:0}
         <div style="position: absolute; right: -40px; top: -40px; width: 300px; height: 300px; border-radius: 50%; background: radial-gradient(circle,#2563EB 0%,transparent 70%); opacity: 0.45" aria-hidden="true"></div>
         <div style="font-size: 14px; font-weight: 600; color: #9FB4D8; letter-spacing: 0.06em; text-transform: uppercase; position: relative">Welcome</div>
         <h1 style="margin: 0; font-size: 38px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.1; position: relative">Watch any web video<br>in your headset</h1>
-        <p style="margin: 0; font-size: 17px; color: #C9CFDA; max-width: 520px; position: relative">Open a site below, start a video and press <b style="color: #F5F6F8">Play in VR</b>. Or use the Chrome button from your normal browser.</p>
+        <p style="margin: 0; font-size: 17px; color: rgba(255,255,255,0.82); max-width: 520px; position: relative">Open a site below, start a video and press <b style="color: #F5F6F8">Play in VR</b>. Or use the Chrome button from your normal browser.</p>
         <div style="display: flex; gap: 10px; margin-top: 6px; position: relative">
           <button type="button" style="font: inherit; font-size: 16px; font-weight: 600; height: 48px; padding: 0 22px; border-radius: 999px; border: 0; background: #2563EB; color: #fff; box-shadow: inset 0 1px 0 rgba(255,255,255,0.35)">Browse VR sites</button>
           <button class="pill" type="button" style="height: 48px">How it works</button>
@@ -72,7 +70,7 @@ body{margin:0}
         <div style="display: flex; flex-direction: column; gap: 10px">
           <div style="display: flex; gap: 12px; align-items: center"><div style="width: 28px; height: 28px; border-radius: 999px; background: #15803D; display: flex; align-items: center; justify-content: center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></div><div style="font-size: 15px">Open Chrome's extensions page</div></div>
           <div style="display: flex; gap: 12px; align-items: center"><div style="width: 28px; height: 28px; border-radius: 999px; background: #2563EB; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 700">2</div><div style="font-size: 15px; font-weight: 600">Turn on Developer mode</div></div>
-          <div style="display: flex; gap: 12px; align-items: center"><div style="width: 28px; height: 28px; border-radius: 999px; border: 1.5px solid rgba(255,255,255,0.3); display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 700; color: #C9CFDA">3</div><div style="font-size: 15px; color: #C9CFDA">Drag the folder we show you onto it</div></div>
+          <div style="display: flex; gap: 12px; align-items: center"><div style="width: 28px; height: 28px; border-radius: 999px; border: 1.5px solid rgba(255,255,255,0.3); display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 700; color: rgba(255,255,255,0.82)">3</div><div style="font-size: 15px; color: rgba(255,255,255,0.82)">Drag the folder we show you onto it</div></div>
         </div>
         <button class="pill" type="button" style="align-self: flex-start; margin-top: 4px">Do it for me</button>
       </div>
@@ -81,14 +79,14 @@ body{margin:0}
     <div style="display: flex; justify-content: space-between; align-items: baseline">
       <h2 style="margin: 0; font-size: 24px; font-weight: 600">VR video sites</h2>
       <div style="display: flex; gap: 8px">
-        <span class="tag" style="background: #F5F6F8; color: #0B0D12">All</span><span class="tag">180° / 360°</span><span class="tag">3D movies</span><span class="tag">Free</span><span class="tag">Apps</span>
+        <span class="tag" style="background: #F5F6F8; color: #0B0D12">All</span><span class="tag">180° / 360°</span><span class="tag">3D movies</span>
       </div>
     </div>
     <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px">
-      <div class="glass tile"><div class="thumb" style="background: linear-gradient(135deg,#B91C1C,#7F1D1D)"></div><div style="font-size: 17px; font-weight: 600">YouTube VR</div><div style="font-size: 13px; color: #C9CFDA">Huge free library, 180°, 360°, 3D</div><span class="tag">Free</span></div>
-      <div class="glass tile"><div class="thumb" style="background: linear-gradient(135deg,#0E7490,#164E63)"></div><div style="font-size: 17px; font-weight: 600">Vimeo 360</div><div style="font-size: 13px; color: #C9CFDA">Film-maker quality, short pieces</div><span class="tag">Free</span></div>
-      <div class="glass tile"><div class="thumb" style="background: linear-gradient(135deg,#7C3AED,#4C1D95)"></div><div style="font-size: 17px; font-weight: 600">DeoVR</div><div style="font-size: 13px; color: #C9CFDA">High-bitrate 180° stereo</div><span class="tag">Free + paid</span></div>
-      <div class="glass tile"><div class="thumb" style="background: linear-gradient(135deg,#B45309,#78350F)"></div><div style="font-size: 17px; font-weight: 600">3D trailers</div><div style="font-size: 13px; color: #C9CFDA">Cinema 3D, pick Format → 3D SBS</div><span class="tag">3D</span></div>
+      <div class="glass tile"><div class="thumb" style="background: linear-gradient(135deg,#B91C1C,#7F1D1D); position: relative"><span class="tag" style="position: absolute; left: 10px; bottom: 10px; background: rgba(0,0,0,0.45)">Free</span></div><div style="font-size: 17px; font-weight: 600">YouTube VR</div></div>
+      <div class="glass tile"><div class="thumb" style="background: linear-gradient(135deg,#0E7490,#164E63); position: relative"><span class="tag" style="position: absolute; left: 10px; bottom: 10px; background: rgba(0,0,0,0.45)">Free</span></div><div style="font-size: 17px; font-weight: 600">Vimeo 360</div></div>
+      <div class="glass tile"><div class="thumb" style="background: linear-gradient(135deg,#7C3AED,#4C1D95); position: relative"><span class="tag" style="position: absolute; left: 10px; bottom: 10px; background: rgba(0,0,0,0.45)">Free + paid</span></div><div style="font-size: 17px; font-weight: 600">DeoVR</div></div>
+      <div class="glass tile"><div class="thumb" style="background: linear-gradient(135deg,#B45309,#78350F); position: relative"><span class="tag" style="position: absolute; left: 10px; bottom: 10px; background: rgba(0,0,0,0.45)">3D</span></div><div style="font-size: 17px; font-weight: 600">3D trailers</div></div>
     </div>
 
     <div style="display: grid; grid-template-columns: 1.35fr 1fr; gap: 24px">
