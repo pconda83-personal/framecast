@@ -48,6 +48,13 @@
     <button type="button" id="paste" class="alt" title="Open the link you copied on this PC">📋 Paste link</button>
   </form>
   <p id="pmsg" class="pmsg"></p>
+  <div id="confirm" style="display:none;margin-top:18px;padding:16px 18px;border-radius:12px;background:#2a2410;border:1px solid #8a6d1a">
+    <b>A link asked XR Video Player to open:</b>
+    <div id="confirmsite" style="font-size:20px;margin:8px 0 2px"></div>
+    <div id="confirmurl" style="color:#9aa0a6;font-size:13px;word-break:break-all"></div>
+    <p style="margin:12px 0 0;font-size:14px;color:#c9ccd1">Open it only if you just clicked to send it here.</p>
+    <div style="margin-top:12px;display:flex;gap:8px"><button type="button" id="confirmok">Open</button><button type="button" id="confirmno" class="alt">Cancel</button></div>
+  </div>
   <video id="v" controls></video>
 
   <details class="ext" id="ext">
@@ -115,6 +122,24 @@
     document.getElementById('url').value = link;
     open(link);
   });
+
+  // A link from outside (xrplayer://, which any website can try to open): show where it goes, wait for Open.
+  (() => {
+    const q = new URLSearchParams(location.search);
+    const url = q.get('confirm');
+    if (!url || !/^https?:\/\//i.test(url)) return;
+    let host = url; try { host = new URL(url).hostname; } catch {}
+    document.getElementById('confirm').style.display = '';
+    document.getElementById('confirmsite').textContent = host;
+    document.getElementById('confirmurl').textContent = url;
+    document.getElementById('confirmok').addEventListener('click', () => {
+      if (q.get('kind') === 'video') {
+        const v = new URLSearchParams({ video: url, t: q.get('t') || '0', title: q.get('title') || '', page: q.get('page') || '' });
+        location.href = location.pathname + '?' + v.toString();
+      } else location.href = url;
+    });
+    document.getElementById('confirmno').addEventListener('click', () => { location.href = location.pathname; });
+  })();
 
   // Chrome extension help: open on the first run, folded away otherwise.
   if (new URLSearchParams(location.search).get('welcome')) {

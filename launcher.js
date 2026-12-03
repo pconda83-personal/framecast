@@ -48,6 +48,7 @@ function cleanRequest(r) {
   const t = Math.max(0, Math.min(1e6, parseFloat(r.t) || 0));
   return {
     url, t,
+    confirm: !!r.confirm,   // ask before opening (it came from a link a website could have made)
     kind: r.kind === 'video' ? 'video' : 'page',
     title: String(r.title || '').slice(0, 300),
     page: webUrl(r.page),
@@ -140,7 +141,11 @@ function listenForExtension(onOpen) {
 let welcome = false;   // first run: the start page shows how to add the extension
 
 async function main() {
-  const wanted = requestFromArgs(process.argv.slice(2));
+  const args = process.argv.slice(2);
+  const wanted = requestFromArgs(args.filter(a => a !== '--trusted'));
+  // Only our extension's helper passes --trusted. Anything else (an xrplayer:// link, which any
+  // website can try to open) shows the address and waits for you to click Open.
+  if (wanted && wanted.kind !== 'home' && !args.includes('--trusted')) wanted.confirm = true;
   if (await handOver(wanted)) { log('handed to running app:', wanted ? wanted.url : '(start page)'); return process.exit(0); }
 
   // First run (or the folder moved): register the extension helper, the xrplayer:// link and shortcuts.
@@ -305,6 +310,13 @@ async function run(browser, wanted, INJECT, START, exe) {
       await page.goto(START + (welcome ? '?welcome=1' : ''));   // first run: show how to add the extension
       welcome = false;
       log('opened start page'); return;
+    }
+    if (req.confirm) {
+      autoRun++;
+      const q = new URLSearchParams({ confirm: req.url, kind: req.kind, t: String(req.t), title: req.title, page: req.page || '' });
+      await page.goto(START + '?' + q.toString());
+      log('asked before opening a link to', new URL(req.url).hostname);
+      return;
     }
     if (req.kind === 'video') {
       const q = new URLSearchParams({ video: req.url, t: String(req.t), title: req.title, page: req.page || '' });

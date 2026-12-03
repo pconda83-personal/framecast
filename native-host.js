@@ -26,8 +26,11 @@ process.stdin.on('data', chunk => {
   // The app checks the request again (web addresses only), same as an xrplayer:// link.
   const link = 'xrplayer://open?' + q.toString();
   try {
-    const child = spawn('wscript.exe', [path.join(__dirname, 'XR Video Player.vbs'), link],
-      { detached: true, stdio: 'ignore', windowsHide: true });
+    // Start the app directly with this same Node.js. "--trusted": the request came from our own
+    // extension (Chrome only lets the extension IDs in com.xrvideoplayer.launcher.json run this helper),
+    // so the app opens it straight away. xrplayer:// links typed or clicked on websites don't have it.
+    const child = spawn(process.execPath, [path.join(__dirname, 'launcher.js'), '--trusted', link],
+      { detached: true, stdio: 'ignore', windowsHide: true, cwd: __dirname });
     child.unref();
     reply({ ok: true });
   } catch (e) {
