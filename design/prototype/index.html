@@ -169,7 +169,7 @@ body{-webkit-font-smoothing:antialiased;font-feature-settings:"cv11","ss01"}
 .main .muted{color:var(--t2)}
 .ph{margin:0;font-size:30px;font-weight:700;letter-spacing:-.025em}
 .topbar{display:flex;align-items:center;gap:14px}
-.search{flex:1;max-width:720px;height:44px;border-radius:12px;background:rgba(255,255,255,.06);border:1px solid var(--line2);display:flex;align-items:center;gap:10px;padding:0 6px 0 14px;transition:border-color .15s,background .15s,box-shadow .15s}
+.search{flex:1;height:44px;border-radius:12px;background:rgba(255,255,255,.06);border:1px solid var(--line2);display:flex;align-items:center;gap:10px;padding:0 6px 0 14px;transition:border-color .15s,background .15s,box-shadow .15s}
 .search:focus-within{border-color:rgba(62,123,250,.7);background:rgba(255,255,255,.08);box-shadow:0 0 0 4px rgba(62,123,250,.18)}
 .search svg.i{width:18px;height:18px;color:var(--t3)}
 .search input{flex:1;background:transparent;border:0;outline:0;color:var(--t1);font:inherit;font-size:14px}
@@ -283,7 +283,10 @@ select.dark{background:#16181F;border-color:var(--line2);border-radius:9px}
 #track::before{content:"";position:absolute;left:0;right:0;top:-16px;bottom:-16px}
 #vfill{height:8px;border-radius:99px;background:#fff}
 #vknob{top:-9px;width:26px;height:26px;margin-left:-13px;box-shadow:0 0 0 6px rgba(255,255,255,.14),0 4px 12px rgba(0,0,0,.4)}
-.vm-row{display:flex;align-items:center;gap:12px}
+.vm-row{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:12px}
+.vm-l,.vm-c,.vm-r{display:flex;align-items:center;gap:12px}
+.vm-c{gap:20px}
+.vm-r{justify-content:flex-end}
 .vm-sep{width:1px;height:44px;background:rgba(255,255,255,.12);margin:0 4px;flex:none}
 #s-vr .vc{background:rgba(255,255,255,.09);box-shadow:inset 0 0 0 1px rgba(255,255,255,.06);color:#fff;transition:background .15s,transform .15s,box-shadow .15s}
 #s-vr .vc:hover{background:rgba(255,255,255,.2);box-shadow:inset 0 0 0 1px rgba(255,255,255,.35),0 0 0 5px rgba(255,255,255,.06);transform:scale(1.03)}
@@ -532,16 +535,20 @@ select.dark{background:#16181F;border-color:var(--line2);border-radius:9px}
     <div class="vm-top"><div id="vthumb"></div><div style="flex:1;min-width:0"><div class="vm-title" id="vtitle">Iceland &amp; Beyond</div><div class="vm-sub" id="vsub"></div></div><span class="vm-time" id="vtime"></span></div>
     <div id="track"><div id="vfill"></div><div id="vknob"></div></div>
     <div class="vm-row">
-      <button class="vc" id="v-back" style="width:76px;height:76px" aria-label="Back 10 seconds"><svg class="i" viewBox="0 0 24 24" style="width:36px;height:36px;stroke-width:1.8"><path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3"/><path d="M4.5 3.5v4h4"/><text x="12.3" y="15.2" text-anchor="middle" font-size="7" font-weight="700" fill="currentColor" stroke="none" font-family="Inter,sans-serif">10</text></svg></button>
-      <button class="vc" id="v-play" data-key="A" style="width:96px;height:96px" aria-label="Play or pause"></button>
-      <button class="vc" id="v-fwd" style="width:76px;height:76px" aria-label="Forward 10 seconds"><svg class="i" viewBox="0 0 24 24" style="width:36px;height:36px;stroke-width:1.8"><path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3"/><path d="M19.5 3.5v4h-4"/><text x="11.7" y="15.2" text-anchor="middle" font-size="7" font-weight="700" fill="currentColor" stroke="none" font-family="Inter,sans-serif">10</text></svg></button>
+      <div class="vm-l">
+      <button class="vc" id="v-next" data-key="L click" style="width:60px;height:60px" aria-label="Next video"><svg viewBox="0 0 24 24" style="width:24px;height:24px"><path d="M5.5 5.2v13.6c0 .7.8 1.1 1.4.7l9.6-6.8c.5-.4.5-1.1 0-1.4L6.9 4.5c-.6-.4-1.4 0-1.4.7z" fill="currentColor"/><rect x="17.5" y="4.5" width="2.4" height="15" rx="1.2" fill="currentColor"/></svg></button>
+      </div>
+      <div class="vm-c">
+      <button class="vc" id="v-back" style="width:64px;height:64px" aria-label="Back 10 seconds"><svg class="i" viewBox="0 0 24 24" style="width:30px;height:30px;stroke-width:1.8"><path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3"/><path d="M4.5 3.5v4h4"/><text x="12.3" y="15.2" text-anchor="middle" font-size="7" font-weight="700" fill="currentColor" stroke="none" font-family="Inter,sans-serif">10</text></svg></button>
+      <button class="vc" id="v-play" data-key="A" style="width:80px;height:80px" aria-label="Play or pause"></button>
+      <button class="vc" id="v-fwd" style="width:64px;height:64px" aria-label="Forward 10 seconds"><svg class="i" viewBox="0 0 24 24" style="width:30px;height:30px;stroke-width:1.8"><path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3"/><path d="M19.5 3.5v4h-4"/><text x="11.7" y="15.2" text-anchor="middle" font-size="7" font-weight="700" fill="currentColor" stroke="none" font-family="Inter,sans-serif">10</text></svg></button>
+      </div>
+      <div class="vm-r">
+      <button class="vc" id="v-fmt" data-key="B" style="height:60px;padding:0 20px 0 14px;font-size:17px;border-radius:20px"></button>
+      <button class="vc" id="v-more" style="height:60px;padding:0 20px 0 16px;font-size:17px;border-radius:20px"><svg class="i" viewBox="0 0 24 24" style="width:24px;height:24px;stroke-width:1.9"><path d="M4 7h9M18 7h2M4 17h3M12 17h8"/><circle cx="15.5" cy="7" r="2.3"/><circle cx="9.5" cy="17" r="2.3"/></svg>More</button>
       <span class="vm-sep"></span>
-      <button class="vc" id="v-next" data-key="L click" style="width:76px;height:76px" aria-label="Next video"><svg viewBox="0 0 24 24" style="width:30px;height:30px"><path d="M5.5 5.2v13.6c0 .7.8 1.1 1.4.7l9.6-6.8c.5-.4.5-1.1 0-1.4L6.9 4.5c-.6-.4-1.4 0-1.4.7z" fill="currentColor"/><rect x="17.5" y="4.5" width="2.4" height="15" rx="1.2" fill="currentColor"/></svg></button>
-      <span style="flex:1"></span>
-      <button class="vc" id="v-fmt" data-key="B" style="height:76px;padding:0 24px 0 18px;font-size:19px;border-radius:24px"></button>
-      <button class="vc" id="v-more" style="height:76px;padding:0 26px 0 20px;font-size:19px;border-radius:24px"><svg class="i" viewBox="0 0 24 24" style="width:28px;height:28px;stroke-width:1.9"><path d="M4 7h9M18 7h2M4 17h3M12 17h8"/><circle cx="15.5" cy="7" r="2.3"/><circle cx="9.5" cy="17" r="2.3"/></svg>More</button>
-      <span class="vm-sep"></span>
-      <button class="vc red" id="v-exit" style="width:76px;height:76px" aria-label="Exit VR"><svg class="i" viewBox="0 0 24 24" style="width:30px;height:30px;stroke-width:2"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+      <button class="vc red" id="v-exit" style="width:60px;height:60px" aria-label="Exit VR"><svg class="i" viewBox="0 0 24 24" style="width:24px;height:24px;stroke-width:2"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+      </div>
     </div>
   </div>
   <div id="leave" style="position:absolute;right:calc(50% - 530px);bottom:270px;width:520px;border-radius:34px;padding:20px 22px;display:none;flex-direction:column;gap:12px;background:linear-gradient(180deg,rgba(255,255,255,.20),rgba(255,255,255,.07) 60%,rgba(255,255,255,.11)),rgba(24,22,44,.86);box-shadow:inset 2px 2px 0 rgba(255,255,255,.45),0 20px 60px rgba(0,0,0,.45);animation:fadein .2s;z-index:8">
@@ -863,7 +870,7 @@ $('#r-chrome').onclick=()=>{ go('chrome'); toast('<b>Opened in your Chrome</b><d
 $('#r-here').onclick=()=>{ $('#robot').style.display='none'; $('#pg-body').innerHTML='<div style="position:absolute;top:44px;left:0;right:0;bottom:0;background:#fff;color:#111;display:flex;align-items:center;justify-content:center;font-size:18px">(Check passed. The site loads here.)</div>'; $('#panel').style.display='flex'; };
 
 /* --- headset --- */
-const PLAY='<svg viewBox="0 0 24 24" width="38" height="38" fill="currentColor"><polygon points="7 4 20 12 7 20"/></svg>', PAUSE='<svg viewBox="0 0 24 24" width="38" height="38" fill="currentColor"><rect x="6" y="4" width="4" height="16" rx="1.2"/><rect x="14" y="4" width="4" height="16" rx="1.2"/></svg>';
+const PLAY='<svg viewBox="0 0 24 24" width="32" height="32" fill="currentColor"><polygon points="7 4 20 12 7 20"/></svg>', PAUSE='<svg viewBox="0 0 24 24" width="32" height="32" fill="currentColor"><rect x="6" y="4" width="4" height="16" rx="1.2"/><rect x="14" y="4" width="4" height="16" rx="1.2"/></svg>';
 const mmss = s => `${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,'0')}`;
 function vrUI(){
   { const ak=st.title+'|'+(st.bg||''); if($('#scene').dataset.ak!==ak){ const a=artFor(st.title,st.bg); $('#scene').dataset.ak=ak; ['#scene','#screenwin','#vthumb'].forEach(q=>$(q).style.backgroundImage=a); } }
