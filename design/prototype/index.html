@@ -23,6 +23,8 @@ button:focus-visible{outline:3px solid #8AB4FF;outline-offset:2px}
 .screen{position:absolute;inset:0;display:none}
 .screen.show{display:block}
 /* shared look */
+.bg{position:absolute;inset:-120px;filter:blur(70px) saturate(150%);transition:opacity .7s ease;pointer-events:none}
+.bgshade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(8,9,14,.25),rgba(8,9,14,.45));pointer-events:none}
 .wall{background:radial-gradient(60% 55% at 12% 18%,#FF8A4C 0%,rgba(255,138,76,0) 70%),radial-gradient(55% 50% at 88% 12%,#8B5CF6 0%,rgba(139,92,246,0) 70%),radial-gradient(60% 60% at 78% 88%,#22D3EE 0%,rgba(34,211,238,0) 70%),radial-gradient(55% 55% at 18% 92%,#EC4899 0%,rgba(236,72,153,0) 70%),#1B1440}
 .glass{background:linear-gradient(135deg,rgba(255,255,255,.24) 0%,rgba(255,255,255,.06) 55%,rgba(255,255,255,.12) 100%),rgba(20,16,44,.22);backdrop-filter:blur(28px) saturate(190%);-webkit-backdrop-filter:blur(28px) saturate(190%);border:1px solid rgba(255,255,255,.38);box-shadow:inset 1.5px 1.5px 0 rgba(255,255,255,.6),inset -1px -1px 0 rgba(255,255,255,.18),0 10px 40px rgba(10,6,30,.35);text-shadow:0 1px 2px rgba(0,0,0,.18)}
 .dglass{background:rgba(22,24,32,.74);backdrop-filter:blur(24px) saturate(170%);-webkit-backdrop-filter:blur(24px) saturate(170%);border:1px solid rgba(255,255,255,.16);box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 18px 48px rgba(0,0,0,.35);color:#F5F6F8}
@@ -130,7 +132,7 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke
 </section>
 
 <!-- 1b. extension: app isn't running -->
-<section class="screen wall" id="s-notrun">
+<section class="screen" id="s-notrun" style="background:#202124"><div class="bg a"></div><div class="bg b" style="opacity:0"></div><div class="bgshade"></div>
   <div class="cbar" style="color:#111"><div class="curl">XR Video Player</div></div>
   <div class="glass" style="position:absolute;left:50%;top:50%;transform:translate(-50%,-46%);width:620px;border-radius:30px;padding:44px;display:flex;flex-direction:column;align-items:center;gap:18px;text-align:center">
     <div style="width:88px;height:88px;border-radius:26px;background:linear-gradient(160deg,#3B82F6,#1E40AF);display:flex;align-items:center;justify-content:center"><svg class="i" viewBox="0 0 24 24" style="width:48px;height:48px;color:#fff"><path d="M3 9a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2h-4l-3-3-3 3H5a2 2 0 0 1-2-2z"/></svg></div>
@@ -142,7 +144,7 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke
 </section>
 
 <!-- 2. starting VR (app window) -->
-<section class="screen" id="s-starting" style="background:#0B0D12">
+<section class="screen" id="s-starting" style="background:#202124"><div class="bg a"></div><div class="bg b" style="opacity:0"></div><div class="bgshade"></div>
   <div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px">
     <div style="width:84px;height:84px;border-radius:24px;background:linear-gradient(160deg,#3B82F6,#1E40AF);display:flex;align-items:center;justify-content:center;box-shadow:0 0 50px rgba(37,99,235,.6)"><svg class="i" viewBox="0 0 24 24" style="width:44px;height:44px;color:#fff"><path d="M3 9a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2h-4l-3-3-3 3H5a2 2 0 0 1-2-2z"/></svg></div>
     <div style="font-size:24px;font-weight:700">Starting VR…</div>
@@ -153,7 +155,7 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke
 </section>
 
 <!-- 3. app home -->
-<section class="screen wall" id="s-home">
+<section class="screen" id="s-home" style="background:#202124"><div class="bg a"></div><div class="bg b" style="opacity:0"></div><div class="bgshade"></div>
   <aside class="side glass">
     <div style="display:flex;align-items:center;gap:10px;padding:0 8px 18px"><div style="width:36px;height:36px;border-radius:11px;background:linear-gradient(160deg,#3B82F6,#1E40AF);display:flex;align-items:center;justify-content:center"><svg class="i" viewBox="0 0 24 24" style="color:#fff"><path d="M3 9a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2h-4l-3-3-3 3H5a2 2 0 0 1-2-2z"/></svg></div><b style="font-size:17px">XR Video Player</b></div>
     <button class="nav on" data-tab="home"><svg class="i" viewBox="0 0 24 24"><path d="M3 10 12 3l9 7v10a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>Home</button>
@@ -318,6 +320,7 @@ function send(){
   },1000);
 }
 $('#ext').onclick=()=>{
+  st.bg=['#1E3A8A','#0F766E']; setBg(st.bg);
   st.from='chrome';
   $('#h-ext').style.visibility='hidden';
   badge('···','#6B7280');
@@ -334,6 +337,18 @@ function startVR(){
 /* --- app home --- */
 function tile(s,i){ return `<button class="tile glass" data-site="${i}"><div class="thumb" style="background:linear-gradient(135deg,${s[2]})"><span class="tag">${s[1]}</span></div><b style="font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${s[0]}</b></button>`; }
 function vidcard(v,i){ return `<button class="tile glass" data-top="${i}"><div class="thumb" style="height:120px;background:linear-gradient(135deg,${v[2]})"><span class="tag">${v[1]}</span></div><b style="font-size:15px">${v[0]}</b></button>`; }
+// The background takes the colours of the site or video you're on: a big, soft blur of its main colours.
+// (In the real app: the site's theme colour and icon, or a tiny frame grab of the video, averaged.)
+st.bg = null;   // no website yet: plain, like a blank Chrome tab
+const bgCss = ([a,b]) => `radial-gradient(55% 60% at 22% 28%, ${a} 0%, transparent 72%), radial-gradient(60% 65% at 78% 72%, ${b} 0%, transparent 72%), radial-gradient(40% 40% at 70% 15%, ${a}99 0%, transparent 70%), #202124`;
+function setBg(cols){
+  if(!cols){ $$('.screen .bg').forEach(l=>{ l.style.opacity='0'; l.dataset.c=''; }); return; }
+  $$('.screen').forEach(sc=>{ const A=sc.querySelector('.bg.a'), B=sc.querySelector('.bg.b'); if(!A) return;
+    const showB = A.style.opacity!=='0'; const nxt = showB?B:A, cur = showB?A:B;
+    if(cur.dataset.c===cols.join() && cur.style.opacity!=='0') return;
+    nxt.style.background=bgCss(cols); nxt.dataset.c=cols.join(); nxt.style.opacity='1'; cur.style.opacity='0'; });
+}
+const colsOf = g => g.split(',');
 function renderHome(){
   $$('.nav').forEach(n=>n.classList.toggle('on',n.dataset.tab===st.tab));
   const m=$('#main'); const search=`<div class="glass" style="border-radius:999px;height:62px;padding:0 10px 0 22px;display:flex;align-items:center;gap:12px;flex:none"><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="addr" placeholder="Paste a video link or type a site, e.g. youtube.com" style="flex:1;background:transparent;border:0;outline:0;color:#fff;font:inherit;font-size:17px"><button class="pill">Paste</button><button class="btn" id="goaddr">Go</button></div>`;
@@ -347,7 +362,9 @@ function renderHome(){
   else m.innerHTML = `<h2 style="margin:0;font-size:28px">Help</h2><div class="glass" style="border-radius:28px;padding:28px;display:grid;grid-template-columns:1fr 1fr;gap:12px 40px;font-size:16px">${[['Trigger','Press a menu button'],['Grip','Grab and move the screen'],['Left stick ← →','Skip 10 s'],['Menu','Show or hide the menu'],['Something wrong?','Report a problem (sends a GitHub issue you can check first)']].map(([a,b])=>`<div><b>${a}</b><div class="muted">${b}</div></div>`).join('')}</div>`;
   $$('.nav').forEach(n=>n.onclick=()=>{ st.tab=n.dataset.tab; renderHome(); });
   $$('[data-tabgo]').forEach(b=>b.onclick=()=>{ st.tab=b.dataset.tabgo; renderHome(); });
-  $$('[data-site]').forEach(b=>b.onclick=()=>openPage(SITES[+b.dataset.site]));
+  $$('[data-site]').forEach(b=>{ const c=colsOf(SITES[+b.dataset.site][2]); b.onclick=()=>openPage(SITES[+b.dataset.site]); b.onmouseenter=()=>setBg(c); b.onmouseleave=()=>setBg(st.bg); });
+  $$('[data-top]').forEach(b=>{ const c=colsOf(TOP[+b.dataset.top][2]); b.addEventListener('mouseenter',()=>setBg(c)); b.addEventListener('mouseleave',()=>setBg(st.bg)); });
+  setBg(st.bg);
   $$('[data-top]').forEach(b=>b.onclick=()=>{ const v=TOP[+b.dataset.top]; openPage(['YouTube','',v[2],'youtube.com/watch'],v[0]); });
   const ac=$('#addchrome'); if(ac) ac.onclick=()=>{ $('#extcard').innerHTML='<span style="flex:1;font-size:16px">✓ <b>Chrome button added</b></span>'; setTimeout(()=>{ st.extAdded=true; renderHome(); },1200); };
   const ax=$('#extx'); if(ax) ax.onclick=()=>{ st.extAdded=true; renderHome(); };
@@ -357,6 +374,7 @@ function renderHome(){
 
 /* --- video page + in-page panel --- */
 function openPage(site, title){
+  st.bg = colsOf(title ? TOP.find(v=>v[0]===title)[2] : site[2]); setBg(st.bg);
   st.site=site; st.title = title || (site[0]+' – featured VR video');
   { const tag=(title?TOP.find(v=>v[0]===title)[1]:site[1])||''; const g = /360/.test(tag)?5 : /180|Live|8K|Tours/.test(tag)?3 : /3D/.test(tag)?1 : 0;
     st.fmt=g; st.auto=true; st.why = g===5?'The picture wraps all the way round (360°)' : g===3?'Found “VR180” in the title, and the left and right halves match' : g===1?'The left and right halves match (3D movie)':'A normal video'; fmtUI(); }
