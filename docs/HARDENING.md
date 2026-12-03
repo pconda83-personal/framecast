@@ -72,7 +72,9 @@ broken up in an experienced-developer way so anyone can improve it quickly."
 
 - [x] **D1. Package for Claude Design:** `design/` kit with screenshots of every screen (start page, in-page panel, VR menu, VR help, extension pages, confirm and welcome boxes), the UI source files, and DESIGN-BRIEF.md asking for an Apple "Liquid Glass" (iOS 26 / visionOS-style) redesign of the app and extension, with VR readability limits. Zip: `dist/XR-Video-Player-design-kit.zip`.
 
-## Phase 2 (not approved yet; ask the user first)
+## Phase 2: other developer concerns (approved by the user on 2026-12-03; do after Phase 1b)
+
+Order: 6 (tests + CI), 4 (update check), 3 (real .exe; code signing stays the user's decision: it costs money), 8, then 5 only if needed.
 
 - [ ] 3. Replace `XR Video Player.vbs` with a real `XR Video Player.exe` (Node single-executable app); optional code signing (user's decision: costs money).
 - [ ] 4. "Update available" check against GitHub Releases on start.
