@@ -74,7 +74,7 @@ flowchart LR
 | `app/instance.js` | One app at a time: a second launch hands its link to the running one (random port + secret). Also the fixed port for the extension |
 | `app/browser.js` | Starts the app's Chrome, adds the page script and the app's functions to every page, opens links, starts VR automatically |
 | `app/actions.js` | The app's buttons (`window.__xrvpApp(action)`): home, back to Chrome, open in your Chrome, close, SteamVR menu |
-| `app/steamvr.js` + `app/steamvr-desktop.py` | Show the SteamVR desktop view in the headset, or close the SteamVR menu |
+| `app/steamvr.js` | Show the SteamVR desktop view in the headset, or close the SteamVR menu (with SteamVR's own `vrcmd.exe`) |
 | `app/windows.js` + `app/focus-chrome.ps1` | Clipboard and bringing windows to the front |
 | `app/video-access.js` | Lets the VR view read a video from another site (adds a permission header to video downloads only, for the page you opened) |
 | `app/setup.js` | First run, for your Windows account only: extension helper, `xrplayer://` link, shortcuts, the Installed apps entry. Runs again if the folder moves |

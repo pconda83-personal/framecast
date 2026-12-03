@@ -15,3 +15,11 @@ test('the extension ID comes from the key in its manifest', () => {
   assert.equal(extensionId(), 'neagalnpebocepfanbdaaeifopmbhedj');
   assert.ok(allowedIds().includes(extensionId()));
 });
+
+test('the app needs nothing extra installed: no Python, SteamVR\'s own vrcmd instead', () => {
+  const fs = require('fs'), path = require('path');
+  const dir = path.join(__dirname, '..', 'app');
+  for (const f of fs.readdirSync(dir).filter(f => /\.(js|ps1)$/.test(f)))
+    assert.doesNotMatch(fs.readFileSync(path.join(dir, f), 'utf8'), /execFile\(\s*'python'|\bpython(\.exe)?['"]/i, f);
+  assert.equal(require('../app/steamvr').DESKTOP_VIEW, 'system.desktop.1');
+});

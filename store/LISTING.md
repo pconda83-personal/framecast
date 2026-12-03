@@ -21,11 +21,12 @@ Upload the store ZIP above.
 **Description** (paste as is):
 
 ```
-Watch web videos in your VR headset with one click.
+Watch web videos in your VR headset with one click. For Windows PCs with SteamVR.
 
 Play a video in Chrome, click the XR Video Player button, and it opens in the free XR Video Player app on your PC, at the same time point, and starts VR in SteamVR. On a page with no video, the button just opens the app.
 
-This extension needs the XR Video Player app for Windows (free, open source):
+Windows only: this extension needs the XR Video Player app for Windows 10 or 11 (free, open source) and SteamVR.
+On Mac, Linux or ChromeOS the button can't do anything.
 https://github.com/pconda83-personal/xr-video-player/releases/latest
 Download it, unzip it and start it once. After that, the button starts the app by itself, even when it's closed.
 

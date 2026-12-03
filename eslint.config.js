@@ -10,7 +10,7 @@ const rules = {
 };
 
 module.exports = [
-  { ignores: ['node_modules/**', 'dist/**', 'py/**', 'design/**', 'page/**'] },
+  { ignores: ['node_modules/**', 'dist/**', 'design/**', 'page/**'] },
   js.configs.recommended,
   { files: ['**/*.js'], languageOptions: { ecmaVersion: 2023, sourceType: 'commonjs', globals: globals.node }, rules },
   { files: ['extension/**/*.js'], languageOptions: { sourceType: 'script', globals: { ...globals.browser, ...globals.webextensions } } },

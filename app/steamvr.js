@@ -4,15 +4,6 @@ const path = require('path');
 const { execFile, execFileSync } = require('child_process');
 const { log } = require('./log');
 
-// Opens the SteamVR menu on its desktop view (what the Steam button does), so you can
-// see your PC desktop in the headset without pressing anything.
-function openSteamVRDesktop() {
-  return new Promise(resolve => execFile('python', ['-I', path.join(__dirname, 'steamvr-desktop.py')],
-    { windowsHide: true, timeout: 10000 }, (err, stdout) => {
-      log('SteamVR desktop view:', err ? 'failed (' + (err.code ?? err.message) + ')' : String(stdout).trim());
-      resolve();
-    }));
-}
 
 // SteamVR's own command-line tool (vrcmd.exe), found from the active OpenXR runtime.
 function findVrcmd() {
@@ -31,6 +22,22 @@ function findVrcmd() {
 }
 const VRCMD = findVrcmd();
 
+// The SteamVR menu's desktop view (its name in SteamVR; the one it has used for years).
+const DESKTOP_VIEW = 'system.desktop.1';
+
+// Opens the SteamVR menu on its desktop view (what the Steam button does), so after leaving VR
+// you see your PC desktop in the headset without pressing anything. Uses SteamVR's own vrcmd.exe,
+// which comes with every SteamVR install (this used to need Python and Valve's openvr module).
+function openSteamVRDesktop() {
+  if (!VRCMD) { log('vrcmd not found; cannot open the SteamVR desktop view'); return Promise.resolve(); }
+  return new Promise(resolve => execFile(VRCMD, ['--showdashboard', DESKTOP_VIEW], { windowsHide: true, timeout: 10000 },
+    (err, stdout) => {
+      const why = String(stdout || '').trim().split('\n').pop();
+      log('SteamVR desktop view', err ? 'failed: ' + (why || err.message) : 'opened');
+      resolve();
+    }));
+}
+
 // Closes the SteamVR menu (what pressing the Steam button does when it's open),
 // so the video isn't hidden behind the desktop view.
 function hideSteamVRMenu() {
@@ -39,4 +46,4 @@ function hideSteamVRMenu() {
     err => { log('SteamVR menu', err ? 'close failed: ' + err.message : 'closed'); resolve(); }));
 }
 
-module.exports = { openSteamVRDesktop, hideSteamVRMenu, findVrcmd };
+module.exports = { openSteamVRDesktop, hideSteamVRMenu, findVrcmd, DESKTOP_VIEW };

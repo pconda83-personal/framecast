@@ -18,9 +18,6 @@ The first `npm start` sets things up for your Windows account (extension helper,
 shortcuts). Then add the extension: `chrome://extensions` → turn on **Developer mode** → **Load unpacked** →
 choose the `extension` folder.
 
-Optional: `pip install --target py openvr` (needs [Python](https://www.python.org) 3) lets the app show
-the SteamVR desktop view for you.
-
 To try changes without a headset you only need Chrome; the VR part needs SteamVR and a headset.
 
 ## Making a change

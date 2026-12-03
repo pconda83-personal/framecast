@@ -79,8 +79,6 @@ const check = JSON.parse(execFileSync(EXE, ['--selftest'], { encoding: 'utf8', t
 if (!check.ok || check.version !== version) throw new Error('The exe failed its self-check: ' + JSON.stringify(check));
 console.log(`${path.basename(EXE)}: self-check ok (Node ${check.node}, ${check.channel})`);
 
-// Optional: Valve's OpenVR bindings for Python, if they are installed here (see README)
-if (fs.existsSync(path.join(ROOT, 'py'))) fs.cpSync(path.join(ROOT, 'py'), path.join(STAGE, 'py'), { recursive: true });
 
 // Zip it with Windows' own tar (it writes .zip files)
 const tar = path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'tar.exe');

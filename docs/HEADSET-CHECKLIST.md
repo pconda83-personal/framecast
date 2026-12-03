@@ -12,7 +12,8 @@ Use the ZIP that GitHub's checks built for your change (the run's **Artifacts**)
 - [ ] A 360° video: you can look all the way round
 - [ ] Trigger shows the menu; play/pause, back/forward, format and exit all work
 - [ ] Right stick zooms and turns 180°/360° videos; clicking it faces the front again
-- [ ] Exit → App home and Exit → Chrome both get you out of VR
+- [ ] Exit → App home and Exit → Chrome both get you out of VR, and the SteamVR menu opens on your PC desktop
+  (`launcher.log`: `SteamVR desktop view opened`)
 - [ ] `launcher.log` has no `error:` lines
 
 Found a problem? Note the video's site, the format you expected and what you saw, and attach `launcher.log`
