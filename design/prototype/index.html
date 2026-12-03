@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>XR Video Player – clickable prototype</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#07080C;font-family:Inter,system-ui,sans-serif;color:#F5F6F8;overflow:hidden}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid #8AB4FF;outline-offset:2px}
+/* prototype bar */
+#pbar{position:fixed;left:0;right:0;top:0;height:48px;display:flex;align-items:center;gap:8px;padding:0 14px;background:#111318;border-bottom:1px solid #23262D;z-index:50;font-size:13px}
+#pbar b{margin-right:6px}
+#pbar button{height:30px;padding:0 12px;border-radius:999px;border:1px solid #2E323B;background:#1A1D24;font-size:13px;font-weight:600}
+#pbar button.on{background:#F5F6F8;color:#0B0D12}
+#pbar .sp{flex:1}
+#pbar label{display:flex;align-items:center;gap:6px;color:#C9CFDA}
+#stage{position:fixed;left:0;right:0;top:48px;bottom:0;display:flex;align-items:center;justify-content:center}
+#frame{width:1440px;height:900px;position:relative;overflow:hidden;border-radius:18px;transform-origin:center;box-shadow:0 30px 80px rgba(0,0,0,.6)}
+.screen{position:absolute;inset:0;display:none}
+.screen.show{display:block}
+/* shared look */
+.wall{background:radial-gradient(60% 55% at 12% 18%,#FF8A4C 0%,rgba(255,138,76,0) 70%),radial-gradient(55% 50% at 88% 12%,#8B5CF6 0%,rgba(139,92,246,0) 70%),radial-gradient(60% 60% at 78% 88%,#22D3EE 0%,rgba(34,211,238,0) 70%),radial-gradient(55% 55% at 18% 92%,#EC4899 0%,rgba(236,72,153,0) 70%),#1B1440}
+.glass{background:linear-gradient(135deg,rgba(255,255,255,.24) 0%,rgba(255,255,255,.06) 55%,rgba(255,255,255,.12) 100%),rgba(20,16,44,.22);backdrop-filter:blur(28px) saturate(190%);-webkit-backdrop-filter:blur(28px) saturate(190%);border:1px solid rgba(255,255,255,.38);box-shadow:inset 1.5px 1.5px 0 rgba(255,255,255,.6),inset -1px -1px 0 rgba(255,255,255,.18),0 10px 40px rgba(10,6,30,.35);text-shadow:0 1px 2px rgba(0,0,0,.18)}
+.dglass{background:rgba(22,24,32,.74);backdrop-filter:blur(24px) saturate(170%);-webkit-backdrop-filter:blur(24px) saturate(170%);border:1px solid rgba(255,255,255,.16);box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 18px 48px rgba(0,0,0,.35);color:#F5F6F8}
+.btn{height:46px;padding:0 20px;border-radius:999px;border:0;background:#2563EB;color:#fff;font-size:16px;font-weight:600;display:inline-flex;align-items:center;gap:8px;box-shadow:inset 0 1px 0 rgba(255,255,255,.35)}
+.btn:hover{background:#3B74F0}
+.pill{height:42px;padding:0 16px;border-radius:999px;border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.12);font-size:15px;font-weight:600;display:inline-flex;align-items:center;gap:8px}
+.pill:hover{background:rgba(255,255,255,.2)}
+.red{background:#B42318}.red:hover{background:#C9311F}
+.muted{color:rgba(255,255,255,.82)}
+svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.hint{position:absolute;z-index:40;background:#FDE047;color:#1a1a1a;font-size:13px;font-weight:700;padding:6px 10px;border-radius:10px;box-shadow:0 6px 20px rgba(0,0,0,.4);pointer-events:none;animation:bob 1.2s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-4px)}}
+@keyframes sp{to{transform:rotate(360deg)}}
+@keyframes fadein{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+@keyframes drift{0%{background-position:0% 50%}50%{background-position:100% 50%}100%{background-position:0% 50%}}
+/* chrome */
+.cbar{height:44px;background:#DEE1E6;display:flex;align-items:center;gap:10px;padding:0 12px}
+.curl{flex:1;height:30px;border-radius:999px;background:#fff;color:#444;font-size:14px;display:flex;align-items:center;padding:0 14px}
+.xicon{width:32px;height:32px;border-radius:9px;background:linear-gradient(160deg,#3B82F6,#1E40AF);border:0;display:flex;align-items:center;justify-content:center;position:relative;box-shadow:inset 0 1px 0 rgba(255,255,255,.45)}
+.xicon:hover{box-shadow:0 0 0 3px rgba(37,99,235,.35),inset 0 1px 0 rgba(255,255,255,.45)}
+.badge{position:absolute;right:-6px;bottom:-5px;min-width:18px;height:16px;padding:0 3px;border-radius:5px;font-size:11px;font-weight:700;color:#fff;display:none;align-items:center;justify-content:center}
+.toast{position:absolute;right:14px;top:56px;width:300px;border-radius:20px;padding:14px;display:none;flex-direction:column;gap:8px;animation:fadein .25s}
+.vid{border-radius:12px;background:linear-gradient(120deg,#1E3A8A,#0F766E,#1E40AF,#115E59);background-size:300% 300%;animation:drift 8s ease infinite}
+/* app home */
+.side{position:absolute;left:24px;top:24px;bottom:24px;width:240px;border-radius:28px;padding:22px 14px;display:flex;flex-direction:column;gap:6px}
+.nav{height:44px;padding:0 14px;border-radius:14px;border:0;background:transparent;display:flex;align-items:center;gap:12px;font-size:16px;font-weight:500;color:rgba(255,255,255,.85);text-align:left}
+.nav:hover{background:rgba(255,255,255,.08)}
+.nav.on{background:rgba(255,255,255,.16);color:#fff;font-weight:600}
+.main{position:absolute;left:290px;right:32px;top:24px;bottom:24px;display:flex;flex-direction:column;gap:22px;overflow:hidden}
+.tiles{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:14px}
+.tile{border-radius:20px;padding:10px;border:1px solid rgba(255,255,255,.38);display:flex;flex-direction:column;gap:8px;text-align:left}
+.tile:hover{transform:translateY(-2px);transition:transform .15s}
+.thumb{height:84px;border-radius:12px;position:relative}
+.tag{font-size:12px;font-weight:600;padding:4px 10px;border-radius:999px;background:rgba(255,255,255,.14)}
+.thumb .tag{position:absolute;left:8px;bottom:8px;background:rgba(0,0,0,.45)}
+.chips{display:flex;gap:8px}
+.chip{height:30px;padding:0 12px;border-radius:999px;border:0;background:rgba(255,255,255,.14);font-size:13px;font-weight:600}
+.chip.on{background:#F5F6F8;color:#0B0D12}
+/* in-page panel */
+#panel{position:absolute;right:16px;top:60px;width:260px;border-radius:24px;padding:14px;display:flex;flex-direction:column;gap:10px;z-index:5}
+.sb{flex:1;height:36px;border-radius:999px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.10);font-size:13px;font-weight:600}
+.sb:hover{background:rgba(255,255,255,.18)}
+.fmt{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.fmt button{height:34px;border-radius:12px;border:0;background:rgba(255,255,255,.10);font-size:13px;font-weight:600}
+.fmt button.on{background:#F5F6F8;color:#0B0D12}
+#vrpill{position:absolute;right:16px;top:60px;height:40px;padding:0 14px;border-radius:999px;display:none;align-items:center;gap:6px;font-size:14px;font-weight:700;border:1px solid rgba(255,255,255,.16);z-index:5}
+/* headset */
+#vr{background:#000}
+#scene{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 38%,#3A8CC0 0%,#1B4C72 40%,#08111D 100%);transition:filter .4s}
+#scene .sun{position:absolute;left:50%;top:130px;width:340px;height:340px;margin-left:-170px;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.9),rgba(255,255,255,0) 60%);animation:bob 4s ease-in-out infinite}
+#scene .hills{position:absolute;left:-10%;right:-10%;bottom:0;height:360px;background:radial-gradient(60% 100% at 30% 100%,#1F5A3B 0%,#123524 60%,transparent 61%),radial-gradient(60% 100% at 75% 100%,#2B6B4A 0%,#16402C 60%,transparent 61%)}
+#room{position:absolute;inset:0;display:none;background:linear-gradient(180deg,#8E8A82 0%,#6E6A63 55%,#4D4943 56%,#3E3A35 100%)}
+#room .win{position:absolute;left:180px;top:120px;width:260px;height:300px;border:10px solid #D9D4CB;background:linear-gradient(180deg,#B9D4EA,#E9F1F7)}
+#room .sofa{position:absolute;right:160px;bottom:120px;width:420px;height:150px;border-radius:30px;background:#5B6B7A}
+#screenwin{position:absolute;left:50%;top:70px;width:980px;height:520px;margin-left:-490px;border-radius:22px;overflow:hidden;display:none;box-shadow:0 30px 80px rgba(0,0,0,.6)}
+#vrmenu{position:absolute;left:50%;bottom:40px;width:1060px;margin-left:-530px;border-radius:40px;padding:22px 28px;display:flex;flex-direction:column;gap:16px;background:linear-gradient(180deg,rgba(255,255,255,.20),rgba(255,255,255,.07) 60%,rgba(255,255,255,.11)),rgba(24,22,44,.78);box-shadow:inset 2px 2px 0 rgba(255,255,255,.45),inset -1.5px -1.5px 0 rgba(255,255,255,.14),0 20px 60px rgba(0,0,0,.45);transition:opacity .3s}
+.vc{border:0;border-radius:999px;background:rgba(255,255,255,.14);box-shadow:inset 1.5px 1.5px 0 rgba(255,255,255,.35);display:flex;align-items:center;justify-content:center;gap:10px;color:#fff;font-weight:600;flex:none}
+.vc:hover{background:#2563EB;box-shadow:inset 0 0 0 3px #8AB4FF,0 0 24px rgba(37,99,235,.6)}
+.vc.on{background:#15803D}
+.vc.red{background:#B42318}
+#more{position:absolute;left:50%;bottom:270px;width:760px;margin-left:-380px;border-radius:34px;padding:20px 24px;display:none;grid-template-columns:1fr 1fr .8fr;gap:20px;background:linear-gradient(180deg,rgba(255,255,255,.20),rgba(255,255,255,.07) 60%,rgba(255,255,255,.11)),rgba(24,22,44,.82);box-shadow:inset 2px 2px 0 rgba(255,255,255,.45),0 20px 60px rgba(0,0,0,.45);animation:fadein .2s}
+.sec{font-size:13px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:rgba(255,255,255,.62)}
+.col{display:flex;flex-direction:column;gap:10px}
+.stp{height:62px;border-radius:999px;background:rgba(255,255,255,.10);display:flex;align-items:center;justify-content:space-between;padding:0 7px;font-size:18px;font-weight:600}
+.stp .vc{width:50px;height:50px;font-size:24px}
+.row62{height:62px;font-size:18px;padding:0 18px}
+#help{position:absolute;left:50%;top:60px;width:900px;margin-left:-450px;border-radius:34px;padding:26px 30px;display:none;animation:fadein .2s;background:linear-gradient(180deg,rgba(44,48,60,.96),rgba(22,24,32,.96));box-shadow:inset 0 2px 0 rgba(255,255,255,.3),0 20px 60px rgba(0,0,0,.5)}
+#help table{width:100%;border-collapse:collapse;font-size:17px}
+#help td{padding:9px 0;border-bottom:1px solid rgba(255,255,255,.08)}
+#help td:first-child{font-weight:700;width:42%}
+#laser{position:absolute;width:4px;height:220px;background:linear-gradient(180deg,rgba(138,180,255,0),#8AB4FF);border-radius:4px;transform-origin:bottom center;pointer-events:none;display:none;z-index:30}
+#vrnote{position:absolute;left:16px;top:16px;font-size:13px;color:rgba(255,255,255,.7);background:rgba(0,0,0,.35);padding:6px 10px;border-radius:10px}
+</style>
+</head>
+<body>
+<div id="pbar">
+  <b>Prototype</b>
+  <span class="muted">Start from:</span>
+  <button data-go="chrome" class="on">Your Chrome</button>
+  <button data-go="home">App home</button>
+  <button data-go="vr">In the headset</button>
+  <span class="sp"></span>
+  <label><input type="checkbox" id="notrunning"> Simulate "app isn't running"</label>
+  <label><input type="checkbox" id="hints" checked> Show hints</label>
+</div>
+<div id="stage"><div id="frame">
+
+<!-- 1. the user's own Chrome -->
+<section class="screen show" id="s-chrome" style="background:#F3F4F6;color:#111">
+  <div class="cbar">
+    <div class="curl">exampletube.com/watch?v=iceland</div>
+    <button class="xicon" id="ext" aria-label="XR Video Player extension"><svg class="i" viewBox="0 0 24 24" style="color:#fff;width:20px;height:20px"><path d="M3 9a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2h-4l-3-3-3 3H5a2 2 0 0 1-2-2z"/></svg><span class="badge" id="badge"></span></button>
+  </div>
+  <div style="height:56px;background:#fff;border-bottom:1px solid #E5E7EB;display:flex;align-items:center;padding:0 24px;font-weight:700">ExampleTube</div>
+  <div style="padding:24px;display:flex;gap:24px">
+    <div><div class="vid" style="width:900px;height:506px"></div><h2 style="margin:14px 0 4px">Iceland &amp; Beyond: VR180 Showreel (8K)</h2><div style="color:#666">1.2M views</div></div>
+    <div style="flex:1;display:flex;flex-direction:column;gap:12px"><div style="height:90px;border-radius:10px;background:#E5E7EB"></div><div style="height:90px;border-radius:10px;background:#E5E7EB"></div><div style="height:90px;border-radius:10px;background:#E5E7EB"></div></div>
+  </div>
+  <div class="toast dglass" id="toast"></div>
+  <div class="hint" id="h-ext" style="right:60px;top:8px">Click the XR button →</div>
+</section>
+
+<!-- 1b. extension: app isn't running -->
+<section class="screen wall" id="s-notrun">
+  <div class="cbar" style="color:#111"><div class="curl">XR Video Player</div></div>
+  <div class="glass" style="position:absolute;left:50%;top:50%;transform:translate(-50%,-46%);width:620px;border-radius:30px;padding:44px;display:flex;flex-direction:column;align-items:center;gap:18px;text-align:center">
+    <div style="width:88px;height:88px;border-radius:26px;background:linear-gradient(160deg,#3B82F6,#1E40AF);display:flex;align-items:center;justify-content:center"><svg class="i" viewBox="0 0 24 24" style="width:48px;height:48px;color:#fff"><path d="M3 9a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2h-4l-3-3-3 3H5a2 2 0 0 1-2-2z"/></svg></div>
+    <h1 style="margin:0;font-size:32px">XR Video Player isn't open</h1>
+    <p class="muted" style="margin:0;font-size:17px">Start it and we'll send <b style="color:#fff">Iceland &amp; Beyond</b> to your headset straight away.</p>
+    <button class="btn" id="startapp" style="height:56px;font-size:18px;padding:0 32px">▶ Start XR Video Player</button>
+    <div class="muted" style="font-size:14px">Don't have the app? <span style="color:#fff;font-weight:600;text-decoration:underline">Download it (free, Windows)</span></div>
+  </div>
+</section>
+
+<!-- 2. starting VR (app window) -->
+<section class="screen" id="s-starting" style="background:#0B0D12">
+  <div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px">
+    <div style="width:84px;height:84px;border-radius:24px;background:linear-gradient(160deg,#3B82F6,#1E40AF);display:flex;align-items:center;justify-content:center;box-shadow:0 0 50px rgba(37,99,235,.6)"><svg class="i" viewBox="0 0 24 24" style="width:44px;height:44px;color:#fff"><path d="M3 9a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2h-4l-3-3-3 3H5a2 2 0 0 1-2-2z"/></svg></div>
+    <div style="font-size:24px;font-weight:700">Starting VR…</div>
+    <div class="muted">Put on your headset. The video starts there in a moment.</div>
+    <div style="width:260px;height:6px;border-radius:999px;background:rgba(255,255,255,.12);overflow:hidden"><div id="sbar" style="width:0;height:6px;background:#2563EB;transition:width 1.6s linear"></div></div>
+  </div>
+</section>
+
+<!-- 3. app home -->
+<section class="screen wall" id="s-home">
+  <aside class="side glass">
+    <div style="display:flex;align-items:center;gap:10px;padding:0 8px 18px"><div style="width:36px;height:36px;border-radius:11px;background:linear-gradient(160deg,#3B82F6,#1E40AF);display:flex;align-items:center;justify-content:center"><svg class="i" viewBox="0 0 24 24" style="color:#fff"><path d="M3 9a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2h-4l-3-3-3 3H5a2 2 0 0 1-2-2z"/></svg></div><b style="font-size:17px">XR Video Player</b></div>
+    <button class="nav on" data-tab="home"><svg class="i" viewBox="0 0 24 24"><path d="M3 10 12 3l9 7v10a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>Home</button>
+    <button class="nav" data-tab="sites"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3a14 14 0 0 1 0 18"/></svg>Sites</button>
+    <button class="nav" data-tab="top"><svg class="i" viewBox="0 0 24 24"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg>Top videos</button>
+    <button class="nav" data-tab="help"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14"/><path d="M12 17.5v.01"/></svg>Help</button>
+    <div style="flex:1"></div>
+    <div style="border-radius:18px;padding:14px;background:rgba(21,128,61,.25);border:1px solid rgba(74,222,128,.4);display:flex;gap:10px;align-items:center"><svg class="i" viewBox="0 0 24 24" style="color:#4ADE80"><path d="M20 6 9 17l-5-5"/></svg><div><div style="font-size:14px;font-weight:600">Headset ready</div><div class="muted" style="font-size:12px">SteamVR is running</div></div></div>
+  </aside>
+  <div class="main" id="main"></div>
+</section>
+
+<!-- 4. a video page inside the app, with the in-page panel -->
+<section class="screen" id="s-page">
+  <div class="cbar" style="background:#1C1F26"><button class="pill" id="pg-back" style="height:30px;font-size:13px;color:#fff">← Home</button><div class="curl" id="pg-url" style="background:#2A2E37;color:#ddd"></div></div>
+  <div id="pg-body"></div>
+  <div id="panel" class="dglass">
+    <button class="btn" id="playvr" style="justify-content:center;height:48px">▶ Play in VR</button>
+    <div style="display:flex;justify-content:space-between;font-size:13px" class="muted"><span>Format</span><b id="fmtlabel" style="color:#fff">Auto · 180° 3D</b></div>
+    <div id="pmore" style="display:none;flex-direction:column;gap:10px">
+      <div class="fmt" id="fmts"></div>
+      <div style="display:flex;gap:8px"><button class="sb">Paste link</button><button class="sb">Copy link</button></div>
+      <div style="display:flex;gap:8px"><button class="sb" id="p-home">Home</button><button class="sb" id="p-controls">Controls</button></div>
+    </div>
+    <div style="display:flex;gap:8px"><button class="sb" id="p-more">More</button><button class="sb" id="p-min" aria-label="Collapse">—</button></div>
+  </div>
+  <button id="vrpill" class="dglass">VR</button>
+  <div class="dglass" id="robot" style="display:none;position:absolute;right:16px;top:60px;width:320px;border-radius:24px;padding:16px;flex-direction:column;gap:12px;z-index:6">
+    <div style="display:flex;gap:10px"><div style="width:34px;height:34px;border-radius:10px;background:rgba(245,158,11,.22);display:flex;align-items:center;justify-content:center;flex:none;color:#FCD34D">!</div><div><b>This site is checking you're human</b><div class="muted" style="font-size:13px;margin-top:4px">It often works better in your own Chrome, where you're signed in.</div></div></div>
+    <button class="btn" id="r-chrome" style="justify-content:center">Open in my Chrome</button>
+    <button class="sb" id="r-here" style="flex:none;height:40px">I'll do the check here</button>
+  </div>
+  <div class="hint" id="h-play" style="right:290px;top:70px">Try Play in VR →</div>
+</section>
+
+<!-- 5. in the headset -->
+<section class="screen" id="s-vr">
+  <div id="scene"><div class="sun"></div><div class="hills"></div></div>
+  <div id="room"><div class="win"></div><div class="sofa"></div></div>
+  <div id="screenwin" class="vid"></div>
+  <div id="vrnote">Headset view · click the video to show/hide the menu</div>
+  <div id="help">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px"><b style="font-size:30px">Controls</b><button class="vc" id="helpx" style="height:48px;padding:0 18px">✕ Close</button></div>
+    <table>
+      <tr><td>Point + trigger</td><td>Press a menu button</td></tr>
+      <tr><td>Left stick ← →</td><td>Back / forward 10 s</td></tr>
+      <tr><td>Left stick ↑ ↓</td><td>Zoom or screen size</td></tr>
+      <tr><td>Right stick ← →</td><td>Turn the view 30°</td></tr>
+      <tr><td>Hold grip + move</td><td>Grab the picture and drag it</td></tr>
+      <tr><td>Click right stick</td><td>Face the front again</td></tr>
+    </table>
+  </div>
+  <div id="more">
+    <div class="col"><div class="sec">Picture</div>
+      <div class="stp"><button class="vc" data-step="size" data-d="-1">−</button><span>Size <span id="sizev">100%</span></span><button class="vc" data-step="size" data-d="1">+</button></div>
+      <div class="stp" id="depthrow"><button class="vc" data-step="depth" data-d="-1">−</button><span>Depth <span id="depthv">0</span></span><button class="vc" data-step="depth" data-d="1">+</button></div>
+      <button class="vc row62" id="rotate">⟳ Rotate</button>
+    </div>
+    <div class="col"><div class="sec">Your room</div>
+      <button class="vc row62" id="t-room" style="justify-content:space-between"><span>Room</span><span id="roomst" style="font-size:15px;opacity:.7">Off</span></button>
+      <button class="vc row62" id="t-pass" style="justify-content:space-between"><span>Passthrough</span><span id="passst" style="font-size:15px;opacity:.7">Off</span></button>
+    </div>
+    <div class="col"><div class="sec">Go to</div>
+      <button class="vc row62" id="g-home">App home</button>
+      <button class="vc row62" id="g-chrome">Chrome</button>
+      <button class="vc row62" id="g-help">Help</button>
+    </div>
+  </div>
+  <div id="vrmenu">
+    <div style="display:flex;justify-content:space-between;align-items:baseline"><b style="font-size:22px" id="vtitle">Iceland &amp; Beyond</b><span class="muted" style="font-size:18px;font-weight:600" id="vtime"></span></div>
+    <div id="track" style="height:10px;border-radius:999px;background:rgba(255,255,255,.18);position:relative;cursor:pointer"><div id="vfill" style="height:10px;border-radius:999px;background:#fff"></div></div>
+    <div style="display:flex;align-items:center;gap:14px">
+      <button class="vc" id="v-back" style="width:76px;height:76px" aria-label="Back 10 seconds"><svg class="i" viewBox="0 0 24 24" style="width:30px;height:30px"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg></button>
+      <button class="vc" id="v-play" style="width:96px;height:96px;background:#fff;color:#10142A" aria-label="Play or pause"></button>
+      <button class="vc" id="v-fwd" style="width:76px;height:76px" aria-label="Forward 10 seconds"><svg class="i" viewBox="0 0 24 24" style="width:30px;height:30px"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg></button>
+      <span style="flex:1"></span>
+      <button class="vc" id="v-fmt" style="height:76px;padding:0 26px;font-size:20px"></button>
+      <button class="vc" id="v-more" style="height:76px;padding:0 26px;font-size:20px">••• More</button>
+      <button class="vc red" id="v-exit" style="width:76px;height:76px;font-size:26px" aria-label="Exit VR">✕</button>
+    </div>
+  </div>
+  <div id="laser"></div>
+  <div class="hint" id="h-more" style="left:calc(50% + 250px);bottom:150px">Open More</div>
+</section>
+
+</div></div>
+
+<script>
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const SITES = [
+  ['DeoVR','180° 3D','#7C3AED,#4C1D95','deovr.com'],['YouTube VR','360°','#B91C1C,#7F1D1D','youtube.com/vr'],['AirPano','8K 360°','#0E7490,#164E63','airpano.com'],
+  ['Escape VR','180° 3D','#065F46,#14532D','youtube.com/@EscapeVR3D'],['afarTV','Live','#9A3412,#7C2D12','youtube.com/@afartv'],['Hugh Hou','8K','#1E3A8A,#312E81','youtube.com/@hughhou'],
+  ['3D Cinema Online','3D','#B45309,#78350F','3dstreaming.org'],['3DMTrailers','3D','#A21CAF,#701A75','youtube.com/3DMTrailers'],['360Cities','360°','#0369A1,#0C4A6E','360cities.net'],
+  ['Matterport','Tours','#4D7C0F,#365314','discover.matterport.com'],['Access Mars','Space','#C2410C,#7C2D12','experiments.withgoogle.com'],['Robot-check site','Demo','#475569,#1E293B','example-checks.com']];
+const TOP = [['Iceland & Beyond','8K · 180° 3D','#1E3A8A,#0F766E'],['Swiss Alps Hike','8K · 180° 3D','#065F46,#14532D'],['Kasai Aquarium','360°','#0E7490,#164E63'],['Dancing Auroras','360°','#14532D,#4C1D95'],['Sunset Waves','180° 3D','#9A3412,#7C2D12'],['Galactic Nebula','360°','#312E81,#701A75']];
+const FORMATS = ['Flat 2D','3D SBS','180°','180° 3D','360°','360° 3D'];
+const st = { screen:'chrome', tab:'home', fmt:3, paused:false, t:754, dur:1830, size:100, depth:0, room:false, pass:false, menu:true, title:'Iceland & Beyond', site:null };
+
+/* --- layout: scale the 1440x900 frame to the window --- */
+function fit(){ const W=innerWidth-24, H=innerHeight-48-24; const k=Math.min(W/1440,H/900,1); $('#frame').style.transform=`scale(${k})`; }
+addEventListener('resize',fit); fit();
+
+function hints(){ const on=$('#hints').checked; $$('.hint').forEach(h=>h.style.display=on?'':'none'); }
+$('#hints').onchange=hints;
+
+function go(s){
+  st.screen=s; $$('.screen').forEach(x=>x.classList.toggle('show',x.id==='s-'+s));
+  $$('#pbar [data-go]').forEach(b=>b.classList.toggle('on',b.dataset.go===s || (s==='page'&&b.dataset.go==='home')));
+  if(s==='vr') enterVR(); if(s==='home') renderHome(); if(s==='chrome') resetChrome();
+  hints();
+}
+$$('#pbar [data-go]').forEach(b=>b.onclick=()=>go(b.dataset.go));
+
+/* --- your Chrome + extension --- */
+function resetChrome(){ $('#badge').style.display='none'; $('#toast').style.display='none'; $('#h-ext').style.visibility='visible'; }
+function toast(html){ const t=$('#toast'); t.innerHTML=html; t.style.display='flex'; }
+function badge(txt,col){ const b=$('#badge'); b.textContent=txt; b.style.background=col; b.style.display='flex'; }
+$('#ext').onclick=()=>{
+  $('#h-ext').style.visibility='hidden';
+  badge('···','#6B7280');
+  toast('<div style="display:flex;gap:10px;align-items:center"><div style="width:22px;height:22px;border-radius:999px;border:3px solid rgba(255,255,255,.25);border-top-color:#fff;animation:sp .9s linear infinite"></div><b>Sending to XR Video Player</b></div><div class="muted" style="font-size:13px">Pausing the video here…</div>');
+  setTimeout(()=>{
+    if($('#notrunning').checked){ badge('!','#B42318'); setTimeout(()=>go('notrun'),700); return; }
+    startVR();
+  },1200);
+};
+$('#startapp').onclick=startVR;
+function startVR(){
+  go('starting'); $('#sbar').style.width='0'; requestAnimationFrame(()=>requestAnimationFrame(()=>$('#sbar').style.width='100%'));
+  setTimeout(()=>{ go('vr'); },1800);
+}
+
+/* --- app home --- */
+function tile(s,i){ return `<button class="tile glass" data-site="${i}"><div class="thumb" style="background:linear-gradient(135deg,${s[2]})"><span class="tag">${s[1]}</span></div><b style="font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${s[0]}</b></button>`; }
+function vidcard(v,i){ return `<button class="tile glass" data-top="${i}"><div class="thumb" style="height:120px;background:linear-gradient(135deg,${v[2]})"><span class="tag">${v[1]}</span></div><b style="font-size:15px">${v[0]}</b></button>`; }
+function renderHome(){
+  $$('.nav').forEach(n=>n.classList.toggle('on',n.dataset.tab===st.tab));
+  const m=$('#main'); const search=`<div class="glass" style="border-radius:999px;height:62px;padding:0 10px 0 22px;display:flex;align-items:center;gap:12px;flex:none"><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="addr" placeholder="Paste a video link or type a site, e.g. youtube.com" style="flex:1;background:transparent;border:0;outline:0;color:#fff;font:inherit;font-size:17px"><button class="pill">Paste</button><button class="btn" id="goaddr">Go</button></div>`;
+  const head = (t,tab) => `<div style="display:flex;justify-content:space-between;align-items:baseline;flex:none"><h2 style="margin:0;font-size:24px">${t}</h2><button class="chip" data-tabgo="${tab}" style="background:transparent;font-size:15px">See all →</button></div>`;
+  if(st.tab==='home') m.innerHTML = search + (st.extAdded ? '' : `
+    <div class="glass" id="extcard" style="border-radius:22px;padding:12px 12px 12px 22px;display:flex;align-items:center;gap:14px;flex:none"><span style="flex:1;font-size:16px"><b>Add the Chrome button</b> <span class="muted">to send videos here in one click</span></span><button class="btn" id="addchrome" style="height:40px">Add to Chrome</button><button class="chip" id="extx" aria-label="Hide" style="background:transparent;font-size:18px">✕</button></div>`) + `
+    ${head('Sites','sites')}<div class="tiles">${SITES.slice(0,6).map(tile).join('')}</div>
+    ${head('Top videos','top')}<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:18px">${TOP.slice(0,3).map(vidcard).join('')}</div>`;
+  else if(st.tab==='sites') m.innerHTML = search + `<div style="display:flex;justify-content:space-between;align-items:center;flex:none"><h2 style="margin:0;font-size:28px">Sites</h2><div class="chips" id="schips">${['All','180° / 360°','3D movies','Tours & places'].map((c,i)=>`<button class="chip${(st.sf||0)===i?' on':''}" data-sf="${i}">${c}</button>`).join('')}</div></div><div class="tiles">${SITES.map((s,i)=>[i,s]).filter(([i])=>{const f=st.sf||0; return f===0||(f===1&&i<6)||(f===2&&i>=6&&i<8)||(f===3&&i>=8);}).map(([i,s])=>tile(s,i)).join('')}</div><div class="muted" style="font-size:14px">The real app lists all 33 here.</div>`;
+  else if(st.tab==='top') m.innerHTML = search + `<h2 style="margin:0;font-size:28px">Top quality VR videos</h2><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:18px">${TOP.map(vidcard).join('')}</div>`;
+  else m.innerHTML = `<h2 style="margin:0;font-size:28px">Help</h2><div class="glass" style="border-radius:28px;padding:28px;display:grid;grid-template-columns:1fr 1fr;gap:12px 40px;font-size:16px">${[['Trigger','Press a menu button'],['Grip','Grab and move the screen'],['Left stick ← →','Skip 10 s'],['Menu','Show or hide the menu'],['Something wrong?','Report a problem (sends a GitHub issue you can check first)']].map(([a,b])=>`<div><b>${a}</b><div class="muted">${b}</div></div>`).join('')}</div>`;
+  $$('.nav').forEach(n=>n.onclick=()=>{ st.tab=n.dataset.tab; renderHome(); });
+  $$('[data-tabgo]').forEach(b=>b.onclick=()=>{ st.tab=b.dataset.tabgo; renderHome(); });
+  $$('[data-site]').forEach(b=>b.onclick=()=>openPage(SITES[+b.dataset.site]));
+  $$('[data-top]').forEach(b=>b.onclick=()=>{ const v=TOP[+b.dataset.top]; openPage(['YouTube','',v[2],'youtube.com/watch'],v[0]); });
+  const ac=$('#addchrome'); if(ac) ac.onclick=()=>{ $('#extcard').innerHTML='<span style="flex:1;font-size:16px">✓ <b>Chrome button added</b></span>'; setTimeout(()=>{ st.extAdded=true; renderHome(); },1200); };
+  const ax=$('#extx'); if(ax) ax.onclick=()=>{ st.extAdded=true; renderHome(); };
+  $$('[data-sf]').forEach(b=>b.onclick=()=>{ st.sf=+b.dataset.sf; renderHome(); });
+  const ga=$('#goaddr'); if(ga) ga.onclick=()=>openPage(['Your link','','#1E3A8A,#0F766E',$('#addr').value||'example.com']);
+}
+
+/* --- video page + in-page panel --- */
+function openPage(site, title){
+  st.site=site; st.title = title || (site[0]+' – featured VR video');
+  $('#pg-url').textContent=site[3]; const robot = site[1]==='Demo';
+  $('#pg-body').innerHTML = robot
+    ? `<div style="background:#FAFAFA;color:#222;position:absolute;top:44px;left:0;right:0;bottom:0;text-align:center;padding-top:160px"><h2>Verify you are human</h2><p style="color:#555">${site[3]} needs to review the security of your connection.</p><div style="margin:20px auto;width:260px;height:64px;border:1px solid #ccc;border-radius:6px;background:#fff"></div></div>`
+    : `<div style="position:absolute;top:44px;left:0;right:0;bottom:0;background:#fff;color:#111"><div style="height:52px;border-bottom:1px solid #E5E7EB;display:flex;align-items:center;padding:0 22px;font-weight:700">${site[0]}</div><div style="padding:22px;display:flex;gap:22px"><div><div class="vid" style="width:860px;height:484px;background-image:linear-gradient(120deg,${site[2]},${site[2]})"></div><h2 style="margin:14px 0 4px">${st.title}</h2></div><div style="flex:1;display:flex;flex-direction:column;gap:12px"><div style="height:90px;border-radius:10px;background:#E5E7EB"></div><div style="height:90px;border-radius:10px;background:#E5E7EB"></div></div></div></div>`;
+  $('#panel').style.display = robot?'none':'flex'; $('#robot').style.display = robot?'flex':'none';
+  $('#vrpill').style.display='none'; $('#pmore').style.display='none'; $('#p-more').textContent='More';
+  $('#h-play').style.visibility = robot?'hidden':'visible';
+  go('page');
+}
+$('#pg-back').onclick=()=>go('home');
+$('#fmts').innerHTML = FORMATS.map((f,i)=>`<button data-f="${i}">${f}</button>`).join('');
+function fmtUI(){ $$('#fmts button').forEach(b=>b.classList.toggle('on',+b.dataset.f===st.fmt)); $('#fmtlabel').textContent=FORMATS[st.fmt]; }
+$$('#fmts button').forEach(b=>b.onclick=()=>{ st.fmt=+b.dataset.f; fmtUI(); }); fmtUI();
+$('#p-more').onclick=()=>{ const o=$('#pmore').style.display==='none'; $('#pmore').style.display=o?'flex':'none'; $('#p-more').textContent=o?'Less':'More'; };
+$('#p-min').onclick=()=>{ $('#panel').style.display='none'; $('#vrpill').style.display='flex'; };
+$('#vrpill').onclick=()=>{ $('#panel').style.display='flex'; $('#vrpill').style.display='none'; };
+$('#p-home').onclick=()=>go('home');
+$('#p-controls').onclick=()=>alert('The Controls table opens here (same as Help in the headset).');
+$('#playvr').onclick=()=>{ $('#h-play').style.visibility='hidden'; startVR(); };
+$('#r-chrome').onclick=()=>{ go('chrome'); toast('<b>Opened in your Chrome</b><div class="muted" style="font-size:13px">Pass the check there, then press the XR button.</div>'); };
+$('#r-here').onclick=()=>{ $('#robot').style.display='none'; $('#pg-body').innerHTML='<div style="position:absolute;top:44px;left:0;right:0;bottom:0;background:#fff;color:#111;display:flex;align-items:center;justify-content:center;font-size:18px">(Check passed. The site loads here.)</div>'; $('#panel').style.display='flex'; };
+
+/* --- headset --- */
+const PLAY='<svg viewBox="0 0 24 24" width="38" height="38" fill="currentColor"><polygon points="7 4 20 12 7 20"/></svg>', PAUSE='<svg viewBox="0 0 24 24" width="38" height="38" fill="currentColor"><rect x="6" y="4" width="4" height="16" rx="1.2"/><rect x="14" y="4" width="4" height="16" rx="1.2"/></svg>';
+const mmss = s => `${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,'0')}`;
+function vrUI(){
+  $('#vtitle').textContent=st.title; $('#vtime').textContent=`${mmss(st.t)} / ${mmss(st.dur)}`; $('#vfill').style.width=(st.t/st.dur*100)+'%';
+  $('#v-play').innerHTML = st.paused?PLAY:PAUSE; $('#v-fmt').textContent='◎ '+FORMATS[st.fmt];
+  const flat = st.fmt<2; $('#scene').style.display = st.pass?'none':(flat?'none':'block'); $('#screenwin').style.display = (!st.pass && flat)?'block':'none';
+  $('#screenwin').style.transform=`scale(${st.size/100})`; $('#scene').style.transform=`scale(${st.size/100})`;
+  $('#room').style.display = (st.pass || st.room || flat) ? 'block':'none'; if(!st.pass && !st.room && flat) $('#room').style.display='none';
+  if(flat && !st.room && !st.pass) $('#s-vr').style.background='#05070B';
+  $('#depthrow').style.opacity = [1,3,5].includes(st.fmt)?1:.35;
+  $('#t-room').classList.toggle('on',st.room); $('#roomst').textContent=st.room?'✓ On':'Off';
+  $('#t-pass').classList.toggle('on',st.pass); $('#passst').textContent=st.pass?'✓ On':'Off';
+  $('#sizev').textContent=st.size+'%'; $('#depthv').textContent=(st.depth>0?'+':'')+st.depth;
+  $('#vrmenu').style.opacity = st.menu?1:0; $('#vrmenu').style.pointerEvents = st.menu?'auto':'none';
+  if(!st.menu) $('#more').style.display='none';
+}
+let timer;
+function enterVR(){ st.menu=true; $('#more').style.display='none'; $('#help').style.display='none'; vrUI(); clearInterval(timer); timer=setInterval(()=>{ if(!st.paused){ st.t=Math.min(st.dur,st.t+1); vrUI(); } },1000); }
+$('#v-play').onclick=()=>{ st.paused=!st.paused; vrUI(); };
+$('#v-back').onclick=()=>{ st.t=Math.max(0,st.t-10); vrUI(); };
+$('#v-fwd').onclick=()=>{ st.t=Math.min(st.dur,st.t+10); vrUI(); };
+$('#v-fmt').onclick=()=>{ st.fmt=(st.fmt+1)%FORMATS.length; fmtUI(); vrUI(); };
+$('#v-more').onclick=()=>{ $('#h-more').style.display='none'; const m=$('#more'); m.style.display = m.style.display==='grid'?'none':'grid'; };
+$('#v-exit').onclick=()=>{ clearInterval(timer); st.site ? go('page') : go('home'); };
+$('#track').onclick=e=>{ const r=e.currentTarget.getBoundingClientRect(); st.t=Math.round((e.clientX-r.left)/r.width*st.dur); vrUI(); };
+$$('[data-step]').forEach(b=>b.onclick=()=>{ const d=+b.dataset.d; if(b.dataset.step==='size') st.size=Math.max(60,Math.min(150,st.size+d*10)); else if([1,3,5].includes(st.fmt)) st.depth=Math.max(-5,Math.min(5,st.depth+d)); vrUI(); });
+$('#rotate').onclick=()=>{ const s=$('#scene'); s.dataset.r=((+s.dataset.r||0)+90)%360; s.style.filter=`hue-rotate(${s.dataset.r}deg)`; };
+$('#t-room').onclick=()=>{ st.room=!st.room; vrUI(); };
+$('#t-pass').onclick=()=>{ st.pass=!st.pass; vrUI(); };
+$('#g-home').onclick=()=>{ clearInterval(timer); st.tab='home'; go('home'); };
+$('#g-chrome').onclick=()=>{ clearInterval(timer); go('chrome'); };
+$('#g-help').onclick=()=>{ $('#help').style.display='block'; $('#more').style.display='none'; };
+$('#helpx').onclick=()=>{ $('#help').style.display='none'; };
+$('#scene').onclick=$('#screenwin').onclick=$('#room').onclick=()=>{ st.menu=!st.menu; vrUI(); };
+// laser pointer that follows the mouse in the headset view
+$('#s-vr').addEventListener('mousemove',e=>{ const f=$('#frame').getBoundingClientRect(), k=f.width/1440; const x=(e.clientX-f.left)/k, y=(e.clientY-f.top)/k; const L=$('#laser'); const ox=720, oy=900; const ang=Math.atan2(x-ox,oy-y); const len=Math.hypot(x-ox,oy-y); L.style.display='block'; L.style.left=(ox-2)+'px'; L.style.top=(oy-len)+'px'; L.style.height=len+'px'; L.style.transform=`rotate(${ang}rad)`; });
+go('chrome');
+</script>
+</body>
+</html>
