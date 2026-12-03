@@ -1,0 +1,13 @@
+# Created on each PC by register.bat (contain that PC's paths)
+native-host.bat
+com.xrvideoplayer.launcher.json
+node-path.txt
+
+# Logs (they list the pages you watched)
+*.log
+
+# Local state and dependencies
+instance.json
+node_modules/
+__pycache__/
+py/

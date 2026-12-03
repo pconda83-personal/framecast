@@ -1,0 +1,26 @@
+// Shown only if the extension couldn't start XR Video Player by itself.
+// The button tries the helper on this PC first, then the xrplayer:// link.
+const params = new URLSearchParams(location.search);
+const req = Object.fromEntries(params);
+const link = 'xrplayer://open?' + params.toString();
+const title = params.get('title');
+if (title) document.getElementById('what').textContent = `Click the button to start it with “${title}”.`;
+const hint = document.getElementById('hint');
+
+async function start() {
+  hint.textContent = 'Starting…';
+  try {
+    const res = await chrome.runtime.sendNativeMessage('com.xrvideoplayer.launcher', req);
+    if (res && res.ok) {
+      hint.textContent = 'XR Video Player is starting. This tab closes by itself.';
+      setTimeout(() => window.close(), 2500);
+      return;
+    }
+    hint.textContent = 'The helper answered: ' + JSON.stringify(res);
+  } catch (e) {
+    hint.textContent = 'Helper not available (' + e.message + '). Trying the xrplayer:// link…';
+  }
+  const a = document.createElement('a');
+  a.href = link; document.body.appendChild(a); a.click(); a.remove();
+}
+document.getElementById('go').addEventListener('click', start);

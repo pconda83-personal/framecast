@@ -1,0 +1,135 @@
+// One click, the right thing:
+//  - a real video on the page (not an ad, preview or background loop): it goes to XR Video Player
+//    (the highest-quality file the page lists plus where you were; otherwise the page itself)
+//  - no real video: XR Video Player opens on its home screen (your VR sites and favourites)
+
+const isWeb = u => /^https?:\/\//i.test(u || '');
+
+// Runs inside the page (every frame): describes each video and the qualities it lists.
+function describeVideos() {
+  const rank = text => {   // a rough "height" from labels/addresses like 1080p, 4K, 5400x2700
+    text = String(text || '').toLowerCase();
+    let best = 0, m;
+    const re = /(\d{3,4})\s*p\b|(\d{1,2})\s*k\b|(\d{3,5})\s*x\s*(\d{3,5})/g;
+    while ((m = re.exec(text))) {
+      const v = m[1] ? +m[1] : m[2] ? Math.round(+m[2] * 540) : Math.min(+m[3], +m[4]);
+      if (v > best && v < 10000) best = v;
+    }
+    return best;
+  };
+  return [...document.querySelectorAll('video')].map(v => {
+    const r = v.getBoundingClientRect();
+    const sources = [...v.querySelectorAll('source')].map(s => {
+      const label = [s.getAttribute('label'), s.getAttribute('title'), s.getAttribute('size'), s.getAttribute('res'),
+        s.dataset.res, s.dataset.quality, s.dataset.label].filter(Boolean).join(' ');
+      return { src: s.src, rank: rank(label + ' ' + s.src) };
+    });
+    return {
+      src: v.currentSrc || v.src, rank: v.videoHeight || rank(v.currentSrc), sources,
+      time: v.currentTime || 0, duration: isFinite(v.duration) ? v.duration : 0,
+      playing: !v.paused, muted: v.muted, loop: v.loop, area: r.width * r.height,
+      w: r.width, h: r.height, ready: v.readyState, live: v.duration === Infinity,
+      visible: r.width > 0 && r.height > 0 && getComputedStyle(v).visibility !== 'hidden',
+      title: document.title,
+    };
+  });
+}
+
+// Is this a video you'd want to watch, rather than an ad, a hover preview or a background loop?
+function isMainVideo(v) {
+  if (!v.src && !v.sources.length) return false;                 // nothing loaded
+  if (!v.visible || v.w < 240 || v.h < 135) return false;          // tiny or hidden
+  if (v.loop && v.muted) return false;                             // background / preview loop
+  if (v.live) return true;                                         // a live stream
+  if (v.duration >= 60) return true;                               // a real video (ads and previews are short)
+  if (v.duration === 0 && v.ready < 1) return v.area > 300 * 170;  // still loading: count it only if it's big
+  return false;                                                    // short clip: probably an ad or preview
+}
+// Pages that are themselves a video, even before the player has loaded.
+const VIDEO_PAGE = /youtube\.com\/(watch|shorts|live)|youtu\.be\/|vimeo\.com\/\d|deovr\.com\/(?!search|videos|groups)[a-z0-9]{6}(?:[/?#]|$)|dailymotion\.com\/video|twitch\.tv\/videos\//i;
+
+async function findVideo(tab) {
+  try {
+    const res = await chrome.scripting.executeScript({ target: { tabId: tab.id, allFrames: true }, func: describeVideos });
+    const all = res.flatMap(r => r.result || []).filter(isMainVideo);
+    const score = v => (v.playing ? 10 : 0) + (!v.muted ? 6 : 0) + (!v.loop ? 4 : 0) + (v.duration > 120 ? 6 : 0)
+      + Math.min(8, v.area / 50000) + (v.time > 0 ? 3 : 0);
+    all.sort((a, b) => score(b) - score(a));
+    return all[0] || null;
+  } catch {
+    return null;   // pages Chrome doesn't let extensions read
+  }
+}
+
+// Sends the request straight to the open app (a private port on this PC). If the app
+// isn't open, shows a small page with a button that starts it with this video: Chrome
+// only lets an xrplayer:// link start a program after a real click.
+const APP = 'http://127.0.0.1:47810';
+async function send(tab, params) {
+  try {
+    const r = await fetch(APP + '/open', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(params) });
+    if (r.ok) return true;
+  } catch { /* app not open */ }
+  // App closed: start it through the helper registered on this PC (no click needed).
+  try {
+    const res = await chrome.runtime.sendNativeMessage('com.xrvideoplayer.launcher', params);
+    if (res && res.ok) return 'started';
+  } catch { /* helper not installed */ }
+  const q = new URLSearchParams();
+  for (const [k, v] of Object.entries(params)) if (v !== undefined && v !== null && v !== '') q.set(k, String(v));
+  chrome.tabs.create({ url: chrome.runtime.getURL('launch.html') + '?' + q.toString(), index: tab.index + 1 });
+  return false;
+}
+
+async function openInPlayer(tab, explicitUrl) {
+  const pageUrl = tab && tab.url;
+  if (explicitUrl && isWeb(explicitUrl) && explicitUrl !== pageUrl) {   // a link or video you right-clicked
+    return done(tab, await send(tab, { url: explicitUrl, page: pageUrl }));
+  }
+  if (!isWeb(pageUrl)) return done(tab, await send(tab, { kind: 'home' }), 'home');
+
+  const v = await findVideo(tab);
+  if (v) {
+    // Highest-quality real file the page offers (blob: streams can't be passed on).
+    const files = [{ src: v.src, rank: v.rank }, ...v.sources].filter(s => isWeb(s.src));
+    files.sort((a, b) => b.rank - a.rank);
+    if (v.playing) chrome.scripting.executeScript({ target: { tabId: tab.id, allFrames: true },
+      func: () => document.querySelectorAll('video').forEach(x => x.pause()) }).catch(() => {});
+    if (files.length) {
+      return done(tab, await send(tab, { kind: 'video', url: files[0].src, t: v.time.toFixed(1), title: v.title, page: pageUrl }));
+    }
+    return done(tab, await send(tab, { kind: 'page', url: pageUrl, t: v.time.toFixed(1), title: v.title }));
+  }
+  if (VIDEO_PAGE.test(pageUrl)) return done(tab, await send(tab, { kind: 'page', url: pageUrl }));   // a video page still loading
+  done(tab, await send(tab, { kind: 'home' }), 'home');   // no video here: just open the app
+}
+
+// Badge: ▶ video sent, ⌂ home opened, … starting.
+const done = (tab, sent, what) => sent === 'started' ? flash(tab, '…', what === 'home' ? 'Opening XR Video Player…' : 'Starting XR Video Player with this video…')
+  : sent ? flash(tab, what === 'home' ? '⌂' : '▶', what === 'home' ? 'No video here: opened XR Video Player home' : 'Sent this video to XR Video Player')
+  : flash(tab, '…', 'Start XR Video Player from the new tab');
+function flash(tab, text, title) {
+  if (!tab) return;
+  chrome.action.setBadgeText({ tabId: tab.id, text });
+  chrome.action.setTitle({ tabId: tab.id, title });
+  setTimeout(() => {
+    chrome.action.setBadgeText({ tabId: tab.id, text: '' }).catch(() => {});
+    chrome.action.setTitle({ tabId: tab.id, title: 'XR Video Player: send this video, or open the app' }).catch(() => {});
+  }, 3000);
+}
+
+chrome.action.onClicked.addListener(tab => openInPlayer(tab));
+
+chrome.runtime.onInstalled.addListener(() => {
+  chrome.contextMenus.removeAll(() => {
+    chrome.contextMenus.create({ id: 'page',  title: 'Open this video in XR Video Player', contexts: ['page', 'video'] });
+    chrome.contextMenus.create({ id: 'link',  title: 'Open link in XR Video Player',      contexts: ['link'] });
+    chrome.contextMenus.create({ id: 'home',  title: 'Open XR Video Player home',         contexts: ['page', 'link', 'video', 'action'] });
+  });
+});
+
+chrome.contextMenus.onClicked.addListener((info, tab) => {
+  if (info.menuItemId === 'link') return openInPlayer(tab, info.linkUrl);
+  if (info.menuItemId === 'home') return send(tab, { kind: 'home' }).then(sent => done(tab, sent, 'home'));
+  openInPlayer(tab);
+});

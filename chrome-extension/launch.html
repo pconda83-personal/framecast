@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Start XR Video Player</title>
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; font: 16px/1.5 system-ui, "Segoe UI", sans-serif; background: #111318; color: #e8e8ea;
+         display: grid; place-items: center; min-height: 100vh; }
+  .box { text-align: center; max-width: 520px; padding: 24px; }
+  img { width: 72px; height: 72px; }
+  h1 { font-size: 22px; margin: 12px 0 6px; }
+  p { color: #9aa0a6; margin: 0 0 22px; }
+  button { font: inherit; font-weight: 600; font-size: 18px; padding: 14px 26px; border-radius: 12px; border: 0;
+           background: #1a73e8; color: #fff; cursor: pointer; }
+  .small { font-size: 13px; margin-top: 18px; }
+</style>
+</head>
+<body>
+  <div class="box">
+    <img src="icon128.png" alt="">
+    <h1>XR Video Player isn't open</h1>
+    <p id="what">Click the button to start it with this video.</p>
+    <button id="go">🥽 Start XR Video Player</button>
+    <p class="small" id="hint">If Chrome asks "Open XR Video Player?", tick <b>Always allow</b> and click <b>Open</b>.</p>
+  </div>
+  <script src="launch.js"></script>
+</body>
+</html>

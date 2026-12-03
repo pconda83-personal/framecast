@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>XR Video Player</title>
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; font: 16px/1.5 system-ui, "Segoe UI", sans-serif; background: #111318; color: #e8e8ea; }
+  main { max-width: 760px; margin: 8vh auto 0; padding: 0 24px; }
+  h1 { font-size: 28px; margin: 0 0 4px; }
+  p.sub { margin: 0 0 28px; color: #9aa0a6; }
+  form { display: flex; gap: 8px; }
+  input[type=text] { flex: 1; font: inherit; padding: 12px 14px; border-radius: 10px; border: 1px solid #3c4043; background: #1c1e24; color: inherit; }
+  button { font: inherit; padding: 12px 18px; border-radius: 10px; border: 1px solid #1a73e8; background: #1a73e8; color: #fff; font-weight: 600; cursor: pointer; }
+  button.alt { background: #2a2d35; border-color: #3c4043; }
+  .pmsg { color: #ffb74d; font-size: 14px; min-height: 1em; margin: 8px 0 0; }
+  video { width: 100%; margin-top: 20px; border-radius: 10px; background: #000; display: none; }
+  .tips { margin-top: 36px; color: #9aa0a6; font-size: 14px; }
+  .tips b { color: #e8e8ea; }
+  table { border-collapse: collapse; margin-top: 6px; }
+  td { padding: 3px 14px 3px 0; vertical-align: top; }
+  .vrlist { margin-top: 32px; }
+  .vrlist h2 { font-size: 20px; margin: 0 0 4px; }
+  .vrlist .note { color: #9aa0a6; font-size: 14px; margin: 0 0 12px; }
+  .vrlist h3 { font-size: 15px; color: #8ab4f8; margin: 16px 0 6px; }
+  .vrlist .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; }
+  .vrlist a { display: block; padding: 10px 12px; border-radius: 10px; background: #1c1e24; border: 1px solid #2f3238;
+              color: #e8e8ea; text-decoration: none; font-size: 14px; }
+  .vrlist a:hover { border-color: #1a73e8; background: #20242c; }
+  .vrlist a small { display: block; color: #9aa0a6; font-size: 12px; margin-top: 3px; }
+</style>
+<script src="vr-videos.js"></script>
+</head>
+<body>
+<main>
+  <h1>🥽 XR Video Player</h1>
+  <p class="sub">Open a web page with a video, then press <b>Play in VR</b> in the top-right corner.</p>
+
+  <form id="f">
+    <input id="url" type="text" placeholder="Paste a web address, e.g. https://example.com/video" autofocus>
+    <button>Open</button>
+    <button type="button" id="paste" class="alt" title="Open the link you copied on this PC">📋 Paste link</button>
+  </form>
+  <p id="pmsg" class="pmsg"></p>
+  <video id="v" controls></video>
+
+  <div class="vrlist">
+    <h2>🌐 VR video websites</h2>
+    <p class="note">Browse these for 180° and 360° videos, open one, then press 🥽 Play in VR.
+      On YouTube, first set ⚙ Quality to the highest number (4320p = 8K, 2160p = 4K).</p>
+    <div id="vrsites"></div>
+    <h2 style="margin-top:28px">⭐ Top quality VR videos</h2>
+    <p class="note">A short list of the sharpest ones (8K uploads).</p>
+    <div id="vrtop"></div>
+  </div>
+
+  <div class="tips">
+    <b>In VR (controllers)</b>
+    <table>
+      <tr><td>Point + trigger</td><td>Click the menu: play/pause, ±10 s, format, zoom/size, depth, exit VR</td></tr>
+      <tr><td>Trigger (menu hidden)</td><td>Show the menu</td></tr>
+      <tr><td>Left stick up / down</td><td>Zoom (180°/360°) or screen size</td></tr>
+      <tr><td>Left stick left / right</td><td>Back / forward 10 seconds</td></tr>
+      <tr><td>Right stick left / right</td><td>Turn the view 30° (180°/360°); skip 10 s on a flat screen</td></tr>
+      <tr><td>Right stick up / down</td><td>Tilt the view up / down (180°/360°)</td></tr>
+      <tr><td>Click right stick</td><td>Face the front of the video again</td></tr>
+      <tr><td>⟳ Rotate (menu)</td><td>Picture sideways? Turns it 90° clockwise per click</td></tr>
+      <tr><td>🏠 Room (menu)</td><td>Show your real room around the video instead of black (on / off)</td></tr>
+      <tr><td>✋ Hold trigger/grip + move</td><td>Grab the picture and drag it around to look in another direction</td></tr>
+      <tr><td>👁 Passthrough (menu)</td><td>Hide the video and see only your room; click ▶ Show video to come back</td></tr>
+    </table>
+    <p><b>From your normal Chrome:</b> play a video, then click the blue VR button in the toolbar (the "Open in XR Video Player" extension) to send it here.</p>
+    <p>SteamVR starts by itself when you press Play in VR. Protected videos (Netflix, Disney+ and similar) can't be shown in VR.
+    Use this window only for watching videos: it runs with some browser security turned off, so don't sign in to accounts here.</p>
+  </div>
+</main>
+<script>
+  const open = u => {
+    u = (u || '').trim();
+    if (!u) return;
+    if (!/^[a-z]+:\/\//i.test(u)) u = 'https://' + u;
+    location.href = u;
+  };
+  document.getElementById('f').addEventListener('submit', e => {
+    e.preventDefault();
+    open(document.getElementById('url').value);
+  });
+  document.getElementById('paste').addEventListener('click', async () => {
+    const pmsg = document.getElementById('pmsg');
+    let text = '';
+    if (window.__xrvpClipboard) text = await window.__xrvpClipboard('read');
+    else { try { text = await navigator.clipboard.readText(); } catch {} }
+    const link = (text.match(/https?:\/\/\S+/i) || [text.trim()])[0];
+    if (!link || /\s/.test(link)) { pmsg.textContent = 'The clipboard has no link. Copy a web address first (right-click a link → Copy link address).'; return; }
+    document.getElementById('url').value = link;
+    open(link);
+  });
+
+  // VR websites and top videos (vr-videos.js)
+  const showLinks = (boxId, groups) => {
+    const box = document.getElementById(boxId);
+    if (!box || !groups) return;
+    for (const g of groups) {
+      const h = document.createElement('h3'); h.textContent = g.group; box.appendChild(h);
+      const grid = document.createElement('div'); grid.className = 'grid';
+      for (const [name, url, note] of g.items) {
+        const a = document.createElement('a'); a.href = url; a.textContent = name;
+        if (note) { const s = document.createElement('small'); s.textContent = note; a.appendChild(s); }
+        grid.appendChild(a);
+      }
+      box.appendChild(grid);
+    }
+  };
+  if (typeof VR_SITES !== 'undefined') { showLinks('vrsites', VR_SITES); showLinks('vrtop', VR_TOP); }
+
+  // Sent from the Chrome extension: ?video=<file address>&t=<seconds>&title=...&page=<web page>
+  (() => {
+    const q = new URLSearchParams(location.search);
+    const src = q.get('video');
+    if (!src || !/^https?:\/\//i.test(src)) return;
+    const t = parseFloat(q.get('t')) || 0;
+    const title = q.get('title') || '';
+    const page = q.get('page') || '';
+    const pmsg = document.getElementById('pmsg');
+    const v = document.getElementById('v');
+    v.dataset.title = title + ' ' + src;
+    v.style.display = 'block';
+    document.title = (title || 'Video') + ' – XR Video Player';
+    pmsg.textContent = 'Loading the video from ' + new URL(src).hostname + '…';
+    v.addEventListener('loadedmetadata', () => {
+      if (t > 0 && t < v.duration) v.currentTime = t;
+      pmsg.textContent = `Playing the site's video file directly: ${v.videoWidth}×${v.videoHeight}` +
+        (t > 0 ? `, from ${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}` : '') +
+        '. Press 🥽 Play in VR (top right).';
+      v.play().catch(() => {});
+    }, { once: true });
+    v.addEventListener('error', () => {
+      // The site refused the direct link (or it needs its own player): open the page instead.
+      if (page && /^https?:\/\//i.test(page)) {
+        pmsg.textContent = 'The site blocked the direct video link, so the web page is opening instead…';
+        setTimeout(() => { location.href = page; }, 1500);
+      } else {
+        pmsg.textContent = 'The video could not be loaded from that address.';
+      }
+    }, { once: true });
+    v.src = src;
+    v.scrollIntoView({ block: 'center' });
+  })();
+</script>
+</body>
+</html>
