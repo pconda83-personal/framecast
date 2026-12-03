@@ -74,13 +74,41 @@ broken up in an experienced-developer way so anyone can improve it quickly."
 
 ## Phase 2: other developer concerns (approved by the user on 2026-12-03; do after Phase 1b)
 
-Order: 6 (tests + CI), 4 (update check), 3 (real .exe; code signing stays the user's decision: it costs money), 8, then 5 only if needed.
+Order: 6 (tests + CI), 9 (error reports, added by the user on 2026-12-03), 4 (update check), 3 (real .exe; code signing stays the user's decision: it costs money), 8, then 5 only if needed.
 
 - [ ] 3. Replace `XR Video Player.vbs` with a real `XR Video Player.exe` (Node single-executable app); optional code signing (user's decision: costs money).
 - [ ] 4. "Update available" check against GitHub Releases on start.
 - [ ] 6. Save the test scripts in `tests/` + GitHub Actions on windows-latest; headset checklist in `docs/`.
 - [ ] 5. Only if Chrome updates keep breaking things: bundle a fixed browser.
 - [ ] 8. SteamVR desktop view without Python, or drop it. Store listing: say Windows only.
+- [ ] 9. **Error reports → GitHub → Claude review on request** (the user's ask: errors are logged, sent to
+  GitHub, and reviewed by Claude only when the user asks; each review says what the error is and which
+  direction to go). Self-standing: no server, no token in the app, works after the repo is cloned anywhere.
+  - **9a. Capture.** One module `app/errors.js` (or `error-report.js` before R2) records every failure as one
+    JSON line in `%LOCALAPPDATA%\XRVideoPlayer\errors.jsonl`: time, app + extension + Chrome + Node version,
+    where (launcher, page script, VR session, native helper, extension), message, stack, and a fingerprint
+    (hash of message + top stack frame) so repeats group together. Sources: `uncaughtException`,
+    `unhandledRejection`, puppeteer `pageerror`/`console.error` from our own scripts only, VR session start
+    failures and SecurityErrors in inject.js (sent through `__xrvpLog`), native-helper failures, the
+    extension's "app not found". Same privacy rules as the log: site names only, no full URLs, no video
+    titles, the Windows user name replaced by `<user>` in paths. Capped (e.g. 200 entries, oldest dropped).
+  - **9b. Send (the person decides).** When a new kind of error happens, the home page shows a small
+    "Something went wrong: Report it" notice; there is also a "Report a problem" button under Help. It opens
+    a pre-filled GitHub issue in the person's own browser (`/issues/new?template=error-report.yml&title=...&body=...`)
+    showing exactly what will be sent; they press Submit (needs a free GitHub account). Nothing is sent
+    automatically and the app holds no GitHub token. Fallback for long reports: "Copy report" + open the
+    page, or save `error-report.txt` to attach. Repo files: `.github/ISSUE_TEMPLATE/error-report.yml`
+    (fields: what you were doing, headset, the pasted report) which adds the label `error-report`.
+  - **9c. Review when asked.** `docs/ERROR-TRIAGE.md` is a self-contained instruction file, and
+    `.claude/skills/review-errors/SKILL.md` makes it runnable as `/review-errors`. When the user says
+    "review the error reports" Claude: lists open issues with label `error-report` and no `triaged` label
+    (`gh issue list`), groups them by fingerprint, finds the code involved, and for each group writes back
+    **What happened** (plain words), **Likely cause** (file:line, how sure), **Suggested direction** (2-3
+    options, one recommended, rough size), **How many people / which versions**. It posts that as a comment
+    on each issue, adds `triaged`, and writes a summary table to `docs/ERROR-REVIEW.md` for the user.
+    Nothing gets fixed until the user picks a direction; then the normal plan → fix → test → commit flow.
+  - **9d. Test.** Throw a fake error in the launcher and in a page, check `errors.jsonl` (no private data),
+    the notice, the pre-filled issue page (don't submit), and run the review against a sample issue.
 
 ## Log
 - Step 1 done: switches removed; video-access.js adds CORS headers to media responses only for the opened page's origin (tested: cross-site mp4 readable after reload, embedded third-party frame refused); inject.js makeReadable() reloads a cross-site video in readable mode inside VR; embedded cross-site players get "Open the embedded video". YouTube (MSE) needs nothing. Not yet verified: Vimeo and DeoVR in the headset (user test).
