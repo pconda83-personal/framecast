@@ -91,5 +91,5 @@ ${firstRun ? "Add-Link (Join-Path ([Environment]::GetFolderPath('Desktop')) 'XR 
   return { firstRun, changed: true };
 }
 
-module.exports = { setup, extensionId };
+module.exports = { setup, extensionId, allowedIds };
 if (require.main === module) console.log(JSON.stringify(setup({ force: true })), 'extension', extensionId());

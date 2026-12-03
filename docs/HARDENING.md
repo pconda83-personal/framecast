@@ -12,7 +12,7 @@ Rules for every step
 
 ## Phase 1: security and privacy (approved, in progress)
 
-- [ ] **2a. Only our extension may talk to the app.** `launcher.js` `listenForExtension` accepts any
+- [x] **2a. Only our extension may talk to the app.** `launcher.js` `listenForExtension` accepts any
   `chrome-extension://` origin. Allow only the IDs from `setup.js` (`extensionId()` + `STORE_IDS`).
   Test: a request with another extension's origin gets 403; ours still works.
 - [ ] **2b. `xrplayer://` link can't be abused by websites.** The native helper (extension) is the

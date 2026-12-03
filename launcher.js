@@ -110,13 +110,14 @@ function listen(onOpen) {
 }
 
 // The Chrome extension talks to the open app here (a fixed port on this PC only).
-// Only requests from a Chrome extension are accepted: web pages can't fake that Origin,
-// so a website can't make the app open pages.
+// Only requests from our own extension are accepted (its IDs: setup.js). Web pages and other
+// extensions can't fake that Origin, so they can't make the app open pages.
 const EXT_PORT = 47810;
+const ALLOWED_ORIGINS = new Set(require('./setup.js').allowedIds().map(id => 'chrome-extension://' + id));
 function listenForExtension(onOpen) {
   const server = http.createServer((req, res) => {
     const origin = String(req.headers.origin || '');
-    if (!/^chrome-extension:\/\/[a-p]{32}$/.test(origin)) { res.writeHead(403); return res.end(); }
+    if (!ALLOWED_ORIGINS.has(origin)) { res.writeHead(403); return res.end(); }
     const cors = { 'Access-Control-Allow-Origin': origin, 'Access-Control-Allow-Headers': 'Content-Type' };
     if (req.method === 'OPTIONS') { res.writeHead(204, cors); return res.end(); }
     if (req.method === 'GET' && req.url === '/ping') { res.writeHead(200, cors); return res.end('xr-video-player'); }
