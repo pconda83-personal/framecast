@@ -461,6 +461,10 @@ body.light #lookhint{background:rgba(246,247,250,.85);color:#14161C}
 #lookhint{gap:14px;white-space:nowrap}
 #lookhint .pp{display:inline-flex;align-items:center;gap:6px;color:inherit;opacity:.9}
 #lookhint .key{min-width:auto;height:24px;padding:0 8px;font-size:12px}
+#fmtpick{position:absolute;left:24px;bottom:calc(100% + 14px);width:420px;padding:16px;border-radius:28px;display:grid;grid-template-columns:1fr 1fr;gap:10px;background:rgba(17,19,25,var(--pa,.8));border:1px solid rgba(255,255,255,.1);box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 30px 80px rgba(0,0,0,.55);z-index:10}
+#fmtpick .fp-h{grid-column:1/-1;font-size:13px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;opacity:.6;padding:2px 6px}
+#fmtpick .vc{height:56px;justify-content:flex-start;gap:10px;padding:0 14px;border-radius:16px;font-size:16px}
+body.light #fmtpick{background:rgba(246,247,250,var(--pa,.8));color:#14161C;border-color:rgba(255,255,255,.9);box-shadow:inset 0 1px 0 #fff,0 30px 80px rgba(0,0,0,.35)}
 </style>
 </head>
 <body>
@@ -1102,7 +1106,19 @@ function enterVR(){ st.menu=true; st.paused=false; $('#leave').style.display='no
 $('#v-play').onclick=()=>{ st.paused=!st.paused; vrUI(); };
 $('#v-back').onclick=()=>{ st.t=Math.max(0,st.t-10); vrUI(); };
 $('#v-fwd').onclick=()=>{ st.t=Math.min(st.dur,st.t+10); vrUI(); };
-$('#v-fmt').onclick=()=>{ st.fmt=(st.fmt+1)%FORMATS.length; st.auto=false; fmtUI(); vrUI(); vrToast(`Now <b>${FORMATS[st.fmt]}</b> · remembered for this video`); };
+// Format: a click steps to the next format; a long press shows them all to pick one.
+function setFmt(i){ st.fmt=i; st.auto=false; fmtUI(); vrUI(); vrToast(`Now <b>${FORMATS[st.fmt]}</b> · remembered for this video`); }
+function fmtPicker(open){ let pk=$('#fmtpick');
+  if(!open){ if(pk) pk.remove(); return; }
+  if(!pk){ pk=document.createElement('div'); pk.id='fmtpick'; $('#vrmenu').appendChild(pk); }
+  pk.innerHTML = `<div class="fp-h">Pick a format</div>` + FORMATS.map((f,i)=>`<button class="vc${i===st.fmt?' on':''}" data-pf="${i}">${dia(i,30)}<span>${f}</span></button>`).join('');
+  $$('#fmtpick [data-pf]').forEach(b=>b.onclick=e=>{ e.stopPropagation(); fmtPicker(false); setFmt(+b.dataset.pf); });
+}
+let fmtHold=null, fmtLong=false;
+$('#v-fmt').addEventListener('pointerdown',()=>{ fmtLong=false; clearTimeout(fmtHold); fmtHold=setTimeout(()=>{ fmtLong=true; fmtPicker(true); },500); });
+['pointerup','pointerleave'].forEach(ev=>$('#v-fmt').addEventListener(ev,()=>clearTimeout(fmtHold)));
+$('#v-fmt').onclick=()=>{ if(fmtLong){ fmtLong=false; return; } if($('#fmtpick')){ fmtPicker(false); return; } setFmt((st.fmt+1)%FORMATS.length); };
+document.addEventListener('pointerdown',e=>{ if($('#fmtpick') && !e.target.closest('#fmtpick,#v-fmt')) fmtPicker(false); });
 let vtt; function vrToast(h){ const t=$('#vrtoast'); t.innerHTML=h; t.style.display='flex'; clearTimeout(vtt); vtt=setTimeout(()=>t.style.display='none',5000); }
 $('#v-more').onclick=()=>{ $('#leave').style.display='none'; helpOpen(false); $('#h-more').style.display='none'; const m=$('#more'); m.style.display = m.style.display==='grid'?'none':'grid'; };
 function leaveUI(){
@@ -1412,7 +1428,7 @@ function wireExtras(){
 // Physical buttons per hand. Left-handed: the sticks and the View / Menu jobs swap hands.
 const CJ = {
   L: { trig:['Trigger','Press what you point at'], top:['Y','Passthrough on / off'], low:['X','Room on / off'], stick:['Stick','← → 10 s · ↑ ↓ volume'], click:['Click','Next video'], sys:['View','Tap: controls · Hold: Chrome'], grip:['Grip','Hold: second set of jobs'] },
-  R: { trig:['Trigger','Press what you point at'], top:['B','Next format'], low:['A','Play / pause · skip ad'], stick:['Stick','↑ ↓ size · ← → 3D depth'], click:['Click','Face front · hold: rotate'], sys:['Menu','Tap: help · Hold: app home'], grip:['Grip','Hold: second set of jobs'] } };
+  R: { trig:['Trigger','Press what you point at'], top:['B','Tap: next format · Hold: pick one'], low:['A','Play / pause · skip ad'], stick:['Stick','↑ ↓ size · ← → 3D depth'], click:['Click','Face front · hold: rotate'], sys:['Menu','Tap: help · Hold: app home'], grip:['Grip','Hold: second set of jobs'] } };
 const CJG = {
   L: { top:'Cinema on / off', low:'Lying down on / off', stick:'↑ ↓ speed', click:null, grip:'Held · move hand to grab picture' },
   R: { top:'Quality', low:'Subtitles on / off', stick:'↑ ↓ transparency', click:'Shortcut labels on / off', grip:'Held · move hand to grab picture' } };
@@ -1459,7 +1475,7 @@ function ctrlHTML(side, layer, mode){
   return `<svg class="cl-lines" viewBox="0 0 520 340" width="520" height="340">${defs}${g}${lines}</svg>${labels}`; }
 // Short words for the overlay on the controllers themselves
 const CS = { L: { trig:'Select', top:'Passthrough', low:'Room', stick:'Skip · Volume', click:'Next video', sys:'Controls', grip:'Hold: more' },
-             R: { trig:'Select', top:'Format', low:'Play / Pause', stick:'Size · Depth', click:'Recenter', sys:'Help', grip:'Hold: more' } };
+             R: { trig:'Select', top:'Format · hold: pick', low:'Play / Pause', stick:'Size · Depth', click:'Recenter', sys:'Help', grip:'Hold: more' } };
 const CSG = { L: { top:'Cinema', low:'Lying down', stick:'Speed', click:null, grip:'Move: grab picture' },
               R: { top:'Quality', low:'Subtitles', stick:'Transparency', click:'Labels on/off', grip:'Move: grab picture' } };
 function shortJob(side, n, layer){ const other = side === 'L' ? 'R' : 'L', from = (lefty() && ['stick','click','sys'].includes(n)) ? other : side;
@@ -1485,7 +1501,8 @@ function prompts(){
   if (help) return [['Trigger','Select'],['Menu','Close help']];
   if (leave) return [['Trigger','Choose'],['B','Stay in VR']];
   if (more) return [['Trigger','Select'],['Stick','Adjust'],['B','Close More']];
-  return [['A', st.paused ? 'Play' : 'Pause'],['B','Format'],['Stick','Skip · Volume'],['L click','Next video'],['Grip','More']];
+  if ($('#fmtpick')) return [['Trigger','Pick format'],['B','Close']];
+  return [['A', st.paused ? 'Play' : 'Pause'],['B','Format · hold: pick'],['Stick','Skip · Volume'],['L click','Next video'],['Grip','More']];
 }
 const promptKey = () => JSON.stringify(prompts());
 let lastPK = '';
