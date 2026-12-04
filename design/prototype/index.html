@@ -914,7 +914,7 @@ function startVR(){
 }
 
 /* --- app home --- */
-function tile(s,i){ if (!adult() && isMarked(s[3].split('/')[0])) return ''; return `<button class="tile" data-site="${i}"><div class="thumb" style="background-image:${art(SITEART[i]||'mount',s[2].split(','))}"><span class="tag">${s[1]}</span>${heart('s'+i)}</div><div class="tmeta"><b>${s[0]}</b><span>${s[3].split('/')[0]}</span></div></button>`; }
+function tile(s,i){ if (isMarked(s[3].split('/')[0]) && !st.adultView) return ''; return `<button class="tile" data-site="${i}"><div class="thumb" style="background-image:${art(SITEART[i]||'mount',s[2].split(','))}"><span class="tag">${s[1]}</span>${heart('s'+i)}</div><div class="tmeta"><b>${s[0]}</b><span>${s[3].split('/')[0]}</span></div></button>`; }
 function vidcard(v,i){ return `<button class="tile" data-top="${i}"><div class="thumb wide" style="background-image:${art(TOPART[i],v[2].split(','))}"><span class="tag">${v[1]}</span>${heart('v'+i)}<span class="playov">${ICON.play}</span></div><div class="tmeta"><b>${v[0]}</b><span>${ICON.thumb}${LIKES[i]} likes · ${[30,24,13,18,9,41][i]} min</span></div></button>`; }
 // Likes made in the headset wait here until you send them as GitHub votes (on the PC)
 function sendVotes(after){ const n=[...st.likes.values()].filter(v=>v==='pending').length;
@@ -1019,6 +1019,8 @@ function startPage(){
   </div>`;
 }
 function renderHome(){
+  if (st.sf === 4 && !adult()) st.sf = 0;   // locked or turned off: leave the 18+ tab
+  st.adultView = st.tab === 'sites' && st.sf === 4 && adult();
   $$('.nav').forEach(n=>n.classList.toggle('on',n.dataset.tab===st.tab));
   const m=$('#main');
   const search=`<div class="topbar"><div class="search">${ICON.search}<input id="addr" placeholder="Paste a video link or type a site, e.g. youtube.com" autocomplete="off"><kbd>Ctrl V</kbd><button class="btn" id="goaddr">Open</button></div></div>`;
@@ -1028,8 +1030,10 @@ function renderHome(){
     + (st.extAdded ? '' : `<div class="notice" id="extcard"><div class="nicon">${ICON.puzzle}</div><div style="flex:1"><b>Add the browser button</b><span>Send any video here in one click · Chrome or Edge</span></div><button class="btn" id="addchrome">Add to Chrome</button><button class="iconbtn" id="extx" aria-label="Hide">${ICON.x}</button></div>`)
     + contRow(shelf) + shelf('Sites','sites',`<div class="tiles">${SITES.slice(0,6).map(tile).join('')}</div>`)
     + shelf('Most liked','top',`<div class="grid3">${TOP.slice(0,3).map(vidcard).join('')}</div>`);
-  else if(st.tab==='sites') m.innerHTML = search + ph('Sites','Places with VR video that play well in your headset',`<div class="chips" id="schips">${['All','180° / 360°','3D movies','Tours & places'].map((c,i)=>`<button class="chip${(st.sf||0)===i?' on':''}" data-sf="${i}">${c}</button>`).join('')}</div>`) + `<div class="tiles">${SITES.map((s,i)=>[i,s]).filter(([i])=>{const f=st.sf||0; return f===0||(f===1&&i<6)||(f===2&&(i>=6&&i<8||i===12))||(f===3&&i>=8&&i<12);}).map(([i,s])=>tile(s,i)).join('')}</div><div class="muted" style="font-size:13px">The real app lists all 33 here.</div>` + (adultOn() && pinSet() && !st.unlocked ? `<button class="pill" id="unlock18" style="align-self:flex-start">🔒 18+ sites are locked · Unlock</button>` : '');
-  else if(st.tab==='top') m.innerHTML = search + ph('Most liked',"Anonymous likes from Framecast viewers · updated every hour · no accounts" + (adult() ? '' : ' · adult sites hidden')) + `<div class="grid3">${TOP.map(vidcard).join('')}</div>`;
+  else if(st.tab==='sites') m.innerHTML = search + ph('Sites','Places with VR video that play well in your headset',`<div class="chips" id="schips">${['All','180° / 360°','3D movies','Tours & places'].concat(adult() ? ['18+'] : []).map((c,i)=>`<button class="chip${(st.sf||0)===i?' on':''}" data-sf="${i}">${c}</button>`).join('')}</div>`) + (st.adultView
+      ? `<div class="muted" style="font-size:14px">Adult sites only show up here, never on Home, in the other Sites tabs or in Most liked.</div><div class="tiles">${SITES.map((s,i)=>[i,s]).filter(([,s])=>isMarked(s[3].split('/')[0])).map(([i,s])=>tile(s,i)).join('') || '<div class="muted">No 18+ sites yet. Sites marked as 18+ (by you or by enough other people) appear here.</div>'}</div>`
+      : `<div class="tiles">${SITES.map((s,i)=>[i,s]).filter(([i])=>{const f=st.sf||0; return f===0||(f===1&&i<6)||(f===2&&(i>=6&&i<8||i===12))||(f===3&&i>=8&&i<12);}).map(([i,s])=>tile(s,i)).join('')}</div>`) + `<div class="muted" style="font-size:13px">The real app lists all 33 here.</div>` + (adultOn() && pinSet() && !st.unlocked ? `<button class="pill" id="unlock18" style="align-self:flex-start">🔒 18+ sites are locked · Unlock</button>` : '');
+  else if(st.tab==='top') m.innerHTML = search + ph('Most liked',"Anonymous likes from Framecast viewers · updated every hour · no accounts · never includes adult sites") + `<div class="grid3">${TOP.map(vidcard).join('')}</div>`;
   else if(st.tab==='fav') m.innerHTML = favPage();
   else if(st.tab==='hist') m.innerHTML = histPage();
   else if(st.tab==='settings') m.innerHTML = settingsPage();
@@ -1410,7 +1414,7 @@ function settingsPage(){
     <div style="display:flex;flex-direction:column;gap:18px">
       ${card('Appearance', row('Theme', 'Match Windows follows your Windows light or dark setting. The headset follows it too.', `<div class="seg">${Object.entries(THEMES).map(([k,v])=>`<button data-theme="${k}" class="${(store.get('xrvp-theme')||'system')===k?'on':''}">${v}</button>`).join('')}</div>`))}
       ${card('Updates', row('Update channel', ch === 'beta' ? 'Beta: new things first, may have bugs' : 'Normal: tested releases', `<div class="seg"><button data-chan="normal" class="${ch === 'normal' ? 'on' : ''}">Normal</button><button data-chan="beta" class="${ch === 'beta' ? 'on' : ''}">Beta</button></div>`))}
-      ${card('Content', row('Adult (18+) sites', adultOn() ? 'On. Adult sites can open in VR and appear in Sites, search and Most liked.' : 'Off. Framecast won’t open sites on its adult list and hides them from Sites, search and Most liked.', sw('adult', adultOn()))
+      ${card('Content', row('Adult (18+) sites', adultOn() ? 'On. Adult sites can open in VR and appear only in their own 18+ tab under Sites, never on Home or in Most liked.' : 'Off. Framecast won’t open sites on its adult list and hides them from Sites, search and Most liked.', sw('adult', adultOn()))
         + (adultOn() ? row('Lock adult sites with a PIN', !pinSet() ? 'Hide them until a 4-digit PIN is entered. Handy on a shared PC.' : st.unlocked ? 'Unlocked until you close Framecast.' : 'Locked. Adult sites stay hidden until you enter your PIN.',
             `<div style="display:flex;gap:8px;align-items:center">${pinSet() ? (st.unlocked ? '<button class="vc setbtn" id="set-lock">Lock now</button>' : '<button class="vc setbtn" id="set-unlock">Unlock</button>') : ''}${sw('adultpin', pinSet())}</div>`) : '')
         + row('Sites you marked 18+', marked().length ? marked().join(' · ') : 'None yet. Use “Mark this site as 18+” on any site’s page.', marked().length ? `<button class="vc setbtn" id="set-unmark">Clear</button>` : ''))}
