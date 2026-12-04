@@ -915,11 +915,13 @@ function renderHome(){
   $$('[data-site]').forEach(b=>{ const c=colsOf(SITES[+b.dataset.site][2]); b.onclick=()=>openPage(SITES[+b.dataset.site]); b.onmouseenter=()=>setBg(c); b.onmouseleave=()=>setBg(st.bg); });
   $$('[data-top]').forEach(b=>{ const c=colsOf(TOP[+b.dataset.top][2]); b.addEventListener('mouseenter',()=>setBg(c)); b.addEventListener('mouseleave',()=>setBg(st.bg)); });
   setBg(st.bg);
-  $$('[data-top]').forEach(b=>b.onclick=()=>{ const v=TOP[+b.dataset.top]; openPage(['YouTube','',v[2],'youtube.com/watch'],v[0]); });
+  // Default: open the video's page with the Play in VR bar. Setting "Go straight to VR" skips the page.
+  $$('[data-top]').forEach(b=>b.onclick=e=>{ if(e.target.closest('.heart')) return; const i=+b.dataset.top, v=TOP[i];
+    if(direct()) playTop(i); else openPage(['YouTube','',v[2],'youtube.com/watch'],v[0]); });
   const ac=$('#addchrome'); if(ac) ac.onclick=()=>{ $('#extcard').innerHTML='<span style="flex:1;font-size:16px">✓ <b>Chrome button added</b></span>'; setTimeout(()=>{ st.extAdded=true; renderHome(); },1200); };
   const ax=$('#extx'); if(ax) ax.onclick=()=>{ st.extAdded=true; renderHome(); };
   $$('[data-sf]').forEach(b=>b.onclick=()=>{ st.sf=+b.dataset.sf; renderHome(); });
-  const hp=$('#heroplay'); if(hp) hp.onclick=()=>{ const v=TOP[0]; Object.assign(st,{title:v[0],site:['YouTube','',v[2],'youtube.com/watch'],t:0,dur:1830,bg:colsOf(v[2]),from:'app',favKey:'v0'}); fmtFromTag(v[1]); startVR(); };
+  const hp=$('#heroplay'); if(hp) hp.onclick=()=>playTop(0);
   const vs=$('#votesend'); if(vs) vs.onclick=()=>sendVotes(renderHome);
   const vl=$('#votelater'); if(vl) vl.onclick=()=>{ st.voteLater=true; renderHome(); };
   const ga=$('#goaddr'); if(ga) ga.onclick=()=>openPage(['Your link','','#1E3A8A,#0F766E',$('#addr').value||'example.com']);
@@ -927,6 +929,8 @@ function renderHome(){
 }
 
 /* --- video page + in-page panel --- */
+const direct = () => store.get('xrvp-direct') === 'on';
+function playTop(i){ const v=TOP[i]; Object.assign(st,{title:v[0],site:['YouTube','',v[2],'youtube.com/watch'],t:0,dur:1830,bg:colsOf(v[2]),from:'app',favKey:'v'+i}); fmtFromTag(v[1]); startVR(); }
 function openPage(site, title){
   st.bg = colsOf(title ? TOP.find(v=>v[0]===title)[2] : site[2]); setBg(st.bg);
   st.site=site; st.title = title || (site[0]+' – featured VR video');
@@ -1254,7 +1258,8 @@ function settingsPage(){
   const ch = store.get('xrvp-channel') || 'normal';
   return `<h2 class="ph">Settings</h2><div style="display:grid;grid-template-columns:1fr 1fr;gap:18px;align-items:start;overflow:auto">
     <div style="display:flex;flex-direction:column;gap:18px">
-      ${card('Video', row('Picture format', 'How a new video starts', `<select class="dark" id="set-fmt"><option value="auto">Detect it for me</option><option value="ask">Always ask me first</option><option value="flat">Always a flat screen</option></select>`))}
+      ${card('Video', row('Picture format', 'How a new video starts', `<select class="dark" id="set-fmt"><option value="auto">Detect it for me</option><option value="ask">Always ask me first</option><option value="flat">Always a flat screen</option></select>`)
+        + row('Go straight to VR', 'When you pick a video in Framecast (Most liked, Favourites, History), skip its page and start it in the headset. Off: the page opens first with the Play in VR bar, handy for sign-ins and ads.', sw('direct', direct())))}
       ${card('Controllers', row('Shortcut labels on buttons', 'Small A / B / X / Y tags in the headset', sw('chips', store.get('xrvp-chips') !== 'off'))
         + row('Labels on controllers', 'Button names beside your controllers while you watch', sw('pin', pinned()))
         + row('Left-handed', 'Swaps the two sticks and the View / Menu buttons', sw('lefty', lefty()))
@@ -1279,6 +1284,7 @@ function wireExtras(){
     if (k === 'chips') { store.set('xrvp-chips', document.body.classList.contains('nochips') ? 'on' : 'off'); chipsUI(); }
     else if (k === 'lefty') { store.set('xrvp-lefty', lefty() ? 'off' : 'on'); handUI(); }
     else if (k === 'pin') { store.set('xrvp-pin', pinned() ? 'off' : 'on'); }
+    else if (k === 'direct') { store.set('xrvp-direct', direct() ? 'off' : 'on'); }
     else if (k === 'sharelikes') { store.set('xrvp-sharelikes', shareLikes() ? 'off' : 'on'); }
     else store.set('xrvp-log', store.get('xrvp-log') === 'off' ? 'on' : 'off');
     renderHome(); });
