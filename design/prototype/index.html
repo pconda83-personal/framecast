@@ -286,6 +286,8 @@ select.dark{background:#16181F;border-color:var(--line2);border-radius:9px}
 .vm-row{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:12px}
 .vm-l,.vm-c,.vm-r{display:flex;align-items:center;gap:12px}
 .vm-c{gap:20px}
+#s-vr #v-fav.on{background:rgba(255,92,108,.22);box-shadow:inset 0 0 0 1.5px rgba(255,120,135,.7)}
+#s-vr #v-fav.on svg{fill:#FF5C6C;stroke:#FF5C6C}
 .vm-r{justify-content:flex-end}
 .vm-sep{width:1px;height:44px;background:rgba(255,255,255,.12);margin:0 4px;flex:none}
 #s-vr .vc{background:rgba(255,255,255,.09);box-shadow:inset 0 0 0 1px rgba(255,255,255,.06);color:#fff;transition:background .15s,transform .15s,box-shadow .15s}
@@ -340,11 +342,46 @@ select.dark{background:#16181F;border-color:var(--line2);border-radius:9px}
 .cbtn.hit{fill:#3E7BFA!important}
 #ctrls{position:absolute;inset:0;pointer-events:none;z-index:7;display:none}
 #vrmenu,#more,#upnext{z-index:9}
-#ctrls .cwrap{position:absolute;top:212px;transform:scale(.78);opacity:.95}
-#ctrls #pc-l{left:-8px;transform-origin:left top}
-#ctrls #pc-r{right:-8px;transform-origin:right top}
+#ctrls .cwrap{position:absolute;top:236px;width:420px;height:460px}
+#ctrls #pc-l{left:10px;transform:perspective(1100px) rotateX(16deg) rotateZ(9deg)}
+#ctrls #pc-r{right:10px;transform:perspective(1100px) rotateX(16deg) rotateZ(-9deg)}
+.ct{position:absolute;height:28px;padding:0 10px;border-radius:9px;display:flex;align-items:center;background:rgba(12,14,19,.86);box-shadow:0 0 0 1px rgba(255,255,255,.2),0 6px 16px rgba(0,0,0,.4);font-size:14px;font-weight:600;color:#fff;white-space:nowrap;transition:background .15s}
+.ct.alt{box-shadow:0 0 0 1.5px #FFB224,0 6px 16px rgba(0,0,0,.4);color:#FFE2A8}
+.ct.dim{opacity:.45}
+.ct.hit{background:rgba(62,123,250,.9)}
 #ctrls .cl{background:rgba(17,19,25,.78);box-shadow:0 0 0 1px rgba(255,255,255,.1)}
 #ctrls .cl.hit{background:rgba(62,123,250,.8)}
+/* ===== Glass theme for the PC app: Dark, Light, or Match Windows (the headset always stays dark) ===== */
+#s-home{background:#0E1016!important;color:var(--t1)}
+#s-home .bg{inset:-140px;height:auto;filter:blur(90px) saturate(150%)}
+#s-home .bgshade{background:linear-gradient(180deg,rgba(10,11,15,.22),rgba(10,11,15,.58))}
+#s-home .side.glass{background:rgba(255,255,255,.05);backdrop-filter:blur(40px) saturate(180%);-webkit-backdrop-filter:blur(40px) saturate(180%);border-right:1px solid rgba(255,255,255,.10)}
+#s-home .search,#s-home .main .glass,#s-home .hs,#s-home .chip:not(.on),#s-home .seg,#s-home .notice{backdrop-filter:blur(30px) saturate(170%);-webkit-backdrop-filter:blur(30px) saturate(170%);box-shadow:inset 0 1px 0 rgba(255,255,255,.10),0 8px 24px rgba(0,0,0,.18)}
+#s-home .search,#s-home .main .glass,#s-home .hs,#s-home .chip:not(.on),#s-home .seg{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12)}
+#modal{background:rgba(28,30,38,.72);backdrop-filter:blur(40px) saturate(180%);-webkit-backdrop-filter:blur(40px) saturate(180%)}
+body.light #s-home{--t1:#14161C;--t2:rgba(20,22,28,.66);--t3:rgba(20,22,28,.46);--s1:rgba(255,255,255,.35);--s2:rgba(255,255,255,.5);--s3:rgba(255,255,255,.8);--line:rgba(20,22,28,.08);--line2:rgba(20,22,28,.12);background:#EEF0F5!important}
+body.light #s-home .bg{filter:blur(90px) saturate(120%) brightness(1.9);opacity:.85}
+body.light #s-home .bgshade{background:linear-gradient(180deg,rgba(246,247,251,.30),rgba(246,247,251,.62))}
+body.light #s-home .side.glass{background:rgba(255,255,255,.45);border-right-color:rgba(255,255,255,.75)}
+body.light #s-home .search,body.light #s-home .main .glass,body.light #s-home .hs,body.light #s-home .chip:not(.on),body.light #s-home .seg{background:rgba(255,255,255,.55);border-color:rgba(255,255,255,.85);box-shadow:inset 0 1px 0 #fff,0 8px 24px rgba(30,40,80,.08)}
+body.light #s-home .notice{background:rgba(255,255,255,.55);border-color:rgba(62,123,250,.35);box-shadow:0 8px 24px rgba(30,40,80,.08)}
+body.light #s-home .nicon{color:#2D5BF5}
+.hero{color:#fff}
+body.light #s-home .chip.on,body.light #s-home .seg button.on{background:#14161C;color:#fff}
+body.light #s-home .seg button{color:var(--t1)}
+body.light #s-home .sw{background:rgba(20,22,28,.18)}
+body.light #s-home .sw.on{background:var(--acc)}
+body.light #s-home .main .vc{background:rgba(255,255,255,.75);color:var(--t1);border-color:rgba(20,22,28,.1)}
+body.light #s-home #set-uninst{color:#fff}
+body.light #s-home select.dark{background:rgba(255,255,255,.85);color:var(--t1)}
+body.light #s-home .search input{color:var(--t1)}
+body.light #s-home .thumb{box-shadow:0 0 0 1px rgba(20,22,28,.06),0 12px 28px -14px rgba(30,40,80,.45)}
+body.light #s-home .bar{background:rgba(20,22,28,.12)}body.light #s-home .bar i{background:#14161C}
+body.light #scrim{background:rgba(220,224,235,.45)}
+body.light #modal{background:rgba(255,255,255,.78);color:#14161C;border-color:rgba(255,255,255,.9)}
+body.light #modal .muted{color:rgba(20,22,28,.66)}
+body.light #modal b[style*="color:#fff"]{color:#14161C!important}
+body.light #modal .pill{color:#14161C!important;background:rgba(20,22,28,.06)}
 </style>
 </head>
 <body>
@@ -356,6 +393,7 @@ select.dark{background:#16181F;border-color:var(--line2);border-radius:9px}
   <button data-go="vr">In the headset</button>
   <span class="sp"></span>
   <label>Simulate <select id="sim"><option value="">nothing going wrong</option><option value="ad">an ad before the video</option><option value="fail">the video fails in VR</option><option value="steamvr">SteamVR not running</option><option value="notrun">the app isn't running</option></select></label>
+  <label>Theme <select id="theme"><option value="system">Match Windows</option><option value="light">Light</option><option value="dark">Dark</option></select></label>
   <label><input type="checkbox" id="hints" checked> Show hints</label>
 </div>
 <div id="stage"><div id="frame">
@@ -471,7 +509,7 @@ select.dark{background:#16181F;border-color:var(--line2);border-radius:9px}
       <span style="flex:1"></span>
       <div class="seg" id="hlayer"><button data-hl="0" class="on">Buttons</button><button data-hl="1">Holding grip</button></div>
       <button class="vc" id="hlist" style="height:56px;padding:0 22px;font-size:16px;border-radius:16px">Full list</button>
-      <button class="vc" id="hpin" style="height:56px;padding:0 22px;font-size:16px;border-radius:16px"><svg class="i" viewBox="0 0 24 24" style="width:22px;height:22px"><path d="M12 17v5M9 3h6l-1 7 4 4H6l4-4z"/></svg><span>Pin to controllers</span></button>
+      <button class="vc" id="hpin" style="height:56px;padding:0 22px;font-size:16px;border-radius:16px"><svg class="i" viewBox="0 0 24 24" style="width:22px;height:22px"><path d="M12 17v5M9 3h6l-1 7 4 4H6l4-4z"/></svg><span>Show on my controllers</span></button>
     </div>
     <div id="hpics"><div class="cwrap" id="hc-l"></div><div class="cmid">Hold <b>grip</b> for a second set of jobs</div><div class="cwrap" id="hc-r"></div></div>
     <div id="helpbody" style="display:none">
@@ -536,8 +574,9 @@ select.dark{background:#16181F;border-color:var(--line2);border-radius:9px}
     <div id="track"><div id="vfill"></div><div id="vknob"></div></div>
     <div class="vm-row">
       <div class="vm-l">
-      <button class="vc" id="v-next" data-key="L click" style="width:60px;height:60px" aria-label="Next video"><svg viewBox="0 0 24 24" style="width:24px;height:24px"><path d="M5.5 5.2v13.6c0 .7.8 1.1 1.4.7l9.6-6.8c.5-.4.5-1.1 0-1.4L6.9 4.5c-.6-.4-1.4 0-1.4.7z" fill="currentColor"/><rect x="17.5" y="4.5" width="2.4" height="15" rx="1.2" fill="currentColor"/></svg></button>
       <button class="vc" id="v-like" style="height:60px;padding:0 20px 0 16px;font-size:17px;border-radius:20px" aria-label="Like this video"><svg class="i" viewBox="0 0 24 24" style="width:24px;height:24px;stroke-width:1.9"><path d="M7 10v11H4V10zM7 10l4-7a2 2 0 0 1 3 2l-1 5h6a2 2 0 0 1 2 2.3l-1.4 7A2 2 0 0 1 17.6 21H7"/></svg><span>Like</span></button>
+      <button class="vc" id="v-fav" style="height:60px;padding:0 20px 0 16px;font-size:17px;border-radius:20px" aria-label="Save to Favourites"><svg class="i" viewBox="0 0 24 24" style="width:24px;height:24px;stroke-width:1.9"><path d="M12 20s-7-4.5-9-9a4.5 4.5 0 0 1 9-3 4.5 4.5 0 0 1 9 3c-2 4.5-9 9-9 9z"/></svg><span>Favourite</span></button>
+      <button class="vc" id="v-next" data-key="L click" style="width:60px;height:60px" aria-label="Next video"><svg viewBox="0 0 24 24" style="width:24px;height:24px"><path d="M5.5 5.2v13.6c0 .7.8 1.1 1.4.7l9.6-6.8c.5-.4.5-1.1 0-1.4L6.9 4.5c-.6-.4-1.4 0-1.4.7z" fill="currentColor"/><rect x="17.5" y="4.5" width="2.4" height="15" rx="1.2" fill="currentColor"/></svg></button>
       </div>
       <div class="vm-c">
       <button class="vc" id="v-back" style="width:64px;height:64px" aria-label="Back 10 seconds"><svg class="i" viewBox="0 0 24 24" style="width:30px;height:30px;stroke-width:1.8"><path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3"/><path d="M4.5 3.5v4h4"/><text x="12.3" y="15.2" text-anchor="middle" font-size="7" font-weight="700" fill="currentColor" stroke="none" font-family="Inter,sans-serif">10</text></svg></button>
@@ -810,6 +849,7 @@ function hero(){ const v = TOP[0];
 st.bg = null;   // no website yet: plain, like a blank Chrome tab
 const bgCss = ([a,b]) => `radial-gradient(55% 60% at 22% 28%, ${a} 0%, transparent 72%), radial-gradient(60% 65% at 78% 72%, ${b} 0%, transparent 72%), radial-gradient(40% 40% at 70% 15%, ${a}99 0%, transparent 70%), #202124`;
 function setBg(cols){
+  if(!cols && st.screen==='home') cols=['#1E3A8A','#0F766E'];   // home always has a soft colour field behind the glass
   if(!cols){ $$('.screen .bg').forEach(l=>{ l.style.opacity='0'; l.dataset.c=''; }); return; }
   $$('.screen').forEach(sc=>{ const A=sc.querySelector('.bg.a'), B=sc.querySelector('.bg.b'); if(!A) return;
     const showB = A.style.opacity!=='0'; const nxt = showB?B:A, cur = showB?A:B;
@@ -892,6 +932,7 @@ const mmss = s => `${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,'0'
 function vrUI(){
   { const ak=st.title+'|'+(st.bg||''); if($('#scene').dataset.ak!==ak){ const a=artFor(st.title,st.bg); $('#scene').dataset.ak=ak; ['#scene','#screenwin','#vthumb'].forEach(q=>$(q).style.backgroundImage=a); } }
   $('#vsub').textContent=`${st.site && st.site[0]!=='Your link' ? st.site[0] : 'ExampleTube'} · ${FORMATS[st.fmt]} · ${QUAL[st.q]}`;
+  { const fk = vrFavKey(), on = st.favs.has(fk); $('#v-fav').classList.toggle('on', on); $('#v-fav span').textContent = on ? 'Saved' : 'Favourite'; }
   { const lk = st.likes.get(st.title); $('#v-like').classList.toggle('on', !!lk); $('#v-like span').textContent = lk ? 'Liked' : 'Like'; }
   $('#vtitle').textContent=st.title; $('#vtime').textContent=`${mmss(st.t)} / ${mmss(st.dur)}`; $('#vfill').style.width=(st.t/st.dur*100)+'%';
   $('#v-play').innerHTML = st.paused?PLAY:PAUSE; $('#v-fmt').innerHTML=dia(st.fmt,34)+' '+FORMATS[st.fmt];
@@ -1118,6 +1159,8 @@ function nextVideo(key){ remember();
   const msg = `Next: <b>${v[0]}</b> · as ${FORMATS[st.fmt]}`; key ? ctl(key, msg) : vrToast(msg); }
 $('#v-next').onclick = () => nextVideo();
 // Like in the headset: only noted here. The GitHub vote happens later on the PC (home page reminder).
+function vrFavKey(){ const i = TOP.findIndex(v => v[0] === st.title); return i >= 0 ? 'v' + i : st.favKey || 't:' + st.title; }
+$('#v-fav').onclick = () => { const k = vrFavKey(); toggleFav(k); vrUI(); vrToast(st.favs.has(k) ? '<b>Saved to Favourites</b> · on this PC' : 'Removed from Favourites'); };
 $('#v-like').onclick = () => { if (st.likes.get(st.title) === 'sent') return vrToast('You already voted for this one on GitHub');
   if (st.likes.has(st.title)) { st.likes.delete(st.title); vrUI(); return vrToast('Like removed'); }
   st.likes.set(st.title, 'pending'); st.voteLater = false; vrUI(); vrToast('<b>Liked</b> · back on your PC we&rsquo;ll ask you to send your vote'); };
@@ -1179,6 +1222,7 @@ function settingsPage(){
         + row('First-time walkthrough', 'The 3-step intro in the headset', `<button class="vc setbtn" id="set-walk">Show again</button>`))}
     </div>
     <div style="display:flex;flex-direction:column;gap:18px">
+      ${card('Appearance', row('Theme', 'Match Windows follows your Windows light or dark setting. The headset always stays dark.', `<div class="seg">${Object.entries(THEMES).map(([k,v])=>`<button data-theme="${k}" class="${(store.get('xrvp-theme')||'system')===k?'on':''}">${v}</button>`).join('')}</div>`))}
       ${card('Updates', row('Update channel', ch === 'beta' ? 'Beta: new things first, may have bugs' : 'Normal: tested releases', `<div class="seg"><button data-chan="normal" class="${ch === 'normal' ? 'on' : ''}">Normal</button><button data-chan="beta" class="${ch === 'beta' ? 'on' : ''}">Beta</button></div>`))}
       ${card('Privacy', row('Keep an error log', 'Stays on this PC. Nothing is sent unless you press Report a problem.', sw('log', store.get('xrvp-log') !== 'off'))
         + row('Error log', 'See what was recorded', `<button class="vc setbtn" id="set-logs">Open folder</button>`))}
@@ -1197,6 +1241,7 @@ function wireExtras(){
     else if (k === 'pin') { store.set('xrvp-pin', pinned() ? 'off' : 'on'); }
     else store.set('xrvp-log', store.get('xrvp-log') === 'off' ? 'on' : 'off');
     renderHome(); });
+  $$('[data-theme]').forEach(b => b.onclick = () => { store.set('xrvp-theme', b.dataset.theme); themeUI(); renderHome(); });
   $$('[data-chan]').forEach(b => b.onclick = () => { store.set('xrvp-channel', b.dataset.chan); renderHome(); });
   const w = $('#set-walk'); if (w) w.onclick = () => { store.set('xrvp-walk', ''); w.textContent = '✓ Next time in VR'; };
   const lg = $('#set-logs'); if (lg) lg.onclick = () => { modal(`<b style="font-size:20px">Error log</b><div class="muted" style="font-size:14px">Opens <b style="color:#fff">%LOCALAPPDATA%\\Framecast\\errors.jsonl</b> in File Explorer. It's a plain text file you can read.</div><div style="display:flex;justify-content:flex-end"><button class="btn" id="m-ok">OK</button></div>`); $('#m-ok').onclick = closeModal; };
@@ -1222,11 +1267,11 @@ function jobs(side, layer){
     let txt = n === 'sys' ? CJ[from].sys[1] : CJ[from][n][1], alt = false;
     if (layer && n !== 'trig' && n !== 'sys') { const g = CJG[(sw && ['stick','click'].includes(n)) ? from : side][n]; txt = g; alt = true; }
     return [n, base[0], txt, alt]; }); }
-function ctrlHTML(side, layer){
-  const mx = x => side === 'L' ? 170 - x : x, ox = side === 'L' ? 0 : 350, oy = 22;
+function ctrlHTML(side, layer, mode){
+  const mx = x => side === 'L' ? 170 - x : x, ox = mode === 'on' ? 100 : side === 'L' ? 0 : 350, oy = mode === 'on' ? 46 : 22;
   const P = { trig:[85,16], top:[118,66], low:[112,102], stick:[60,80], click:[60,80], sys:[64,128], grip:[54,206] };
   const cls = n => `cbtn cb-${side}-${n}`;
-  const g = `<g transform="translate(${ox} ${oy})">
+  const g = `<g transform="translate(${ox} ${oy})${mode === 'on' ? ' scale(1.3)' : ''}">
     <path d="M${mx(58)} 140 C${mx(50)} 182 ${mx(54)} 244 ${mx(66)} 286 Q85 300 ${mx(104)} 286 C${mx(116)} 244 ${mx(120)} 182 ${mx(112)} 140Z" fill="url(#cbg)" stroke="rgba(255,255,255,.2)" stroke-width="1.5"/>
     <path class="${cls('grip')}" d="M${mx(57)} 168 C${mx(51)} 198 ${mx(53)} 236 ${mx(61)} 266" stroke="#3B404C" stroke-width="9" stroke-linecap="round" fill="none"/>
     <rect class="${cls('trig')}" x="66" y="8" width="38" height="14" rx="7" fill="#2C3039" stroke="rgba(255,255,255,.3)"/>
@@ -1240,22 +1285,39 @@ function ctrlHTML(side, layer){
     <text x="${mx(112)}" y="106.5" text-anchor="middle" font-size="12" font-weight="700" fill="#fff" font-family="Inter,sans-serif">${CJ[side].low[0]}</text>
     <circle class="${cls('sys')}" cx="${mx(64)}" cy="128" r="7" fill="#2C3039" stroke="rgba(255,255,255,.4)"/>
   </g>`;
+  const defs = `<defs><linearGradient id="cfg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2A2E38"/><stop offset="1" stop-color="#16181E"/></linearGradient><linearGradient id="cbg" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#1A1D24"/><stop offset=".5" stop-color="#252933"/><stop offset="1" stop-color="#14161B"/></linearGradient></defs>`;
+  if (mode === 'on') {   // short tags sitting right on each button, like a game's controller overlay
+    const OFF = { trig:[0,-16,'c'], top:[20,0], low:[20,0], stick:[-28,-17], click:[-28,21], sys:[-14,12], grip:[-14,0] };
+    const tags = ROWS.map(n => { const [px, py] = P[n], [dx0, dy, c] = OFF[n], dx = side === 'L' ? -dx0 : dx0;
+      const x = ox + mx(px) * 1.3 + dx, y = oy + py * 1.3 + dy, t = shortJob(side, n, layer);
+      const al = c ? 'translate(-50%,-100%)' : dx < 0 ? 'translate(-100%,-50%)' : 'translate(0,-50%)';
+      return `<div class="ct cl-${side}-${n}${t.alt ? ' alt' : ''}${t.txt ? '' : ' dim'}" style="left:${x.toFixed(0)}px;top:${y.toFixed(0)}px;transform:${al}">${t.txt || '–'}</div>`; }).join('');
+    return `<svg class="cl-lines" viewBox="0 0 420 460" width="420" height="460">${defs}${g}</svg>${tags}`;
+  }
   const rows = jobs(side, layer); let lines = '', labels = '';
   rows.forEach(([n, key, txt, alt], i) => { const ly = 22 + i * 46, [px0, py0] = P[n], px = ox + mx(px0), py = oy + py0;
     const ax = side === 'L' ? 222 : 298, bx = side === 'L' ? 206 : 314;
     lines += `<path d="M${px} ${py} L${bx} ${ly} L${ax} ${ly}" fill="none" stroke="rgba(255,255,255,.4)" stroke-width="1.3"/><circle cx="${px}" cy="${py}" r="3" fill="#fff"/>`;
     labels += `<div class="cl cl-${side}-${n}${side === 'R' ? ' r' : ''}${txt ? '' : ' dim'}${alt ? ' alt' : ''}" style="top:${ly - 16}px;${side === 'L' ? 'left:226px' : 'right:226px'}"><span class="ck">${key}</span><span>${txt || 'Not used'}</span></div>`; });
-  return `<svg class="cl-lines" viewBox="0 0 520 340" width="520" height="340"><defs><linearGradient id="cfg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2A2E38"/><stop offset="1" stop-color="#16181E"/></linearGradient><linearGradient id="cbg" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#1A1D24"/><stop offset=".5" stop-color="#252933"/><stop offset="1" stop-color="#14161B"/></linearGradient></defs>${g}${lines}</svg>${labels}`; }
+  return `<svg class="cl-lines" viewBox="0 0 520 340" width="520" height="340">${defs}${g}${lines}</svg>${labels}`; }
+// Short words for the overlay on the controllers themselves
+const CS = { L: { trig:'Select', top:'Passthrough', low:'Room', stick:'Skip · Volume', click:'Next video', sys:'Controls', grip:'Hold: more' },
+             R: { trig:'Select', top:'Format', low:'Play / Pause', stick:'Size · Depth', click:'Recenter', sys:'Help', grip:'Hold: more' } };
+const CSG = { L: { top:'Cinema', low:'Lying down', stick:'Speed', click:null, grip:'Move: grab picture' },
+              R: { top:'Quality', low:'Subtitles', stick:'Transparency', click:'Labels on/off', grip:'Move: grab picture' } };
+function shortJob(side, n, layer){ const other = side === 'L' ? 'R' : 'L', from = (lefty() && ['stick','click','sys'].includes(n)) ? other : side;
+  if (layer && n !== 'trig' && n !== 'sys') return { txt: CSG[['stick','click'].includes(n) ? from : side][n], alt: true };
+  return { txt: CS[from][n], alt: false }; }
 function ctrlsUI(){
   const layer = st.grip ? 1 : (st.hl || 0), helpOn = $('#help').classList.contains('open');
   $('#hc-l').innerHTML = ctrlHTML('L', layer); $('#hc-r').innerHTML = ctrlHTML('R', layer);
   $$('#hlayer button').forEach(b => b.classList.toggle('on', +b.dataset.hl === layer));
-  const on = pinned(); $('#hpin').classList.toggle('on', on); $('#hpin span').textContent = on ? 'Pinned to controllers' : 'Pin to controllers';
+  const on = pinned(); $('#hpin').classList.toggle('on', on); $('#hpin span').textContent = on ? 'Showing on controllers' : 'Show on my controllers';
   $('#t-pin').classList.toggle('on', on); $('#pinst').textContent = on ? 'On' : 'Off';
   const show = on && st.screen === 'vr' && !helpOn; $('#ctrls').style.display = show ? 'block' : 'none';
-  if (show) { $('#pc-l').innerHTML = ctrlHTML('L', st.grip ? 1 : 0); $('#pc-r').innerHTML = ctrlHTML('R', st.grip ? 1 : 0); }
+  if (show) { $('#pc-l').innerHTML = ctrlHTML('L', st.grip ? 1 : 0, 'on'); $('#pc-r').innerHTML = ctrlHTML('R', st.grip ? 1 : 0, 'on'); }
 }
-function pinToggle(){ store.set('xrvp-pin', pinned() ? 'off' : 'on'); ctrlsUI(); vrToast(pinned() ? 'Labels pinned beside your controllers · look down at them any time' : 'Controller labels hidden'); }
+function pinToggle(){ store.set('xrvp-pin', pinned() ? 'off' : 'on'); ctrlsUI(); vrToast(pinned() ? 'Labels now sit on your controllers · hold grip for the second set' : 'Controller labels hidden'); }
 $('#hpin').onclick = () => { pinToggle(); if (pinned()) helpOpen(false); };
 $('#t-pin').onclick = pinToggle;
 $$('#hlayer button').forEach(b => b.onclick = () => { st.hl = +b.dataset.hl; ctrlsUI(); });
@@ -1285,6 +1347,14 @@ function coach(i){ const o = $('#coach');
   $('#c-next').onclick = () => coach(i + 1);
   $('#c-skip').onclick = () => { store.set('xrvp-walk', 'done'); coach(-1); }; }
 
+// Light / Dark / Match Windows (the PC screens; the headset always stays dark)
+const THEMES = { system:'Match Windows', light:'Light', dark:'Dark' };
+const mqLight = matchMedia('(prefers-color-scheme: light)');
+function themeUI(){ const t = store.get('xrvp-theme') || 'system';
+  document.body.classList.toggle('light', t === 'light' || (t === 'system' && mqLight.matches)); $('#theme').value = t; }
+mqLight.addEventListener('change', themeUI);
+$('#theme').onchange = () => { store.set('xrvp-theme', $('#theme').value); themeUI(); if (st.screen === 'home') renderHome(); };
+themeUI();
 handUI();
 go('chrome');
 </script>
