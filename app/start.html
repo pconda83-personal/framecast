@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Framecast</title>
+<link rel="icon" href="logo.svg">
 <!-- The app home page: a sidebar (Watch, Library, App) and one view at a time. Design: design/prototype.
      Talks to the app through window.__xrvpApp (app/actions.js) when it runs inside the app window. -->
 <style>
@@ -21,6 +22,7 @@
   nav { padding: 22px 14px; display: flex; flex-direction: column; gap: 2px; border-right: 1px solid var(--line); backdrop-filter: blur(40px); }
   .brand { display: flex; align-items: center; gap: 10px; padding: 0 10px 14px; font-size: 19px; font-weight: 700; }
   .brand small { display: block; font-size: 12px; font-weight: 400; color: var(--t2); }
+  .brand .logo { width: 46px; }   /* logo.svg: made from design/brand by scripts/make-icons.js */
   .beta { margin-left: 6px; padding: 1px 7px; border-radius: 6px; background: var(--warn); color: #000; font-size: 11px; font-weight: 700; }
   .navsec { font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--t2); padding: 14px 12px 4px; }
   nav button { all: unset; padding: 9px 12px; border-radius: 12px; cursor: pointer; }
@@ -68,7 +70,7 @@
 <body>
 <div class="layout">
 <nav>
-  <div class="brand" id="appname">Framecast<small>VR Video Player</small></div>
+  <div class="brand" id="appname"><img src="logo.svg" alt="" class="logo"><div>Framecast<small>VR Video Player</small></div></div>
   <div class="navsec">Watch</div>
   <button data-view="home" class="on">Home</button>
   <button data-view="sites">Sites</button>
@@ -186,7 +188,7 @@
 
   // The Beta says so, so nobody mistakes it for the normal app.
   if (window.__xrvpChannel && window.__xrvpChannel.id === 'beta') {
-    $('appname').insertAdjacentHTML('beforeend', '<span class="beta" title="A test version: thanks for trying it">BETA</span>');
+    $('appname').querySelector('small').insertAdjacentHTML('beforebegin', '<span class="beta" title="A test version: thanks for trying it">BETA</span>');
     document.title = window.__xrvpChannel.name;
   }
 

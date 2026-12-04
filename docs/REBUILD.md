@@ -32,3 +32,4 @@ Each step is saved (committed and pushed) as soon as it works. ✅ done · ⏳ i
 - Read the step's part of the prototype first; it is the spec.
 - Run `npm test` and `npm run lint` before every push.
 - Update the table above in the same commit as the work.
+- The logo lives in `design/brand/framecast-logo.svg`. After changing it, run `node scripts/make-icons.js` (icons, `logo.svg` copies) and copy its path data into `page/vr-menu.js` (LOGO).

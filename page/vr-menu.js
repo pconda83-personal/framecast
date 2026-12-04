@@ -27,7 +27,27 @@
     const inRow = BUTTONS.filter(b => b.row === row);
     const gap = 16, w = (MENU_W - 80 - gap * (inRow.length - 1)) / inRow.length;
     inRow.forEach((b, i) => Object.assign(b, { x: 40 + i * (w + gap), y: 180 + row * 116, w, h: 96 }));
-  });  const fmt = s => {
+  });  // The Framecast logo, top left of the menu. Shapes copied from design/brand/framecast-logo.svg
+  // (lines are drawn 68 wide in its own units; it spans x 150-1595, y 150-960).
+  const LOGO = {
+    lines: new Path2D('M846 642C930 610 960 690 1010 780C1035 820 1050 824 1080 824H1310Q1474 824 1474 660V370Q1474 201 1310 201H434Q270 201 270 370V660Q270 710 292 742'
+      + 'M354 653A205 205 0 0 1 559 858M354 528A330 330 0 0 1 684 858M354 403A455 455 0 0 1 809 858'),
+    shapes: new Path2D('M477 843A95 95 0 1 1 287 843A95 95 0 1 1 477 843Z'
+      + 'M226 373H270V660H226A58 58 0 0 1 168 602V431A58 58 0 0 1 226 373Z'
+      + 'M1474 373H1518A58 58 0 0 1 1576 431V602A58 58 0 0 1 1518 660H1474Z'),
+    width: 110,   // on the menu, in pixels; the height follows
+  };
+  function drawLogo(ctx, x, y) {
+    const scale = LOGO.width / 1445;
+    ctx.save();
+    ctx.translate(x - 150 * scale, y - 150 * scale); ctx.scale(scale, scale);
+    const colors = ctx.createLinearGradient(170, 0, 1580, 0);
+    colors.addColorStop(0, '#22d3ee'); colors.addColorStop(0.5, '#6366f1'); colors.addColorStop(1, '#d946ef');
+    ctx.strokeStyle = ctx.fillStyle = colors; ctx.lineWidth = 68;
+    ctx.stroke(LOGO.lines); ctx.fill(LOGO.shapes);
+    ctx.restore();
+  }
+  const fmt = s => {
     if (!isFinite(s)) return '--:--';
     s = Math.max(0, Math.floor(s));
     const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, ss = String(s % 60).padStart(2, '0');
@@ -50,7 +70,8 @@
       + (turned ? `   ·   Turned ${turned > 0 ? turned + '° right' : -turned + '° left'}` : '')
       + (s.rot ? `   ·   Rotated ${s.rot * 90}°` : '')
       + (s.stereo && Math.abs(s.depth) > 0.0001 ? `   ·   Depth ${s.depth > 0 ? '+' : ''}${Math.round(s.depth / 0.004)}` : '');
-    ctx.fillText((s.paused ? '⏸  Paused' : '▶  Playing') + '   ·   ' + s.modeLabel + extra, 40, 62);
+    drawLogo(ctx, 40, 32);
+    ctx.fillText((s.paused ? '⏸  Paused' : '▶  Playing') + '   ·   ' + s.modeLabel + extra, 40 + LOGO.width + 24, 62);
     ctx.textAlign = 'right'; ctx.font = '38px Segoe UI, sans-serif';
     ctx.fillText(`${fmt(s.time)} / ${fmt(s.duration)}`, MENU_W - 40, 62);
     ctx.fillStyle = s.hover === 'bar' ? '#4a4f58' : '#33363d'; ctx.fillRect(BAR.x, BAR.y, BAR.w, BAR.h);

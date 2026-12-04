@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="150 150 1445 810">
+  <!-- Framecast logo, in color: a headset with a "casting" signal (dot and three waves).
+       Traced from the designs in originals/. One gradient runs across the whole mark.
+       The same shapes are drawn in the player (page/vr-menu.js, LOGO) and made into the icons
+       (scripts/make-icons.js). Change them here first, then copy the path data there. -->
+  <defs>
+    <linearGradient id="fc" gradientUnits="userSpaceOnUse" x1="170" y1="0" x2="1580" y2="0">
+      <stop offset="0" stop-color="#22d3ee"/>
+      <stop offset="0.5" stop-color="#6366f1"/>
+      <stop offset="1" stop-color="#d946ef"/>
+    </linearGradient>
+  </defs>
+  <g fill="none" stroke="url(#fc)" stroke-width="68">
+    <!-- headset: from the nose, round the right lens and over the top, down the left side -->
+    <path d="M846 642C930 610 960 690 1010 780C1035 820 1050 824 1080 824H1310Q1474 824 1474 660V370Q1474 201 1310 201H434Q270 201 270 370V660Q270 710 292 742"/>
+    <!-- the signal: three quarter circles round the dot -->
+    <path d="M354 653A205 205 0 0 1 559 858M354 528A330 330 0 0 1 684 858M354 403A455 455 0 0 1 809 858"/>
+  </g>
+  <g fill="url(#fc)">
+    <circle cx="382" cy="843" r="95"/>
+    <!-- the straps on each side -->
+    <rect x="168" y="373" width="102" height="287" rx="58"/>
+    <rect x="1474" y="373" width="102" height="287" rx="58"/>
+  </g>
+</svg>
