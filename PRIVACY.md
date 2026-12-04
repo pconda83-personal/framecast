@@ -17,7 +17,7 @@ The extension does not store this information, does not track your browsing, has
 
 ## The Framecast app
 
-The app opens the pages you choose in its own browser window on your PC, like any web browser. That window keeps its own cookies, history and settings in `%LOCALAPPDATA%\Framecast` on your PC. Your favourites, likes, history and settings are kept there too (`library.json`); an adult-site PIN is stored only as a one-way hash. The app writes a log (`launcher.log` in the app folder) to help with troubleshooting; it names the sites you opened, not the pages or videos, and it stays on your PC.
+The app opens the pages you choose in its own browser window on your PC, like any web browser. That window keeps its own cookies, history and settings in `%LOCALAPPDATA%\Framecast` on your PC. Your favourites, likes, history and settings are kept there too (`library.json`); an adult-site PIN is stored only as a one-way hash. Small pictures of the pages and videos you open, for the home screen's tiles, are kept there too (`thumbs`). The app writes a log (`launcher.log` in the app folder) to help with troubleshooting; it names the sites you opened, not the pages or videos, and it stays on your PC.
 
 ### Update check
 
