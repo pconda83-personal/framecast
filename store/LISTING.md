@@ -4,7 +4,7 @@ Everything for publishing the extension, field by field, in the order the
 [Developer Dashboard](https://chrome.google.com/webstore/devconsole) asks for it.
 
 **Files**
-- Package to upload: `dist/XR-Video-Player-extension-<version>-chrome-web-store.zip` (made by `npm run build`; the same extension without the `key`, which the store doesn't accept)
+- Package to upload: `dist/Framecast-extension-<version>-chrome-web-store.zip` (made by `npm run build`; the same extension without the `key`, which the store doesn't accept)
 - Screenshots (1280×800): `store/screenshot-1-home.png`, `store/screenshot-2-vr-menu.png`
 - Small promo tile (440×280): `store/promo-small.png`
 - Icon: taken from the package (`icon128.png`)
@@ -23,9 +23,9 @@ Upload the store ZIP above.
 ```
 Watch web videos in your VR headset with one click. For Windows PCs with SteamVR.
 
-Play a video in Chrome, click the XR Video Player button, and it opens in the free XR Video Player app on your PC, at the same time point, and starts VR in SteamVR. On a page with no video, the button just opens the app.
+Play a video in Chrome, click the Framecast button, and it opens in the free Framecast app on your PC, at the same time point, and starts VR in SteamVR. On a page with no video, the button just opens the app.
 
-Windows only: this extension needs the XR Video Player app for Windows 10 or 11 (free, open source) and SteamVR.
+Windows only: this extension needs the Framecast app for Windows 10 or 11 (free, open source) and SteamVR.
 On Mac, Linux or ChromeOS the button can't do anything.
 https://github.com/pconda83-personal/xr-video-player/releases/latest
 Download it, unzip it and start it once. After that, the button starts the app by itself, even when it's closed.
@@ -59,18 +59,18 @@ Privacy: nothing is collected. The extension only passes the page and video you 
 **Single purpose:**
 
 ```
-Sends the video (or page) the user is watching to the XR Video Player app on the same PC, so it can be watched in a VR headset; with no video on the page, it opens that app.
+Sends the video (or page) the user is watching to the Framecast app on the same PC, so it can be watched in a VR headset; with no video on the page, it opens that app.
 ```
 
 **Permission justification**
 
 | Permission | Justification (paste) |
 |---|---|
-| `activeTab` | `Only when the user clicks the button or a menu item, the extension reads the current tab's address, title and the video playing in it, to send that video to the XR Video Player app.` |
+| `activeTab` | `Only when the user clicks the button or a menu item, the extension reads the current tab's address, title and the video playing in it, to send that video to the Framecast app.` |
 | `scripting` | `Used with activeTab, only after the user's click, to find the main video on the current page (its address, size and time point) and pause it while it continues in VR. No code is downloaded; the script is part of the extension.` |
-| `contextMenus` | `Adds right-click items "Open this video in XR Video Player", "Open link in XR Video Player" and "Open XR Video Player home".` |
-| `nativeMessaging` | `Starts the user's locally installed XR Video Player app when it is closed, by passing it the video the user chose. Only the app's own helper (com.xrvideoplayer.launcher) is contacted.` |
-| Host permission `http://127.0.0.1:47810/*` | `This is the XR Video Player app running on the user's own PC (local address, never leaves the computer). The extension sends it the video the user chose when the app is already open.` |
+| `contextMenus` | `Adds right-click items "Open this video in Framecast", "Open link in Framecast" and "Open Framecast home".` |
+| `nativeMessaging` | `Starts the user's locally installed Framecast app when it is closed, by passing it the video the user chose. Only the app's own helper (com.framecast.launcher) is contacted.` |
+| Host permission `http://127.0.0.1:47810/*` | `This is the Framecast app running on the user's own PC (local address, never leaves the computer). The extension sends it the video the user chose when the app is already open.` |
 
 **Are you using remote code?** No, I am not using remote code.
 

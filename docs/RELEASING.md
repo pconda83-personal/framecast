@@ -1,6 +1,6 @@
 # Releasing: integ, staging, production
 
-XR Video Player has no servers, so its "environments" are **release channels**: where a build is tested,
+Framecast has no servers, so its "environments" are **release channels**: where a build is tested,
 and who gets it. The same three steps big teams use, at small scale.
 
 ```mermaid
@@ -35,12 +35,12 @@ Testers keep their normal app and add the Beta. Each build has a `channel.json` 
 
 | | Normal app | Beta |
 |---|---|---|
-| Name (shortcuts, Installed apps) | XR Video Player | XR Video Player Beta |
-| Settings and browser data | `%LOCALAPPDATA%\XRVideoPlayer` | `%LOCALAPPDATA%\XRVideoPlayer-Beta` |
+| Name (shortcuts, Installed apps) | Framecast | Framecast Beta |
+| Settings and browser data | `%LOCALAPPDATA%\Framecast` | `%LOCALAPPDATA%\Framecast-Beta` |
 | Port the extension uses | 47810 | 47811 |
-| Extension helper | `com.xrvideoplayer.launcher` | `com.xrvideoplayer.launcher.beta` |
-| Link type | `xrplayer://` | `xrplayer-beta://` |
-| Extension | Open in XR Video Player | Open in XR Video Player (Beta), its own ID |
+| Extension helper | `com.framecast.launcher` | `com.framecast.launcher.beta` |
+| Link type | `framecast://` | `framecast-beta://` |
+| Extension | Framecast – VR Video Player | Framecast (Beta), its own ID |
 | Home page | | orange **BETA** mark |
 
 Uninstalling one leaves the other alone. A copy run from source (no `channel.json`) is the normal app.
@@ -59,10 +59,10 @@ Uninstalling one leaves the other alone. A copy run from source (no `channel.jso
    ```powershell
    git push origin v1.2.0-beta.1
    ```
-4. GitHub runs **Release**: checks, tests, builds, and a pre-release "XR Video Player Beta 1.2.0-beta.1"
+4. GitHub runs **Release**: checks, tests, builds, and a pre-release "Framecast Beta 1.2.0-beta.1"
    appears under Releases with four ZIPs: the Beta app and its store extension, and the normal app and its
    store extension, waiting.
-5. Optional: upload `XR-Video-Player-Beta-extension-…-chrome-web-store.zip` to the "XR Video Player (Beta)"
+5. Optional: upload `Framecast-Beta-extension-…-chrome-web-store.zip` to the "Framecast (Beta)"
    store item (private or unlisted), so testers get the Beta extension from the store.
 6. Testers install the Beta and go through the [headset checklist](HEADSET-CHECKLIST.md). Found a problem?
    Fix it on `main` and tag `v1.2.0-beta.2` (a new commit needs a new beta).
@@ -76,9 +76,9 @@ Uninstalling one leaves the other alone. A copy run from source (no `channel.jso
    ```powershell
    git push origin v1.2.0
    ```
-   GitHub publishes "XR Video Player 1.2.0" as the latest release, with the files from `v1.2.0-beta.2`.
+   GitHub publishes "Framecast 1.2.0" as the latest release, with the files from `v1.2.0-beta.2`.
    If the commit has no beta, the workflow stops: test first.
-8. Upload `XR-Video-Player-extension-…-chrome-web-store.zip` from the release to the public store item
+8. Upload `Framecast-extension-…-chrome-web-store.zip` from the release to the public store item
    (see `store/LISTING.md`), if the extension changed.
 
 ## How people get the new version
@@ -113,7 +113,7 @@ npm run build -- --channel beta --version 1.2.0-beta.1
 
 Files land in `dist/`. Normally you don't need this: GitHub builds every release.
 
-Each app ZIP starts from `XR Video Player.exe` (`XR Video Player Beta.exe` for the Beta): Node.js with
+Each app ZIP starts from `Framecast.exe` (`Framecast Beta.exe` for the Beta): Node.js with
 `app/starter.js` built in, our icon and version in its file details, and no console window
 (`scripts/make-exe.js`). The build runs `--selftest` on it and stops if it fails. It is not code-signed,
 so Windows SmartScreen may show "Windows protected your PC" the first time (More info → Run anyway).

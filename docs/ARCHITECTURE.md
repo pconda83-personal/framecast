@@ -1,6 +1,6 @@
-# How XR Video Player works
+# How Framecast works
 
-XR Video Player plays web videos in a VR headset (SteamVR on Windows). It has two halves:
+Framecast plays web videos in a VR headset (SteamVR on Windows). It has two halves:
 
 - **The Chrome extension** (`extension/`): a button in your own Chrome that sends the video you are watching.
 - **The app** (`launcher.js`, `app/`, `page/`): a Windows program that opens its own Chrome window,
@@ -46,7 +46,7 @@ flowchart LR
      through "native messaging", and the helper starts the app with the request and `--trusted`.
    - If neither works, a tab (`extension/launch.html`) explains how to start the app.
 3. **The app checks the request** (`app/requests.js`): only http/https addresses; times and titles are cleaned up.
-   Links that did not come from our extension (an `xrplayer://` link on a website) are shown first and wait for
+   Links that did not come from our extension (an `framecast://` link on a website) are shown first and wait for
    you to click Open.
 4. **The app opens it** in its own Chrome window (`app/browser.js`, `openRequest`): a video file plays on the app
    home page (`app/start.html`); a web page opens as it is.
@@ -60,10 +60,10 @@ flowchart LR
 
 | Path | What it is |
 |---|---|
-| `XR Video Player.exe` | Release ZIPs only: Node.js with `app/starter.js` built in (made by `scripts/make-exe.js`). What the shortcuts, the `xrplayer://` link and the extension helper run |
-| `XR Video Player.vbs` | Running from source: starts `launcher.js` with the PC's Node.js, without a console window (not in release ZIPs) |
+| `Framecast.exe` | Release ZIPs only: Node.js with `app/starter.js` built in (made by `scripts/make-exe.js`). What the shortcuts, the `framecast://` link and the extension helper run |
+| `Framecast.vbs` | Running from source: starts `launcher.js` with the PC's Node.js, without a console window (not in release ZIPs) |
 | `launcher.js` | The app's entry point: single instance, first-run setup, start Chrome. Short on purpose |
-| `Uninstall XR Video Player.bat` | Runs `app/uninstall.ps1` |
+| `Uninstall Framecast.bat` | Runs `app/uninstall.ps1` |
 | `app/channel.js` | Normal app or Beta (from `channel.json`, written by the build): name, data folder, port, helper, link type. See `docs/RELEASING.md` |
 | `app/errors.js` | Error reports: keeps failures in `errors.jsonl` (private details removed), the home page's "Report it" opens a filled-in GitHub issue. See `docs/ERROR-TRIAGE.md` |
 | `app/updates.js` | "Update available": asks GitHub Releases (at most every 12 hours) for a newer version of this channel; the home page links to it |
@@ -77,7 +77,7 @@ flowchart LR
 | `app/steamvr.js` | Show the SteamVR desktop view in the headset, or close the SteamVR menu (with SteamVR's own `vrcmd.exe`) |
 | `app/windows.js` + `app/focus-chrome.ps1` | Clipboard and bringing windows to the front |
 | `app/video-access.js` | Lets the VR view read a video from another site (adds a permission header to video downloads only, for the page you opened) |
-| `app/setup.js` | First run, for your Windows account only: extension helper, `xrplayer://` link, shortcuts, the Installed apps entry. Runs again if the folder moves |
+| `app/setup.js` | First run, for your Windows account only: extension helper, `framecast://` link, shortcuts, the Installed apps entry. Runs again if the folder moves |
 | `app/native-host.js` | The extension helper (Chrome starts it through `app/native-host.bat`, which setup writes) |
 | `app/start.html` + `app/vr-videos.js` | The app home page and its lists of VR sites and videos |
 | `app/uninstall.ps1` | Removes everything setup added |
@@ -103,14 +103,14 @@ flowchart LR
 
 | Where | What |
 |---|---|
-| `%LOCALAPPDATA%\XRVideoPlayer-Beta\…` | The same, for the Beta (it lives side by side with the normal app) |
-| `%LOCALAPPDATA%\XRVideoPlayer\profile` | The app's own Chrome profile (your normal Chrome is never touched) |
-| `%LOCALAPPDATA%\XRVideoPlayer\instance.json` | Port and secret of the running app |
-| `%LOCALAPPDATA%\XRVideoPlayer\errors.jsonl` | Errors kept for a report (newest 200, private details removed); `errors-state.json`: which were reported or dismissed |
-| `%LOCALAPPDATA%\XRVideoPlayer\update-check.json` | Last update check, a skipped version, update check on/off |
-| `%LOCALAPPDATA%\XRVideoPlayer\setup.json` | What setup did, so it only runs again when something changes |
+| `%LOCALAPPDATA%\Framecast-Beta\…` | The same, for the Beta (it lives side by side with the normal app) |
+| `%LOCALAPPDATA%\Framecast\profile` | The app's own Chrome profile (your normal Chrome is never touched) |
+| `%LOCALAPPDATA%\Framecast\instance.json` | Port and secret of the running app |
+| `%LOCALAPPDATA%\Framecast\errors.jsonl` | Errors kept for a report (newest 200, private details removed); `errors-state.json`: which were reported or dismissed |
+| `%LOCALAPPDATA%\Framecast\update-check.json` | Last update check, a skipped version, update check on/off |
+| `%LOCALAPPDATA%\Framecast\setup.json` | What setup did, so it only runs again when something changes |
 | `launcher.log` (app folder) | The log, for troubleshooting |
-| Registry, current user only | Extension helper (Chrome and Edge), `xrplayer://` link, Installed apps entry |
+| Registry, current user only | Extension helper (Chrome and Edge), `framecast://` link, Installed apps entry |
 
 ## Safety rules the design keeps
 

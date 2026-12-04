@@ -17,7 +17,7 @@ Each step is saved (committed and pushed) as soon as it works. ✅ done · ⏳ i
 | # | Step | Status |
 |---|---|---|
 | 0 | `rebuild` branch, Checks run on it, this plan | ✅ |
-| 1 | Rename to Framecast: names, data folder, helper, link type; old Beta installs move over ([RENAME.md](RENAME.md)). Still to do: the one-time "now called Framecast" note on Home (step 2), README and docs text | ✅ |
+| 1 | Rename to Framecast: names, data folder, helper, link type; old Beta installs move over ([RENAME.md](RENAME.md)). The "now called Framecast" note is on Home (step 2); README and docs renamed | ✅ |
 | 2 | Home page: sidebar, Home, Sites, Top videos, Favourites, Get started, Help, Settings, themes, "now called Framecast" note. History and "Go straight to VR" move to step 7 | ✅ |
 | 3 | Player bar: previous/next around play (along the Home row you started from, else the site's own Next), quiet Like/Favourite shared with Home (app/library.js), format tap to cycle and hold to pick | ✅ |
 | 4 | Help card with a "Pin on controllers" switch: a label card floats above each controller and changes with what you are doing (menu open, picking a format, 180°/360°, dragging) | ✅ |

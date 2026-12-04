@@ -1,4 +1,4 @@
-# Contributing to XR Video Player
+# Contributing to Framecast
 
 Thanks for helping. Start with [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): it shows how the pieces fit
 and where every file is.
@@ -14,7 +14,7 @@ npm install
 npm start
 ```
 
-The first `npm start` sets things up for your Windows account (extension helper, `xrplayer://` link,
+The first `npm start` sets things up for your Windows account (extension helper, `framecast://` link,
 shortcuts). Then add the extension: `chrome://extensions` → turn on **Developer mode** → **Load unpacked** →
 choose the `extension` folder.
 
@@ -33,8 +33,8 @@ To try changes without a headset you only need Chrome; the VR part needs SteamVR
 | What the extension sends | `extension/background.js` |
 | First-run setup or uninstall | `app/setup.js`, `app/uninstall.ps1` |
 
-From source the app starts through `XR Video Player.vbs` and your Node.js; release ZIPs start from
-`XR Video Player.exe` instead (built by `npm run build`, which also runs its self-check).
+From source the app starts through `Framecast.vbs` and your Node.js; release ZIPs start from
+`Framecast.exe` instead (built by `npm run build`, which also runs its self-check).
 
 After changing anything in `launcher.js`, `app/` or `page/`, restart the app (close its window, start it
 again). After changing `extension/`, press the reload button on the extension at `chrome://extensions`.
@@ -112,4 +112,4 @@ see [docs/RELEASING.md](docs/RELEASING.md) (integ, staging, production, step by 
 - One change per pull request, with a sentence on why.
 - Say how you tested it (and whether you tried it in a headset).
 - Don't commit `launcher.log`, `dist/`, `node_modules/` or the files setup writes (`app/native-host.bat`,
-  `app/com.xrvideoplayer.launcher.json`, `node-path.txt`); `.gitignore` already leaves them out.
+  `app/com.framecast.launcher.json`, `node-path.txt`); `.gitignore` already leaves them out.
