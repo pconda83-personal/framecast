@@ -19,10 +19,10 @@ Each step is saved (committed and pushed) as soon as it works. ✅ done · ⏳ i
 | 0 | `rebuild` branch, Checks run on it, this plan | ✅ |
 | 1 | Rename to Framecast: names, data folder, helper, link type; old Beta installs move over ([RENAME.md](RENAME.md)). Still to do: the one-time "now called Framecast" note on Home (step 2), README and docs text | ✅ |
 | 2 | Home page: sidebar, Home, Sites, Top videos, Favourites, Get started, Help, Settings, themes, "now called Framecast" note. History and "Go straight to VR" move to step 7 | ✅ |
-| 3 | Player bar: previous/next around play, quiet Like/Favourite, format tap to cycle and hold to pick | ⬜ |
+| 3 | Player bar: previous/next around play (along the Home row you started from, else the site's own Next), quiet Like/Favourite shared with Home (app/library.js), format tap to cycle and hold to pick | ✅ |
 | 4 | Help sheet and "Pin on controllers" (labels on the controllers, changing with what you do) | ⬜ |
 | 5 | Extension: send card with an App home button | ⬜ |
-| 6 | Content: adult sites off by default, 18+ agreement, PIN, Mark as 18+, automatic detection | ⬜ |
+| 6 | Content: adult sites off by default, 18+ agreement, PIN, Mark as 18+, automatic detection. The PIN is asked when App home opens (adult on + PIN set), with a "Continue without adult content" choice that opens the normal version | ⬜ |
 | 7 | One video, one place: video keys from links, no duplicates, "saved before" warning | ⬜ |
 | 8 | Anonymous like counter (needs a small cloud service) and a PRIVACY.md paragraph | ⬜ |
 | 9 | Beta `v1.1.0-beta.1`: headset checklist, then staging | ⬜ |

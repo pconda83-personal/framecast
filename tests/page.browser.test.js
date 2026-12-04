@@ -126,19 +126,23 @@ test('pointing at the VR menu finds the right button', { skip }, async () => {
       const w = (MENU_W - 80 - 16 * (count - 1)) / count;
       return { u: (40 + i * (w + 16) + w / 2) / MENU_W, v: 1 - (180 + row * 116 + 48) / MENU_H };
     };
-    const row0 = [0, 1, 2, 3, 4, 5, 6].map(i => menuTarget(at(0, i, 7)).id);
+    const row0 = [0, 1, 2, 3, 4, 5, 6, 7, 8].map(i => menuTarget(at(0, i, 9)).id);
+    const icons = [MENU_W - 518, MENU_W - 424].map(x => menuTarget({ u: x / MENU_W, v: 1 - 62 / MENU_H }).id);
+    const picks = [0, 3].map(i => menuTarget(at(0, i, 4), true).id).concat(menuTarget(at(1, 3, 4), true).id);
     const row1 = [0, 1, 2, 3, 4, 5, 6, 7].map(i => menuTarget(at(1, i, 8)).id);
     const bar = menuTarget({ u: 0.5, v: 1 - 137 / MENU_H });
     const edge = menuTarget({ u: 0.5, v: 0.97 }).id;
     // A panel 2 m ahead, 2 m wide and 1 m tall, facing you.
     const p = { c: [0, 0, -2], r: [1, 0, 0], u: [0, 1, 0], n: [0, 0, 1], w: 2, h: 1 };
-    return { row0, row1, bar, edge,
+    return { row0, row1, icons, picks, bar, edge,
       ahead: hitPanel(p, [0, 0, 0], [0, 0, -1]),
       upRight: hitPanel(p, [0.5, 0.25, 0], [0, 0, -1]),
       away: hitPanel(p, [0, 0, 0], [0, 0, 1]),
       beside: hitPanel(p, [3, 0, 0], [0, 0, -1]) };
   });
-  assert.deepEqual(got.row0, ['back', 'play', 'fwd', 'mode', 'rotate', 'room', 'see']);
+  assert.deepEqual(got.row0, ['prev', 'back', 'play', 'fwd', 'next', 'mode', 'rotate', 'room', 'see']);
+  assert.deepEqual(got.icons, ['like', 'fav']);
+  assert.deepEqual(got.picks, ['fmt:flat', 'fmt:180sbs', 'fmt:360sbs']);   // holding Format: every format
   assert.deepEqual(got.row1, ['small', 'big', 'dless', 'dmore', 'help', 'apphome', 'exit', 'chrome']);
   assert.equal(got.bar.id, 'bar');
   assert.ok(Math.abs(got.bar.frac - 0.5) < 0.01);

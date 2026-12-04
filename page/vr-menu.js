@@ -2,32 +2,41 @@
 // One part of the page script: page/index.js joins the parts, in order, into one function.
   // ---------- in-VR menu (drawn on a 2D canvas, shown as a panel) ----------
   const MENU_W = 1700, MENU_H = 420;
-  // Two rows: playback on top, view settings below.
+  // Two rows: playback on top, view settings below. Like and Favourite are quiet icons by the time.
   const BUTTONS = [
+    { id: 'prev',   label: '⏮',          row: 0 },   // restart; twice quickly: previous video
     { id: 'back',   label: '⏪ 10s',      row: 0 },
     { id: 'play',   label: '⏯',          row: 0 },
     { id: 'fwd',    label: '10s ⏩',      row: 0 },
-    { id: 'mode',   label: 'Format',     row: 0 },
+    { id: 'next',   label: '⏭',          row: 0 },
+    { id: 'mode',   label: 'Format',     row: 0 },   // tap: next format; hold: pick from all
     { id: 'rotate', label: '⟳ Rotate',   row: 0 },
-    { id: 'help',   label: '❔ Help',     row: 1 },
     { id: 'room',   label: '🏠 Room',     row: 0 },
+    { id: 'see',    label: '👁 Passthrough', row: 0 },
     { id: 'small',  label: '➖ Size',     row: 1 },
     { id: 'big',    label: '➕ Size',     row: 1 },
     { id: 'dless',  label: '◀ Depth −',  row: 1 },
     { id: 'dmore',  label: 'Depth + ▶',  row: 1 },
+    { id: 'help',   label: '❔ Help',     row: 1 },
+    { id: 'apphome', label: '🏠 App',     row: 1 },
     { id: 'exit',   label: '✕ Exit VR',  row: 1 },
     { id: 'chrome', label: '↩ Chrome',   row: 1 },
-    { id: 'see',    label: '👁 Passthrough', row: 0 },
-    { id: 'apphome', label: '🏠 App',     row: 1 },
+    { id: 'like',   label: '👍',          row: -1, x: MENU_W - 560, y: 30, w: 84, h: 64 },
+    { id: 'fav',    label: '♡',          row: -1, x: MENU_W - 466, y: 30, w: 84, h: 64 },
   ];
-  { const order = ['back', 'play', 'fwd', 'mode', 'rotate', 'room', 'see', 'small', 'big', 'dless', 'dmore', 'help', 'apphome', 'exit', 'chrome'];
-    BUTTONS.sort((a, b) => a.row - b.row || order.indexOf(a.id) - order.indexOf(b.id)); }
   const BAR = { x: 40, y: 120, w: MENU_W - 80, h: 34 };
-  [0, 1].forEach(row => {
-    const inRow = BUTTONS.filter(b => b.row === row);
+  // Lays out boxes in rows across the menu, below the progress bar.
+  const layRows = (items, rowOf) => [0, 1].forEach(row => {
+    const inRow = items.filter(b => rowOf(b) === row);
     const gap = 16, w = (MENU_W - 80 - gap * (inRow.length - 1)) / inRow.length;
     inRow.forEach((b, i) => Object.assign(b, { x: 40 + i * (w + gap), y: 180 + row * 116, w, h: 96 }));
-  });  // The Framecast logo, top left of the menu. Shapes copied from design/brand/framecast-logo.svg
+  });
+  layRows(BUTTONS, b => b.row);
+  // The format picker (hold Format): every format, four per row, in place of the buttons.
+  const PICKS = MODES.map(m => ({ id: 'fmt:' + m.id, label: m.short }));
+  layRows(PICKS, b => Math.floor(PICKS.indexOf(b) / 4));
+
+  // The Framecast logo, top left of the menu. Shapes copied from design/brand/framecast-logo.svg
   // (lines are drawn 68 wide in its own units; it spans x 150-1595, y 150-960).
   const LOGO = {
     lines: new Path2D('M846 642C930 610 960 690 1010 780C1035 820 1050 824 1080 824H1310Q1474 824 1474 660V370Q1474 201 1310 201H434Q270 201 270 370V660Q270 710 292 742'
@@ -71,13 +80,18 @@
       + (s.rot ? `   ·   Rotated ${s.rot * 90}°` : '')
       + (s.stereo && Math.abs(s.depth) > 0.0001 ? `   ·   Depth ${s.depth > 0 ? '+' : ''}${Math.round(s.depth / 0.004)}` : '');
     drawLogo(ctx, 40, 32);
-    ctx.fillText((s.paused ? '⏸  Paused' : '▶  Playing') + '   ·   ' + s.modeLabel + extra, 40 + LOGO.width + 24, 62);
+    const status = s.flash || (s.picking ? 'Pick a format' : null) || (s.paused ? '⏸  Paused' : '▶  Playing') + '   ·   ' + s.modeLabel + extra;
+    const left = 40 + LOGO.width + 24, room = MENU_W - 600 - left;   // up to the Like button
+    for (let px = 40; px > 24 && ctx.measureText(status).width > room; px -= 2) ctx.font = `bold ${px}px Segoe UI, sans-serif`;
+    ctx.fillText(status, left, 62);
     ctx.textAlign = 'right'; ctx.font = '38px Segoe UI, sans-serif';
     ctx.fillText(`${fmt(s.time)} / ${fmt(s.duration)}`, MENU_W - 40, 62);
     ctx.fillStyle = s.hover === 'bar' ? '#4a4f58' : '#33363d'; ctx.fillRect(BAR.x, BAR.y, BAR.w, BAR.h);
     ctx.fillStyle = '#1a73e8'; ctx.fillRect(BAR.x, BAR.y, BAR.w * Math.min(1, s.fraction || 0), BAR.h);
     ctx.textAlign = 'center';
-    for (const b of BUTTONS) {
+    for (const b of BUTTONS.filter(b => b.row < 0)) drawIcon(ctx, b, s, !s.saved);   // !saved: only in the app, on a web page
+    if (s.picking) return drawPicker(ctx, s);
+    for (const b of BUTTONS.filter(b => b.row >= 0)) {
       const off = (!s.stereo && (b.id === 'dless' || b.id === 'dmore'))   // depth needs a 3D video
         || (!s.canSee && (b.id === 'room' || b.id === 'see'));          // passthrough needs SteamVR support
       const red = b.id === 'exit' || b.id === 'chrome';
@@ -94,6 +108,24 @@
       ctx.fillText(label, b.x + b.w / 2, b.y + b.h / 2);
     }
   }
+  // Like / Favourite: no box, just the icon; blue (liked) or red (saved) when on, a soft box on hover.
+  function drawIcon(ctx, b, s, off) {
+    const on = s.saved && s.saved[b.id];
+    if (s.hover === b.id && !off) { ctx.fillStyle = '#2a2d35'; ctx.fillRect(b.x, b.y, b.w, b.h); }
+    ctx.fillStyle = off ? '#3c4043' : on ? (b.id === 'like' ? '#7fa6ff' : '#ff5c6c') : '#c8cad0';
+    ctx.font = 'bold 44px Segoe UI Symbol, Segoe UI Emoji, sans-serif';
+    ctx.fillText(b.id === 'fav' && on ? '♥' : b.label, b.x + b.w / 2, b.y + b.h / 2);
+  }
+  // The format picker: the current format is outlined.
+  function drawPicker(ctx, s) {
+    for (const b of PICKS) {
+      const current = b.id === 'fmt:' + s.modeId;
+      ctx.fillStyle = s.hover === b.id ? '#1a73e8' : '#2a2d35'; ctx.fillRect(b.x, b.y, b.w, b.h);
+      if (current) { ctx.strokeStyle = '#8ab4f8'; ctx.lineWidth = 6; ctx.strokeRect(b.x + 3, b.y + 3, b.w - 6, b.h - 6); }
+      ctx.fillStyle = '#fff'; ctx.font = 'bold 32px Segoe UI, sans-serif';
+      ctx.fillText(b.label, b.x + b.w / 2, b.y + b.h / 2);
+    }
+  }
   // ---------- controls help card (VR menu ❔ Help, and the ❔ Controls button on the page) ----------
   const HELP_ROWS = [
     ['Point + trigger', 'Click a menu button'],
@@ -104,7 +136,9 @@
     ['Right stick ↑ / ↓', 'Tilt the view up / down (180°/360°)'],
     ['Hold trigger/grip + move', 'Grab the picture and drag it around'],
     ['Click right stick', 'Face the front of the video again'],
-    ['Format', 'Picture looks wrong? Try the next format'],
+    ['⏮ / ⏭', 'Start again (twice quickly: previous video) / next video'],
+    ['Format', 'Picture looks wrong? Tap: next format. Hold: pick one'],
+    ['👍 / ♡', 'Like / save to Favourites (top right of the menu)'],
     ['⟳ Rotate', 'Sideways picture? Turn it 90° per click'],
     ['Depth − / +', '3D closer / farther'],
     ['🏠 Room', 'Show your room around the video (on / off)'],
@@ -134,12 +168,13 @@
     return { c: add(menu.c, menu.u, menu.h / 2 + 0.04 + h / 2), r: menu.r, u: menu.u, n: menu.n, w, h };
   };
 
-  function menuTarget(uv) {
+  // What the pointer is on: the progress bar, a button (or a format, while picking), or the panel.
+  function menuTarget(uv, picking) {
     if (!uv) return null;
     const x = uv.u * MENU_W, y = (1 - uv.v) * MENU_H;
     if (x >= BAR.x && x <= BAR.x + BAR.w && y >= BAR.y - 20 && y <= BAR.y + BAR.h + 20)
       return { id: 'bar', frac: (x - BAR.x) / BAR.w };
-    const b = BUTTONS.find(b => x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h);
+    const b = (picking ? [...PICKS, ...BUTTONS.filter(b => b.row < 0)] : BUTTONS).find(b => x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h);
     return b ? { id: b.id } : { id: 'panel' };
   }
 

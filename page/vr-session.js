@@ -67,6 +67,18 @@
     active = { session, video, auto: true, modeId: () => mode.id, setMode: id => { mode = modeById(id); st.menuDirty = true; } };
     if (video.paused) video.play().catch(() => {});
 
+    // This video's web page and title, for Like / Favourite. A video file played on the app's own
+    // page (from the extension) gives its page in the address (?page=, else ?video=).
+    const q = new URLSearchParams(location.search);
+    const pageUrl = location.protocol === 'file:' ? q.get('page') || q.get('video') : location.href;
+    const pageTitle = (q.get('title') || document.title || '').trim();
+    const app = window.__xrvpApp;
+    if (app && pageUrl) app('saved', pageUrl).then(saved => { st.saved = saved; st.menuDirty = true; }).catch(() => {});
+    // A short message in the menu's top line for two seconds ("No next video").
+    const flash = text => { st.flash = text; st.flashUntil = performance.now() + 2000; st.menuDirty = true; };
+    // Next on a site without an "up next" list: press the site's own Next button, if it has one.
+    const siteNext = () => { const b = document.querySelector('.ytp-next-button, [aria-label="Next"], [aria-label="Next video"]'); if (b) b.click(); return !!b; };
+
     const doAction = (id, frac) => {
       const d = video.duration;
       if (id === 'play') video.paused ? video.play().catch(() => {}) : video.pause();
@@ -75,6 +87,24 @@
         video.currentTime = Math.max(0, isFinite(d) ? Math.min(d - 0.5, t) : t);
       }
       else if (id === 'bar' && isFinite(d)) video.currentTime = frac * d;
+      else if (id === 'prev') {                                // twice within 0.4 s: previous video
+        const twice = performance.now() - (st.lastPrev || 0) < 400;
+        st.lastPrev = performance.now();
+        if (twice && app) app('previous').then(r => r === 'none' && flash('No previous video'));
+        else video.currentTime = 0;
+      }
+      else if (id === 'next') {
+        const done = r => r === 'ok' || siteNext() || flash('No next video');
+        app ? app('next').then(done) : done('none');
+      }
+      else if ((id === 'like' || id === 'fav') && app && st.saved) {
+        app(id, { name: pageTitle, url: pageUrl }).then(on => { st.saved = { ...st.saved, [id]: on }; st.menuDirty = true; });
+      }
+      else if (id.startsWith('fmt:')) {                        // picked from the format list
+        mode = modeById(id.slice(4)); st.picking = false;
+        rememberMode(mode.id); active.auto = false;
+        window.__xrvp.onModeChange && window.__xrvp.onModeChange(mode.id);
+      }
       else if (id === 'mode') {
         const order = formatOrder(video, mode.id);
         mode = modeById(order[(order.indexOf(mode.id) + 1) % order.length]);
@@ -119,6 +149,11 @@
     const startGrab = e => { if (!(st.menu && st.hits.get(e.inputSource))) st.grabs.set(e.inputSource, { last: null, moved: 0 }); };
     const endGrab = e => st.grabs.delete(e.inputSource);
     const wasDrag = e => { const g = st.grabs.get(e.inputSource); return !!g && g.moved > 0.06; };   // more than ~3°
+    // Holding the trigger on Format for half a second opens the format list (onFrame checks the time).
+    session.addEventListener('selectstart', e => {
+      const h = st.menu && st.hits.get(e.inputSource);
+      st.hold = h && h.target.id === 'mode' ? { src: e.inputSource, at: performance.now(), opened: false } : null;
+    });
     session.addEventListener('selectstart', startGrab);
     session.addEventListener('squeezestart', startGrab);
     session.addEventListener('selectend', endGrab);
@@ -126,11 +161,14 @@
 
     session.addEventListener('select', e => {
       if (wasDrag(e)) return;                               // that was a drag, not a click
+      const held = st.hold && st.hold.src === e.inputSource && st.hold.opened;
+      st.hold = null;
+      if (held) return;                                     // the long press already opened the list
       const h = st.menu && st.hits.get(e.inputSource);
       const hit = h ? h.target : null;
       vlog('click', hit ? hit.id : 'nothing', 'mode', mode.id);
       if (hit && hit.id !== 'panel') doAction(hit.id, hit.frac);
-      else if (st.menu && !hit) { st.menu = null; }        // click away: hide menu
+      else if (st.menu && !hit) { st.menu = null; st.picking = false; }   // click away: hide menu
       else showMenu(null);                                 // menu hidden: trigger shows it
     });
     session.addEventListener('squeeze', e => { if (wasDrag(e)) return; st.menu ? (st.menu = null) : showMenu(null); });
@@ -180,7 +218,7 @@
             const onHelp = hp ? hitPanel(hp, o, d) : null;
             const hit = onHelp || hitPanel(st.menu, o, d);
             if (hit) {
-              const ph = { src, target: onHelp ? { id: 'helpclose' } : menuTarget(hit), uv: hit, panel: onHelp ? hp : st.menu };
+              const ph = { src, target: onHelp ? { id: 'helpclose' } : menuTarget(hit, st.picking), uv: hit, panel: onHelp ? hp : st.menu };
               st.hits.set(src, ph);
               if (!st.pointer || src.handedness === 'right') st.pointer = ph;
             }
@@ -252,12 +290,15 @@
       if (!active) return;
 
       const now = performance.now();
+      if (st.hold && !st.hold.opened && now - st.hold.at > 500) { st.hold.opened = st.picking = true; st.menuDirty = true; showMenu(null); }
+      if (st.flash && now > st.flashUntil) { st.flash = null; st.menuDirty = true; }
       if (ui.notice && !st.menu) showMenu(pose.transform);
       if (st.menu && !ui.notice && !st.hover && !st.help && !video.paused && now > st.menuUntil) st.menu = null;
-      if (!st.menu) st.help = false;
+      if (!st.menu) st.help = st.picking = false;
       if (st.menu && (st.menuDirty || now - st.lastMenuDraw > 500)) {
         drawMenu(mctx, {
           notice: ui.notice, paused: video.paused, modeLabel: mode.short, hover: st.hover, sphere: mode.kind === 'sphere', stereo: !!mode.stereo, zoom: view.zoom, depth: view.depth, yaw: view.yaw, rot: view.rot, kind: mode.kind, canSee, room: view.room, see: view.see,
+          modeId: mode.id, picking: st.picking, saved: st.saved, flash: st.flash,
           time: video.currentTime, duration: video.duration,
           fraction: isFinite(video.duration) && video.duration > 0 ? video.currentTime / video.duration : 0,
         });

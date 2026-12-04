@@ -9,9 +9,11 @@ const { clipboard, focusAppWindow, focusOwnChrome } = require('./windows');
 const { openSteamVRDesktop, hideSteamVRMenu } = require('./steamvr');
 const errors = require('./errors');
 const updates = require('./updates');
+const library = require('./library');
 
-// browser: the app's puppeteer browser; exe: Chrome's path; goHome(): opens the app home in the app's tab.
-function makeAppAction({ browser, exe, goHome }) {
+// browser: the app's puppeteer browser; exe: Chrome's path; goHome(): opens the app home in the app's tab;
+// openPage(url): opens a web page in the app's tab and starts VR there.
+function makeAppAction({ browser, exe, goHome, openPage }) {
   const startChrome = args => spawn(exe, args, { detached: true, stdio: 'ignore' }).unref();
 
   return async (action, arg) => {
@@ -23,6 +25,19 @@ function makeAppAction({ browser, exe, goHome }) {
       focusAppWindow();
       if (arg === 'fromvr') await openSteamVRDesktop();
       return 'ok';
+    }
+
+    // Favourites and likes (app/library.js), shared by the home page and the player.
+    if (action === 'favs' || action === 'likes') return library.list(action);
+    if (action === 'fav' || action === 'like') return library.toggle(action + 's', arg);
+    if (action === 'saved') return { fav: library.list('favs').some(i => i.url === arg), like: library.list('likes').some(i => i.url === arg) };
+
+    // Up next: the home page says which list a video came from; the player's previous/next move along it.
+    if (action === 'queue') { library.setQueue(arg && arg.urls, arg && arg.at); return 'ok'; }
+    if (action === 'next' || action === 'previous') {
+      const url = library.step(action === 'next' ? 1 : -1);
+      if (url) await openPage(url);
+      return url ? 'ok' : 'none';
     }
 
     // Open this page in your own Chrome (its normal profile): a new tab in your open window.

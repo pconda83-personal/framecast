@@ -65,7 +65,11 @@ async function run(browser, wanted, exe, welcome) {
     const [page] = await browser.pages();
     if (page) { await openRequest(page, { kind: 'home' }); await page.bringToFront(); }
   };
-  const appAction = makeAppAction({ browser, exe, goHome });
+  const openPage = async url => {
+    const [page] = await browser.pages();
+    if (page) await openRequest(page, { kind: 'page', url, t: 0 });
+  };
+  const appAction = makeAppAction({ browser, exe, goHome, openPage });
 
   // Every page gets the page script and the app's functions it calls.
   const setup = async page => {
