@@ -25,7 +25,7 @@ Each step is saved (committed and pushed) as soon as it works. ✅ done · ⏳ i
 | 6 | Content: adult sites off by default, 18+ agreement, optional PIN asked when App home opens (with "Continue without adult content"), Mark as 18+ / Not 18+ on Sites tiles, automatic marking from a site's adult label (RTA / rating meta). Adult sites show only in an 18+ group under Sites, never on Home or Top videos. Sharing marks with everyone waits for the cloud service (step 8) | ✅ |
 | 7 | One video, one place: video keys from links (app/video-key.js), no duplicates in Favourites, likes, History or any row; "Saved before" warning for a near-identical title (Open it / Don't save / Save anyway); History in the sidebar; "Go straight to VR" setting (off by default) | ✅ |
 | 8 | Anonymous like counter: `cloud/likes` (Cloudflare Worker, one like per install per video, hourly limit per address, adult sites never sent), `app/likes.js`, "Most liked" group in Top videos, PRIVACY.md updated. **Not online yet:** deploy it (cloud/likes/README.md) and set `LIKES_URL`; until then nothing is sent | ✅ |
-| 9 | Beta `v1.1.0-beta.1`: headset checklist, then staging | ⬜ |
+| 9 | Beta `v1.1.0-beta.1` published (pre-release, 2026-12-04). Waiting on: the headset checklist and feedback, then `beta.2` fixes; production only after that | ⏳ |
 
 ## Notes for whoever picks this up
 
