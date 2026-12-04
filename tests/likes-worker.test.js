@@ -1,0 +1,30 @@
+// The anonymous like counter (cloud/likes/worker.mjs), with a pretend Cloudflare KV store.
+const test = require('node:test');
+const assert = require('node:assert/strict');
+
+// A KV store in memory (get/put/delete, expiry ignored).
+const kv = () => { const m = new Map(); return { get: async k => m.get(k) ?? null, put: async (k, v) => { m.set(k, v); }, delete: async k => { m.delete(k); } }; };
+const post = (body, ip = '1.2.3.4') => new Request('https://likes.example/like', { method: 'POST', body: JSON.stringify(body), headers: { 'CF-Connecting-IP': ip } });
+const v = (install, on = true) => ({ key: 'youtube:abcdefghijk', url: 'https://youtu.be/abcdefghijk', title: 'Alps', install, on });
+
+test('one like per install per video; un-liking takes it back; Most liked lists it', async () => {
+  const { default: worker } = await import('../cloud/likes/worker.mjs');
+  const env = { LIKES: kv(), SALT: 's' };
+  const count = async req => (await (await worker.fetch(req, env)).json()).count;
+  assert.equal(await count(post(v('install-aaaaaaaaaaaa'))), 1);
+  assert.equal(await count(post(v('install-aaaaaaaaaaaa'))), 1, 'same install again: still 1');
+  assert.equal(await count(post(v('install-bbbbbbbbbbbb'))), 2);
+  assert.equal(await count(post(v('install-bbbbbbbbbbbb', false))), 1);
+  const top = await (await worker.fetch(new Request('https://likes.example/top'), env)).json();
+  assert.deepEqual(top.map(t => [t.title, t.count]), [['Alps', 1]]);
+});
+
+test('bad requests are refused, and one internet address can only send so many likes an hour', async () => {
+  const { default: worker } = await import('../cloud/likes/worker.mjs');
+  const env = { LIKES: kv(), SALT: 's' };
+  assert.equal((await worker.fetch(post({ ...v('install-aaaaaaaaaaaa'), url: 'javascript:x' }), env)).status, 400);
+  assert.equal((await worker.fetch(post({ ...v('short') }), env)).status, 400, 'install ID too short');
+  let last;
+  for (let i = 0; i < 61; i++) last = await worker.fetch(post(v('install-' + String(i).padStart(12, '0')), '9.9.9.9'), env);
+  assert.equal(last.status, 429);
+});

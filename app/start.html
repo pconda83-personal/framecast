@@ -252,9 +252,10 @@
   // (app/library.js), shared with the player's ♡; opened on its own, this page keeps them itself.
   let favList = [];
   const isFav = url => favList.some(f => videoKey(f.url) === videoKey(url));   // any link to the same video (video-key.js)
-  let historyList = [], prefs = { straight: false };   // prefs: the app's settings (app/library.js)
+  let historyList = [], mostLiked = [], prefs = { straight: false };   // prefs: the app's settings (app/library.js)
   async function loadFavs() {
     if (app) { const h = await app('history'); historyList = Array.isArray(h) ? h : []; }
+    if (app) { const m = await app('mostliked'); mostLiked = Array.isArray(m) ? m : []; }   // anonymous likes (app/likes.js); [] while offline
     const old = app && JSON.parse(localStorage.getItem('xrvp-favs') || '[]');   // saved by this page before 1.1: move them over once
     if (old && old.length) {
       const have = (await app('favs')).map(f => f.url);
@@ -324,7 +325,8 @@
   // Draws every list again (after a heart changes).
   function renderAll() {
     if (typeof VR_SITES === 'undefined') return;
-    fillGroups('vrsites', VR_SITES, 'mark'); fillGroups('vrtop', VR_TOP);
+    fillGroups('vrsites', VR_SITES, 'mark');
+    fillGroups('vrtop', [...(mostLiked.length ? [{ group: 'Most liked by Framecast viewers', items: mostLiked.map(v => [v.title, v.url]) }] : []), ...VR_TOP]);
     $('adultsites').textContent = '';
     if (adultState.unlocked && adultState.sites.length) {   // the 18+ group: under Sites only
       const urls = adultState.sites.map(x => x.url), g = document.createElement('div');

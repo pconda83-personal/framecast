@@ -10,6 +10,7 @@ const { openSteamVRDesktop, hideSteamVRMenu } = require('./steamvr');
 const errors = require('./errors');
 const updates = require('./updates');
 const library = require('./library');
+const likes = require('./likes');
 
 // browser: the app's puppeteer browser; exe: Chrome's path; goHome(): opens the app home in the app's tab;
 // openPage(url): opens a web page in the app's tab and starts VR there.
@@ -29,7 +30,9 @@ function makeAppAction({ browser, exe, goHome, openPage }) {
 
     // Favourites and likes (app/library.js), shared by the home page and the player.
     if (action === 'favs' || action === 'likes' || action === 'history') return library.list(action);
-    if (action === 'fav' || action === 'like') return library.toggle(action + 's', arg);
+    if (action === 'fav') return library.toggle('favs', arg);
+    if (action === 'like') { const on = library.toggle('likes', arg); likes.send(arg, on); return on; }   // also counted anonymously (app/likes.js)
+    if (action === 'mostliked') return likes.mostLiked();
     if (action === 'saved') return { fav: library.has('favs', arg), like: library.has('likes', arg) };
     if (action === 'watched') { library.watched(arg); return 'ok'; }
     if (action === 'clearhistory') { library.clearHistory(); return 'ok'; }

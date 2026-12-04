@@ -1,0 +1,8 @@
+# Cloudflare's settings for the like counter (README.md in this folder).
+name = "framecast-likes"
+main = "worker.mjs"
+compatibility_date = "2026-12-01"
+
+[[kv_namespaces]]
+binding = "LIKES"
+id = "PUT-THE-ID-FROM-wrangler-kv-namespace-create-HERE"

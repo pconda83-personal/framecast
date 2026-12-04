@@ -42,6 +42,14 @@ function watched({ name, url } = {}) {
 }
 const clearHistory = () => { const lib = load(); lib.history = []; save(lib); };
 
+// A random ID for this install, made once: lets the like counter count one like per install
+// per video without knowing who you are (app/likes.js).
+function installId() {
+  const lib = load();
+  if (!lib.install) { lib.install = crypto.randomUUID(); save(lib); }
+  return lib.install;
+}
+
 // Settings: straight = "Go straight to VR" (picking a video skips its page). Off by default.
 const SETTINGS = { straight: false };
 const settings = () => ({ ...SETTINGS, ...load().settings });
@@ -113,4 +121,4 @@ const markAdult = ({ name, url } = {}, how = 'marked') => changeAdult(a => {
 });
 const unmarkAdult = host => changeAdult(a => { a.sites = a.sites.filter(x => x.host !== host); a.cleared = [...a.cleared, String(host)].slice(-MAX_ITEMS); });
 
-module.exports = { list, has, toggle, watched, clearHistory, settings, setSetting, setQueue, step, adult, setAdult, setPin, unlock, markAdult, unmarkAdult };
+module.exports = { installId, list, has, toggle, watched, clearHistory, settings, setSetting, setQueue, step, adult, setAdult, setPin, unlock, markAdult, unmarkAdult };

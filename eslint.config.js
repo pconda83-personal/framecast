@@ -18,5 +18,7 @@ module.exports = [
   { files: ['extension/background.js'], languageOptions: { globals: { importScripts: 'readonly' } } },
   // Node files that hand functions to Chrome to run in a page (puppeteer's page.evaluate).
   { files: ['app/browser.js', 'scripts/make-store-images.js', 'tests/*.browser.test.js'], languageOptions: { globals: { ...globals.node, ...globals.browser } } },
-  { files: ['app/vr-videos.js'], languageOptions: { sourceType: 'script', globals: globals.browser } },
+  { files: ['app/vr-videos.js', 'app/video-key.js'], languageOptions: { sourceType: 'script', globals: { ...globals.browser, module: 'writable' } } },
+  // The like counter runs on Cloudflare (cloud/likes), not in Node.
+  { files: ['cloud/**/*.mjs'], languageOptions: { sourceType: 'module', globals: globals.serviceworker } },
 ];

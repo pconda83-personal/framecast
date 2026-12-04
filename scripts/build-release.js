@@ -36,7 +36,7 @@ fs.mkdirSync(STAGE, { recursive: true });
 const files = execFileSync('git', ['ls-files', '--cached', '--others', '--exclude-standard'], { cwd: ROOT, encoding: 'utf8' })
   .split('\n').map(s => s.trim()).filter(Boolean)
   .filter(f => f !== 'Framecast.vbs')   // from source only: releases start from the exe
-  .filter(f => fs.existsSync(path.join(ROOT, f)) && !/^(\.gitignore|eslint\.config\.js|(\.github|\.claude|scripts|store|design|docs|tests)\/.*)$/.test(f));   // developer files (scripts, checks, store, design kit, docs, tests): not needed in the app
+  .filter(f => fs.existsSync(path.join(ROOT, f)) && !/^(\.gitignore|eslint\.config\.js|(\.github|\.claude|cloud|scripts|store|design|docs|tests)\/.*)$/.test(f));   // developer files (scripts, checks, cloud service, store, design kit, docs, tests): not needed in the app
 for (const f of files) {
   fs.mkdirSync(path.dirname(path.join(STAGE, f)), { recursive: true });
   fs.copyFileSync(path.join(ROOT, f), path.join(STAGE, f));

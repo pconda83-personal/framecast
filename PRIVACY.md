@@ -1,8 +1,8 @@
 # Privacy policy
 
-*XR Video Player and the "Open in XR Video Player" Chrome extension. Last updated: 3 December 2026.*
+*Framecast (formerly XR Video Player) and the Framecast Chrome extension. Last updated: 3 December 2026.*
 
-**In short: nothing you do is collected, sent to us, or shared with anyone. Everything stays on your PC.**
+**In short: what you watch stays on your PC. The only thing that ever leaves it is a like you give a video: anonymously, with no account, to count it in Most liked. Nothing is sold or shared.**
 
 ## The Chrome extension
 
@@ -11,17 +11,30 @@ The extension does something only when you click its button or one of its right-
 - the page's web address and title
 - the web address of the video playing on that page (if there is one), its size, and the time point you are at
 
-It passes these to the XR Video Player app **on your own PC**: either to the open app at `127.0.0.1` (an address that never leaves your computer), or through Chrome's native messaging helper that starts the app. It sends nothing anywhere else.
+It passes these to the Framecast app **on your own PC**: either to the open app at `127.0.0.1` (an address that never leaves your computer), or through Chrome's native messaging helper that starts the app. It sends nothing anywhere else.
 
 The extension does not store this information, does not track your browsing, has no analytics or ads, and does not run on pages you don't click it on.
 
-## The XR Video Player app
+## The Framecast app
 
-The app opens the pages you choose in its own browser window on your PC, like any web browser. That window keeps its own cookies, history and settings in `%LOCALAPPDATA%\XRVideoPlayer` on your PC. The app writes a log (`launcher.log` in the app folder) to help with troubleshooting; it names the sites you opened, not the pages or videos, and it stays on your PC.
+The app opens the pages you choose in its own browser window on your PC, like any web browser. That window keeps its own cookies, history and settings in `%LOCALAPPDATA%\Framecast` on your PC. Your favourites, likes, history and settings are kept there too (`library.json`); an adult-site PIN is stored only as a one-way hash. The app writes a log (`launcher.log` in the app folder) to help with troubleshooting; it names the sites you opened, not the pages or videos, and it stays on your PC.
 
 ### Update check
 
 At most twice a day, when its home page opens, the app asks GitHub's public releases page whether there is a newer version. Like visiting a web page, GitHub sees your internet address; nothing about you, your PC or what you watch is sent. If there is a newer version the home page says so, with a link; nothing is downloaded by itself. Turn it off with **Turn off** next to the version line at the bottom of the home page.
+
+### Likes
+
+When you like a video (👍 in the player), the app sends the anonymous like counter, a small service of ours on Cloudflare:
+
+- the video's web address, its title, and a short key that identifies the video
+- a random ID made by the app when it was installed, so each install can like a video only once. It isn't linked to you, your PC, or any account.
+
+The counter keeps each video's address, title and number of likes, and which random IDs liked it. Like any web service, it sees your internet address; it uses it only to limit how many likes one place can send in an hour, as a salted one-way hash that is deleted after at most two hours. Liking an adult (18+) site is never sent. The counter's list of most-liked videos is public: it is the Most liked list in the app. Un-liking a video takes your like back.
+
+### Adult sites
+
+Marking a site as 18+ is kept on your PC. If a site labels itself as adult (the standard "RTA" label), the app marks it on your PC so it stays hidden; nothing is sent.
 
 ### Error reports (only if you send one)
 
@@ -33,7 +46,7 @@ The websites you open in the app see your visit as they would in any browser, un
 
 ## Sharing and selling
 
-We don't collect any data, so there is nothing to share, sell or transfer. Error reports you choose to submit are public GitHub issues, read only to fix problems.
+We don't sell, share or transfer data. The like counter's counts are shown in the app; nothing else is collected. Error reports you choose to submit are public GitHub issues, read only to fix problems.
 
 ## Removing everything
 
