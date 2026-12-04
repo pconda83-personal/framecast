@@ -29,7 +29,7 @@ const frame = (title, sub, body) => `<!DOCTYPE html><meta charset="utf-8"><style
 
   // 1. The app's home page (dark theme), with a pretend app that has watched two of the top videos
   await p.evaluateOnNewDocument(() => {
-    window.__xrvpApp = async a => a === 'history' ? VR_TOP[0].items.slice(3, 5).map(([name, url]) => ({ name, url }))
+    window.__xrvpApp = async a => a === 'history' ? window.VR_TOP[0].items.slice(3, 5).map(([name, url]) => ({ name, url }))
       : a === 'adult' ? { on: false, sites: [] } : a === 'settings' ? { straight: false } : a === 'favs' || a === 'mostliked' ? [] : null;
   });
   await p.emulateMediaFeatures([{ name: 'prefers-color-scheme', value: 'dark' }]);
