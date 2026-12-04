@@ -56,6 +56,9 @@
     let pinned = localStorage.getItem('xrvpPinLabels') === '1';   // Help → Pin on controllers, remembered
     const drawHelpCard = () => { drawHelp(helpCanvas.getContext('2d'), pinned); r.upload(helpTex, helpCanvas); };
     drawHelpCard();
+    // The sheet open above the bar (More, Leave or Formats), or none; drawn with the bar.
+    const sheetCanvas = document.createElement('canvas');
+    const sheetTex = r.makeTex(false);
     const labels = new Map();   // controller -> { canvas, tex, text }: its pinned label
 
     let mode = modeById(modeId);
@@ -104,7 +107,7 @@
         app(id, { name: pageTitle, url: pageUrl }).then(on => { st.saved = { ...st.saved, [id]: on }; st.menuDirty = true; });
       }
       else if (id.startsWith('fmt:')) {                        // picked from the format list
-        mode = modeById(id.slice(4)); st.picking = false;
+        mode = modeById(id.slice(4)); st.sheet = null;
         rememberMode(mode.id); active.auto = false;
         window.__xrvp.onModeChange && window.__xrvp.onModeChange(mode.id);
       }
@@ -118,11 +121,13 @@
       else if (id === 'big') { if (mode.kind === 'sphere') view.zoom = Math.min(2.5, view.zoom * 1.1); else screen.width = Math.min(40, screen.width * 1.15); }
       else if (id === 'dless' && mode.stereo) view.depth = Math.max(-0.06, view.depth - 0.004);
       else if (id === 'dmore' && mode.stereo) view.depth = Math.min(0.06, view.depth + 0.004);
-      else if (id === 'exit') { session.end(); if (window.__xrvpApp) window.__xrvpApp('dashboard'); return; }
+      else if (id === 'more' || id === 'leave' || id === 'formats') st.sheet = st.sheet === id ? null : id;   // open / close a sheet
+      else if (id === 'stay') st.sheet = null;
       else if (id === 'chrome') { session.end(); if (window.__xrvpApp) window.__xrvpApp('chrome'); return; }
       else if (id === 'apphome') { session.end(); if (window.__xrvpApp) window.__xrvpApp('home', 'fromvr'); return; }
-      else if (id === 'help') st.help = !st.help;
+      else if (id === 'help') { st.help = true; st.sheet = null; }
       else if (id === 'rotate') view.rot = (view.rot + 1) % 4;
+      else if (id === 'slower' || id === 'faster') video.playbackRate = Math.min(2, Math.max(0.5, video.playbackRate + (id === 'faster' ? 0.25 : -0.25)));
       else if (id === 'helpclose') st.help = false;
       else if (id === 'pin') { pinned = !pinned; localStorage.setItem('xrvpPinLabels', pinned ? '1' : '0'); drawHelpCard(); }
       else if (id === 'room' && canSee) { view.room = !view.room; localStorage.setItem('xrvpRoom', view.room ? '1' : '0'); }
@@ -172,7 +177,8 @@
       const hit = h ? h.target : null;
       vlog('click', hit ? hit.id : 'nothing', 'mode', mode.id);
       if (hit && hit.id !== 'panel') doAction(hit.id, hit.frac);
-      else if (st.menu && !hit) { st.menu = null; st.picking = false; }   // click away: hide menu
+      else if (st.menu && !hit && (st.sheet || st.help)) { st.sheet = null; st.help = false; st.menuDirty = true; }   // click away: close the sheet
+      else if (st.menu && !hit) st.menu = null;            // click away again: hide the menu
       else showMenu(null);                                 // menu hidden: trigger shows it
     });
     session.addEventListener('squeeze', e => { if (wasDrag(e)) return; st.menu ? (st.menu = null) : showMenu(null); });
@@ -217,7 +223,7 @@
       for (const src of session.inputSources) {
         const pose = src.gripSpace && frame.getPose(src.gripSpace, ref);
         if (!pose) continue;
-        const lines = controllerLines(roleOf(src), { menu: !!st.menu, picking: st.picking, sphere: mode.kind === 'sphere', dragging: wasDrag({ inputSource: src }) });
+        const lines = controllerLines(roleOf(src), { menu: !!st.menu, picking: st.sheet === 'formats', sphere: mode.kind === 'sphere', dragging: wasDrag({ inputSource: src }) });
         let l = labels.get(src);
         if (!l) { l = { canvas: document.createElement('canvas'), tex: r.makeTex(false), text: '' }; l.canvas.width = LABEL_W; l.canvas.height = LABEL_H; labels.set(src, l); }
         const text = JSON.stringify(lines);
@@ -242,11 +248,13 @@
           if (pose) {
             const m = pose.transform.matrix;
             const o = [m[12], m[13], m[14]], d = [-m[8], -m[9], -m[10]];
-            const hp = st.help ? helpPanel(st.menu) : null;
-            const onHelp = hp ? hitPanel(hp, o, d) : null;
-            const hit = onHelp || hitPanel(st.menu, o, d);
+            // The help card or the open sheet first (they float above the bar), then the bar.
+            const top = st.help ? { p: helpPanel(st.menu), target: helpTarget }
+              : st.sheet ? { p: sheetPanel(st.menu, st.sheet), target: uv => sheetTarget(st.sheet, uv) } : null;
+            const onTop = top && hitPanel(top.p, o, d);
+            const hit = onTop || hitPanel(st.menu, o, d);
             if (hit) {
-              const ph = { src, target: onHelp ? helpTarget(onHelp) : menuTarget(hit, st.picking), uv: hit, panel: onHelp ? hp : st.menu };
+              const ph = { src, target: onTop ? top.target(onTop) : menuTarget(hit), uv: hit, panel: onTop ? top.p : st.menu };
               st.hits.set(src, ph);
               if (!st.pointer || src.handedness === 'right') st.pointer = ph;
             }
@@ -317,19 +325,26 @@
       if (!active) return;
 
       const now = performance.now();
-      if (st.hold && !st.hold.opened && now - st.hold.at > 500) { st.hold.opened = st.picking = true; st.menuDirty = true; showMenu(null); }
+      if (st.hold && !st.hold.opened && now - st.hold.at > 500) { st.hold.opened = true; st.sheet = 'formats'; st.menuDirty = true; showMenu(null); }
       if (st.flash && now > st.flashUntil) { st.flash = null; st.menuDirty = true; }
       if (ui.notice && !st.menu) showMenu(pose.transform);
-      if (st.menu && !ui.notice && !st.hover && !st.help && !video.paused && now > st.menuUntil) st.menu = null;
-      if (!st.menu) st.help = st.picking = false;
+      if (st.menu && !ui.notice && !st.hover && !st.help && !st.sheet && !video.paused && now > st.menuUntil) st.menu = null;
+      if (!st.menu) { st.help = false; st.sheet = null; }
       if (st.menu && (st.menuDirty || now - st.lastMenuDraw > 500)) {
-        drawMenu(mctx, {
+        const s = {
           notice: ui.notice, paused: video.paused, modeLabel: mode.short, hover: st.hover, sphere: mode.kind === 'sphere', stereo: !!mode.stereo, zoom: view.zoom, depth: view.depth, yaw: view.yaw, rot: view.rot, kind: mode.kind, canSee, room: view.room, see: view.see,
-          modeId: mode.id, picking: st.picking, saved: st.saved, flash: st.flash,
+          modeId: mode.id, saved: st.saved, flash: st.flash, title: pageTitle, rate: video.playbackRate, pinned, size: screen.width / 6.5,
           time: video.currentTime, duration: video.duration,
           fraction: isFinite(video.duration) && video.duration > 0 ? video.currentTime / video.duration : 0,
-        });
+        };
+        drawMenu(mctx, s);
         r.upload(menuTex, menuCanvas);
+        if (st.sheet) {
+          const sh = SHEETS[st.sheet];
+          if (sheetCanvas.width !== sh.w || sheetCanvas.height !== sh.h) { sheetCanvas.width = sh.w; sheetCanvas.height = sh.h; }
+          drawSheet(sheetCanvas.getContext('2d'), st.sheet, s);
+          r.upload(sheetTex, sheetCanvas);
+        }
         st.menuDirty = false; st.lastMenuDraw = now;
       }
 
@@ -348,6 +363,7 @@
         if (st.menu) {
           r.drawQuad(pv, panelMatrix(st.menu, st.menu.w, st.menu.h, [0, 0, 0.002]), menuTex);
           if (st.help) { const hp = helpPanel(st.menu); r.drawQuad(pv, panelMatrix(hp, hp.w, hp.h, [0, 0, 0.002]), helpTex); }
+          else if (st.sheet) { const sp = sheetPanel(st.menu, st.sheet); r.drawQuad(pv, panelMatrix(sp, sp.w, sp.h, [0, 0, 0.002]), sheetTex); }
           if (st.pointer) {
             const pp = st.pointer.panel || st.menu;
             const off = [(st.pointer.uv.u - 0.5) * pp.w, (st.pointer.uv.v - 0.5) * pp.h, 0.006];

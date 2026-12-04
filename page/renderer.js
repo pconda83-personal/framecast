@@ -19,7 +19,7 @@
         vec2 l = (vLocal - 0.5) / uAdj.x + 0.5;
         l.x += uAdj.y;
         if (l.x < 0.0 || l.y < 0.0 || l.x > 1.0 || l.y > 1.0) { o = vec4(0.0, 0.0, 0.0, 1.0); return; }
-        o = vec4(texture(uTex, uUV.xy + l * uUV.zw).rgb, 1.0);
+        o = texture(uTex, uUV.xy + l * uUV.zw);   // video frames are solid; menu panels have see-through corners
       }`;
     const sh = (type, src) => {
       const s = gl.createShader(type);
@@ -112,6 +112,8 @@
     function begin() {
       gl.useProgram(prog);
       gl.disable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE);
+      // Blend see-through parts over what is behind (panels stay visible over your room too).
+      gl.enable(gl.BLEND); gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
       gl.activeTexture(gl.TEXTURE0);
       gl.uniform1i(loc.uTex, 0);
     }
