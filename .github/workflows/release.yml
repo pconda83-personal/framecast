@@ -71,6 +71,7 @@ jobs:
         run: |
           cat > notes.md <<EOF
           **Framecast Beta $VERSION** — a test version for testers, built from $(git rev-parse --short HEAD).
+          Not a tester? Use the newest release without *Beta* in its name: [install guide](https://github.com/${GITHUB_REPOSITORY}#install-about-5-minutes).
 
           **Testers:** download \`Framecast-Beta-$VERSION-windows.zip\`. It installs next to the normal app
           (its own name, settings and extension) and its home page shows an orange **BETA** mark.
@@ -100,10 +101,17 @@ jobs:
           ls -l promote
           [ -f "promote/Framecast-$BASE-windows.zip" ] || { echo "::error::$BETA has no Framecast-$BASE-windows.zip"; exit 1; }
           cat > notes.md <<EOF
-          **Framecast $BASE**
+          **Framecast $BASE**: watch any web video in your VR headset (Windows, SteamVR, Chrome).
 
-          Download \`Framecast-$BASE-windows.zip\`, unzip it anywhere and double-click **Framecast**.
-          The Chrome extension: [Open in Framecast](https://github.com/${GITHUB_REPOSITORY}#readme).
+          ### Install (about 5 minutes)
+          1. Download **\`Framecast-$BASE-windows.zip\`** below (not the *extension* ZIP: that one is for the Chrome Web Store).
+          2. Unzip it anywhere (right-click → *Extract All*) and double-click **Framecast**.
+             If Windows says it protected your PC: **More info → Run anyway** (first time only; the app isn't code-signed yet).
+          3. Framecast's home screen shows how to add its Chrome button: open Chrome's extensions page, turn on
+             **Developer mode**, drag in the \`extension\` folder, and pin the button.
+
+          Then play a video in Chrome and click the Framecast button. Full guide with pictures:
+          [README](https://github.com/${GITHUB_REPOSITORY}#install-about-5-minutes).
 
           These are the same files that were tested as [$BETA](https://github.com/${GITHUB_REPOSITORY}/releases/tag/$BETA) (not rebuilt).
           EOF

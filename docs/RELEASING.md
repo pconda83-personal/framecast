@@ -78,6 +78,8 @@ Uninstalling one leaves the other alone. A copy run from source (no `channel.jso
    ```
    GitHub publishes "Framecast 1.2.0" as the latest release, with the files from `v1.2.0-beta.2`.
    If the commit has no beta, the workflow stops: test first.
+   After the first release, point the README's **Download** link at `../../releases/latest` (until then it opens
+   the Releases page, where the newest one is a Beta).
 8. Upload `Framecast-extension-…-chrome-web-store.zip` from the release to the public store item
    (see `store/LISTING.md`), if the extension changed.
 
