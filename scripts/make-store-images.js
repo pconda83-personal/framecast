@@ -77,6 +77,7 @@ const frame = (title, sub, body) => `<!DOCTYPE html><meta charset="utf-8"><style
     window.chrome = { runtime: { getURL: p => p, sendMessage: async () => ({ video: { title: 'Swiss Alps Hike: North Face Trail 8K VR180', mode: '180sbs', by: 'picture' } }) } };
     window.setTimeout = () => 0;
   });
+  await card.addScriptTag({ path: path.join(APP, 'extension', 'look.js') });   // as background.js does
   await card.addScriptTag({ path: path.join(APP, 'extension', 'card.js') });
   await wait(500);
   await card.screenshot({ path: readme('extension-card.png') });

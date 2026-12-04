@@ -1,8 +1,33 @@
-// extension/look.js: working out a video's format from its picture and words. Shared:
-//  - the app's page script includes it (page/index.js), with page/formats.js around it
-//  - the extension puts it in the page (background.js), so its card shows the same format the app will use
-// Only plain functions, so it can be put into a page more than once.
-/* exported lookAtFrame, layoutFrom, modeFrom */
+// extension/look.js: the video formats, and working out a video's format from its picture and words.
+// The one place formats are defined. Shared:
+//  - the app's page script includes it (page/index.js): the player, its menus, the Starting VR cover
+//  - the extension puts it in the page (background.js): the card, and the format it shows
+// Only var and plain functions, so it can be put into a page more than once.
+/* exported FORMATS, formatPicture, lookAtFrame, layoutFrom, modeFrom */
+
+// The formats: id (sent between the extension and the app), names, and shape in VR.
+//   kind: a flat 'screen' or a 'sphere' (fov 180°/360°)   stereo: null, or the two eyes 'sbs' / 'tb'
+var FORMATS = [
+  { id: 'flat',    label: 'Flat screen (2D)',         short: 'Flat 2D',      kind: 'screen', stereo: null },
+  { id: 'sbs3d',   label: '3D screen, side by side',  short: '3D SBS',       kind: 'screen', stereo: 'sbs' },
+  { id: 'tb3d',    label: '3D screen, top/bottom',    short: '3D TB',        kind: 'screen', stereo: 'tb' },
+  { id: '180sbs',  label: '180° 3D, side by side',    short: '180° 3D',      kind: 'sphere', fov: 180, stereo: 'sbs' },
+  { id: '180mono', label: '180° 2D',                  short: '180° 2D',      kind: 'sphere', fov: 180, stereo: null },
+  { id: '360mono', label: '360° 2D',                  short: '360° 2D',      kind: 'sphere', fov: 360, stereo: null },
+  { id: '360tb',   label: '360° 3D, top/bottom',      short: '360° 3D TB',   kind: 'sphere', fov: 360, stereo: 'tb' },
+  { id: '360sbs',  label: '360° 3D, side by side',    short: '360° 3D SBS',  kind: 'sphere', fov: 360, stereo: 'sbs' },
+];
+
+// A small picture of a format, as SVG text: the frame (round for 180°/360°, with the number),
+// split for the two eyes. An unknown id (like 'auto') is a plain frame.
+function formatPicture(id, width) {
+  const f = FORMATS.find(x => x.id === id) || {};
+  const deg = f.kind === 'sphere' ? f.fov : '', line = 'stroke="currentColor" stroke-width="1.6" stroke-dasharray="2 2"';
+  return `<svg width="${width}" height="${Math.round(width * 0.6)}" viewBox="0 0 44 26" style="flex:none">
+    <rect x="1" y="1" width="42" height="24" rx="${deg ? 12 : 3}" fill="rgba(255,255,255,.12)" stroke="currentColor" stroke-width="1.6"/>
+    ${f.stereo === 'sbs' ? `<path d="M22 1v24" ${line}/>` : ''}${f.stereo === 'tb' ? `<path d="M1 13h42" ${line}/>` : ''}
+    ${deg ? `<text x="22" y="${f.stereo === 'tb' ? 10 : 17}" text-anchor="middle" font-size="8" font-weight="700" fill="currentColor">${deg}</text>` : ''}</svg>`;
+}
 
 // The current frame, small and in grey. Throws if the site forbids reading the picture.
 function grabFrame(video) {
@@ -56,7 +81,7 @@ function layoutFrom(sbs, tb) {
   return null;
 }
 
-// The format (an id from page/formats.js MODES), from:
+// The format (an id from FORMATS), from:
 //   layout: 'sbs' | 'tb' | 'mono' | null (picture not readable)   wrap: { mono, sbs, tb } edges join up
 //   ar: width / height   text: title and address
 // null when there is nothing to go on (the app then tries the format last used on this site).

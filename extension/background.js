@@ -12,6 +12,15 @@ importScripts('look.js');      // modeFrom: the video's format, as the app works
 
 const isWeb = u => /^https?:\/\//i.test(u || '');
 
+// Logging: every decision, to the service worker's console (chrome://extensions → Framecast →
+// "service worker" → Console). Each click gets a short reference (#k3f9) that travels with it to the
+// app, whose log (launcher.log) shows the same one, so one click can be followed end to end.
+// The reference rides on the tab object (tab.ref) through each step. Sites by name only, never the
+// full address (as the app's log does).
+const newRef = () => Math.random().toString(36).slice(2, 6);
+const site = url => { try { return new URL(url).hostname; } catch { return String(url || '').slice(0, 20); } };
+const log = (tab, what, details = {}) => console.info(`[Framecast] #${(tab && tab.ref) || '----'}`, what, details);
+
 // Runs inside the page (every frame): describes each video and the qualities it lists.
 function describeVideos() {
   const rank = text => {   // a rough "height" from labels/addresses like 1080p, 4K, 5400x2700
@@ -73,7 +82,8 @@ async function findVideo(tab) {
       + Math.min(8, v.area / 50000) + (v.time > 0 ? 3 : 0);
     all.sort((a, b) => score(b) - score(a));
     return all[0] || null;
-  } catch {
+  } catch (e) {
+    log(tab, 'could not read the page', { site: site(tab.url), error: e.message });
     return null;   // pages Chrome doesn't let extensions read
   }
 }
@@ -83,26 +93,30 @@ async function findVideo(tab) {
 // only lets a framecast:// link start a program after a real click.
 const APP = 'http://127.0.0.1:' + CHANNEL.port;
 async function send(tab, params) {
+  params = { ...params, ref: tab.ref };   // the app logs it too
   try {
     const r = await fetch(APP + '/open', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(params) });
-    if (r.ok) return true;
+    if (r.ok) { log(tab, 'sent to the app', { kind: params.kind, site: site(params.url), mode: params.mode, tune: !!params.tune }); return true; }
+    log(tab, 'the app refused it', { status: r.status });
   } catch { /* app not open */ }
   // App closed: start it through the helper registered on this PC (no click needed), new name first.
   for (const host of [CHANNEL.host, CHANNEL.oldHost]) {
     try {
       const res = await chrome.runtime.sendNativeMessage(host, params);
-      if (res && res.ok) return 'started';
+      if (res && res.ok) { log(tab, 'app was closed: started it with this request', { kind: params.kind, site: site(params.url) }); return 'started'; }
     } catch { /* helper not installed under this name */ }
   }
   const q = new URLSearchParams();
   for (const [k, v] of Object.entries(params)) if (v !== undefined && v !== null && v !== '') q.set(k, String(v));
   chrome.tabs.create({ url: chrome.runtime.getURL('launch.html') + '?' + q.toString(), index: tab.index + 1 });
+  log(tab, 'app was closed and could not be started: showing "Framecast isn’t open"');
   return false;
 }
 
 // From the card: { card: true } (it already found a video, so this always sends the page, never
-// App home), and tune: true for the wrench (open it in the app to adjust, without starting VR).
-async function openInPlayer(tab, explicitUrl, mode, { card = false, tune } = {}) {
+// App home), tune: true for the wrench (open it in the app to adjust, without starting VR), and
+// picked: true when you chose the format (else mode is the card's guess).
+async function openInPlayer(tab, explicitUrl, mode, { card = false, tune, picked } = {}) {
   const pageUrl = tab && tab.url;
   if (explicitUrl && isWeb(explicitUrl) && explicitUrl !== pageUrl) {   // a link or video you right-clicked
     return done(tab, await send(tab, { url: explicitUrl, page: pageUrl }));
@@ -117,11 +131,11 @@ async function openInPlayer(tab, explicitUrl, mode, { card = false, tune } = {})
     if (v.playing) chrome.scripting.executeScript({ target: { tabId: tab.id, allFrames: true },
       func: () => document.querySelectorAll('video').forEach(x => x.pause()) }).catch(() => {});
     if (files.length) {
-      return done(tab, await send(tab, { kind: 'video', url: files[0].src, t: v.time.toFixed(1), title: v.title, page: pageUrl, mode, tune }));
+      return done(tab, await send(tab, { kind: 'video', url: files[0].src, t: v.time.toFixed(1), title: v.title, page: pageUrl, mode, picked, tune }));
     }
-    return done(tab, await send(tab, { kind: 'page', url: pageUrl, t: v.time.toFixed(1), title: v.title, mode, tune }));
+    return done(tab, await send(tab, { kind: 'page', url: pageUrl, t: v.time.toFixed(1), title: v.title, mode, picked, tune }));
   }
-  if (card || VIDEO_PAGE.test(pageUrl)) return done(tab, await send(tab, { kind: 'page', url: pageUrl, mode, tune }));   // the player finds it there
+  if (card || VIDEO_PAGE.test(pageUrl)) return done(tab, await send(tab, { kind: 'page', url: pageUrl, mode, picked, tune }));   // the player finds it there
   done(tab, await send(tab, { kind: 'home' }), 'home');   // no video here: just open the app
 }
 
@@ -146,9 +160,14 @@ function flash(tab, kind, title) {
 // Clicking the extension: the card goes on the page. Pages Chrome keeps extensions off
 // (new tab, settings, the Web Store) can't hold it, so those open the app home instead.
 chrome.action.onClicked.addListener(tab => {
+  tab.ref = newRef();
   const home = () => send(tab, { kind: 'home' }).then(sent => done(tab, sent, 'home'));
-  if (!isWeb(tab.url)) return home();
-  chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ['card.js'] }).catch(home);
+  if (!isWeb(tab.url)) { log(tab, 'button clicked on a non-web page: App home'); return home(); }
+  log(tab, 'button clicked: showing the card', { site: site(tab.url) });
+  // The card's messages carry this click's reference (card.js reads it), then the card itself.
+  chrome.scripting.executeScript({ target: { tabId: tab.id }, func: ref => { window.framecastRef = ref; }, args: [tab.ref] })
+    .then(() => chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ['look.js', 'card.js'] }))
+    .catch(e => { log(tab, 'Chrome kept the card off this page: App home', { error: e.message }); home(); });
 });
 
 // Back from the app: the page needed your own Chrome (why: 'robot' check, 'signin', 'age' check,
@@ -158,6 +177,7 @@ chrome.action.onClicked.addListener(tab => {
 const noticeKey = tab => 'notice' + tab.id;
 async function backFromApp(tab, url, why) {
   if (!isWeb(url)) return;
+  log(tab, 'page came back from the app', { why, site: site(url) });
   await chrome.storage.session.set({ [noticeKey(tab)]: { why, host: new URL(url).host } });
   await chrome.tabs.update(tab.id, { url });
   chrome.action.setBadgeBackgroundColor({ tabId: tab.id, color: '#D97706' });
@@ -180,9 +200,10 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
   const { type, mode } = msg || {};
   const tab = sender.tab;
   if (!tab) return false;
+  tab.ref = msg.ref || newRef();   // the card's (or the app's, via back.html) reference for this click
   if (type === 'back') return void backFromApp(tab, msg.url, msg.why);
   const answer = type === 'find' ? findForCard(tab)
-    : type === 'send' ? openInPlayer(tab, undefined, mode, { card: true, tune: msg.tune || undefined })
+    : type === 'send' ? openInPlayer(tab, undefined, mode, { card: true, tune: msg.tune || undefined, picked: msg.picked || undefined })
     : type === 'home' ? send(tab, { kind: 'home' }).then(sent => done(tab, sent, 'home')) : null;
   if (!answer) return false;
   answer.then(reply, () => reply(null));
@@ -191,6 +212,11 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
 // What the card shows: { notice } when there's something to do on the page first (see backFromApp;
 // a protected video is spotted here too), else the video's title and format, or { video: null }.
 async function findForCard(tab) {
+  const answer = await whatIsHere(tab);
+  log(tab, 'card shows', { site: site(tab.url), ...(answer.notice ? { notice: answer.notice } : answer.video ? { mode: answer.video.mode || 'auto', by: answer.video.by } : { video: 'none' }) });
+  return answer;
+}
+async function whatIsHere(tab) {
   if (!isWeb(tab.url)) return { video: null };
   const v = await findVideo(tab);
   const notice = v && v.drm ? 'drm' : await noticeFor(tab);
@@ -214,6 +240,8 @@ chrome.runtime.onInstalled.addListener(() => {
 });
 
 chrome.contextMenus.onClicked.addListener((info, tab) => {
+  tab.ref = newRef();
+  log(tab, 'right-click menu', { item: info.menuItemId, site: site(tab.url) });
   if (info.menuItemId === 'link') return openInPlayer(tab, info.linkUrl);
   if (info.menuItemId === 'home') return send(tab, { kind: 'home' }).then(sent => done(tab, sent, 'home'));
   openInPlayer(tab);

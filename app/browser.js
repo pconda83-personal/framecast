@@ -2,7 +2,7 @@
 // app's functions to every page, opens requested links, and starts VR when the video is ready.
 const puppeteer = require('puppeteer-core');
 const { CHANNEL, PROFILE, START } = require('./paths');
-const { log } = require('./log');
+const { log, forRequest } = require('./log');
 const { handOver, listen, forgetInstance } = require('./instance');
 const { clipboard, focusAppWindow } = require('./windows');
 const { makeAppAction } = require('./actions');
@@ -99,6 +99,7 @@ async function run(browser, wanted, exe, welcome) {
   // and the panel jumps its video to t once it loads.
   async function openRequest(page, req) {
     starting = null;
+    forRequest(req && req.ref);   // the app's log lines from here on carry this click's reference
     if (!req || req.kind === 'home') {
       autoRun++;
       await page.goto(START + (welcome ? '?welcome=' + welcome : ''));   // 'first': how to add the extension; 'renamed': the new name
@@ -114,12 +115,13 @@ async function run(browser, wanted, exe, welcome) {
     }
     if (!req.tune) starting = { mode: req.mode || '' };   // the page shows Starting VR… until VR starts (page/starting.js)
     if (req.kind === 'video') {
-      const q = new URLSearchParams({ video: req.url, t: String(req.t), title: req.title, page: req.page || '', mode: req.mode || '' });
+      const q = new URLSearchParams({ video: req.url, t: String(req.t), title: req.title, page: req.page || '', mode: req.mode || '', picked: req.picked ? '1' : '' });
       await page.goto(START + '?' + q.toString());
     } else {
       await page.goto(req.url, { waitUntil: 'domcontentloaded' }).catch(e => log('page load:', e.message));
       if (req.t > 0) await page.evaluate(t => { window.__xrvpResumeAt = t; }, req.t).catch(() => {});
-      if (req.mode) await page.evaluate(m => { window.__xrvpWantMode = m; }, req.mode).catch(() => {});   // read by page/formats.js
+      // read by page/formats.js: a format you chose is remembered; the extension's guess is used this once
+      if (req.mode) await page.evaluate((m, picked) => { window[picked ? '__xrvpWantMode' : '__xrvpGuessMode'] = m; }, req.mode, req.picked).catch(() => {});
     }
     log('opened', req.kind, req.url, req.t ? 'at ' + req.t + 's' : '', req.tune ? '(to adjust)' : '');
     if (req.tune) { autoRun++; await page.bringToFront(); return; }   // the wrench: you adjust it, then press Play in VR

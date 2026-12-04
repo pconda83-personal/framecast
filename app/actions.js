@@ -3,7 +3,7 @@
 const path = require('path');
 const { spawn } = require('child_process');
 const { ROOT } = require('./paths');
-const { log } = require('./log');
+const { log, currentRef } = require('./log');
 const { webUrl } = require('./requests');
 const { clipboard, focusAppWindow, focusOwnChrome } = require('./windows');
 const { openSteamVRDesktop, hideSteamVRMenu } = require('./steamvr');
@@ -93,7 +93,7 @@ function makeAppAction({ browser, exe, goHome, openPage, starting = () => null }
       if (!url) return 'bad url';
       const why = ['robot', 'signin', 'age', 'drm'].includes(arg.why) ? arg.why : 'robot';
       const ext = require('./instance').extensionOrigin();
-      startChrome([ext ? `${ext}/back.html?why=${why}#${encodeURIComponent(url)}` : url]);
+      startChrome([ext ? `${ext}/back.html?why=${why}&ref=${currentRef()}#${encodeURIComponent(url)}` : url]);   // ref: same click in the extension's log
       log('back to normal Chrome (' + why + '):', new URL(url).hostname);
       try { await goHome(); } catch (e) { log('home failed:', e.message); }
       return 'ok';

@@ -1,5 +1,5 @@
 // Links passed in (from the Chrome extension, the command line or a framecast:// link (or the old xrplayer:// one)).
-// Accepts  framecast://open?url=...&kind=video|page&t=<seconds>&title=...&page=...&mode=<format>&tune=true
+// Accepts  framecast://open?url=...&kind=video|page&t=<seconds>&title=...&page=...&mode=<format>&tune=true&ref=<click reference>
 // or a plain http(s) address. Only http/https addresses are allowed, so a link
 // can't make the app open local files or other kinds of links.
 
@@ -8,13 +8,16 @@ const webUrl = s => {
   catch { return null; }
 };
 
-// The video formats a request may ask for (the ids of MODES in page/formats.js).
+// The video formats a request may ask for (the ids in extension/look.js FORMATS; a test keeps them in step).
 const MODE_IDS = ['flat', 'sbs3d', 'tb3d', '180sbs', '180mono', '360mono', '360tb', '360sbs'];
+
+// A click's reference from the extension (for the logs): a few letters and digits, else none.
+const refOf = s => /^[a-z0-9]{1,8}$/i.test(String(s || '')) ? String(s) : '';
 
 // Turns whatever came in into a safe request, or null.
 function cleanRequest(r) {
   if (!r) return null;
-  if (r.kind === 'home') return { kind: 'home', url: '', t: 0, title: '', page: '' };
+  if (r.kind === 'home') return { kind: 'home', url: '', t: 0, title: '', page: '', ref: refOf(r.ref) };
   const url = webUrl(r.url);
   if (!url) return null;
   const t = Math.max(0, Math.min(1e6, parseFloat(r.t) || 0));
@@ -26,6 +29,8 @@ function cleanRequest(r) {
     page: webUrl(r.page),
     mode: MODE_IDS.includes(r.mode) ? r.mode : null,   // a format picked in the extension, else the page works it out
     tune: r.tune === true || r.tune === 'true',        // the extension's wrench: open it in the app to adjust, no VR yet
+    picked: r.picked === true || r.picked === 'true',  // you chose mode (remember it); else it's the extension's guess
+    ref: refOf(r.ref),                                 // the extension's reference for this click (logs)
   };
 }
 

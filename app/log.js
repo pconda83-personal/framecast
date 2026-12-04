@@ -15,6 +15,10 @@ try {
     fs.writeFileSync(LOG, keep.slice(keep.indexOf('\n') + 1));
   }
 } catch {}
-const log = (...a) => fs.appendFileSync(LOG, `[${new Date().toISOString()}] ${siteOnly(a.join(' '))}\n`);
+// While the app works on a request from the extension, every line carries that click's reference
+// (#k3f9), the same one the extension logs, so one click can be followed from end to end.
+let current = '';
+const forRequest = ref => { current = ref || ''; };
+const log = (...a) => fs.appendFileSync(LOG, `[${new Date().toISOString()}] ${current ? '#' + current + ' ' : ''}${siteOnly(a.join(' '))}\n`);
 
-module.exports = { log, siteOnly, LOG };
+module.exports = { log, forRequest, currentRef: () => current, siteOnly, LOG };

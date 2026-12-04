@@ -16,6 +16,7 @@ module.exports = [
   { files: ['extension/**/*.js'], languageOptions: { sourceType: 'script', globals: { ...globals.browser, ...globals.webextensions } } },
   { files: ['extension/background.js', 'extension/launch.js'], languageOptions: { globals: { CHANNEL: 'readonly' } } },
   { files: ['extension/background.js'], languageOptions: { globals: { importScripts: 'readonly', lookAtFrame: 'readonly', layoutFrom: 'readonly', modeFrom: 'readonly' } } },   // look.js
+  { files: ['extension/card.js'], languageOptions: { globals: { FORMATS: 'readonly', formatPicture: 'readonly' } } },   // look.js, put in the page first
   // Node files that hand functions to Chrome to run in a page (puppeteer's page.evaluate).
   { files: ['app/browser.js', 'scripts/make-store-images.js', 'tests/*.browser.test.js'], languageOptions: { globals: { ...globals.node, ...globals.browser } } },
   { files: ['app/vr-videos.js', 'app/video-key.js'], languageOptions: { sourceType: 'script', globals: { ...globals.browser, module: 'writable' } } },

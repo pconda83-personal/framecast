@@ -383,7 +383,22 @@ test('Inter: the app hands its font to the page for the VR panels and the Starti
   await page.evaluateOnNewDocument(() => { window.__xrvpNoPanel = true; });
   await page.evaluateOnNewDocument(pageScript);
   await page.goto(base + '/blank');
-  const loaded = await page.evaluate(async () => { await window.__xrvp.loadInter(); return [...document.fonts].some(f => f.family === 'Inter' && f.status === 'loaded'); });
+  const loaded = await page.evaluate(async () => { await window.__xrvp.loadInter(); return [...document.fonts].some(f => f.family.replace(/"/g, '') === 'Framecast Inter' && f.status === 'loaded'); });
   assert.equal(loaded, true);
+  await page.close();
+});
+
+test("the extension's format: a guess is used once, a choice is remembered", { skip }, async () => {
+  const page = await open('/blank');
+  const result = await page.evaluate(() => {
+    const v = document.createElement('video');
+    window.__xrvpGuessMode = '360mono';
+    const guess = window.__xrvp.guessMode(v);
+    const keptGuess = localStorage.getItem('xrvpModeSite');
+    window.__xrvpGuessMode = null; window.__xrvpWantMode = '180sbs';
+    const choice = window.__xrvp.guessMode(v);
+    return { guess, keptGuess, choice, keptChoice: localStorage.getItem('xrvpModeSite') };
+  });
+  assert.deepEqual(result, { guess: '360mono', keptGuess: null, choice: '180sbs', keptChoice: '180sbs' });
   await page.close();
 });

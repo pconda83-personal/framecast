@@ -14,7 +14,7 @@
     root.innerHTML = `
       <style>
         .p { box-sizing: border-box; width: 300px; padding: 14px; border-radius: 18px; display: flex; flex-direction: column; gap: 10px;
-             font: 13px/1.35 Inter, "Segoe UI", system-ui, sans-serif; color: #F5F6F8;
+             font: 13px/1.35 "Framecast Inter", "Segoe UI", system-ui, sans-serif; color: #F5F6F8;
              background: rgba(18,20,26,.88); -webkit-backdrop-filter: blur(24px); backdrop-filter: blur(24px);
              border: 1px solid rgba(255,255,255,.14); box-shadow: 0 24px 60px rgba(0,0,0,.45); }
         button, select { font: inherit; color: inherit; cursor: pointer; margin: 0; }

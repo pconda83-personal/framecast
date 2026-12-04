@@ -560,7 +560,8 @@
     const src = query.get('video');
     if (!src || !/^https?:\/\//i.test(src)) return;
     const t = parseFloat(query.get('t')) || 0, title = query.get('title') || '', page = query.get('page') || '';
-    if (query.get('mode')) window.__xrvpWantMode = query.get('mode');   // the format picked in the extension (page/formats.js)
+    // The extension's format (page/formats.js): remembered if you chose it, else its guess, used this once
+    if (query.get('mode')) window[query.get('picked') ? '__xrvpWantMode' : '__xrvpGuessMode'] = query.get('mode');
     const v = $('v'), say = text => { $('pmsg').textContent = text; };
     v.dataset.title = title + ' ' + src;
     v.style.display = 'block';

@@ -29,8 +29,9 @@ The app opens by itself if it's closed (the helper on this PC). Only if that fai
 |---|---|
 | `manifest.json` | Permissions and entry points |
 | `background.js` | Service worker: finds the video, sends it to the app, badges, right-click menus, pages coming back from the app |
-| `card.js` | The glass card drawn on the page (shadow DOM, so the page can't restyle it) |
-| `look.js` | Works out a video's format from its picture and title. **Shared with the app** (`page/index.js` includes it) |
+| `card.js` | The glass card drawn on the page: what it shows and what each button does (shadow DOM, so the page can't restyle it) |
+| `card.css` | The card's look (the prototype's dark glass) |
+| `look.js` | **The one list of formats** (names, shape, little picture) and working out a video's format from its picture and title. **Shared with the app** (`page/index.js` includes it) |
 | `back.html` / `back.js` | Opened by the app to send a page back to your Chrome, with the reason |
 | `launch.html` / `launch.js` | "Framecast isn't open": only when the app couldn't be started |
 | `channel.js` | Which app to talk to (normal or Beta); the build rewrites it for the Beta |
@@ -42,7 +43,22 @@ The app opens by itself if it's closed (the helper on this PC). Only if that fai
   The app accepts only its own extension's origin (`app/instance.js`) and checks every field (`app/requests.js`).
 - App closed: the native-messaging helper starts it with the same request (`app/native-host.js`).
 
+## Finding what went wrong (logs)
+
+Every click gets a short reference like **#k3f9**. It travels with the request, so the same
+reference shows in both logs:
+
+- **Extension:** `chrome://extensions` → Framecast → *service worker* → Console. Lines start
+  `[Framecast] #k3f9`: the click, what the card showed, what was sent, whether the app answered,
+  was started, or couldn't be.
+- **App:** `launcher.log` in the app folder. Lines start `#k3f9`: the request arriving, the page or
+  App home opening, VR starting (or why not), a page sent back to Chrome.
+- **The card itself** writes to the web page's console only if the extension doesn't answer.
+
+Logs name sites, never the full address of what you watched.
+
 ## Testing
 
-`npm test` runs `tests/extension.test.js` against `background.js` with a pretend `chrome`.
+`npm test` runs `tests/extension.test.js` (background.js, with a pretend `chrome`) and
+`tests/card.browser.test.js` (every card button, in a hidden Chrome).
 `node scripts/make-store-images.js` redraws the card for the README and store.

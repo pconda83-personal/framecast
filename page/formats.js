@@ -1,16 +1,7 @@
 // page/formats.js: the video formats (MODES) and working out which one a video is.
 // One part of the page script: page/index.js joins the parts, in order, into one function.
   // ---------- modes ----------
-  const MODES = [
-    { id: 'flat',    label: 'Flat screen (2D)',         short: 'Flat 2D',      kind: 'screen', stereo: null },
-    { id: 'sbs3d',   label: '3D screen, side by side',  short: '3D SBS',       kind: 'screen', stereo: 'sbs' },
-    { id: 'tb3d',    label: '3D screen, top/bottom',    short: '3D TB',        kind: 'screen', stereo: 'tb' },
-    { id: '180sbs',  label: '180° 3D, side by side',    short: '180° 3D',      kind: 'sphere', fov: 180, stereo: 'sbs' },
-    { id: '180mono', label: '180° 2D',                  short: '180° 2D',      kind: 'sphere', fov: 180, stereo: null },
-    { id: '360mono', label: '360° 2D',                  short: '360° 2D',      kind: 'sphere', fov: 360, stereo: null },
-    { id: '360tb',   label: '360° 3D, top/bottom',      short: '360° 3D TB',   kind: 'sphere', fov: 360, stereo: 'tb' },
-    { id: '360sbs',  label: '360° 3D, side by side',    short: '360° 3D SBS',  kind: 'sphere', fov: 360, stereo: 'sbs' },
-  ];
+  const MODES = FORMATS;   // the formats: extension/look.js (shared with the extension)
   const modeById = id => MODES.find(m => m.id === id) || MODES[0];
 
   // ---------- working out the format ----------
@@ -20,8 +11,9 @@
   // 3) Words in the title/address (360, 180, SBS, TB, VR...) and the picture's shape.
   const pageKey = () => 'xrvpMode:' + location.origin + location.pathname + location.search;
   const rememberMode = id => { try { localStorage.setItem(pageKey(), id); localStorage.setItem('xrvpModeSite', id); } catch {} };
-  // window.__xrvpWantMode: a format picked in the extension's card for this video (app/browser.js).
-  // It is kept for next time, like a format picked in the player.
+  // window.__xrvpWantMode: a format you picked in the extension's card for this video (app/browser.js).
+  // It is kept for next time, like a format picked in the player. (The card's own guess is
+  // window.__xrvpGuessMode: used this once, never remembered; see guessMode.)
   const rememberedMode = () => {
     if (window.__xrvpWantMode) { rememberMode(window.__xrvpWantMode); return window.__xrvpWantMode; }
     try { return localStorage.getItem(pageKey()); } catch { return null; }
@@ -85,6 +77,7 @@
   function guessMode(video) {
     const mem = rememberedMode();
     if (mem && MODES.some(m => m.id === mem)) return mem;
+    if (MODES.some(m => m.id === window.__xrvpGuessMode)) return window.__xrvpGuessMode;   // what the card showed
     let src = '';
     try { src = decodeURIComponent(video.currentSrc || video.src || ''); } catch { src = video.currentSrc || ''; }
     const P = pictureLayout(video);

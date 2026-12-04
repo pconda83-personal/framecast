@@ -9,14 +9,9 @@
     cover.setAttribute('data-xrvp-starting', '');
     cover.style.cssText = 'position:fixed;inset:0;z-index:2147483647';
     const root = cover.attachShadow({ mode: 'open' });
-    // A small picture of the format: round for 180°/360°, split for 3D (as on the player's Format button).
-    const deg = m && m.kind === 'sphere' ? m.fov : '';
-    const pic = m ? `<svg width="40" height="24" viewBox="0 0 44 26"><rect x="1" y="1" width="42" height="24" rx="${deg ? 12 : 3}" fill="rgba(255,255,255,.12)" stroke="currentColor" stroke-width="1.6"/>
-      ${m.stereo === 'sbs' ? '<path d="M22 1v24" stroke="currentColor" stroke-width="1.6" stroke-dasharray="2 2"/>' : ''}
-      ${m.stereo === 'tb' ? '<path d="M1 13h42" stroke="currentColor" stroke-width="1.6" stroke-dasharray="2 2"/>' : ''}
-      ${deg ? `<text x="22" y="${m.stereo === 'tb' ? 10 : 17}" text-anchor="middle" font-size="8" font-weight="700" fill="currentColor">${deg}</text>` : ''}</svg>` : '';
+    const pic = m ? formatPicture(m.id, 40) : '';   // extension/look.js
     root.innerHTML = `<style>
-      .all { position: absolute; inset: 0; overflow: hidden; background: #202124; color: #F5F6F8; font: 16px/1.4 Inter, "Segoe UI", system-ui, sans-serif;
+      .all { position: absolute; inset: 0; overflow: hidden; background: #202124; color: #F5F6F8; font: 16px/1.4 "Framecast Inter", "Segoe UI", system-ui, sans-serif;
              display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; }
       .bg { position: absolute; inset: -120px; filter: blur(70px) saturate(150%);
             background: radial-gradient(55% 60% at 22% 28%, #1E3A8A 0%, transparent 72%), radial-gradient(60% 65% at 78% 72%, #0F766E 0%, transparent 72%),

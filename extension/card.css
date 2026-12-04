@@ -1,0 +1,43 @@
+/* The extension's card (card.js): the prototype's dark glass, floating over the page.
+   Loaded into the card's shadow root, so it styles only the card and the page can't change it. */
+/* The prototype's dark glass: the page shows through, blurred */
+.card { position: relative; box-sizing: border-box; width: 320px; padding: 14px; border-radius: 20px;
+        display: flex; flex-direction: column; gap: 8px; color: #F5F6F8; text-align: left;
+        font: 14px/1.4 "Framecast Inter", "Segoe UI", system-ui, sans-serif;
+        background: rgba(22,24,32,.74); -webkit-backdrop-filter: blur(24px) saturate(170%); backdrop-filter: blur(24px) saturate(170%);
+        border: 1px solid rgba(255,255,255,.16); box-shadow: inset 0 1px 0 rgba(255,255,255,.22), 0 18px 48px rgba(0,0,0,.35);
+        animation: in .18s ease-out; }
+@keyframes in { from { opacity: 0; transform: translateY(-6px); } }
+.muted { color: rgba(245,246,248,.62); font-size: 13px; }
+button { font: inherit; color: #fff; cursor: pointer; border: 0; margin: 0; }
+/* App home, top right; the first line of text keeps clear of it */
+#home { position: absolute; top: 10px; right: 10px; width: 32px; height: 32px; border-radius: 10px; background: rgba(255,255,255,.1);
+        display: flex; align-items: center; justify-content: center; padding: 0; }
+#home:hover { background: rgba(255,255,255,.2); }
+.card > #home + * { margin-right: 38px; }
+svg.i { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.fmtrow { display: flex; align-items: center; gap: 12px; }
+.why { font-size: 12px; border-radius: 10px; padding: 7px 9px; background: rgba(255,255,255,.08); }
+.bar { height: 4px; border-radius: 999px; background: rgba(255,255,255,.15); overflow: hidden; }
+.bar div { height: 4px; width: 100%; background: #2563EB; transition: width 4s linear;   /* card.js COUNTDOWN_MS */ }
+.row { display: flex; gap: 8px; }
+.pill, .btn { flex: 1; height: 36px; border-radius: 999px; font-size: 14px; font-weight: 600; }
+.pill { background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.22); }
+.btn { background: #2563EB; box-shadow: inset 0 1px 0 rgba(255,255,255,.35); }
+.pill:hover { background: rgba(255,255,255,.2); } .btn:hover { background: #3B76F0; }
+.btn { display: flex; align-items: center; justify-content: center; gap: 8px; }
+.btn .logo { width: 32px; height: 18px; flex: none; }
+.sq { flex: none; width: 36px; padding: 0; display: flex; align-items: center; justify-content: center; }
+/* Change format: every format with its picture */
+#picks { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+#picks button { height: 40px; border-radius: 12px; border: 1px solid rgba(255,255,255,.15); background: rgba(255,255,255,.06);
+                display: flex; align-items: center; gap: 6px; padding: 0 6px; font-size: 12px; font-weight: 600; }
+#picks button.on { border: 2px solid #8AB4FF; background: rgba(255,255,255,.18); }
+/* Sending / opening: a spinner and a line */
+.spin { display: flex; gap: 10px; align-items: center; }
+.spin i { width: 22px; height: 22px; box-sizing: border-box; border-radius: 999px; border: 3px solid rgba(255,255,255,.25);
+          border-top-color: #fff; animation: sp .9s linear infinite; flex: none; }
+@keyframes sp { to { transform: rotate(360deg); } }
+.warn { width: 34px; height: 34px; border-radius: 10px; background: rgba(245,158,11,.22); color: #FCD34D; font-weight: 700;
+        display: flex; align-items: center; justify-content: center; flex: none; }
+[hidden] { display: none !important; }

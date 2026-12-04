@@ -76,7 +76,7 @@ function listenForExtension(onOpen) {
       try { msg = cleanRequest(JSON.parse(data)); } catch {}
       if (!msg) { res.writeHead(400, cors); return res.end('bad request'); }
       res.writeHead(200, cors); res.end('ok');
-      log('from extension:', msg.kind, msg.url);
+      log('from extension:', msg.kind, msg.url, msg.ref ? '#' + msg.ref : '', msg.mode ? 'as ' + msg.mode : '', msg.tune ? '(to adjust)' : '');
       onOpen(msg);
     });
   });

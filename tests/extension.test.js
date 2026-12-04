@@ -118,7 +118,7 @@ test('the card: finds the video, and sends the format picked on it', async () =>
 test('the toolbar button puts the card on web pages, and opens App home elsewhere', async () => {
   const ext = loadExtension();
   await ext.click(tab('https://a.com/watch'));
-  assert.deepEqual(ext.injected, ['card.js']);
+  assert.deepEqual(ext.injected, ['look.js', 'card.js']);
   await ext.click(tab('chrome://newtab/'));
   assert.equal(ext.sent.at(-1).kind, 'home');
 });
