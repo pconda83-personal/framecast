@@ -461,10 +461,13 @@ body.light #lookhint{background:rgba(246,247,250,.85);color:#14161C}
 #lookhint{gap:14px;white-space:nowrap}
 #lookhint .pp{display:inline-flex;align-items:center;gap:6px;color:inherit;opacity:.9}
 #lookhint .key{min-width:auto;height:24px;padding:0 8px;font-size:12px}
-#fmtpick{position:absolute;left:24px;bottom:calc(100% + 14px);width:420px;padding:16px;border-radius:28px;display:grid;grid-template-columns:1fr 1fr;gap:10px;background:rgba(17,19,25,var(--pa,.8));border:1px solid rgba(255,255,255,.1);box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 30px 80px rgba(0,0,0,.55);z-index:10}
-#fmtpick .fp-h{grid-column:1/-1;font-size:13px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;opacity:.6;padding:2px 6px}
-#fmtpick .vc{height:56px;justify-content:flex-start;gap:10px;padding:0 14px;border-radius:16px;font-size:16px}
-body.light #fmtpick{background:rgba(246,247,250,var(--pa,.8));color:#14161C;border-color:rgba(255,255,255,.9);box-shadow:inset 0 1px 0 #fff,0 30px 80px rgba(0,0,0,.35)}
+#vfmtpick{position:absolute;left:24px;bottom:calc(100% + 14px);width:420px;padding:16px;border-radius:28px;display:grid;grid-template-columns:1fr 1fr;gap:10px;background:rgba(17,19,25,var(--pa,.8));border:1px solid rgba(255,255,255,.1);box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 30px 80px rgba(0,0,0,.55);z-index:10}
+#vfmtpick .fp-h{grid-column:1/-1;font-size:13px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;opacity:.6;padding:2px 6px}
+#vfmtpick .vc{height:56px;justify-content:flex-start;gap:10px;padding:0 14px;border-radius:16px;font-size:16px}
+body.light #vfmtpick{background:rgba(246,247,250,var(--pa,.8));color:#14161C;border-color:rgba(255,255,255,.9);box-shadow:inset 0 1px 0 #fff,0 30px 80px rgba(0,0,0,.35)}
+.toast .xhome{position:absolute;top:10px;right:10px;width:32px;height:32px;border-radius:10px;border:0;background:rgba(255,255,255,.1);color:inherit;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.toast .xhome:hover{background:rgba(255,255,255,.2)}
+.toast > .xhome + *{margin-right:38px}
 </style>
 </head>
 <body>
@@ -851,7 +854,9 @@ $$('#pbar [data-go]').forEach(b=>b.onclick=()=>{ if(b.dataset.go==='vr') st.from
 
 /* --- your Chrome + extension --- */
 function resetChrome(){ $('#badge').style.display='none'; $('#toast').style.display='none'; $('#h-ext').style.visibility='visible'; }
-function toast(html){ const t=$('#toast'); t.innerHTML=html; t.style.display='flex'; }
+function toast(html){ const t=$('#toast');
+  t.innerHTML=`<button class="xhome" id="xhome" title="Open the Framecast app" aria-label="Open the Framecast app"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10 12 3l9 7v10a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg></button>` + html;
+  t.style.display='flex'; $('#xhome').onclick=()=>{ clearTimeout(sendTimer); resetChrome(); st.tab='home'; go('home'); }; }
 function badge(txt,col){ const b=$('#badge'); b.textContent=txt; b.style.background=col; b.style.display='flex'; }
 // Clicking the extension: show what it found and what it will play as, give 4 seconds to change it, then send.
 let sendTimer;
@@ -1132,17 +1137,17 @@ $('#v-back').onclick=()=>{ st.t=Math.max(0,st.t-10); vrUI(); };
 $('#v-fwd').onclick=()=>{ st.t=Math.min(st.dur,st.t+10); vrUI(); };
 // Format: a click steps to the next format; a long press shows them all to pick one.
 function setFmt(i){ st.fmt=i; st.auto=false; fmtUI(); vrUI(); vrToast(`Now <b>${FORMATS[st.fmt]}</b> · remembered for this video`); }
-function fmtPicker(open){ let pk=$('#fmtpick');
+function fmtPicker(open){ let pk=$('#vfmtpick');
   if(!open){ if(pk) pk.remove(); return; }
-  if(!pk){ pk=document.createElement('div'); pk.id='fmtpick'; $('#vrmenu').appendChild(pk); }
+  if(!pk){ pk=document.createElement('div'); pk.id='vfmtpick'; $('#vrmenu').appendChild(pk); }
   pk.innerHTML = `<div class="fp-h">Pick a format</div>` + FORMATS.map((f,i)=>`<button class="vc${i===st.fmt?' on':''}" data-pf="${i}">${dia(i,30)}<span>${f}</span></button>`).join('');
-  $$('#fmtpick [data-pf]').forEach(b=>b.onclick=e=>{ e.stopPropagation(); fmtPicker(false); setFmt(+b.dataset.pf); });
+  $$('#vfmtpick [data-pf]').forEach(b=>b.onclick=e=>{ e.stopPropagation(); fmtPicker(false); setFmt(+b.dataset.pf); });
 }
 let fmtHold=null, fmtLong=false;
 $('#v-fmt').addEventListener('pointerdown',()=>{ fmtLong=false; clearTimeout(fmtHold); fmtHold=setTimeout(()=>{ fmtLong=true; fmtPicker(true); },500); });
 ['pointerup','pointerleave'].forEach(ev=>$('#v-fmt').addEventListener(ev,()=>clearTimeout(fmtHold)));
-$('#v-fmt').onclick=()=>{ if(fmtLong){ fmtLong=false; return; } if($('#fmtpick')){ fmtPicker(false); return; } setFmt((st.fmt+1)%FORMATS.length); };
-document.addEventListener('pointerdown',e=>{ if($('#fmtpick') && !e.target.closest('#fmtpick,#v-fmt')) fmtPicker(false); });
+$('#v-fmt').onclick=()=>{ if(fmtLong){ fmtLong=false; return; } if($('#vfmtpick')){ fmtPicker(false); return; } setFmt((st.fmt+1)%FORMATS.length); };
+document.addEventListener('pointerdown',e=>{ if($('#vfmtpick') && !e.target.closest('#vfmtpick,#v-fmt')) fmtPicker(false); });
 let vtt; function vrToast(h){ const t=$('#vrtoast'); t.innerHTML=h; t.style.display='flex'; clearTimeout(vtt); vtt=setTimeout(()=>t.style.display='none',5000); }
 $('#v-more').onclick=()=>{ $('#leave').style.display='none'; helpOpen(false); $('#h-more').style.display='none'; const m=$('#more'); m.style.display = m.style.display==='grid'?'none':'grid'; };
 function leaveUI(){
@@ -1568,7 +1573,7 @@ function prompts(){
   if (help) return [['Trigger','Select'],['Menu','Close help']];
   if (leave) return [['Trigger','Choose'],['B','Stay in VR']];
   if (more) return [['Trigger','Select'],['Stick','Adjust'],['B','Close More']];
-  if ($('#fmtpick')) return [['Trigger','Pick format'],['B','Close']];
+  if ($('#vfmtpick')) return [['Trigger','Pick format'],['B','Close']];
   return [['A', st.paused ? 'Play' : 'Pause'],['B','Format · hold: pick'],['Stick','Skip · Volume'],['L click','Next video'],['Grip','More']];
 }
 const promptKey = () => JSON.stringify(prompts());
