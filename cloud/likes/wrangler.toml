@@ -2,7 +2,9 @@
 name = "framecast-likes"
 main = "worker.mjs"
 compatibility_date = "2026-12-01"
+workers_dev = true      # online at https://framecast-likes.pconda83.workers.dev
+preview_urls = false    # no extra preview addresses
 
 [[kv_namespaces]]
 binding = "LIKES"
-id = "PUT-THE-ID-FROM-wrangler-kv-namespace-create-HERE"
+id = "aef604bc603f446c9e77cba4383a79ad"

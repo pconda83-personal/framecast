@@ -5,7 +5,7 @@ const library = require('./library');
 const { videoKey } = require('./video-key');
 const { log } = require('./log');
 
-const LIKES_URL = '';                 // e.g. https://framecast-likes.<account>.workers.dev
+const LIKES_URL = 'https://framecast-likes.pconda83.workers.dev';   // cloud/likes, on Cloudflare
 const TOP_EVERY = 3600 * 1000;        // read "Most liked" at most once an hour
 const TIMEOUT = 5000;
 
