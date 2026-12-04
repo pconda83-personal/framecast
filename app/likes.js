@@ -24,16 +24,20 @@ async function send({ name, url }, on) {
   } catch (e) { log('like not sent:', e.message); }
 }
 
-// "Most liked": [{ key, url, title, count }], without adult sites. [] while the counter is offline.
-let top = { at: 0, list: [] };
-async function mostLiked() {
-  if (LIKES_URL && Date.now() - top.at > TOP_EVERY) {
+// The counter's lists, [{ key, url, title, count }] without adult sites ([] while it's offline):
+//   "Most liked" (/top), read at most once an hour, and "Recently liked" (/recent), every 10 minutes.
+const lists = {};
+async function readList(path, every) {
+  const l = lists[path] || (lists[path] = { at: 0, list: [] });
+  if (LIKES_URL && Date.now() - l.at > every) {
     try {
-      const r = await fetch(LIKES_URL + '/top', { signal: AbortSignal.timeout(TIMEOUT) });
-      if (r.ok) top = { at: Date.now(), list: await r.json() };
-    } catch (e) { log('most liked not read:', e.message); }
+      const r = await fetch(LIKES_URL + path, { signal: AbortSignal.timeout(TIMEOUT) });
+      if (r.ok) Object.assign(l, { at: Date.now(), list: await r.json() });
+    } catch (e) { log(path, 'not read from the like counter:', e.message); }
   }
-  return top.list.filter(v => /^https?:\/\//.test(v.url) && !adultHost(v.url));
+  return l.list.filter(v => /^https?:\/\//.test(v.url) && !adultHost(v.url));
 }
+const mostLiked = () => readList('/top', TOP_EVERY);
+const recentlyLiked = () => readList('/recent', 10 * 60 * 1000);
 
-module.exports = { send, mostLiked };
+module.exports = { send, mostLiked, recentlyLiked };

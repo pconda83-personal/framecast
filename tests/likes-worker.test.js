@@ -28,3 +28,15 @@ test('bad requests are refused, and one internet address can only send so many l
   for (let i = 0; i < 61; i++) last = await worker.fetch(post(v('install-' + String(i).padStart(12, '0')), '9.9.9.9'), env);
   assert.equal(last.status, 429);
 });
+
+test('Recently liked: newest first, once each, without videos no one likes any more', async () => {
+  const { default: worker } = await import('../cloud/likes/worker.mjs');
+  const env = { LIKES: kv(), SALT: 's' };
+  const like = (key, install, on = true) => worker.fetch(post({ key, url: 'https://a.com/' + key, title: key, install, on }), env);
+  await like('one', 'install-aaaaaaaaaaaa');
+  await like('two', 'install-aaaaaaaaaaaa');
+  await like('one', 'install-bbbbbbbbbbbb');   // liked again: to the front
+  await like('two', 'install-aaaaaaaaaaaa', false);   // its only like taken back
+  const recent = await (await worker.fetch(new Request('https://likes.example/recent'), env)).json();
+  assert.deepEqual(recent.map(r => [r.title, r.count]), [['one', 2]]);
+});

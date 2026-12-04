@@ -5,10 +5,12 @@
 //
 //   POST /like  { key, url, title, install, on }  ->  { count }
 //   GET  /top                                     ->  [{ key, url, title, count }]  most liked first
+//   GET  /recent                                  ->  [{ key, url, title, count }]  most recently liked first
 //
 // Deploy: see README.md in this folder.
 
 const TOP_SIZE = 50;            // how many videos "Most liked" lists
+const RECENT_SIZE = 50;         // how many videos "Recently liked" lists
 const LIKES_PER_HOUR = 60;      // per internet address
 const HOUR = 3600;
 
@@ -42,6 +44,7 @@ async function like(req, env) {
   if (!b.on && liked) { video.count = Math.max(0, video.count - 1); await env.LIKES.delete(mine); }
   await env.LIKES.put('v:' + b.key, JSON.stringify(video));
   await updateTop(env, video);
+  if (b.on && !liked) await updateRecent(env, video);
   return json({ count: video.count });
 }
 
@@ -53,11 +56,22 @@ async function updateTop(env, video) {
   await env.LIKES.put('top', JSON.stringify(top.slice(0, TOP_SIZE)));
 }
 
+// Keeps the "Recently liked" list: this video moves to the front (once, however often it's liked).
+async function updateRecent(env, video) {
+  const recent = JSON.parse(await env.LIKES.get('recent') || '[]').filter(v => v.key !== video.key);
+  await env.LIKES.put('recent', JSON.stringify([video, ...recent].slice(0, RECENT_SIZE)));
+}
+
 export default {
   async fetch(req, env) {
     const { pathname } = new URL(req.url);
     if (req.method === 'POST' && pathname === '/like') return like(req, env);
     if (req.method === 'GET' && pathname === '/top') return json(JSON.parse(await env.LIKES.get('top') || '[]'));
+    if (req.method === 'GET' && pathname === '/recent') {   // without videos since un-liked by everyone
+      const recent = JSON.parse(await env.LIKES.get('recent') || '[]');
+      const counts = await Promise.all(recent.map(async v => (JSON.parse(await env.LIKES.get('v:' + v.key) || 'null') || {}).count || 0));
+      return json(recent.map((v, i) => ({ ...v, count: counts[i] })).filter(v => v.count > 0));
+    }
     return json({ error: 'not found' }, 404);
   },
 };

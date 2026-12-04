@@ -50,6 +50,7 @@ function makeAppAction({ browser, exe, goHome, openPage, starting = () => null }
     if (action === 'fav') return library.toggle('favs', arg);
     if (action === 'like') { const on = library.toggle('likes', arg); likes.send(arg, on); return on; }   // also counted anonymously (app/likes.js)
     if (action === 'mostliked') return likes.mostLiked();
+    if (action === 'recentliked') return likes.recentlyLiked();
     if (action === 'saved') return { fav: library.has('favs', arg), like: library.has('likes', arg) };
     if (action === 'watched') { library.watched(arg); return 'ok'; }
     if (action === 'clearhistory') { library.clearHistory(); return 'ok'; }
