@@ -31,7 +31,7 @@
         <button class="inchrome go" style="display:none" title="Open this page in your normal Chrome">🌐 Open in my Chrome</button>
         <button class="apphome" title="Back to the app's home screen: your VR sites and favourites">🏠 Home</button>
         <button class="tochrome" title="Go back to your normal Chrome to pick another video (this app stays open)">↩ Back to Chrome</button>
-        <button class="quit" title="Close XR Video Player">⏻ Close app</button>
+        <button class="quit" title="Close Framecast">⏻ Close app</button>
         <button class="helpbtn" title="Show the VR controls">❔ Controls</button>
         <button class="x" title="Hide">✕</button>
       </div>
@@ -87,10 +87,10 @@
       box.style.display = open ? '' : 'none';
       $('.helpbtn').classList.toggle('on', open);
     });
-    $('.inchrome').addEventListener('click', () => window.__xrvpApp ? window.__xrvpApp('openinchrome', location.href) : note('Only works in the XR Video Player app.'));
-    $('.apphome').addEventListener('click', () => window.__xrvpApp ? window.__xrvpApp('home') : note('Only works in the XR Video Player app.'));
-    $('.tochrome').addEventListener('click', () => window.__xrvpApp ? window.__xrvpApp('chrome') : note('Only works in the XR Video Player app.'));
-    $('.quit').addEventListener('click', () => window.__xrvpApp ? window.__xrvpApp('close') : note('Only works in the XR Video Player app.'));
+    $('.inchrome').addEventListener('click', () => window.__xrvpApp ? window.__xrvpApp('openinchrome', location.href) : note('Only works in the Framecast app.'));
+    $('.apphome').addEventListener('click', () => window.__xrvpApp ? window.__xrvpApp('home') : note('Only works in the Framecast app.'));
+    $('.tochrome').addEventListener('click', () => window.__xrvpApp ? window.__xrvpApp('chrome') : note('Only works in the Framecast app.'));
+    $('.quit').addEventListener('click', () => window.__xrvpApp ? window.__xrvpApp('close') : note('Only works in the Framecast app.'));
     $('.copy').addEventListener('click', async () => {
       note((await clipWrite(location.href)) ? 'Link copied.' : 'Could not copy the link.');
     });
