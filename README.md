@@ -103,3 +103,5 @@ Where things are:
 ## License
 
 MIT, see [LICENSE](LICENSE).
+
+The [Inter](https://github.com/rsms/inter) font (in `app/fonts` and `extension/fonts`) is by The Inter Project Authors, under the SIL Open Font License 1.1 (`Inter-LICENSE.txt` next to it).

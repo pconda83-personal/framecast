@@ -375,3 +375,15 @@ test('Starting VR: a cover hides the page while the app starts VR, and goes when
   assert.equal(await page.$('[data-xrvp-starting]'), null);
   await page.close();
 });
+
+test('Inter: the app hands its font to the page for the VR panels and the Starting VR cover', { skip }, async () => {
+  const page = await browser.newPage();
+  const font = fs.readFileSync(path.join(__dirname, '..', 'app', 'fonts', 'InterVariable.woff2')).toString('base64');
+  await page.exposeFunction('__xrvpApp', async a => (a === 'font' ? font : null));
+  await page.evaluateOnNewDocument(() => { window.__xrvpNoPanel = true; });
+  await page.evaluateOnNewDocument(pageScript);
+  await page.goto(base + '/blank');
+  const loaded = await page.evaluate(async () => { await window.__xrvp.loadInter(); return [...document.fonts].some(f => f.family === 'Inter' && f.status === 'loaded'); });
+  assert.equal(loaded, true);
+  await page.close();
+});

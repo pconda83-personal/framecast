@@ -3,7 +3,17 @@
 // One part of the page script: page/index.js joins the parts, in order, into one function.
 
   // ---------- drawing helpers ----------
-  const FONT = 'Segoe UI, sans-serif';
+  const FONT = 'Inter, Segoe UI, sans-serif';
+  // Inter (the prototype's font): web pages can't read the app's files, so the app sends it once.
+  // Resolves when it is ready (or at once outside the app); drawings made before then use Segoe UI.
+  let interLoad = null;
+  const loadInter = () => interLoad || (interLoad = (async () => {
+    if (!window.__xrvpApp) return;
+    const b64 = await window.__xrvpApp('font');
+    if (!b64) return;
+    const face = new FontFace('Inter', Uint8Array.from(atob(b64), c => c.charCodeAt(0)), { weight: '100 900' });
+    document.fonts.add(await face.load());
+  })().catch(() => {}));
   const WHITE = '#fff', DIM = 'rgba(255,255,255,.55)', LINE = 'rgba(255,255,255,.10)';
   const round = (ctx, b, r) => { ctx.beginPath(); ctx.roundRect(b.x, b.y, b.w, b.h, r); };
   const text = (ctx, str, x, y, px, color, weight = 600, align = 'left', maxW = 9999) => {

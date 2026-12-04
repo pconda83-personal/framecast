@@ -14,11 +14,16 @@ const likes = require('./likes');
 
 // browser: the app's puppeteer browser; exe: Chrome's path; goHome(): opens the app home in the app's tab;
 // openPage(url): opens a web page in the app's tab and starts VR there.
+// Inter, the app's font (app/fonts, SIL Open Font License), as base64 for the page script. Read once.
+let interB64 = null;
+const interFont = () => interB64 || (interB64 = require('fs').readFileSync(path.join(ROOT, 'app', 'fonts', 'InterVariable.woff2')).toString('base64'));
+
 function makeAppAction({ browser, exe, goHome, openPage, starting = () => null }) {
   const startChrome = args => spawn(exe, args, { detached: true, stdio: 'ignore' }).unref();
 
   return async (action, arg) => {
     if (action === 'starting') return starting();   // asked by every page as it loads: not logged
+    if (action === 'font') return interFont();       // Inter, for the page script's cover and VR panels
     log('app button:', action);
 
     // App home (from VR: also show the desktop view, so you see the app's window in the headset).

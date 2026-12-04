@@ -57,6 +57,7 @@
     let pinned = localStorage.getItem('xrvpPinLabels') === '1';   // Help → Pin on controllers, remembered
     const drawHelpCard = () => { drawHelp(helpCanvas.getContext('2d'), pinned); r.upload(helpTex, helpCanvas); };
     drawHelpCard();
+    loadInter().then(() => { drawHelpCard(); labels.forEach(l => { l.text = ''; }); st.menuDirty = true; });   // redraw in Inter once it's here
     // The sheet open above the bar (More, Leave or Formats), or none; drawn with the bar.
     const sheetCanvas = document.createElement('canvas');
     const sheetTex = r.makeTex(false);

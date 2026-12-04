@@ -4,6 +4,7 @@
 // One part of the page script: page/index.js joins the parts, in order, into one function.
   function showStarting({ mode }) {
     const m = MODES.find(x => x.id === mode);
+    loadInter();
     const cover = document.createElement('div');
     cover.setAttribute('data-xrvp-starting', '');
     cover.style.cssText = 'position:fixed;inset:0;z-index:2147483647';
