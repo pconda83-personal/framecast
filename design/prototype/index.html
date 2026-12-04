@@ -445,6 +445,17 @@ body.light #s-vr .vm-icon{background:none;box-shadow:none;color:rgba(20,22,28,.7
 body.light #s-vr .vm-icon:hover{background:rgba(20,22,28,.08);color:#14161C}
 body.light #s-vr #v-like.on{color:#2D5BF5}
 body.light #s-vr #v-fav.on{background:none}
+/* ===== Labels live on the real controllers in your hands: you see them when you look down =====
+   (Real app: a SteamVR overlay attached to each controller, so it moves with your hands.) */
+#s-vr > *{transition:transform .6s cubic-bezier(.2,.8,.2,1)}
+#ctrls .cwrap{top:auto;bottom:-470px;transition:bottom .6s cubic-bezier(.2,.8,.2,1),transform .6s}
+#ctrls #pc-l{left:250px;transform:perspective(1100px) rotateX(28deg) rotateZ(6deg) scale(1.1)}
+#ctrls #pc-r{right:250px;transform:perspective(1100px) rotateX(28deg) rotateZ(-6deg) scale(1.1)}
+#s-vr.look > :not(#ctrls):not(#vrtoast):not(#lookhint){transform:translateY(-430px)}
+#s-vr.look #ctrls .cwrap{bottom:20px}
+#lookhint{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);z-index:8;display:none;align-items:center;gap:8px;padding:8px 16px;border-radius:999px;background:rgba(17,19,25,.7);color:rgba(255,255,255,.85);font-size:14px;pointer-events:none}
+#s-vr.look #lookhint,#s-vr.look .hint{display:none!important}
+body.light #lookhint{background:rgba(246,247,250,.85);color:#14161C}
 </style>
 </head>
 <body>
@@ -457,6 +468,7 @@ body.light #s-vr #v-fav.on{background:none}
   <span class="sp"></span>
   <label>Simulate <select id="sim"><option value="">nothing going wrong</option><option value="ad">an ad before the video</option><option value="fail">the video fails in VR</option><option value="off">the headset is off your head</option><option value="steamvr">SteamVR not running</option><option value="notrun">the app isn't running</option></select></label>
   <label>Theme <select id="theme"><option value="system">Match Windows</option><option value="light">Light</option><option value="dark">Dark</option></select></label>
+  <label title="In the headset: tilt your head down to your hands"><input type="checkbox" id="lookdown"> Look down at my hands</label>
   <label><input type="checkbox" id="hints" checked> Show hints</label>
 </div>
 <div id="stage"><div id="frame">
@@ -662,6 +674,7 @@ body.light #s-vr #v-fav.on{background:none}
     <button class="vc" id="l-stay" style="height:52px;font-size:16px;background:transparent;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.2)">Keep watching</button>
   </div>
   <div id="ctrls"><div class="cwrap" id="pc-l"></div><div class="cwrap" id="pc-r"></div></div>
+  <div id="lookhint">↓ Labels are on your controllers · look down at your hands</div>
   <div id="laser"></div>
   <div id="adbox"></div>
   <div id="upnext"></div>
@@ -1294,7 +1307,7 @@ function settingsPage(){
       ${card('Video', row('Picture format', 'How a new video starts', `<select class="dark" id="set-fmt"><option value="auto">Detect it for me</option><option value="ask">Always ask me first</option><option value="flat">Always a flat screen</option></select>`)
         + row('Go straight to VR', 'When you pick a video in Framecast (Most liked, Favourites, History), skip its page and start it in the headset. Off: the page opens first with the Play in VR bar, handy for sign-ins and ads.', sw('direct', direct())))}
       ${card('Controllers', row('Shortcut labels on buttons', 'Small A / B / X / Y tags in the headset', sw('chips', store.get('xrvp-chips') !== 'off'))
-        + row('Labels on controllers', 'Button names beside your controllers while you watch', sw('pin', pinned()))
+        + row('Labels on controllers', 'Button names on your controllers in VR. Look down at your hands to see them; hold grip for the second set.', sw('pin', pinned()))
         + row('Left-handed', 'Swaps the two sticks and the View / Menu buttons', sw('lefty', lefty()))
         + row('First-time walkthrough', 'The 3-step intro in the headset', `<button class="vc setbtn" id="set-walk">Show again</button>`))}
     </div>
@@ -1395,9 +1408,11 @@ function ctrlsUI(){
   const on = pinned(); $('#hpin').classList.toggle('on', on); $('#hpin span').textContent = on ? 'Showing on controllers' : 'Show on my controllers';
   $('#t-pin').classList.toggle('on', on); $('#pinst').textContent = on ? 'On' : 'Off';
   const show = on && st.screen === 'vr' && !helpOn; $('#ctrls').style.display = show ? 'block' : 'none';
+  $('#lookhint').style.display = show ? 'flex' : 'none'; $('#s-vr').classList.toggle('look', $('#lookdown').checked);
   if (show) { $('#pc-l').innerHTML = ctrlHTML('L', st.grip ? 1 : 0, 'on'); $('#pc-r').innerHTML = ctrlHTML('R', st.grip ? 1 : 0, 'on'); }
 }
-function pinToggle(){ store.set('xrvp-pin', pinned() ? 'off' : 'on'); ctrlsUI(); vrToast(pinned() ? 'Labels now sit on your controllers · hold grip for the second set' : 'Controller labels hidden'); }
+function pinToggle(){ store.set('xrvp-pin', pinned() ? 'off' : 'on'); ctrlsUI(); vrToast(pinned() ? 'Labels now sit on your controllers · look down at your hands' : 'Controller labels hidden'); }
+$('#lookdown').onchange = () => ctrlsUI();
 $('#hpin').onclick = () => { pinToggle(); if (pinned()) helpOpen(false); };
 $('#t-pin').onclick = pinToggle;
 $$('#hlayer button').forEach(b => b.onclick = () => { st.hl = +b.dataset.hl; ctrlsUI(); });
