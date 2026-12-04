@@ -143,3 +143,10 @@ test('the card shows the format worked out from the picture, else from the title
   const none = loadExtension({ videos: [video({ look: null })] });
   assert.equal((await none.findForCard(tab('https://a.com/watch'))).video.mode, null, 'nothing to go on: Auto');
 });
+
+test('Cast from the card always sends the page, never App home; the wrench says tune', async () => {
+  const ext = loadExtension();
+  await ext.openInPlayer(tab('https://news.example.com/'), undefined, undefined, { card: true, tune: true });
+  assert.equal(ext.sent.at(-1).kind, 'page');
+  assert.equal(ext.sent.at(-1).tune, true);
+});

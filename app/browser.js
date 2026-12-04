@@ -111,7 +111,7 @@ async function run(browser, wanted, exe, welcome) {
       log('asked before opening a link to', new URL(req.url).hostname);
       return;
     }
-    starting = { mode: req.mode || '' };   // the page shows Starting VR… until VR starts (page/starting.js)
+    if (!req.tune) starting = { mode: req.mode || '' };   // the page shows Starting VR… until VR starts (page/starting.js)
     if (req.kind === 'video') {
       const q = new URLSearchParams({ video: req.url, t: String(req.t), title: req.title, page: req.page || '', mode: req.mode || '' });
       await page.goto(START + '?' + q.toString());
@@ -120,7 +120,8 @@ async function run(browser, wanted, exe, welcome) {
       if (req.t > 0) await page.evaluate(t => { window.__xrvpResumeAt = t; }, req.t).catch(() => {});
       if (req.mode) await page.evaluate(m => { window.__xrvpWantMode = m; }, req.mode).catch(() => {});   // read by page/formats.js
     }
-    log('opened', req.kind, req.url, req.t ? 'at ' + req.t + 's' : '');
+    log('opened', req.kind, req.url, req.t ? 'at ' + req.t + 's' : '', req.tune ? '(to adjust)' : '');
+    if (req.tune) { autoRun++; await page.bringToFront(); return; }   // the wrench: you adjust it, then press Play in VR
     autoStartVR(page);
   }
 
@@ -131,7 +132,7 @@ async function run(browser, wanted, exe, welcome) {
     const run = ++autoRun;
     const until = Date.now() + 45000;
     while (run === autoRun && Date.now() < until) {
-      await new Promise(r => setTimeout(r, 1000));
+      await new Promise(r => setTimeout(r, 250));   // check often: VR starts the moment the video is ready
       if (run !== autoRun) return;
       const ready = await page.evaluate(() => !!(window.__xrvp && window.__xrvp.autoReady && window.__xrvp.autoReady())).catch(() => false);
       if (ready) {

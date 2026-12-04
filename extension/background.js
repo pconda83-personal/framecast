@@ -98,7 +98,9 @@ async function send(tab, params) {
   return false;
 }
 
-async function openInPlayer(tab, explicitUrl, mode) {
+// From the card: { card: true } (it already found a video, so this always sends the page, never
+// App home), and tune: true for the wrench (open it in the app to adjust, without starting VR).
+async function openInPlayer(tab, explicitUrl, mode, { card = false, tune } = {}) {
   const pageUrl = tab && tab.url;
   if (explicitUrl && isWeb(explicitUrl) && explicitUrl !== pageUrl) {   // a link or video you right-clicked
     return done(tab, await send(tab, { url: explicitUrl, page: pageUrl }));
@@ -113,11 +115,11 @@ async function openInPlayer(tab, explicitUrl, mode) {
     if (v.playing) chrome.scripting.executeScript({ target: { tabId: tab.id, allFrames: true },
       func: () => document.querySelectorAll('video').forEach(x => x.pause()) }).catch(() => {});
     if (files.length) {
-      return done(tab, await send(tab, { kind: 'video', url: files[0].src, t: v.time.toFixed(1), title: v.title, page: pageUrl, mode }));
+      return done(tab, await send(tab, { kind: 'video', url: files[0].src, t: v.time.toFixed(1), title: v.title, page: pageUrl, mode, tune }));
     }
-    return done(tab, await send(tab, { kind: 'page', url: pageUrl, t: v.time.toFixed(1), title: v.title, mode }));
+    return done(tab, await send(tab, { kind: 'page', url: pageUrl, t: v.time.toFixed(1), title: v.title, mode, tune }));
   }
-  if (VIDEO_PAGE.test(pageUrl)) return done(tab, await send(tab, { kind: 'page', url: pageUrl, mode }));   // a video page still loading
+  if (card || VIDEO_PAGE.test(pageUrl)) return done(tab, await send(tab, { kind: 'page', url: pageUrl, mode, tune }));   // the player finds it there
   done(tab, await send(tab, { kind: 'home' }), 'home');   // no video here: just open the app
 }
 
@@ -164,7 +166,7 @@ async function passedCheck(tab) {
   chrome.action.setBadgeText({ tabId: tab.id, text: '' }).catch(() => {});
 }
 
-// The card's questions (card.js, in the page): { type: 'find' | 'send' | 'home', mode },
+// The card's questions (card.js, in the page): { type: 'find' | 'send' | 'home', mode, tune },
 // and back.html's { type: 'back', url }.
 chrome.runtime.onMessage.addListener((msg, sender, reply) => {
   const { type, mode } = msg || {};
@@ -172,7 +174,7 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
   if (!tab) return false;
   if (type === 'back') return void backFromApp(tab, msg.url);
   const answer = type === 'find' ? findForCard(tab)
-    : type === 'send' ? openInPlayer(tab, undefined, mode)
+    : type === 'send' ? openInPlayer(tab, undefined, mode, { card: true, tune: msg.tune || undefined })
     : type === 'home' ? send(tab, { kind: 'home' }).then(sent => done(tab, sent, 'home')) : null;
   if (!answer) return false;
   answer.then(reply, () => reply(null));

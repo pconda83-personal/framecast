@@ -1,5 +1,5 @@
 // Links passed in (from the Chrome extension, the command line or a framecast:// link (or the old xrplayer:// one)).
-// Accepts  framecast://open?url=...&kind=video|page&t=<seconds>&title=...&page=...&mode=<format>
+// Accepts  framecast://open?url=...&kind=video|page&t=<seconds>&title=...&page=...&mode=<format>&tune=true
 // or a plain http(s) address. Only http/https addresses are allowed, so a link
 // can't make the app open local files or other kinds of links.
 
@@ -25,6 +25,7 @@ function cleanRequest(r) {
     title: String(r.title || '').slice(0, 300),
     page: webUrl(r.page),
     mode: MODE_IDS.includes(r.mode) ? r.mode : null,   // a format picked in the extension, else the page works it out
+    tune: r.tune === true || r.tune === 'true',        // the extension's wrench: open it in the app to adjust, no VR yet
   };
 }
 

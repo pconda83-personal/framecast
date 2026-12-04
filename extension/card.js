@@ -1,7 +1,8 @@
 // The extension's card (design/prototype: the "toast" in Your Chrome). background.js puts this file
 // into the page when you click the extension, so the card floats over the page as see-through glass
 // with rounded corners (a Chrome popup can't be see-through). It asks background.js to find the video,
-// shows the format it will open as, and sends it after 4 seconds unless you change something first.
+// shows the format it will open as, and casts it to the headset after 4 seconds unless you change
+// something first (the wrench opens it in the app instead, to adjust).
 // With no video on the page it opens the app home instead. Click again, press Esc or click away to close.
 (() => {
   const old = document.querySelector('[data-framecast-card]');
@@ -67,6 +68,8 @@
     .pill { background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.22); }
     .btn { background: #2563EB; box-shadow: inset 0 1px 0 rgba(255,255,255,.35); }
     .pill:hover { background: rgba(255,255,255,.2); } .btn:hover { background: #3B76F0; }
+    .btn { display: flex; align-items: center; justify-content: center; gap: 8px; }
+    .sq { flex: none; width: 36px; padding: 0; display: flex; align-items: center; justify-content: center; }
     /* Change format: every format with its picture */
     #picks { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
     #picks button { height: 40px; border-radius: 12px; border: 1px solid rgba(255,255,255,.15); background: rgba(255,255,255,.06);
@@ -94,7 +97,12 @@
       <div class="fmtrow"><span id="pic"></span><div><div style="font-size:20px;font-weight:700" id="fmt"></div><div class="muted" id="long" style="font-size:12px"></div></div></div>
       <div class="why" id="why"></div>
       <div class="bar" id="bar"><div id="count"></div></div>
-      <div class="row"><button class="pill" id="change">Change format</button><button class="btn" id="send">Send now</button></div>
+      <div class="row">
+        <button class="pill" id="change">Change format</button>
+        <button class="pill sq" id="tune" title="Open it in the Framecast app to adjust before VR" aria-label="Adjust in the app">
+          <svg class="i" viewBox="0 0 24 24"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94z"/></svg></button>
+        <button class="btn" id="send"><svg class="i" viewBox="0 0 24 24"><path d="M2 8V6a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-6"/><path d="M2 12a9 9 0 0 1 8 8M2 16a5 5 0 0 1 4 4"/><path d="M2 20h.01"/></svg>Cast</button>
+      </div>
       <div id="picks" hidden></div>
     </div>
   </div>`;
@@ -126,10 +134,11 @@
     $('why').replaceChildren(Object.assign(document.createElement('b'), { textContent: auto ? 'Auto: ' : 'Your choice: ' }),
       !auto ? 'remembered for this video next time' : by === 'picture' && mode !== 'auto' ? FORMATS[mode][3] : FORMATS[mode][2]);
   }
-  // Hands the video to the app; the card goes once Chrome has passed it on.
-  async function send() {
-    busy('Sending to Framecast', `As ${FORMATS[mode][0]} · pausing the video here…`);
-    await ask({ type: 'send', mode: mode === 'auto' ? undefined : mode });   // the format shown is the one it opens in
+  // Cast: hands the video to the app, which starts VR straight away. The wrench (tune) opens it in
+  // the app instead, to adjust before VR. The card goes once Chrome has passed it on.
+  async function send(tune = false) {
+    busy(tune ? 'Opening in Framecast' : 'Casting to your headset', `As ${FORMATS[mode][0]} · pausing the video here…`);
+    await ask({ type: 'send', mode: mode === 'auto' ? undefined : mode, tune });   // the format shown is the one it opens in
     close(900);
   }
   async function openHome(title, text) {
@@ -156,7 +165,8 @@
   }
 
   $('home').addEventListener('click', () => openHome('Opening Framecast home'));
-  $('send').addEventListener('click', send);
+  $('send').addEventListener('click', () => send());
+  $('tune').addEventListener('click', () => send(true));
   $('change').addEventListener('click', togglePicks);
   $('gotit').addEventListener('click', () => close());
   root.querySelector('.card').addEventListener('mouseenter', stopCountdown);
@@ -170,6 +180,6 @@
     showFormat();
     $('busy').hidden = true; $('found').hidden = false;
     requestAnimationFrame(() => requestAnimationFrame(() => { $('count').style.width = '0'; }));
-    timer = setTimeout(send, COUNTDOWN_MS);
+    timer = setTimeout(() => send(), COUNTDOWN_MS);
   })();
 })();

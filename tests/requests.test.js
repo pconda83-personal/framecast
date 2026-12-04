@@ -7,7 +7,7 @@ const link = params => 'framecast://open?' + new URLSearchParams(params).toStrin
 
 test('a plain web address opens as a page', () => {
   assert.deepEqual(requestFromArgs(['https://example.com/watch?v=1']),
-    { url: 'https://example.com/watch?v=1', t: 0, confirm: false, kind: 'page', title: '', page: null, mode: null });
+    { url: 'https://example.com/watch?v=1', t: 0, confirm: false, kind: 'page', title: '', page: null, mode: null, tune: false });
 });
 
 test('anything that is not http/https is refused', () => {
@@ -19,7 +19,7 @@ test('anything that is not http/https is refused', () => {
 
 test('a framecast:// video link keeps its time, title and page', () => {
   const r = requestFromArgs([link({ url: 'https://cdn.example.com/v.mp4', kind: 'video', t: '12.5', title: 'Hi', page: 'https://example.com/p' })]);
-  assert.deepEqual(r, { url: 'https://cdn.example.com/v.mp4', t: 12.5, confirm: false, kind: 'video', title: 'Hi', page: 'https://example.com/p', mode: null });
+  assert.deepEqual(r, { url: 'https://cdn.example.com/v.mp4', t: 12.5, confirm: false, kind: 'video', title: 'Hi', page: 'https://example.com/p', mode: null, tune: false });
 });
 
 test('links under the old name (xrplayer://) still work', () => {
@@ -63,4 +63,10 @@ test('the formats a request may ask for are the player\'s formats', () => {
   const ids = [...page.matchAll(/\{ id: '([^']+)',\s+label:/g)].map(m => m[1]);
   for (const id of ids) assert.equal(cleanRequest({ url: 'https://a.com', mode: id }).mode, id, id);
   assert.equal(ids.length, 8);
+});
+
+test('the wrench asks to open the video in the app without starting VR', () => {
+  assert.equal(cleanRequest({ url: 'https://a.com/v', tune: true }).tune, true);
+  assert.equal(cleanRequest({ url: 'https://a.com/v', tune: 'true' }).tune, true, 'from a link or the helper');
+  assert.equal(cleanRequest({ url: 'https://a.com/v' }).tune, false);
 });
