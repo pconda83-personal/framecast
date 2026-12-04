@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAxpvcKn8IRYWVJtLXS2P3RB1eaXy9/o6UyEwVh00JAGR52YafU96Ei1A9qXwMFjhFVqozDVSGRdzq/dqfcN26Ou8hIeguqzgVrdaVcnnKdQNBkg1NM+PIWrav9NhMAo+J8bPXK9hbSGQ7N0m0kILFUcr5qGFA4iyolnjVvVRlgdDNu/LTAGSPJ9tI08fIkQ8Zq7afrmIqxBJf4QQbrw0dvFoD9Ey7VsjBTyEt2asIXzL347JdGjAVgkMy1Se01shYul4ETqn8srWpNxguPKG+0dpCCIVVWSd/PvpCKN3x86izX/lEl5QRQWY9xFzrahdLhr+w05biisJt9EpCp8ezawIDAQAB",
   "name": "Framecast – VR Video Player",
-  "version": "1.7.0",
+  "version": "1.8.0",
   "description": "One click sends the video you are watching to Framecast, a free Windows app that plays it in SteamVR.",
   "homepage_url": "https://github.com/pconda83-personal/framecast",
   "permissions": ["contextMenus", "scripting", "activeTab", "nativeMessaging"],

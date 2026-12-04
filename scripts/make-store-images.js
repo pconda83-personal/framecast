@@ -61,7 +61,7 @@ const frame = (title, sub, body) => `<!DOCTYPE html><meta charset="utf-8"><style
   await card.evaluateOnNewDocument(() => {
     window.chrome = { tabs: { query: async () => [{ url: 'https://www.youtube.com/watch?v=x' }] },
       runtime: { sendMessage: async () => ({ video: { title: 'Swiss Alps Hike: North Face Trail 8K VR180' } }) } };
-    window.setTimeout = () => 0;
+    window.setTimeout = () => 0;   // no countdown in the picture
   });
   await card.goto(fileUrl('extension', 'popup.html'));
   await wait(500);

@@ -4,48 +4,53 @@
      Logic: popup.js. Design: design/prototype (the extension's send card). -->
 <html><head><meta charset="utf-8">
 <style>
-  body { margin: 0; width: 320px; padding: 14px; font: 14px system-ui, "Segoe UI", sans-serif; color: #e8e8ea; background: #16181d; }
-  header { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
-  header img { width: 38px; }
-  header b { flex: 1; font-size: 15px; }
-  button { font: inherit; font-weight: 600; color: #fff; border: 0; border-radius: 10px; height: 36px; cursor: pointer; background: #2a2d35; }
-  button:hover { background: #3a3e48; }
-  .go { background: #1a73e8; } .go:hover { background: #3b82f6; }
-  #home { width: 36px; font-size: 17px; }
-  .muted { color: #9aa0a6; font-size: 12px; }
-  .fmt { font-size: 20px; font-weight: 700; margin: 2px 0; }
-  .why { font-size: 12px; border-radius: 8px; padding: 6px 8px; background: #22252c; margin: 8px 0; }
-  .bar { height: 4px; border-radius: 4px; background: #2a2d35; overflow: hidden; margin-bottom: 10px; }
-  .bar div { height: 4px; width: 100%; background: #1a73e8; transition: width 4s linear; }
+  body { margin: 0; width: 320px; font: 14px system-ui, "Segoe UI", sans-serif; color: #fff; background: #2B2E35; }
+  .card { position: relative; padding: 14px; display: flex; flex-direction: column; gap: 8px; }
+  .muted { color: rgba(255,255,255,.62); font-size: 13px; }
+  button { font: inherit; font-weight: 600; color: #fff; border: 0; cursor: pointer; }
+  /* App home: a small square in the top right corner */
+  #home { position: absolute; top: 10px; right: 10px; width: 32px; height: 32px; border-radius: 10px; background: rgba(255,255,255,.1);
+          display: flex; align-items: center; justify-content: center; }
+  #home:hover { background: rgba(255,255,255,.2); }
+  svg.i { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .fmtrow { display: flex; align-items: center; gap: 12px; }
+  .fmt { font-size: 20px; font-weight: 700; line-height: 1.2; }
+  .why { font-size: 12px; border-radius: 10px; padding: 7px 9px; background: rgba(255,255,255,.08); }
+  .bar { height: 4px; border-radius: 999px; background: rgba(255,255,255,.15); overflow: hidden; }
+  .bar div { height: 4px; width: 100%; background: #2563EB; transition: width 4s linear; }
   .row { display: flex; gap: 8px; } .row button { flex: 1; }
-  #picks { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 10px; }
-  #picks button { height: 34px; font-size: 12px; }
-  #picks .on { outline: 2px solid #8ab4f8; }
+  .pill { height: 36px; border-radius: 999px; background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.22); }
+  .pill:hover { background: rgba(255,255,255,.2); }
+  .go { height: 36px; border-radius: 999px; background: #2563EB; box-shadow: inset 0 1px 0 rgba(255,255,255,.35); }
+  .go:hover { background: #3B76F0; }
+  /* Change format: every format as a small picture and its name */
+  #picks { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  #picks button { height: 40px; border-radius: 12px; border: 1px solid rgba(255,255,255,.15); background: rgba(255,255,255,.06);
+                  display: flex; align-items: center; gap: 6px; padding: 0 6px; font-size: 12px; }
+  #picks button.on { border: 2px solid #8AB4FF; background: rgba(255,255,255,.18); }
+  [hidden] { display: none !important; }
 </style></head>
-<body>
-  <header>
-    <img src="logo.svg" alt="">
-    <b>Framecast</b>
-    <button id="home" title="Open the Framecast app home" aria-label="App home">⌂</button>
-  </header>
+<body><div class="card">
+  <button id="home" title="Open the Framecast app home" aria-label="App home"><svg class="i" viewBox="0 0 24 24"><path d="M3 10 12 3l9 7v10a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg></button>
 
   <div id="finding" class="muted">Looking for a video…</div>
 
-  <div id="found" hidden>
+  <div id="found" hidden style="display:flex;flex-direction:column;gap:8px">
     <div class="muted">Opening in your headset as</div>
-    <div class="fmt" id="fmt"></div>
+    <div class="fmtrow"><span id="pic"></span><div><div class="fmt" id="fmt"></div><div class="muted" id="long" style="font-size:12px"></div></div></div>
     <div class="why" id="why"></div>
     <div class="bar" id="bar"><div id="count"></div></div>
-    <div class="row"><button id="change">Change format</button><button class="go" id="send">Send now</button></div>
+    <div class="row"><button class="pill" id="change">Change format</button><button class="go" id="send">Send now</button></div>
     <div id="picks" hidden></div>
   </div>
 
-  <div id="none" hidden>
-    <p>No video on this page.</p>
+  <div id="none" hidden style="padding-right:40px">
+    <b>No video on this page</b>
     <p class="muted">Start a video and click again, or right-click a video link → <b>Open link in Framecast</b>.</p>
     <button class="go" id="openhome" style="width:100%">Open Framecast home</button>
   </div>
 
-  <p id="status" class="muted" hidden></p>
-  <script src="popup.js"></script>
+  <div id="status" hidden><b id="statustext"></b><div class="muted" id="statusmore"></div></div>
+</div>
+<script src="popup.js"></script>
 </body></html>
