@@ -10,7 +10,7 @@ function loadExtension({ videos = [], appOpen = true } = {}) {
   const sent = [], tabs = [];
   const chrome = {
     action: { onClicked: { addListener() {} }, setBadgeText: async () => {}, setTitle: async () => {} },
-    runtime: { onInstalled: { addListener() {} }, getURL: p => 'chrome-extension://id/' + p,
+    runtime: { onInstalled: { addListener() {} }, onMessage: { addListener() {} }, getURL: p => 'chrome-extension://id/' + p,
       sendNativeMessage: async () => { throw new Error('no helper'); } },
     contextMenus: { onClicked: { addListener() {} } },
     scripting: { executeScript: async ({ func }) => func.name === 'describeVideos' ? [{ result: videos }] : [] },
@@ -21,7 +21,7 @@ function loadExtension({ videos = [], appOpen = true } = {}) {
   const ctx = vm.createContext({ chrome, fetch, URLSearchParams, setTimeout() {}, console });
   ctx.importScripts = f => vm.runInContext(ext(f).replace('const CHANNEL', 'var CHANNEL'), ctx);   // as a service worker does
   const src = ext('background.js');
-  vm.runInContext(src + '\n;this.__t = { isMainVideo, VIDEO_PAGE, openInPlayer };', ctx);
+  vm.runInContext(src + '\n;this.__t = { isMainVideo, VIDEO_PAGE, openInPlayer, findForCard };', ctx);
   return { ...ctx.__t, sent, tabs };
 }
 
@@ -97,4 +97,14 @@ test('app closed and no helper: a tab opens to start it, with the request', asyn
   const q = new URL(ext.tabs[0].url).searchParams;
   assert.equal(q.get('kind'), 'page');
   assert.equal(q.get('url'), 'https://www.youtube.com/watch?v=abc');
+});
+
+test('the card: finds the video, and sends the format picked on it', async () => {
+  const ext = loadExtension({ videos: [video({ title: 'Alps VR180' })] });
+  assert.equal((await ext.findForCard(tab('https://a.com/watch'))).video.title, 'Alps VR180');
+  await ext.openInPlayer(tab('https://a.com/watch'), undefined, '180sbs');
+  assert.equal(ext.sent[0].mode, '180sbs');
+  const none = loadExtension();
+  assert.equal((await none.findForCard(tab('https://example.com/'))).video, null);
+  assert.equal((await none.findForCard(tab('chrome://newtab'))).video, null);
 });

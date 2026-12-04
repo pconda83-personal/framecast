@@ -1,5 +1,5 @@
 // Links passed in (from the Chrome extension, the command line or a framecast:// link (or the old xrplayer:// one)).
-// Accepts  framecast://open?url=...&kind=video|page&t=<seconds>&title=...&page=...
+// Accepts  framecast://open?url=...&kind=video|page&t=<seconds>&title=...&page=...&mode=<format>
 // or a plain http(s) address. Only http/https addresses are allowed, so a link
 // can't make the app open local files or other kinds of links.
 
@@ -7,6 +7,9 @@ const webUrl = s => {
   try { const u = new URL(String(s || '').trim()); return u.protocol === 'http:' || u.protocol === 'https:' ? u.href : null; }
   catch { return null; }
 };
+
+// The video formats a request may ask for (the ids of MODES in page/formats.js).
+const MODE_IDS = ['flat', 'sbs3d', 'tb3d', '180sbs', '180mono', '360mono', '360tb', '360sbs'];
 
 // Turns whatever came in into a safe request, or null.
 function cleanRequest(r) {
@@ -21,6 +24,7 @@ function cleanRequest(r) {
     kind: r.kind === 'video' ? 'video' : 'page',
     title: String(r.title || '').slice(0, 300),
     page: webUrl(r.page),
+    mode: MODE_IDS.includes(r.mode) ? r.mode : null,   // a format picked in the extension, else the page works it out
   };
 }
 

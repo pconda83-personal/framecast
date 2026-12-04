@@ -109,11 +109,12 @@ async function run(browser, wanted, exe, welcome) {
       return;
     }
     if (req.kind === 'video') {
-      const q = new URLSearchParams({ video: req.url, t: String(req.t), title: req.title, page: req.page || '' });
+      const q = new URLSearchParams({ video: req.url, t: String(req.t), title: req.title, page: req.page || '', mode: req.mode || '' });
       await page.goto(START + '?' + q.toString());
     } else {
       await page.goto(req.url, { waitUntil: 'domcontentloaded' }).catch(e => log('page load:', e.message));
       if (req.t > 0) await page.evaluate(t => { window.__xrvpResumeAt = t; }, req.t).catch(() => {});
+      if (req.mode) await page.evaluate(m => { window.__xrvpWantMode = m; }, req.mode).catch(() => {});   // read by page/formats.js
     }
     log('opened', req.kind, req.url, req.t ? 'at ' + req.t + 's' : '');
     autoStartVR(page);

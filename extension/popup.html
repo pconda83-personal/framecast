@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<!-- The card that opens when you click the extension: which format the video will open as,
+     a 4-second countdown that sends it, Change format / Send now, and App home (top right).
+     Logic: popup.js. Design: design/prototype (the extension's send card). -->
+<html><head><meta charset="utf-8">
+<style>
+  body { margin: 0; width: 320px; padding: 14px; font: 14px system-ui, "Segoe UI", sans-serif; color: #e8e8ea; background: #16181d; }
+  header { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
+  header img { width: 38px; }
+  header b { flex: 1; font-size: 15px; }
+  button { font: inherit; font-weight: 600; color: #fff; border: 0; border-radius: 10px; height: 36px; cursor: pointer; background: #2a2d35; }
+  button:hover { background: #3a3e48; }
+  .go { background: #1a73e8; } .go:hover { background: #3b82f6; }
+  #home { width: 36px; font-size: 17px; }
+  .muted { color: #9aa0a6; font-size: 12px; }
+  .fmt { font-size: 20px; font-weight: 700; margin: 2px 0; }
+  .why { font-size: 12px; border-radius: 8px; padding: 6px 8px; background: #22252c; margin: 8px 0; }
+  .bar { height: 4px; border-radius: 4px; background: #2a2d35; overflow: hidden; margin-bottom: 10px; }
+  .bar div { height: 4px; width: 100%; background: #1a73e8; transition: width 4s linear; }
+  .row { display: flex; gap: 8px; } .row button { flex: 1; }
+  #picks { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 10px; }
+  #picks button { height: 34px; font-size: 12px; }
+  #picks .on { outline: 2px solid #8ab4f8; }
+</style></head>
+<body>
+  <header>
+    <img src="logo.svg" alt="">
+    <b>Framecast</b>
+    <button id="home" title="Open the Framecast app home" aria-label="App home">⌂</button>
+  </header>
+
+  <div id="finding" class="muted">Looking for a video…</div>
+
+  <div id="found" hidden>
+    <div class="muted">Opening in your headset as</div>
+    <div class="fmt" id="fmt"></div>
+    <div class="why" id="why"></div>
+    <div class="bar" id="bar"><div id="count"></div></div>
+    <div class="row"><button id="change">Change format</button><button class="go" id="send">Send now</button></div>
+    <div id="picks" hidden></div>
+  </div>
+
+  <div id="none" hidden>
+    <p>No video on this page.</p>
+    <p class="muted">Start a video and click again, or right-click a video link → <b>Open link in Framecast</b>.</p>
+    <button class="go" id="openhome" style="width:100%">Open Framecast home</button>
+  </div>
+
+  <p id="status" class="muted" hidden></p>
+  <script src="popup.js"></script>
+</body></html>

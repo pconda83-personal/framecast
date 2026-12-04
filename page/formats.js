@@ -14,13 +14,14 @@
   const modeById = id => MODES.find(m => m.id === id) || MODES[0];
 
   // ---------- working out the format ----------
-  // 1) A format you picked for this page before wins.
+  // 1) A format picked in the extension's card, or one you picked for this page before, wins.
   // 2) The picture itself: a 3D video has two nearly identical halves (left/right or top/bottom),
   //    and a 360° picture's left and right edges join up.
   // 3) Words in the title/address (360, 180, SBS, TB, VR...) and the picture's shape.
   const pageKey = () => 'xrvpMode:' + location.origin + location.pathname + location.search;
   const rememberMode = id => { try { localStorage.setItem(pageKey(), id); localStorage.setItem('xrvpModeSite', id); } catch {} };
-  const rememberedMode = () => { try { return localStorage.getItem(pageKey()); } catch { return null; } };
+  // window.__xrvpWantMode: a format picked in the extension's card for this video (app/browser.js).
+  const rememberedMode = () => { try { return window.__xrvpWantMode || localStorage.getItem(pageKey()); } catch { return null; } };
   const siteMode = () => { try { return localStorage.getItem('xrvpModeSite'); } catch { return null; } };
 
   const looks = new WeakMap();    // video -> { sbs: [], tb: [], wrapMono: [], wrapSbs: [], wrapTb: [], lastAt, lastT }

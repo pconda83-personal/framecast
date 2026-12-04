@@ -1,7 +1,9 @@
-// One click, the right thing:
-//  - a real video on the page (not an ad, preview or background loop): it goes to Framecast
-//    (the highest-quality file the page lists plus where you were; otherwise the page itself)
-//  - no real video: Framecast opens on its home screen (your VR sites and favourites)
+// Clicking the extension opens its card (popup.js), which asks this file to:
+//  - find the real video on the page (not an ad, preview or background loop) and send it to Framecast
+//    (the highest-quality file the page lists plus where you were; otherwise the page itself),
+//    in the format picked on the card, if any
+//  - open Framecast's home screen (your VR sites and favourites)
+// Right-click menus do the same without the card.
 
 importScripts('channel.js');   // CHANNEL: which app to talk to (the normal app or the Beta)
 
@@ -85,7 +87,7 @@ async function send(tab, params) {
   return false;
 }
 
-async function openInPlayer(tab, explicitUrl) {
+async function openInPlayer(tab, explicitUrl, mode) {
   const pageUrl = tab && tab.url;
   if (explicitUrl && isWeb(explicitUrl) && explicitUrl !== pageUrl) {   // a link or video you right-clicked
     return done(tab, await send(tab, { url: explicitUrl, page: pageUrl }));
@@ -100,11 +102,11 @@ async function openInPlayer(tab, explicitUrl) {
     if (v.playing) chrome.scripting.executeScript({ target: { tabId: tab.id, allFrames: true },
       func: () => document.querySelectorAll('video').forEach(x => x.pause()) }).catch(() => {});
     if (files.length) {
-      return done(tab, await send(tab, { kind: 'video', url: files[0].src, t: v.time.toFixed(1), title: v.title, page: pageUrl }));
+      return done(tab, await send(tab, { kind: 'video', url: files[0].src, t: v.time.toFixed(1), title: v.title, page: pageUrl, mode }));
     }
-    return done(tab, await send(tab, { kind: 'page', url: pageUrl, t: v.time.toFixed(1), title: v.title }));
+    return done(tab, await send(tab, { kind: 'page', url: pageUrl, t: v.time.toFixed(1), title: v.title, mode }));
   }
-  if (VIDEO_PAGE.test(pageUrl)) return done(tab, await send(tab, { kind: 'page', url: pageUrl }));   // a video page still loading
+  if (VIDEO_PAGE.test(pageUrl)) return done(tab, await send(tab, { kind: 'page', url: pageUrl, mode }));   // a video page still loading
   done(tab, await send(tab, { kind: 'home' }), 'home');   // no video here: just open the app
 }
 
@@ -122,7 +124,24 @@ function flash(tab, text, title) {
   }, 3000);
 }
 
-chrome.action.onClicked.addListener(tab => openInPlayer(tab));
+// The card's questions (popup.js): { type: 'find' | 'send' | 'home', tab, mode }.
+chrome.runtime.onMessage.addListener((msg, sender, reply) => {
+  const { type, tab, mode } = msg || {};
+  if (!tab) return false;
+  const answer = type === 'find' ? findForCard(tab)
+    : type === 'send' ? openInPlayer(tab, undefined, mode)
+    : type === 'home' ? send(tab, { kind: 'home' }).then(sent => done(tab, sent, 'home')) : null;
+  if (!answer) return false;
+  answer.then(reply, () => reply(null));
+  return true;   // the reply comes later
+});
+// What the card shows: the video's title, or null when there's nothing to send.
+async function findForCard(tab) {
+  if (!isWeb(tab.url)) return { video: null };
+  const v = await findVideo(tab);
+  if (v) return { video: { title: v.title } };
+  return { video: VIDEO_PAGE.test(tab.url) ? { title: tab.title || '' } : null };   // a video page still loading
+}
 
 chrome.runtime.onInstalled.addListener(() => {
   chrome.contextMenus.removeAll(() => {

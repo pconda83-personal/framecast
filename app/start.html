@@ -364,11 +364,12 @@
     $('extmsg').textContent = 'Opened. The folder to add is: ' + await app('extsetup');
   });
 
-  // Sent from the Chrome extension: ?video=<file address>&t=<seconds>&title=...&page=<web page>
+  // Sent from the Chrome extension: ?video=<file address>&t=<seconds>&title=...&page=<web page>&mode=<format>
   (() => {
     const src = query.get('video');
     if (!src || !/^https?:\/\//i.test(src)) return;
     const t = parseFloat(query.get('t')) || 0, title = query.get('title') || '', page = query.get('page') || '';
+    if (query.get('mode')) window.__xrvpWantMode = query.get('mode');   // the format picked in the extension (page/formats.js)
     const v = $('v'), say = text => { $('pmsg').textContent = text; };
     v.dataset.title = title + ' ' + src;
     v.style.display = 'block';
