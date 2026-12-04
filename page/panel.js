@@ -1,43 +1,64 @@
 // page/panel.js: the "Play in VR" panel on the page, plus site helpers (robot check, embedded players).
 // One part of the page script: page/index.js joins the parts, in order, into one function.
   // ---------- page panel ----------
+  // A card on the right of the page (design/prototype: the in-app page panel), in the app's dark glass:
+  //   Play in VR (big), then any message about this page, the video (if there are several), the format,
+  //   and a row of Back / More / Home / Hide. More holds the rarer things (links, controls, closing).
+  // It collapses to a small "VR" pill. All of it lives in a shadow root, so the page can't restyle it.
   function buildPanel() {
+    loadInter();
     const host = document.createElement('div');
-    host.style.cssText = 'position:fixed;top:12px;right:12px;z-index:2147483647;';
+    host.style.cssText = 'all:initial;position:fixed;top:16px;right:16px;z-index:2147483647;';
     host.setAttribute('data-xrvp', '');
     const root = host.attachShadow({ mode: 'open' });
     root.innerHTML = `
       <style>
-        .p{font:13px/1.3 system-ui,Segoe UI,sans-serif;color:#eee;background:rgba(20,20,24,.92);border:1px solid #444;
-           border-radius:10px;padding:8px;display:flex;gap:6px;align-items:center;box-shadow:0 4px 16px rgba(0,0,0,.5)}
-        select,button{font:inherit;border-radius:6px;border:1px solid #555;background:#2a2a30;color:#eee;padding:5px 8px}
-        button.go{background:#1a73e8;border-color:#1a73e8;font-weight:600;cursor:pointer}
-        button.go:disabled{background:#444;border-color:#444;cursor:default}
-        .x{background:none;border:none;padding:2px 4px;cursor:pointer;color:#aaa}
-        .msg{max-width:280px;color:#ffb74d;font-size:12px}
-        .mini{cursor:pointer}
-        .vid{max-width:260px}
-        .helpbox{margin-top:6px;display:block;background:#16181d}
-        .helpbox td{padding:3px 12px 3px 0;vertical-align:top}
-        .helpbox b{color:#8ab4f8;white-space:nowrap}
-        .helpbtn.on{background:#1a73e8;border-color:#1a73e8}
+        .p { box-sizing: border-box; width: 300px; padding: 14px; border-radius: 18px; display: flex; flex-direction: column; gap: 10px;
+             font: 13px/1.35 Inter, "Segoe UI", system-ui, sans-serif; color: #F5F6F8;
+             background: rgba(18,20,26,.88); -webkit-backdrop-filter: blur(24px); backdrop-filter: blur(24px);
+             border: 1px solid rgba(255,255,255,.14); box-shadow: 0 24px 60px rgba(0,0,0,.45); }
+        button, select { font: inherit; color: inherit; cursor: pointer; margin: 0; }
+        .go { height: 48px; border: 0; border-radius: 12px; background: #3E7BFA; font-size: 15px; font-weight: 600;
+              box-shadow: inset 0 1px 0 rgba(255,255,255,.18), 0 1px 2px rgba(0,0,0,.3); }
+        .go:hover { background: #5A8FFB; }
+        .go:disabled { background: rgba(255,255,255,.08); color: rgba(245,246,248,.6); box-shadow: none; cursor: default; }
+        /* A message about this page sits in the card, under Play in VR */
+        .msg { border-radius: 12px; padding: 9px 11px; background: rgba(245,158,11,.14); border: 1px solid rgba(245,158,11,.45); font-size: 12px; }
+        .label { font-size: 11px; color: rgba(245,246,248,.6); margin-bottom: -6px; }
+        select { width: 100%; height: 36px; padding: 0 10px; border-radius: 10px; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.12); }
+        select option { background: #1C1F26; }
+        .sb { height: 36px; border-radius: 10px; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.12); padding: 0 10px; }
+        .sb:hover { background: rgba(255,255,255,.16); }
+        .row { display: flex; gap: 6px; } .row .sb { flex: 1; padding: 0 6px; white-space: nowrap; }
+        .wide { width: 100%; }
+        .more { display: flex; flex-direction: column; gap: 8px; }
+        .helpbox { border-radius: 12px; padding: 8px 10px; background: rgba(255,255,255,.05); font-size: 12px; }
+        .helpbox td { padding: 3px 10px 3px 0; vertical-align: top; } .helpbox b { color: #8AB4FF; white-space: nowrap; }
+        .helpbtn.on { background: #3E7BFA; }
+        .mini { width: auto; padding: 10px 16px; border-radius: 999px; font-weight: 700; cursor: pointer; }
       </style>
       <div class="p full">
+        <button class="go">▶ Play in VR</button>
+        <div class="msg" style="display:none"></div>
+        <button class="sb wide inchrome" style="display:none" title="Open this page in your normal Chrome">Open in my Chrome</button>
+        <div class="label vidlabel" style="display:none">Video</div>
         <select class="vid" title="Which video on the page to show in VR" style="display:none"></select>
+        <div class="label">Format in VR</div>
         <select class="mode">${MODES.map(m => `<option value="${m.id}">${m.label}</option>`).join('')}</select>
-        <button class="go">🥽 Play in VR</button>
-        <button class="paste" title="Open the link you copied on this PC">📋 Paste link</button>
-        <button class="copy" title="Copy this page's address">🔗 Copy link</button>
-        <button class="inchrome go" style="display:none" title="Open this page in your normal Chrome">🌐 Open in my Chrome</button>
-        <button class="apphome" title="Back to the app's home screen: your VR sites and favourites">🏠 Home</button>
-        <button class="tochrome" title="Go back to your normal Chrome to pick another video (this app stays open)">↩ Back to Chrome</button>
-        <button class="quit" title="Close Framecast">⏻ Close app</button>
-        <button class="helpbtn" title="Show the VR controls">❔ Controls</button>
-        <button class="x" title="Hide">✕</button>
+        <div class="more" style="display:none">
+          <div class="row"><button class="sb paste" title="Open the link you copied on this PC">Paste link</button><button class="sb copy" title="Copy this page's address">Copy link</button></div>
+          <div class="row"><button class="sb helpbtn" title="Show the VR controls">Controls</button><button class="sb tochrome" title="Go back to your normal Chrome (this app stays open)">Back to Chrome</button></div>
+          <div class="helpbox" style="display:none"><table>${HELP_ROWS.map(([k, v]) => `<tr><td><b>${k}</b></td><td>${v}</td></tr>`).join('')}</table></div>
+          <button class="sb wide quit" title="Close Framecast">Close Framecast</button>
+        </div>
+        <div class="row">
+          <button class="sb back" title="Back to the previous page">← Back</button>
+          <button class="sb moretoggle" title="Links, controls and more">More</button>
+          <button class="sb apphome" title="App home: your VR sites and favourites">⌂ Home</button>
+          <button class="sb x" title="Hide this panel">Hide</button>
+        </div>
       </div>
-      <div class="p mini" style="display:none">🥽 VR</div>
-      <div class="p msg" style="display:none"></div>
-      <div class="p helpbox" style="display:none"><table>${HELP_ROWS.map(([k, v]) => `<tr><td><b>${k}</b></td><td>${v}</td></tr>`).join('')}</table></div>`;
+      <div class="p mini" style="display:none" title="Show the Framecast panel">▶ Framecast: Play in VR</div>`;
     const $ = s => root.querySelector(s);
     const full = $('.full'), mini = $('.mini'), msg = $('.msg'), sel = $('.mode'), go = $('.go'), vsel = $('.vid');
     let userPicked = false, lastVideo = null;
@@ -85,6 +106,12 @@
       if (!link) return note('The clipboard has no link. Copy a web address first.');
       location.href = link;
     });
+    $('.back').addEventListener('click', () => history.back());
+    $('.moretoggle').addEventListener('click', () => {
+      const box = $('.more'), open = box.style.display === 'none';
+      box.style.display = open ? '' : 'none';
+      $('.moretoggle').textContent = open ? 'Less' : 'More';
+    });
     $('.helpbtn').addEventListener('click', () => {
       const box = $('.helpbox'), open = box.style.display === 'none';
       box.style.display = open ? '' : 'none';
@@ -124,7 +151,7 @@
         chosen = auto;
       }
       const v = chosen;
-      vsel.style.display = videos.length > 1 ? '' : 'none';
+      vsel.style.display = $('.vidlabel').style.display = videos.length > 1 ? '' : 'none';
       if (vsel !== root.activeElement) {
         vsel.innerHTML = videos.map((x, i) => `<option value="${i}">${describe(x, i)}</option>`).join('');
         if (v) vsel.value = String(videos.indexOf(v));
@@ -133,7 +160,7 @@
       // on, the app can't reach inside it, but it can open that player on its own page.
       embed = v || active ? null : findEmbeddedPlayer();
       go.disabled = !(v || embed) || !!active;
-      go.textContent = active ? 'In VR…' : v ? '🥽 Play in VR' : embed ? '▶ Open the embedded video' : 'No video on page';
+      go.textContent = active ? 'In VR…' : v ? '▶ Play in VR' : embed ? '▶ Open the embedded video' : 'No video on page';
       // Sent from the Chrome extension with a time: jump there once the video can seek.
       const seekEnd = v ? (isFinite(v.duration) ? v.duration : (v.seekable.length ? v.seekable.end(v.seekable.length - 1) : 0)) : 0;
       if (window.__xrvpResumeAt && v && v.readyState >= 1 && seekEnd > window.__xrvpResumeAt) {
@@ -183,7 +210,7 @@
       go.title = v && v.videoWidth ? `Video found: ${v.videoWidth}×${v.videoHeight}` : '';
       if (!active && !msg.dataset.err && vrBtn) {
         say('⚠ This player has its own VR button (outlined in orange). Click it before playing: it starts the site\'s own VR mode in SteamVR. ' +
-            'If that doesn\'t work, use 🥽 Play in VR instead, but not both at once.');
+            'If that doesn\'t work, use ▶ Play in VR instead, but not both at once.');
       } else if (!active && !msg.dataset.err) say(low
         ? (videos.length > 1
           ? `The selected video is only ${v.videoWidth}×${v.videoHeight}. Press play on the main video, or pick it in the first list.`

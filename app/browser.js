@@ -25,7 +25,8 @@ function launchOptions(exe) {
       '--autoplay-policy=no-user-gesture-required',
       // Browser security stays on. Reading the picture of a video from another site (needed for VR)
       // is allowed narrowly instead: see allowVideoReading().
-      'about:blank',
+      // An app window: no tabs or address bar, just Framecast (dark until the first page loads).
+      '--app=data:text/html,<title>Framecast</title><body style="background:#202124">',
     ],
   });
 }
