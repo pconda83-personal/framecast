@@ -458,6 +458,9 @@ body.light #s-vr #v-fav.on{background:none}
 body.light #lookhint{background:rgba(246,247,250,.85);color:#14161C}
 #lookhint{top:120px;bottom:auto;padding:12px 20px;font-size:16px;gap:10px;transition:opacity .6s;box-shadow:0 0 0 1px rgba(255,255,255,.12),0 16px 40px rgba(0,0,0,.4)}
 #lookhint.bye{opacity:0}
+#lookhint{gap:14px;white-space:nowrap}
+#lookhint .pp{display:inline-flex;align-items:center;gap:6px;color:inherit;opacity:.9}
+#lookhint .key{min-width:auto;height:24px;padding:0 8px;font-size:12px}
 </style>
 </head>
 <body>
@@ -585,7 +588,7 @@ body.light #lookhint{background:rgba(246,247,250,.85);color:#14161C}
       <span style="flex:1"></span>
       <div class="seg" id="hlayer"><button data-hl="0" class="on">Buttons</button><button data-hl="1">Holding grip</button></div>
       <button class="vc" id="hlist" style="height:56px;padding:0 22px;font-size:16px;border-radius:16px">Full list</button>
-      <button class="vc" id="hpin" style="height:56px;padding:0 22px;font-size:16px;border-radius:16px"><svg class="i" viewBox="0 0 24 24" style="width:22px;height:22px"><path d="M12 17v5M9 3h6l-1 7 4 4H6l4-4z"/></svg><span>Show on my controllers</span></button>
+      <button class="vc" id="hpin" style="height:56px;padding:0 22px;font-size:16px;border-radius:16px"><svg class="i" viewBox="0 0 24 24" style="width:22px;height:22px"><path d="M12 17v5M9 3h6l-1 7 4 4H6l4-4z"/></svg><span>Pin on controllers</span></button>
     </div>
     <div id="hpics"><div class="cwrap" id="hc-l"></div><div class="cmid">Hold <b>grip</b> for a second set of jobs</div><div class="cwrap" id="hc-r"></div></div>
     <div id="helpbody" style="display:none">
@@ -640,7 +643,7 @@ body.light #lookhint{background:rgba(246,247,250,.85);color:#14161C}
       <div class="stp" data-key="grip+L ↕"><button class="vc" data-spd="-1">−</button><span>Speed <span id="spdv">1×</span></span><button class="vc" data-spd="1">+</button></div>
     </div>
     <div style="grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr 1fr;gap:20px;border-top:1px solid rgba(255,255,255,.1);padding-top:18px">
-      <button class="vc row62" id="t-pin" style="justify-content:space-between"><span>Labels on controllers</span><span id="pinst" style="font-size:15px;opacity:.7">Off</span></button>
+      <button class="vc row62" id="t-pin" style="justify-content:space-between"><span>Pin on controllers</span><span id="pinst" style="font-size:15px;opacity:.7">Off</span></button>
       <button class="vc row62" id="chipsw" data-key="grip+R click" style="justify-content:space-between"><span>Shortcut labels</span><span id="chipst" style="display:flex;align-items:center;gap:8px;font-size:14px"></span></button>
       <div class="stp" data-key="grip+R ↕"><button class="vc" data-glass="-1">−</button><span>Transparency <span id="glassv"></span></span><button class="vc" data-glass="1">+</button></div>
     </div>
@@ -675,7 +678,7 @@ body.light #lookhint{background:rgba(246,247,250,.85);color:#14161C}
     <button class="vc" id="l-stay" style="height:52px;font-size:16px;background:transparent;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.2)">Keep watching</button>
   </div>
   <div id="ctrls"><div class="cwrap" id="pc-l"></div><div class="cwrap" id="pc-r"></div></div>
-  <div id="lookhint"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><span><b>Labels locked to your controllers</b> · look down at your hands to see them</span></div>
+  <div id="lookhint"></div>
   <div id="laser"></div>
   <div id="adbox"></div>
   <div id="upnext"></div>
@@ -1308,7 +1311,7 @@ function settingsPage(){
       ${card('Video', row('Picture format', 'How a new video starts', `<select class="dark" id="set-fmt"><option value="auto">Detect it for me</option><option value="ask">Always ask me first</option><option value="flat">Always a flat screen</option></select>`)
         + row('Go straight to VR', 'When you pick a video in Framecast (Most liked, Favourites, History), skip its page and start it in the headset. Off: the page opens first with the Play in VR bar, handy for sign-ins and ads.', sw('direct', direct())))}
       ${card('Controllers', row('Shortcut labels on buttons', 'Small A / B / X / Y tags in the headset', sw('chips', store.get('xrvp-chips') !== 'off'))
-        + row('Labels on controllers', 'Button names on your controllers in VR. Look down at your hands to see them; hold grip for the second set.', sw('pin', pinned()))
+        + row('Pin on controllers', 'Button prompts attached to your controllers in VR, showing what each button does right now (they change when you pause, open More, an ad plays…). Hold grip for the second set.', sw('pin', pinned()))
         + row('Left-handed', 'Swaps the two sticks and the View / Menu buttons', sw('lefty', lefty()))
         + row('First-time walkthrough', 'The 3-step intro in the headset', `<button class="vc setbtn" id="set-walk">Show again</button>`))}
     </div>
@@ -1406,14 +1409,29 @@ function ctrlsUI(){
   const layer = st.grip ? 1 : (st.hl || 0), helpOn = $('#help').classList.contains('open');
   $('#hc-l').innerHTML = ctrlHTML('L', layer); $('#hc-r').innerHTML = ctrlHTML('R', layer);
   $$('#hlayer button').forEach(b => b.classList.toggle('on', +b.dataset.hl === layer));
-  const on = pinned(); $('#hpin').classList.toggle('on', on); $('#hpin span').textContent = on ? 'Showing on controllers' : 'Show on my controllers';
+  const on = pinned(); $('#hpin').classList.toggle('on', on); $('#hpin span').textContent = on ? 'Pinned on controllers' : 'Pin on controllers';
   $('#t-pin').classList.toggle('on', on); $('#pinst').textContent = on ? 'On' : 'Off';
   // The labels live on the real controllers (not drawn here); the prototype only shows a short note.
   const show = false; $('#ctrls').style.display = 'none';
   if (show) { $('#pc-l').innerHTML = ctrlHTML('L', st.grip ? 1 : 0, 'on'); $('#pc-r').innerHTML = ctrlHTML('R', st.grip ? 1 : 0, 'on'); }
 }
-function pinToggle(){ store.set('xrvp-pin', pinned() ? 'off' : 'on'); ctrlsUI(); if (pinned()) lockNote(); else vrToast('Controller labels hidden'); }
+function pinToggle(){ store.set('xrvp-pin', pinned() ? 'off' : 'on'); ctrlsUI(); if (pinned()) lockNote(); else vrToast('Unpinned from your controllers'); }
+// Button prompts "in the moment": what each button does right now. In the real app these are
+// tooltips attached to the virtual controllers (SteamVR overlay per controller); here, a short note.
+function prompts(){
+  const more = $('#more').style.display === 'grid', help = $('#help').classList.contains('open'), leave = $('#leave').style.display === 'flex';
+  if (st.grip) return [['R stick','Size · Depth'],['L stick','Speed'],['R click','Shortcut labels'],['Let go','Back to normal']];
+  if (st.ad != null) return [['A','Skip ad'],['Stick','Volume'],['Menu','Help']];
+  if (help) return [['Trigger','Select'],['Menu','Close help']];
+  if (leave) return [['Trigger','Choose'],['B','Stay in VR']];
+  if (more) return [['Trigger','Select'],['Stick','Adjust'],['B','Close More']];
+  return [['A', st.paused ? 'Play' : 'Pause'],['B','Format'],['Stick','Skip · Volume'],['L click','Next video'],['Grip','More']];
+}
+const promptKey = () => JSON.stringify(prompts());
+let lastPK = '';
+setInterval(() => { if (st.screen !== 'vr' || !pinned()) { lastPK = ''; return; } const k = promptKey(); if (lastPK && k !== lastPK) lockNote(); lastPK = k; }, 300);
 let lockT; function lockNote(){ const n = $('#lookhint'); n.classList.remove('bye'); n.style.display = 'flex';
+  n.innerHTML = `<svg class="i" viewBox="0 0 24 24" style="width:20px;height:20px;flex:none"><path d="M12 17v5M9 3h6l-1 7 4 4H6l4-4z"/></svg><b>On your controllers now</b>` + prompts().map(([k,v]) => `<span class="pp"><span class="key">${k}</span>${v}</span>`).join('');
   clearTimeout(lockT); lockT = setTimeout(() => { n.classList.add('bye'); lockT = setTimeout(() => n.style.display = 'none', 600); }, 4000); }
 $('#hpin').onclick = () => { pinToggle(); if (pinned()) helpOpen(false); };
 $('#t-pin').onclick = pinToggle;
