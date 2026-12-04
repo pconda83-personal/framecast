@@ -1,9 +1,11 @@
 // The extension's card (design/prototype: the "toast" in Your Chrome). background.js puts this file
 // into the page when you click the extension, so the card floats over the page as see-through glass
-// with rounded corners (a Chrome popup can't be see-through). It asks background.js to find the video,
-// shows the format it will open as, and casts it to the headset after 4 seconds unless you change
-// something first (the wrench opens it in the app instead, to adjust).
-// With no video on the page it opens the app home instead. Click again, press Esc or click away to close.
+// with rounded corners (a Chrome popup can't be see-through). It asks background.js about the page, then:
+//   - a video: shows the format it will open as and casts it after 4 seconds ("Cast in 4…"), unless you
+//     change something first. The wrench opens it in the app instead, to adjust before VR.
+//   - something to do here first (a robot check, sign-in, age check, or a protected video): says what.
+//   - no video: opens the page in the app, which can often find it. Not a web page: opens App home.
+// Click the button again, press Esc or click away to close it.
 (() => {
   const old = document.querySelector('[data-framecast-card]');
   if (old) return old.remove();   // a second click closes the card
@@ -21,6 +23,14 @@
     '360mono': ['360° 2D', '360° 2D', 'Found “360” in the title', 'The picture’s left and right edges join up'],
     '360tb':   ['360° 3D TB', '360° 3D, top/bottom', 'Found “360” and “top/bottom” in the title', 'The top and bottom halves match and wrap around'],
     '360sbs':  ['360° 3D SBS', '360° 3D, side by side', 'Found “360” and “3D” in the title', 'The left and right halves match and wrap around'],
+  };
+
+  // Something to do on this page before it can play in VR (background.js findForCard): [title, what to do].
+  const NOTICES = {
+    robot:  ['This site is checking you’re human', 'So we brought it back to your Chrome. Pass the check, then press the Framecast button again.'],
+    signin: ['This site wants you to sign in', 'So we brought it back to your Chrome. Sign in here, then press the Framecast button again.'],
+    age:    ['This site wants to confirm your age', 'So we brought it back to your Chrome. Confirm it here, then press the Framecast button again.'],
+    drm:    ['This video is protected', 'The site locks its picture, so it can’t play in VR. You can keep watching it here.'],
   };
 
   // A small picture of a format: the frame (round for 180°/360°, with the number), split for the two eyes.
@@ -88,9 +98,9 @@
   <div class="card">
     <button id="home" title="Open the Framecast app" aria-label="Open the Framecast app"><svg class="i" viewBox="0 0 24 24"><path d="M3 10 12 3l9 7v10a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg></button>
     <div id="busy"><div class="spin"><i></i><b id="busytitle">Looking for a video</b></div><div class="muted" id="busytext" style="margin-top:8px"></div></div>
-    <div id="robot" hidden style="display:flex;flex-direction:column;gap:12px">
-      <div style="display:flex;gap:10px;margin-right:38px"><div class="warn">!</div><div><b>This site is checking you’re human</b>
-        <div class="muted" style="margin-top:4px">So we brought it back to your Chrome. Pass the check, then press the Framecast button again.</div></div></div>
+    <div id="notice" hidden style="display:flex;flex-direction:column;gap:12px">
+      <div style="display:flex;gap:10px;margin-right:38px"><div class="warn">!</div><div><b id="noticetitle"></b>
+        <div class="muted" id="noticetext" style="margin-top:4px"></div></div></div>
       <button class="btn" id="gotit" style="flex:none">Got it</button>
     </div>
     <div id="found" hidden style="display:flex;flex-direction:column;gap:8px">
@@ -137,8 +147,8 @@
   }
   // Cast: hands the video to the app, which starts VR straight away. The wrench (tune) opens it in
   // the app instead, to adjust before VR. The card goes once Chrome has passed it on.
-  async function send(tune = false) {
-    busy(tune ? 'Opening in Framecast' : 'Casting to your headset', `As ${FORMATS[mode][0]} · pausing the video here…`);
+  async function send(tune = false, why = '') {
+    busy(tune ? 'Opening in Framecast' : 'Casting to your headset', why || `As ${FORMATS[mode][0]} · pausing the video here…`);
     await ask({ type: 'send', mode: mode === 'auto' ? undefined : mode, tune });   // the format shown is the one it opens in
     close(900);
   }
@@ -146,6 +156,11 @@
     busy(title, text);
     await ask({ type: 'home' });
     close(1400);
+  }
+  function showNotice(why) {
+    const [title, text] = NOTICES[why] || NOTICES.robot;
+    $('noticetitle').textContent = title; $('noticetext').textContent = text;
+    $('busy').hidden = true; $('notice').hidden = false;
   }
   // The countdown stops as soon as you point at the card (you're reading it).
   function stopCountdown() { clearTimeout(timer); clearInterval(tick); $('bar').hidden = true; $('castlabel').textContent = 'Cast'; }
@@ -183,8 +198,10 @@
 
   (async () => {
     const found = await ask({ type: 'find' });
-    if (found && found.robot) { $('busy').hidden = true; $('robot').hidden = false; return; }
-    if (!found || !found.video) return openHome('Opening Framecast home', 'No video on this page, so we’ll take you to the app.');
+    if (found && found.notice) return showNotice(found.notice);
+    // No video found: the page opens in the app, which can often find it (a player from another site, say).
+    if (!found || !found.video) return location.protocol.startsWith('http') ? send(true, 'No video found here, so you can pick one in the app.')
+      : openHome('Opening Framecast home');
     mode = FORMATS[found.video.mode] ? found.video.mode : 'auto';
     by = found.video.by;
     showFormat();

@@ -1,2 +1,3 @@
-// See back.html. The address after # is the page to go back to.
-chrome.runtime.sendMessage({ type: 'back', url: decodeURIComponent(location.hash.slice(1)) });
+// See back.html. The page to go back to is after #; why it came back is ?why=.
+chrome.runtime.sendMessage({ type: 'back', url: decodeURIComponent(location.hash.slice(1)),
+  why: new URLSearchParams(location.search).get('why') || 'robot' });

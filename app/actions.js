@@ -74,15 +74,16 @@ function makeAppAction({ browser, exe, goHome, openPage, starting = () => null }
       return 'ok';
     }
 
-    // The page kept asking "are you human?": your own Chrome usually gets through. The page goes back
-    // there through the extension's back.html, which marks the Framecast button so its card can say
-    // what happened; the app goes home. Without the extension, the page just opens in Chrome.
-    if (action === 'robotcheck') {
-      const url = webUrl(arg);
+    // The page needs your own Chrome (arg.why: robot check, sign-in, age check, protected video;
+    // page/panel.js). It goes back there through the extension's back.html, which marks the Framecast
+    // button so its card says what to do; the app goes home. Without the extension, the page just opens.
+    if (action === 'backtochrome') {
+      const url = webUrl(arg && arg.url);
       if (!url) return 'bad url';
+      const why = ['robot', 'signin', 'age', 'drm'].includes(arg.why) ? arg.why : 'robot';
       const ext = require('./instance').extensionOrigin();
-      startChrome([ext ? `${ext}/back.html#${encodeURIComponent(url)}` : url]);
-      log('robot check: back to normal Chrome:', new URL(url).hostname);
+      startChrome([ext ? `${ext}/back.html?why=${why}#${encodeURIComponent(url)}` : url]);
+      log('back to normal Chrome (' + why + '):', new URL(url).hostname);
       try { await goHome(); } catch (e) { log('home failed:', e.message); }
       return 'ok';
     }

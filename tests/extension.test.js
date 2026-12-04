@@ -24,7 +24,7 @@ function loadExtension({ videos = [], appOpen = true } = {}) {
   };
   const fetch = async (url, opts) => { sent.push(JSON.parse(opts.body)); if (!appOpen) throw new Error('closed'); return { ok: true }; };
   const ext = f => fs.readFileSync(path.join(__dirname, '..', 'extension', f), 'utf8');
-  const ctx = vm.createContext({ chrome, fetch, URLSearchParams, setTimeout() {}, console });
+  const ctx = vm.createContext({ chrome, fetch, URL, URLSearchParams, setTimeout() {}, console });
   ctx.importScripts = f => vm.runInContext(ext(f).replace('const CHANNEL', 'var CHANNEL'), ctx);   // as a service worker does
   const src = ext('background.js');
   vm.runInContext(src + '\n;this.__t = { isMainVideo, VIDEO_PAGE, openInPlayer, findForCard };', ctx);
@@ -123,16 +123,22 @@ test('the toolbar button puts the card on web pages, and opens App home elsewher
   assert.equal(ext.sent.at(-1).kind, 'home');
 });
 
-test('a page sent back from a robot check is marked until a real video shows', async () => {
+test('a page sent back from the app is marked, and the card says what to do there', async () => {
   const ext = loadExtension();
   const t = tab('https://a.com/watch');
-  await ext.message({ type: 'back', url: t.url }, t);
+  await ext.message({ type: 'back', url: t.url, why: 'signin' }, t);
   await new Promise(r => setImmediate(r));
   assert.equal(ext.tabs.at(-1).url, t.url, 'the page loads in that tab');
   assert.equal(ext.badge.text, '!');
-  assert.deepEqual({ ...(await ext.findForCard(t)) }, { video: null, robot: true });
-  await ext.message({ type: 'back', url: 'javascript:alert(1)' }, t);
+  assert.deepEqual({ ...(await ext.findForCard(t)) }, { notice: 'signin' });
+  assert.equal(await ext.findForCard(tab('https://other.com/')).then(r => r.notice), undefined, 'only on that site');
+  await ext.message({ type: 'back', url: 'javascript:alert(1)', why: 'robot' }, t);
   assert.equal(ext.tabs.length, 1, 'only web pages');
+});
+
+test('a protected video gets the notice instead of Cast', async () => {
+  const ext = loadExtension({ videos: [video({ drm: true })] });
+  assert.deepEqual({ ...(await ext.findForCard(tab('https://a.com/watch'))) }, { notice: 'drm' });
 });
 
 test('the card shows the format worked out from the picture, else from the title', async () => {

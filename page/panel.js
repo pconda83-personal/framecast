@@ -71,6 +71,9 @@
 
     const say = t => { msg.textContent = t; msg.style.display = t ? '' : 'none'; };
     const note = t => { msg.dataset.err = '1'; say(t); setTimeout(() => { msg.dataset.err = ''; say(''); }, 3000); };
+    // Casting couldn't finish by itself (app/browser.js autoStartVR): open the panel with what went
+    // wrong, so you can fix it here (pick the video, the format) and press Play in VR.
+    window.__xrvp.needsYou = t => { full.style.display = ''; mini.style.display = 'none'; msg.dataset.err = '1'; say(t); };
 
     const clipRead = async () => window.__xrvpClipboard ? window.__xrvpClipboard('read')
       : navigator.clipboard.readText().catch(() => '');
@@ -139,23 +142,30 @@
         window.__xrvpResumeAt = 0;
       }
 
-      // A "checking you're human" page, or a check box from Cloudflare, reCAPTCHA or hCaptcha on the page.
-      // You can answer it here; if it keeps coming back, your normal Chrome usually gets through.
+      // Things only your own Chrome can sort out, where you're signed in (the extension says what to do):
+      //   robot: a "checking you're human" page or check box   signin: the site wants you signed in
+      //   age: it wants to confirm your age   drm: the video is protected, so VR can't show its picture
       const head = (document.title + ' ' + (document.body ? document.body.innerText.slice(0, 1500) : '')).toLowerCase();
       const checkBox = !!document.querySelector('iframe[src*="challenges.cloudflare.com"], iframe[src*="/recaptcha/"], iframe[src*="hcaptcha.com"], iframe[src*="captcha-delivery.com"], #challenge-form, .cf-turnstile, .g-recaptcha, .h-captcha');
-      const robotCheck = !active && (checkBox || /just a moment|security verification|verify you are human|verifying you are human|checking your browser|checking if the site connection is secure|are you a robot|not a robot|human verification|unusual traffic|attention required|captcha|press (and|&) hold/.test(head));
-      $('.inchrome').style.display = robotCheck ? '' : 'none';
-      if (!robotCheck) window.__xrvpRobotSince = 0;
+      const need = active ? null
+        : checkBox || /just a moment|security verification|verify you are human|verifying you are human|checking your browser|checking if the site connection is secure|are you a robot|not a robot|human verification|unusual traffic|attention required|captcha|press (and|&) hold/.test(head) ? 'robot'
+        : v && v.mediaKeys ? 'drm'
+        : v ? null
+        : /sign in to (confirm|watch|continue|view)|log ?in to (watch|continue|view)|you must (be )?(signed|logged) in|members only/.test(head) ? 'signin'
+        : /confirm your age|age.?restricted|are you (over )?18|age verification|verify your age/.test(head) ? 'age' : null;
+      $('.inchrome').style.display = need ? '' : 'none';
+      if (!need) window.__xrvpNeedSince = 0;
       else {
-        // Many checks pass by themselves in a few seconds. If it's still there after 5, the page
-        // goes back to your own Chrome (where you're signed in) and the extension button says why.
-        const since = window.__xrvpRobotSince || (window.__xrvpRobotSince = Date.now());
-        if (!window.__xrvpRobotLogged) { window.__xrvpRobotLogged = true; vlog('robot check page:', location.hostname); }
-        if (Date.now() - since > 5000 && window.__xrvpApp && !window.__xrvpRobotSent) {
-          window.__xrvpRobotSent = true;
-          window.__xrvpApp('robotcheck', location.href).catch(() => {});
-        } else if (!msg.dataset.err) say('This site is checking whether you are a person…');
-        return;
+        // Wait 5 seconds first (not for a protected video): many checks pass by themselves, and pages
+        // settle. Then, if you were casting (the Starting VR cover is up), the page goes back to your Chrome.
+        const since = window.__xrvpNeedSince || (window.__xrvpNeedSince = Date.now() - (need === 'drm' ? 5000 : 0));
+        if (!window.__xrvpNeedLogged) { window.__xrvpNeedLogged = true; vlog('needs your own Chrome (' + need + '):', location.hostname); }
+        if (Date.now() - since > 5000 && window.__xrvpApp && window.__xrvp.hideStarting && !window.__xrvpNeedSent) {
+          window.__xrvpNeedSent = true;
+          window.__xrvpApp('backtochrome', { url: location.href, why: need }).catch(() => {});
+        } else if (!msg.dataset.err) say({ robot: 'This site is checking whether you are a person…', signin: 'This site wants you to sign in.',
+          age: 'This site wants to confirm your age.', drm: 'This video is protected, so it can’t play in VR.' }[need]);
+        if (need !== 'drm') return;
       }
 
       // The site's own VR button: point it out (once per page) and say to click it before playing.
@@ -221,6 +231,7 @@
     window.__xrvp.autoReady = () => {
       const v = chosen;
       if (!v || active || go.disabled || v.readyState < 2 || v.videoHeight < 480) return false;
+      if (v.mediaKeys) return false;                             // protected: it goes back to Chrome instead
       if (findSiteVRButton()) return false;                     // site's own VR mode: let the user choose
       if (isFinite(v.duration) && v.duration < 90) return false; // probably an ad or preview
       const P = pictureLayout(v);

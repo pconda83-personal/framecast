@@ -125,12 +125,12 @@ async function run(browser, wanted, exe, welcome) {
     autoStartVR(page);
   }
 
-  // Waits (up to 45 s) for the page's main video, then presses Play in VR for you. The press comes
+  // Waits (up to 30 s) for the page's main video, then presses Play in VR for you. The press comes
   // from the app as a real user gesture, which Chrome requires before it starts VR.
   let autoRun = 0;
   async function autoStartVR(page) {
     const run = ++autoRun;
-    const until = Date.now() + 45000;
+    const until = Date.now() + 30000;
     while (run === autoRun && Date.now() < until) {
       await new Promise(r => setTimeout(r, 250));   // check often: VR starts the moment the video is ready
       if (run !== autoRun) return;
@@ -143,8 +143,13 @@ async function run(browser, wanted, exe, welcome) {
     }
     if (run !== autoRun) return;
     starting = null;
-    log('auto VR: no main video found in time; press Play in VR yourself');
-    await page.evaluate(() => window.__xrvp.hideStarting && window.__xrvp.hideStarting()).catch(() => {});
+    log('auto VR: no main video found in time; showing the panel to sort it out');
+    await page.evaluate(() => {
+      if (window.__xrvp.hideStarting) window.__xrvp.hideStarting();
+      if (window.__xrvp.needsYou) window.__xrvp.needsYou('We couldn’t start this video in VR by ourselves. Play it here or pick it in the list, check the format, then press Play in VR.');
+    }).catch(() => {});
+    await page.bringToFront().catch(() => {});
+    focusAppWindow();   // the app's window, in front of your Chrome
   }
 
   const [first] = await browser.pages();  await setup(first);

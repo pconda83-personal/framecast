@@ -1,9 +1,11 @@
-// Clicking the extension puts its card (card.js) on the page, which asks this file to:
-//  - find the real video on the page (not an ad, preview or background loop) and send it to Framecast
-//    (the highest-quality file the page lists plus where you were; otherwise the page itself),
-//    in the format picked on the card, if any
+// The extension's service worker. Clicking the extension puts its card (card.js) on the page, which
+// asks this file to:
+//  - find the real video on the page (not an ad, preview or background loop), with its format and
+//    whether it's protected, and cast it to Framecast (the highest-quality file the page lists plus
+//    where you were; otherwise the page itself), or open it in the app to adjust (the wrench)
 //  - open Framecast's home screen (your VR sites and favourites)
-// Right-click menus do the same without the card.
+// It also takes pages back from the app when they need your own Chrome (back.html; backFromApp).
+// Right-click menus do the same without the card. How the parts fit: extension/README.md.
 
 importScripts('channel.js');   // CHANNEL: which app to talk to (the normal app or the Beta)
 importScripts('look.js');      // modeFrom: the video's format, as the app works it out
@@ -44,7 +46,7 @@ function describeVideos() {
       playing: !v.paused, muted: v.muted, loop: v.loop, area: r.width * r.height,
       w: r.width, h: r.height, ready: v.readyState, live: v.duration === Infinity,
       visible: r.width > 0 && r.height > 0 && getComputedStyle(v).visibility !== 'hidden',
-      title: document.title, look: look(v),
+      title: document.title, look: look(v), drm: !!v.mediaKeys,   // drm: protected, VR can't show it
     };
   });
 }
@@ -149,30 +151,36 @@ chrome.action.onClicked.addListener(tab => {
   chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ['card.js'] }).catch(home);
 });
 
-// A site kept asking "are you human?" inside Framecast, so the app sent the page back here
-// (back.html). It loads in that tab, and the button shows an amber ! until the check is passed;
-// the card then says what happened (findForCard).
-const robotKey = tab => 'robot' + tab.id;
-async function backFromApp(tab, url) {
+// Back from the app: the page needed your own Chrome (why: 'robot' check, 'signin', 'age' check,
+// or a 'drm'-protected video; page/panel.js), so the app sent it here through back.html. It loads in
+// this tab, the button shows an amber !, and the card says what to do (findForCard) until it's sorted.
+// Kept per tab, for that site only (stored in session storage, so it survives the worker sleeping).
+const noticeKey = tab => 'notice' + tab.id;
+async function backFromApp(tab, url, why) {
   if (!isWeb(url)) return;
-  await chrome.storage.session.set({ [robotKey(tab)]: true });
+  await chrome.storage.session.set({ [noticeKey(tab)]: { why, host: new URL(url).host } });
   await chrome.tabs.update(tab.id, { url });
   chrome.action.setBadgeBackgroundColor({ tabId: tab.id, color: '#D97706' });
   chrome.action.setBadgeText({ tabId: tab.id, text: '!' });
-  chrome.action.setTitle({ tabId: tab.id, title: 'This site is checking you’re human: pass the check, then click Framecast' });
+  chrome.action.setTitle({ tabId: tab.id, title: 'Framecast needs you to do something on this page: click to see what' });
 }
-async function passedCheck(tab) {
-  await chrome.storage.session.remove(robotKey(tab));
+// The notice for this tab, if it's still on that site.
+async function noticeFor(tab) {
+  const n = (await chrome.storage.session.get(noticeKey(tab)))[noticeKey(tab)];
+  return n && isWeb(tab.url) && new URL(tab.url).host === n.host ? n.why : null;
+}
+async function clearNotice(tab) {
+  await chrome.storage.session.remove(noticeKey(tab));
   chrome.action.setBadgeText({ tabId: tab.id, text: '' }).catch(() => {});
 }
 
 // The card's questions (card.js, in the page): { type: 'find' | 'send' | 'home', mode, tune },
-// and back.html's { type: 'back', url }.
+// and back.html's { type: 'back', url, why }.
 chrome.runtime.onMessage.addListener((msg, sender, reply) => {
   const { type, mode } = msg || {};
   const tab = sender.tab;
   if (!tab) return false;
-  if (type === 'back') return void backFromApp(tab, msg.url);
+  if (type === 'back') return void backFromApp(tab, msg.url, msg.why);
   const answer = type === 'find' ? findForCard(tab)
     : type === 'send' ? openInPlayer(tab, undefined, mode, { card: true, tune: msg.tune || undefined })
     : type === 'home' ? send(tab, { kind: 'home' }).then(sent => done(tab, sent, 'home')) : null;
@@ -180,19 +188,19 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
   answer.then(reply, () => reply(null));
   return true;   // the reply comes later
 });
-// What the card shows: the video's title and format, or null when there's nothing to send.
-// After a robot check (backFromApp) only a real video counts: until then it's { robot: true }.
+// What the card shows: { notice } when there's something to do on the page first (see backFromApp;
+// a protected video is spotted here too), else the video's title and format, or { video: null }.
 async function findForCard(tab) {
   if (!isWeb(tab.url)) return { video: null };
   const v = await findVideo(tab);
-  const robot = !!(await chrome.storage.session.get(robotKey(tab)))[robotKey(tab)];
+  const notice = v && v.drm ? 'drm' : await noticeFor(tab);
+  if (notice === 'drm' || (notice && !v)) return { notice };
+  if (notice) await clearNotice(tab);   // a playable video now: the check was passed
   if (v) {
-    if (robot) await passedCheck(tab);
     const look = v.look || {};
     const mode = modeFrom({ ...look, text: v.title + ' ' + tab.url });   // null: the app decides in the headset
     return { video: { title: v.title, mode, by: look.layout ? 'picture' : 'title' } };
   }
-  if (robot) return { video: null, robot: true };
   if (!VIDEO_PAGE.test(tab.url)) return { video: null };
   return { video: { title: tab.title || '', mode: modeFrom({ text: (tab.title || '') + ' ' + tab.url }), by: 'title' } };   // a video page still loading
 }
