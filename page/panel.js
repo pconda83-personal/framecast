@@ -192,7 +192,7 @@
       if (!v) return;
       vlog('chosen video', describe(v, videos.indexOf(v)), 'score', score(v).toFixed(1), 'of', videos.length);
       { const P = pictureLayout(v); vlog('format', sel.value, 'picture', P.layout, 'sbs', P.sbs && P.sbs.toFixed(2), 'tb', P.tb && P.tb.toFixed(2), 'wrap', JSON.stringify(P.wrap || {})); }
-      const sayErr = t => { msg.dataset.err = t ? '1' : ''; say(t); };
+      const sayErr = t => { msg.dataset.err = t ? '1' : ''; say(t); if (t && window.__xrvp.hideStarting) window.__xrvp.hideStarting(); };   // show the error, not the cover
       sayErr('');
       try {
         go.disabled = true; go.textContent = 'Starting VR…';

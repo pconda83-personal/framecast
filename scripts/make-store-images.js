@@ -66,7 +66,7 @@ const frame = (title, sub, body) => `<!DOCTYPE html><meta charset="utf-8"><style
 
   // 3. The extension's card, with a pretend Chrome that has found a VR180 video (no countdown)
   const card = await b.newPage();
-  await card.setViewport({ width: 320, height: 208, deviceScaleFactor: 2 });   // the card is 320 wide
+  await card.setViewport({ width: 320, height: 196, deviceScaleFactor: 2 });   // the card is 320 wide
   await card.evaluateOnNewDocument(() => {
     window.chrome = { tabs: { query: async () => [{ url: 'https://www.youtube.com/watch?v=x' }] },
       runtime: { sendMessage: async () => ({ video: { title: 'Swiss Alps Hike: North Face Trail 8K VR180' } }) } };

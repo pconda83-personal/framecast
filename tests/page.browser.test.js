@@ -362,3 +362,16 @@ test('saving a video already saved under another link warns first; History lists
   await page.waitForFunction(() => window.__calls.includes('fav'));
   await page.close();
 });
+
+test('Starting VR: a cover hides the page while the app starts VR, and goes when told', { skip }, async () => {
+  const page = await browser.newPage();
+  await page.evaluateOnNewDocument(() => { window.__xrvpNoPanel = true; window.__xrvpApp = async a => (a === 'starting' ? { mode: '180sbs' } : null); });
+  await page.evaluateOnNewDocument(pageScript);
+  await page.goto(base + '/blank');
+  await page.waitForSelector('[data-xrvp-starting]');
+  const text = await page.$eval('[data-xrvp-starting]', c => c.shadowRoot.querySelector('.all').innerText.replace(/\s+/g, ' '));
+  assert.match(text, /Starting VR… The video opens around you in a moment\. .*180° 3D/);
+  await page.evaluate(() => window.__xrvp.hideStarting());
+  assert.equal(await page.$('[data-xrvp-starting]'), null);
+  await page.close();
+});

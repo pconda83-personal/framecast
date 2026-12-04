@@ -14,10 +14,11 @@ const likes = require('./likes');
 
 // browser: the app's puppeteer browser; exe: Chrome's path; goHome(): opens the app home in the app's tab;
 // openPage(url): opens a web page in the app's tab and starts VR there.
-function makeAppAction({ browser, exe, goHome, openPage }) {
+function makeAppAction({ browser, exe, goHome, openPage, starting = () => null }) {
   const startChrome = args => spawn(exe, args, { detached: true, stdio: 'ignore' }).unref();
 
   return async (action, arg) => {
+    if (action === 'starting') return starting();   // asked by every page as it loads: not logged
     log('app button:', action);
 
     // App home (from VR: also show the desktop view, so you see the app's window in the headset).

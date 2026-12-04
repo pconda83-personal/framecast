@@ -21,7 +21,11 @@
   const pageKey = () => 'xrvpMode:' + location.origin + location.pathname + location.search;
   const rememberMode = id => { try { localStorage.setItem(pageKey(), id); localStorage.setItem('xrvpModeSite', id); } catch {} };
   // window.__xrvpWantMode: a format picked in the extension's card for this video (app/browser.js).
-  const rememberedMode = () => { try { return window.__xrvpWantMode || localStorage.getItem(pageKey()); } catch { return null; } };
+  // It is kept for next time, like a format picked in the player.
+  const rememberedMode = () => {
+    if (window.__xrvpWantMode) { rememberMode(window.__xrvpWantMode); return window.__xrvpWantMode; }
+    try { return localStorage.getItem(pageKey()); } catch { return null; }
+  };
   const siteMode = () => { try { return localStorage.getItem('xrvpModeSite'); } catch { return null; } };
 
   const looks = new WeakMap();    // video -> { sbs: [], tb: [], wrapMono: [], wrapSbs: [], wrapTb: [], lastAt, lastT }

@@ -4,11 +4,14 @@ const params = new URLSearchParams(location.search);
 const req = Object.fromEntries(params);
 const link = CHANNEL.scheme + '://open?' + params.toString();   // CHANNEL: channel.js
 const title = params.get('title');
-if (title) document.getElementById('what').textContent = `Click the button to start it with “${title}”.`;
+if (title) {   // "Start it and we'll send <title> to your headset straight away."
+  const b = Object.assign(document.createElement('b'), { textContent: title });
+  document.getElementById('what').replaceChildren("Start it and we'll send ", b, ' to your headset straight away.');
+}
 const hint = document.getElementById('hint');
 
 async function start() {
-  hint.textContent = 'Starting…';
+  hint.textContent = 'Starting… If Chrome asks "Open Framecast?", tick Always allow and click Open.';
   try {
     // The helper's new name, or its old one if the app on this PC hasn't been updated yet
     const res = await chrome.runtime.sendNativeMessage(CHANNEL.host, req)
@@ -23,7 +26,7 @@ async function start() {
     // "Specified native messaging host not found": the app isn't installed (or never started) on this PC.
     if (/not found/i.test(e.message)) {
       hint.textContent = 'Framecast isn\'t set up on this PC yet.';
-      document.getElementById('getapp').style.fontWeight = '600';
+      document.getElementById('getapp').style.color = '#fff';
       return;
     }
     hint.textContent = 'Helper not available (' + e.message + '). Trying the framecast:// link…';

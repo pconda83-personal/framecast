@@ -110,18 +110,22 @@ async function openInPlayer(tab, explicitUrl, mode) {
   done(tab, await send(tab, { kind: 'home' }), 'home');   // no video here: just open the app
 }
 
-// Badge: ▶ video sent, ⌂ home opened, … starting.
-const done = (tab, sent, what) => sent === 'started' ? flash(tab, '…', what === 'home' ? 'Opening Framecast…' : 'Starting Framecast with this video…')
-  : sent ? flash(tab, what === 'home' ? '⌂' : '▶', what === 'home' ? 'No video here: opened Framecast home' : 'Sent this video to Framecast')
-  : flash(tab, '…', 'Start Framecast from the new tab');
-function flash(tab, text, title) {
+// Toolbar badge (design/prototype): grey "···" sending or starting the app, blue "⌂" app home opened,
+// red "!" the app isn't open (the "Framecast isn't open" tab). It clears after a few seconds.
+const BADGES = { sending: ['···', '#6B7280'], home: ['⌂', '#2563EB'], problem: ['!', '#B42318'] };
+const done = (tab, sent, what) => sent === false ? flash(tab, 'problem', 'Framecast isn’t open: start it from the new tab')
+  : what === 'home' ? flash(tab, 'home', 'Opened Framecast home')
+  : flash(tab, 'sending', sent === 'started' ? 'Starting Framecast with this video…' : 'Sent this video to Framecast');
+function flash(tab, kind, title) {
   if (!tab) return;
+  const [text, color] = BADGES[kind];
+  chrome.action.setBadgeBackgroundColor({ tabId: tab.id, color });
   chrome.action.setBadgeText({ tabId: tab.id, text });
   chrome.action.setTitle({ tabId: tab.id, title });
   setTimeout(() => {
     chrome.action.setBadgeText({ tabId: tab.id, text: '' }).catch(() => {});
     chrome.action.setTitle({ tabId: tab.id, title: 'Framecast: send this video, or open the app' }).catch(() => {});
-  }, 3000);
+  }, kind === 'problem' ? 8000 : 3000);
 }
 
 // The card's questions (popup.js): { type: 'find' | 'send' | 'home', tab, mode }.

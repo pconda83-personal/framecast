@@ -21,6 +21,7 @@ const FILES = [
   'vr-menu.js',    // in-VR menu and help card
   'vr-session.js', // VR session, controllers, frame loop
   'panel.js',      // the page panel and site helpers
+  'starting.js',   // the Starting VR cover while the app starts VR for you
   'end.js',        // exports for tests; closes the function
 ];
 

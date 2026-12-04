@@ -9,7 +9,7 @@ const vm = require('vm');
 function loadExtension({ videos = [], appOpen = true } = {}) {
   const sent = [], tabs = [];
   const chrome = {
-    action: { onClicked: { addListener() {} }, setBadgeText: async () => {}, setTitle: async () => {} },
+    action: { onClicked: { addListener() {} }, setBadgeText: async () => {}, setBadgeBackgroundColor: async () => {}, setTitle: async () => {} },
     runtime: { onInstalled: { addListener() {} }, onMessage: { addListener() {} }, getURL: p => 'chrome-extension://id/' + p,
       sendNativeMessage: async () => { throw new Error('no helper'); } },
     contextMenus: { onClicked: { addListener() {} } },

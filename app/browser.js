@@ -69,7 +69,9 @@ async function run(browser, wanted, exe, welcome) {
     const [page] = await browser.pages();
     if (page) await openRequest(page, { kind: 'page', url, t: 0 });
   };
-  const appAction = makeAppAction({ browser, exe, goHome, openPage });
+  // While the app waits to start VR for a video you sent: its format, for the page's Starting VR cover.
+  let starting = null;
+  const appAction = makeAppAction({ browser, exe, goHome, openPage, starting: () => starting });
 
   // Every page gets the page script and the app's functions it calls.
   const setup = async page => {
@@ -95,6 +97,7 @@ async function run(browser, wanted, exe, welcome) {
   // A video file plays on the start page (resuming at t); a web page opens as it is,
   // and the panel jumps its video to t once it loads.
   async function openRequest(page, req) {
+    starting = null;
     if (!req || req.kind === 'home') {
       autoRun++;
       await page.goto(START + (welcome ? '?welcome=' + welcome : ''));   // 'first': how to add the extension; 'renamed': the new name
@@ -108,6 +111,7 @@ async function run(browser, wanted, exe, welcome) {
       log('asked before opening a link to', new URL(req.url).hostname);
       return;
     }
+    starting = { mode: req.mode || '' };   // the page shows Starting VR… until VR starts (page/starting.js)
     if (req.kind === 'video') {
       const q = new URLSearchParams({ video: req.url, t: String(req.t), title: req.title, page: req.page || '', mode: req.mode || '' });
       await page.goto(START + '?' + q.toString());
@@ -133,10 +137,13 @@ async function run(browser, wanted, exe, welcome) {
       if (ready) {
         const ok = await page.evaluate(() => window.__xrvp.autoGo()).catch(e => { log('auto VR failed:', e.message); return false; });
         log(ok ? 'started VR automatically' : 'auto VR: not ready after all');
-        if (ok) return;
+        if (ok) { starting = null; return; }   // the cover goes when VR starts (or with the error)
       }
     }
-    if (run === autoRun) log('auto VR: no main video found in time; press Play in VR yourself');
+    if (run !== autoRun) return;
+    starting = null;
+    log('auto VR: no main video found in time; press Play in VR yourself');
+    await page.evaluate(() => window.__xrvp.hideStarting && window.__xrvp.hideStarting()).catch(() => {});
   }
 
   const [first] = await browser.pages();  await setup(first);

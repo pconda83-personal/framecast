@@ -25,6 +25,7 @@
     if (tryAR) { try { session = await navigator.xr.requestSession('immersive-ar'); } catch (e) { vlog('AR session refused:', e.message); } }
     if (!session) session = await navigator.xr.requestSession('immersive-vr');
     window.__xrvp.session = session;
+    if (window.__xrvp.hideStarting) window.__xrvp.hideStarting();   // VR is on: the Starting VR cover can go
     session.addEventListener('end', () => { if (window.__xrvp.session === session) window.__xrvp.session = null; });
     const canSee = session.environmentBlendMode === 'alpha-blend' || session.environmentBlendMode === 'additive';
     vlog('VR session started; visibility', session.visibilityState, 'blend', session.environmentBlendMode || 'opaque');
