@@ -196,7 +196,7 @@
         <li>Start SteamVR (or turn on your Steam Frame)</li><li>Play the video in Chrome, on any site</li>
         <li>Click the Framecast button in Chrome's toolbar</li><li>Put on your headset: the video is waiting around you</li></ol></div>
       <div class="card glass"><b>… or start in the headset</b><ol>
-        <li>Open SteamVR's Desktop view</li><li>Find the video in Chrome or here (Sites, Top videos, Favourites)</li>
+        <li>Open SteamVR's Desktop view</li><li>Find the video in Chrome or here (Sites, Most liked, Favourites)</li>
         <li>Press Play in VR, or the Framecast button in Chrome</li><li>The video opens around you</li></ol></div>
     </div>
     <div class="card glass"><b>Framecast only links to videos</b><span class="muted">Every video belongs to its owner and the site that hosts it.
@@ -226,7 +226,7 @@
       <div id="updatebox" style="margin-top:10px"></div></div>
     <div class="card glass"><b>Go straight to VR</b><span class="muted">On: picking a video starts VR right away. Off: its page opens first, with the Play in VR bar.</span>
       <div class="seg" style="margin-top:10px"><button type="button" class="alt" id="straightoff">Off</button><button type="button" class="alt" id="straighton">On</button></div></div>
-    <div class="card glass"><b>Adult sites (18+)</b><span class="muted">Off: adult sites are hidden everywhere. On: they appear only in an 18+ group under Sites, never on Home or in Top videos.</span>
+    <div class="card glass"><b>Adult sites (18+)</b><span class="muted">Off: adult sites are hidden everywhere. On: they appear only in an 18+ group under Sites, never on Home or in Most liked.</span>
       <div class="seg" style="margin-top:10px"><button type="button" class="alt" id="adultoff">Off</button><button type="button" class="alt" id="adulton">On</button></div>
       <div id="pinrow" hidden style="margin-top:12px"><span class="muted" id="pinline"></span>
         <div style="margin-top:8px"><button type="button" id="setpin"></button> <button type="button" class="alt" id="removepin">Remove PIN</button></div></div></div>
@@ -432,9 +432,9 @@
       ['Save PIN', async () => { if (!/^\d{4}$/.test(box.value)) { box.focus(); return false; } await app('setpin', box.value); loadAdult(); }]], box);
     box.focus();
   });
-  // Mark as 18+: hidden from Sites, Top videos and Favourites at once; shown only in the 18+ group.
+  // Mark as 18+: hidden from Sites, Most liked and Favourites at once; shown only in the 18+ group.
   const confirmMark = (name, url) => dialog(`Mark ${hostOf(url)} as 18+?`,
-    'It\'s hidden from Sites, Top videos and Favourites right away. When adult sites are on, it shows only in the 18+ group.',
+    'It\'s hidden from Sites, Most liked and Favourites right away. When adult sites are on, it shows only in the 18+ group.',
     [['Cancel', () => {}, true], ['Mark as 18+', () => app('markadult', { name, url }).then(loadAdult)]]);
 
   // The PIN, asked when App home opens (adult sites on, a PIN set, still locked). "Continue without

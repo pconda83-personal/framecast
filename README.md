@@ -39,14 +39,14 @@ That's it. Keep the folder where it is (if you move it, start Framecast once fro
 
 **From your PC:** start SteamVR, play a video in Chrome, and click the Framecast button. A small card shows the format it will open as and sends it after a few seconds (or click **Send now**). Put on your headset: the video is waiting.
 
-<p align="center"><img src="docs/images/extension-card.png" alt="The Framecast card in Chrome: Opening in your headset as 180° 3D, Change format, Send now" width="348"></p>
+<p align="center"><img src="docs/images/extension-card.png" alt="The Framecast card in Chrome: Opening in your headset as 180° 3D, Change format, Send now" width="320"></p>
 
-**From the headset:** open SteamVR's Desktop view, find a video in Framecast (Sites, Top videos, Favourites) or in Chrome, and press **Play in VR**.
+**From the headset:** open SteamVR's Desktop view, find a video in Framecast (Sites, Most liked, Favourites) or in Chrome, and press **Play in VR**.
 
 **In VR:** pull the trigger to show the menu, point and pull to press a button. Hold **Format** to pick from every format.
-**❔ Help** lists every control, and **Pin on controllers** puts labels on your controllers.
+**More** holds the settings (size, 3D depth, rotate, room, speed) and **Controls** lists every control; **Pin on controllers** puts labels on your controllers. **✕** takes you back to the app home or to Chrome.
 
-![The menu in the headset: play, previous and next, format, size, 3D depth, room view](docs/images/vr-menu.png)
+![The player in the headset: the More settings above the player bar (format, previous, play, next, More, leave)](docs/images/vr-menu.png)
 
 ## Questions
 
