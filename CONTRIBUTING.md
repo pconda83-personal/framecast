@@ -46,8 +46,18 @@ there first, then into the code.
 
 - **Plain JavaScript, no build step, no framework.** Node's own modules plus `puppeteer-core`.
 - **One job per file.** If a file grows past a few hundred lines or does two jobs, split it.
-- **Comments say why, in plain English,** for someone new to the code. Name things for what they mean
-  (`openRequest`, not `handle2`).
+- **Written so anyone can follow it.** Someone new to the project should understand a file by reading it
+  once, top to bottom.
+- **Every file starts with a short comment** saying what it does and how it fits in (2–4 lines).
+- **Every function gets a one-line comment** saying what it does, plus why if that isn't obvious.
+  Comments say why, in plain English, not what each line does.
+- **Name things for what they mean** (`openRequest`, `isAdultSite`, not `handle2`, `flag`, `tmp`).
+- **Less code is better.** Write the simplest thing that works: no clever one-liners, no helpers or
+  layers "for later", no new library when a few lines will do. Short functions that do one thing.
+- **Explain the numbers.** A constant with a name and a comment (`const SKIP_SECONDS = 10;`), not a
+  bare `10` in the middle of the code.
+- **No dead code.** Delete it rather than commenting it out; Git keeps the history.
+- **Errors say what went wrong and what to do**, in words a user understands, and are written to the log.
 - **The page script is one function across files** (`page/index.js` joins them in order). A new part
   goes in that list; parts can use each other's functions directly.
 - **Keep the safety rules** in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#safety-rules-the-design-keeps):
