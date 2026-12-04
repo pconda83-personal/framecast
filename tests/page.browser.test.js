@@ -303,3 +303,37 @@ test('Help: the pin switch, and controller labels that follow what you are doing
   assert.deepEqual(got, { pin: 'pin', close: 'helpclose', hidden: 'Show the menu', open: 'Click a button',
     picking: 'Pick a format', flatZoom: 'Screen size', sphereZoom: 'Zoom' });
 });
+
+test('adult sites: hidden by default, the PIN is asked on App home, and unlocked they show only under Sites', { skip }, async () => {
+  const page = await browser.newPage();
+  // A pretend app: adult sites on, a PIN set (1234), one marked site and one favourite on it.
+  await page.evaluateOnNewDocument(() => {
+    let unlocked = false;
+    const sites = [{ name: 'adult.example', url: 'https://adult.example/', host: 'adult.example', how: 'marked' }];
+    window.__xrvpApp = async (action, arg) => {
+      if (action === 'adult') return { on: true, hasPin: true, unlocked, sites };
+      if (action === 'unlock') return (unlocked = arg === '1234');
+      if (action === 'favs') return [{ name: 'Adult fav', url: 'https://adult.example/v/1' }];
+      return action === 'errors' ? [] : 'ok';
+    };
+  });
+  await page.goto(base + '/app/start.html');
+  await page.waitForFunction(() => document.getElementById('dlg').open, { timeout: 5000 });
+  const shown = () => page.evaluate(() => ({
+    group: !!document.querySelector('#adultsites .tile'),
+    fav: document.querySelectorAll('#favlist .tile').length,
+    home: [...document.querySelectorAll('#home .tile')].some(t => t.href.includes('adult.example')),
+  }));
+  // Continue without adult content: the normal version.
+  await page.click('#dlgacts button:first-child');
+  assert.deepEqual(await shown(), { group: false, fav: 0, home: false });
+  // A wrong PIN keeps the dialog open; the right one unlocks: the 18+ group and the favourite, never Home.
+  await page.reload();
+  await page.waitForFunction(() => document.getElementById('dlg').open, { timeout: 5000 });
+  await page.type('#dlgbody input', '0000'); await page.click('#dlgacts button:last-child');
+  await page.waitForFunction(() => /isn't right/.test(document.getElementById('dlgtext').textContent));
+  await page.type('#dlgbody input', '1234'); await page.click('#dlgacts button:last-child');
+  await page.waitForFunction(() => !!document.querySelector('#adultsites .tile'));
+  assert.deepEqual(await shown(), { group: true, fav: 1, home: false });
+  await page.close();
+});

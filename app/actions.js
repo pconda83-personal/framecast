@@ -32,6 +32,16 @@ function makeAppAction({ browser, exe, goHome, openPage }) {
     if (action === 'fav' || action === 'like') return library.toggle(action + 's', arg);
     if (action === 'saved') return { fav: library.list('favs').some(i => i.url === arg), like: library.list('likes').some(i => i.url === arg) };
 
+    // Adult (18+) sites: settings, PIN and marks (app/library.js). 'detected' comes from the page
+    // script when a site carries an adult label (page/panel.js).
+    if (action === 'adult') return library.adult();
+    if (action === 'setadult') return library.setAdult(arg);
+    if (action === 'setpin') return library.setPin(arg);
+    if (action === 'unlock') return library.unlock(arg);
+    if (action === 'markadult') return library.markAdult(arg, 'marked');
+    if (action === 'unmarkadult') return library.unmarkAdult(arg);
+    if (action === 'detected') { log('adult label found on', arg && arg.url); return library.markAdult(arg, 'detected'); }
+
     // Up next: the home page says which list a video came from; the player's previous/next move along it.
     if (action === 'queue') { library.setQueue(arg && arg.urls, arg && arg.at); return 'ok'; }
     if (action === 'next' || action === 'previous') {

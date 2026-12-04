@@ -1,7 +1,8 @@
-// Your library: favourites and likes (kept in library.json in the data folder, so the home page
-// and the player share them), and the "up next" list (kept in memory while the app runs).
+// Your library: favourites, likes and adult-content settings (kept in library.json in the data
+// folder, so the home page and the player share them), and the "up next" list (in memory).
 // Likes stay on this PC for now; the anonymous like counter comes later (docs/REBUILD.md, step 8).
 const fs = require('fs');
+const crypto = require('crypto');
 const path = require('path');
 const { DATA } = require('./paths');
 const { webUrl } = require('./requests');
@@ -41,4 +42,51 @@ function step(by) {
   return queue.urls[at];
 }
 
-module.exports = { list, toggle, setQueue, step };
+// ---------- Adult (18+) sites ----------
+// Off by default; turning on needs the 18+ agreement. An optional 4-digit PIN keeps them hidden
+// until it's entered; they lock again when the app closes. Only a salted hash of the PIN is kept.
+// sites: [{ name, url, host, how }], how = 'marked' (by you) or 'detected' (the site's adult label).
+// cleared: hosts you unmarked, so a detected label doesn't mark them again.
+let unlocked = false;   // in memory only: closing the app locks again
+const pinHash = (pin, salt) => crypto.scryptSync(String(pin), salt, 32).toString('hex');
+const adultOf = lib => ({ on: false, pin: null, sites: [], cleared: [], ...lib.adult });
+
+// What the home page needs: is it on, is there a PIN, is it unlocked, and which sites are 18+.
+function adult() {
+  const a = adultOf(load());
+  return { on: a.on, hasPin: !!a.pin, unlocked: a.on && (!a.pin || unlocked), sites: a.sites };
+}
+// Changes and saves the adult settings with fn(settings).
+function changeAdult(fn) { const lib = load(); lib.adult = adultOf(lib); fn(lib.adult); save(lib); return adult(); }
+
+// Turning on needs agreed: true (the 18+ agreement). Turning off also removes the PIN.
+const setAdult = ({ on, agreed } = {}) => changeAdult(a => {
+  if (on && !agreed) return;
+  a.on = !!on; if (on) a.agreedAt = new Date().toISOString(); else a.pin = null;
+});
+// A 4-digit PIN, or '' to remove it. Setting one leaves this run unlocked.
+const setPin = pin => changeAdult(a => {
+  if (pin === '') { a.pin = null; return; }
+  if (!a.on || !/^\d{4}$/.test(String(pin))) return;
+  const salt = crypto.randomBytes(16).toString('hex');
+  a.pin = { salt, hash: pinHash(pin, salt) }; unlocked = true;
+});
+// Unlocks with the right PIN. Returns true or false.
+function unlock(pin) {
+  const a = adultOf(load());
+  unlocked = !!a.pin && /^\d{4}$/.test(String(pin)) && crypto.timingSafeEqual(Buffer.from(pinHash(pin, a.pin.salt), 'hex'), Buffer.from(a.pin.hash, 'hex'));
+  return unlocked;
+}
+// Marks a site as 18+ (how: 'marked' or 'detected'), or removes your mark (unmark).
+const markAdult = ({ name, url } = {}, how = 'marked') => changeAdult(a => {
+  url = webUrl(url);
+  if (!url) return;
+  const host = new URL(url).hostname.replace(/^www\./, '');
+  if (how === 'detected' && a.cleared.includes(host)) return;
+  a.cleared = a.cleared.filter(h => h !== host);
+  if (!a.sites.some(x => x.host === host)) a.sites.push({ name: String(name || host).slice(0, 100), url: new URL(url).origin + '/', host, how });
+  else if (how === 'marked') a.sites.find(x => x.host === host).how = 'marked';   // your mark wins over a detected one
+});
+const unmarkAdult = host => changeAdult(a => { a.sites = a.sites.filter(x => x.host !== host); a.cleared = [...a.cleared, String(host)].slice(-MAX_ITEMS); });
+
+module.exports = { list, toggle, setQueue, step, adult, setAdult, setPin, unlock, markAdult, unmarkAdult };

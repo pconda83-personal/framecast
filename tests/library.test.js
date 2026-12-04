@@ -32,3 +32,26 @@ test('next and previous move along the list a video came from, and stop at its e
   library.setQueue([], 0);
   assert.equal(library.step(1), null);
 });
+
+test('adult sites: on only with the 18+ agreement; the PIN unlocks; turning off removes the PIN', () => {
+  assert.equal(library.setAdult({ on: true }).on, false, 'no agreement, stays off');
+  assert.equal(library.setAdult({ on: true, agreed: true }).on, true);
+  assert.equal(library.setPin('12a4').hasPin, false, 'not 4 digits');
+  assert.equal(library.setPin('1234').hasPin, true);
+  assert.equal(library.unlock('0000'), false);
+  assert.equal(library.adult().unlocked, false);
+  assert.equal(library.unlock('1234'), true);
+  assert.equal(library.adult().unlocked, true);
+  assert.doesNotMatch(fs.readFileSync(path.join(process.env.LOCALAPPDATA, 'Framecast', 'library.json'), 'utf8'), /1234/, 'only a hash is kept');
+  assert.equal(library.setAdult({ on: false }).hasPin, false);
+});
+
+test('marking: your mark wins over a detected label, and a site you unmark is not detected again', () => {
+  library.markAdult({ url: 'https://www.x.example/v/1' }, 'detected');
+  assert.deepEqual(library.adult().sites.map(s => [s.host, s.how]), [['x.example', 'detected']]);
+  library.markAdult({ url: 'https://x.example/' }, 'marked');
+  assert.equal(library.adult().sites[0].how, 'marked');
+  library.unmarkAdult('x.example');
+  library.markAdult({ url: 'https://x.example/' }, 'detected');
+  assert.equal(library.adult().sites.length, 0);
+});

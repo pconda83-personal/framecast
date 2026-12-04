@@ -22,7 +22,7 @@ Each step is saved (committed and pushed) as soon as it works. ✅ done · ⏳ i
 | 3 | Player bar: previous/next around play (along the Home row you started from, else the site's own Next), quiet Like/Favourite shared with Home (app/library.js), format tap to cycle and hold to pick | ✅ |
 | 4 | Help card with a "Pin on controllers" switch: a label card floats above each controller and changes with what you are doing (menu open, picking a format, 180°/360°, dragging) | ✅ |
 | 5 | Extension card: the format it will open as (guessed from the title, else Auto), sends itself after 4 s, Change format, Send now, ⌂ App home top right. The picked format goes through to the player (`mode` in the request) | ✅ |
-| 6 | Content: adult sites off by default, 18+ agreement, PIN, Mark as 18+, automatic detection. The PIN is asked when App home opens (adult on + PIN set), with a "Continue without adult content" choice that opens the normal version | ⬜ |
+| 6 | Content: adult sites off by default, 18+ agreement, optional PIN asked when App home opens (with "Continue without adult content"), Mark as 18+ / Not 18+ on Sites tiles, automatic marking from a site's adult label (RTA / rating meta). Adult sites show only in an 18+ group under Sites, never on Home or Top videos. Sharing marks with everyone waits for the cloud service (step 8) | ✅ |
 | 7 | One video, one place: video keys from links, no duplicates, "saved before" warning | ⬜ |
 | 8 | Anonymous like counter (needs a small cloud service) and a PRIVACY.md paragraph | ⬜ |
 | 9 | Beta `v1.1.0-beta.1`: headset checklist, then staging | ⬜ |

@@ -222,6 +222,15 @@
     };
     window.__xrvp.autoGo = () => { if (window.__xrvp.autoReady()) { vlog('starting VR automatically'); go.click(); return true; } return false; };
 
+    // A site that labels itself adult (the RTA label, or a rating of adult/mature) is reported to the
+    // app, which marks it 18+ so it stays hidden unless adult sites are on (app/library.js).
+    const reportAdult = () => {
+      const m = document.querySelector('meta[name="rating" i]');
+      if (m && /RTA-5042-1996-1400-1577-RTA|^(adult|mature)$/i.test((m.content || '').trim()) && window.__xrvpApp)
+        window.__xrvpApp('detected', { name: location.hostname.replace(/^www\./, ''), url: location.href });
+    };
+    document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', reportAdult) : reportAdult();
+
     const addHost = () => (document.body || document.documentElement).appendChild(host);
     document.body ? addHost() : document.addEventListener('DOMContentLoaded', addHost);
   }
