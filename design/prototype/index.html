@@ -455,7 +455,7 @@ body.light #s-vr #v-fav.on{background:none}
   <button data-go="home">App home</button>
   <button data-go="vr">In the headset</button>
   <span class="sp"></span>
-  <label>Simulate <select id="sim"><option value="">nothing going wrong</option><option value="ad">an ad before the video</option><option value="fail">the video fails in VR</option><option value="steamvr">SteamVR not running</option><option value="notrun">the app isn't running</option></select></label>
+  <label>Simulate <select id="sim"><option value="">nothing going wrong</option><option value="ad">an ad before the video</option><option value="fail">the video fails in VR</option><option value="off">the headset is off your head</option><option value="steamvr">SteamVR not running</option><option value="notrun">the app isn't running</option></select></label>
   <label>Theme <select id="theme"><option value="system">Match Windows</option><option value="light">Light</option><option value="dark">Dark</option></select></label>
   <label><input type="checkbox" id="hints" checked> Show hints</label>
 </div>
@@ -504,7 +504,7 @@ body.light #s-vr #v-fav.on{background:none}
   <div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px">
     <div style="width:84px;height:84px;border-radius:24px;background:linear-gradient(160deg,#3B82F6,#1E40AF);display:flex;align-items:center;justify-content:center;box-shadow:0 0 50px rgba(37,99,235,.6)"><svg class="i" viewBox="0 0 24 24" style="width:44px;height:44px;color:#fff"><path d="M3 9a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2h-4l-3-3-3 3H5a2 2 0 0 1-2-2z"/></svg></div>
     <div style="font-size:24px;font-weight:700">Starting VR…</div>
-    <div class="muted">Put on your headset. The video starts there in a moment.</div>
+    <div class="muted" id="startmsg">The video opens around you in a moment.</div>
     <div id="startfmt" style="display:flex;align-items:center;gap:10px;font-weight:600;padding:8px 14px;border-radius:999px;background:rgba(255,255,255,.08)"></div>
     <div style="width:260px;height:6px;border-radius:999px;background:rgba(255,255,255,.12);overflow:hidden"><div id="sbar" style="width:0;height:6px;background:#2563EB;transition:width 1.6s linear"></div></div>
   </div>
@@ -883,6 +883,9 @@ function startVR(){
     return;
   }
   $('#startfmt').innerHTML = dia(st.fmt,40)+' '+FORMATS[st.fmt];
+  // Most people are already wearing the headset (Chrome through SteamVR's desktop view), so only ask
+  // them to put it on when SteamVR says nobody is wearing it (the headset's proximity sensor).
+  $('#startmsg').textContent = sim('off') ? 'Put on your headset. The video starts there in a moment.' : 'The video opens around you in a moment.';
   go('starting'); $('#sbar').style.width='0'; requestAnimationFrame(()=>requestAnimationFrame(()=>$('#sbar').style.width='100%'));
   setTimeout(()=>{ go('vr'); vrToast(`Playing as <b>${FORMATS[st.fmt]}</b> · Looks wrong? Press the format button`); },1800);
 }
