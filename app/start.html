@@ -25,9 +25,11 @@
   .brand .logo { width: 46px; }   /* logo.svg: made from design/brand by scripts/make-icons.js */
   .beta { margin-left: 6px; padding: 1px 7px; border-radius: 6px; background: var(--warn); color: #000; font-size: 11px; font-weight: 700; }
   .navsec { font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--t2); padding: 14px 12px 4px; }
-  nav button { all: unset; padding: 9px 12px; border-radius: 12px; cursor: pointer; }
-  nav button:hover { background: var(--glass); }
-  nav button.on { background: var(--acc); color: #fff; }
+  nav button { all: unset; display: flex; align-items: center; gap: 12px; padding: 8px 12px; border-radius: 12px; cursor: pointer; color: var(--t2); font-weight: 500; }
+  nav button:hover { background: var(--glass); color: var(--t1); }
+  nav button.on { background: rgba(255,255,255,.12); color: var(--t1); font-weight: 600; }
+  body.light nav button.on { background: rgba(255,255,255,.85); }
+  svg.i { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
   #version { margin-top: auto; padding: 10px 12px 0; color: var(--t2); font-size: 12px; }
 
   /* Main area */
@@ -39,24 +41,44 @@
   .muted { color: var(--t2); font-size: 13px; }
   button.btn, .card button { font: inherit; font-weight: 600; padding: 9px 16px; border-radius: 12px; border: 0; background: var(--acc); color: #fff; cursor: pointer; }
   button.alt { background: var(--glass); color: var(--t1); border: 1px solid var(--line); }
-  form { display: flex; gap: 8px; padding: 6px; }
+  form { display: flex; align-items: center; gap: 8px; padding: 6px 6px 6px 16px; border-radius: 16px; }
+  form svg.i { color: var(--t2); }
   input[type=text] { flex: 1; font: inherit; padding: 10px 14px; border: 0; background: transparent; color: inherit; outline: none; }
   .card { padding: 16px 20px; }
   .card b { display: block; margin-bottom: 4px; }
   #problem { border-color: var(--bad); } #update, #ext.welcome, #renamed { border-color: var(--acc); } #confirm { border-color: var(--warn); }
-  .pmsg { color: var(--warn); font-size: 14px; min-height: 1em; margin: 0; }
+  .pmsg { color: var(--warn); font-size: 14px; margin: 0; }
+  .pmsg:empty { display: none; }   /* no empty gap when there is nothing to say */
   video { width: 100%; border-radius: 16px; background: #000; display: none; }
 
   /* Tiles: sites and videos */
-  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 16px; }
-  .tile { position: relative; display: block; color: inherit; text-decoration: none; }
-  .thumb { aspect-ratio: 16/9; border-radius: 16px; background: #1E3A8A center/cover; display: flex; align-items: center; justify-content: center;
-           font-size: 34px; font-weight: 700; color: #fff; box-shadow: 0 12px 28px -14px #000; }
-  .tile b { display: block; margin-top: 8px; font-size: 14px; }
-  .tile:hover .thumb { outline: 2px solid var(--acc); }
-  .heart { position: absolute; top: 8px; right: 8px; width: 34px; height: 34px; border-radius: 999px; border: 0; cursor: pointer;
-           background: rgba(0,0,0,.45); color: #fff; font-size: 17px; }
+  /* Shelves: a heading with "See all" on the right, then a row of cards. Sites are small (6 across),
+     Most liked large (3 across), the rest 4 across. Cards never overlap: each sits in its own grid cell. */
+  .shelf { display: flex; flex-direction: column; gap: 12px; }
+  .shelf[hidden] { display: none; }
+  .shelf-h { display: flex; align-items: baseline; justify-content: space-between; }
+  .seeall { all: unset; cursor: pointer; color: var(--t2); font-size: 13px; font-weight: 600; }
+  .seeall:hover { color: var(--t1); }
+  .grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+  .grid.small { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 14px; }
+  .grid.big { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
+  .tile { position: relative; display: block; min-width: 0; color: inherit; text-decoration: none; }
+  .thumb { aspect-ratio: 16/9; border-radius: 14px; background: #1E3A8A center/cover; display: flex; align-items: center; justify-content: center;
+           font-size: 30px; font-weight: 700; color: rgba(255,255,255,.9); box-shadow: 0 0 0 1px rgba(255,255,255,.08), 0 12px 28px -14px #000; transition: transform .15s; }
+  .grid.small .thumb { font-size: 24px; border-radius: 12px; }
+  .grid.big .thumb { border-radius: 18px; }
+  .tile b { display: block; margin-top: 8px; font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tile small { display: block; color: var(--t2); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tile:hover .thumb { transform: translateY(-2px); box-shadow: 0 0 0 2px var(--acc), 0 16px 30px -14px #000; }
+  .heart { position: absolute; top: 8px; right: 8px; width: 32px; height: 32px; border-radius: 999px; border: 0; cursor: pointer;
+           background: rgba(0,0,0,.5); color: #fff; font-size: 16px; opacity: 0; transition: opacity .15s; }
+  .tile:hover .heart, .heart.on { opacity: 1; }
   .heart.on { color: #FF5C6C; }
+  /* The browser-button banner: one line, with Add to Chrome and ✕ */
+  .banner { display: flex; align-items: center; gap: 14px; padding: 12px 14px 12px 16px; }
+  .banner .ic { width: 34px; height: 34px; border-radius: 10px; background: rgba(62,123,250,.2); color: var(--acc); display: flex; align-items: center; justify-content: center; flex: none; }
+  .banner .x { all: unset; cursor: pointer; color: var(--t2); padding: 4px 8px; font-size: 16px; }
+  #extsteps[hidden] { display: none; }
   .group { margin: 4px 0 -6px; color: var(--t2); font-size: 14px; }
   .mark { position: absolute; top: 8px; left: 8px; height: 30px; padding: 0 9px; border-radius: 999px; border: 0; cursor: pointer;
           background: rgba(0,0,0,.45); color: #fff; font-size: 12px; font-weight: 700; opacity: 0; }
@@ -82,16 +104,16 @@
 <nav>
   <div class="brand" id="appname"><img src="logo.svg" alt="" class="logo"><div>Framecast<small>VR Video Player</small></div></div>
   <div class="navsec">Watch</div>
-  <button data-view="home" class="on">Home</button>
-  <button data-view="sites">Sites</button>
-  <button data-view="top">Top videos</button>
+  <button data-view="home" class="on"><svg class="i" viewBox="0 0 24 24"><path d="M3 10 12 3l9 7v10a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>Home</button>
+  <button data-view="sites"><svg class="i" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-18 0a9 9 0 1 1 18 0M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>Sites</button>
+  <button data-view="top"><svg class="i" viewBox="0 0 24 24"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg>Most liked</button>
   <div class="navsec">Library</div>
-  <button data-view="favs">Favourites</button>
-  <button data-view="history">History</button>
+  <button data-view="favs"><svg class="i" viewBox="0 0 24 24"><path d="M12 20s-7-4.5-9-9a4.5 4.5 0 0 1 9-3 4.5 4.5 0 0 1 9 3c-2 4.5-9 9-9 9z"/></svg>Favourites</button>
+  <button data-view="history"><svg class="i" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-18 0a9 9 0 1 1 18 0M12 7v5l3 2"/></svg>History</button>
   <div class="navsec">App</div>
-  <button data-view="start">Get started</button>
-  <button data-view="help">Help</button>
-  <button data-view="settings">Settings</button>
+  <button data-view="start"><svg class="i" viewBox="0 0 24 24"><path d="M7 4 20 12 7 20z"/></svg>Get started</button>
+  <button data-view="help"><svg class="i" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-18 0a9 9 0 1 1 18 0M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14M12 17.5v.01"/></svg>Help</button>
+  <button data-view="settings"><svg class="i" viewBox="0 0 24 24"><path d="M15 12a3 3 0 1 1-6 0a3 3 0 1 1 6 0M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/></svg>Settings</button>
   <div id="version"></div>
 </nav>
 
@@ -99,6 +121,7 @@
   <!-- Home: search, anything that needs your attention, then the shelves -->
   <section id="home">
     <form id="f" class="glass">
+      <svg class="i" viewBox="0 0 24 24"><path d="M17 11a6 6 0 1 1-12 0a6 6 0 1 1 12 0M15.5 15.5 20 20"/></svg>
       <input id="url" type="text" placeholder="Paste a video link or type a site, e.g. youtube.com" autofocus>
       <button type="button" id="paste" class="btn alt" title="Open the link you copied on this PC">Paste</button>
       <button class="btn">Open</button>
@@ -130,23 +153,34 @@
     </div>
     <video id="v" controls></video>
 
-    <details id="ext" class="card glass">
-      <summary><b style="display:inline">Add the browser button</b> <span class="muted">send any video here from your normal Chrome in one click</span></summary>
-      <ol>
-        <li>Click <button type="button" id="extsetup" class="alt">Open Chrome's extensions page</button> (it also opens the app folder with <code>extension</code> selected)</li>
+    <!-- Shelves: Continue watching first (only when there is History), then Sites (small) and Most liked (large) -->
+    <div class="shelf" id="contshelf" hidden><div class="shelf-h"><h2>Continue watching</h2><button type="button" class="seeall" data-go="history">See all ›</button></div>
+      <div class="grid" id="homecont"></div></div>
+
+    <div id="ext" class="glass">
+      <div class="banner">
+        <div class="ic"><svg class="i" viewBox="0 0 24 24"><path d="M9 3h6v4a2 2 0 1 0 0 4v4h-4a2 2 0 1 0-4 0H3V9h4a2 2 0 1 0 0-4V3z"/></svg></div>
+        <div style="flex:1;min-width:0"><b>Add the browser button</b><div class="muted">Send any video here from your normal Chrome in one click</div></div>
+        <button type="button" class="btn" id="extopen">Add to Chrome</button>
+        <button type="button" class="x" id="exthide" title="Hide">✕</button>
+      </div>
+      <ol id="extsteps" hidden style="margin:0 16px 14px 34px">
+        <li>Click <button type="button" id="extsetup" class="btn alt">Open Chrome's extensions page</button> (it also opens the app folder with <code>extension</code> selected)</li>
         <li>In Chrome, turn on <b style="display:inline">Developer mode</b> (top right of the extensions page)</li>
         <li>Drag the <code>extension</code> folder onto that page, or click Load unpacked and choose it</li>
-        <li>Pin it: click the puzzle piece in Chrome's toolbar, then the pin next to Framecast – VR Video Player</li>
+        <li>Pin it: click the puzzle piece in Chrome's toolbar, then the pin next to Framecast</li>
       </ol>
-      <p id="extmsg" class="pmsg"></p>
-    </details>
+      <p id="extmsg" class="pmsg" style="margin:0 16px 10px"></p>
+    </div>
 
-    <h2>Top videos</h2><div class="grid" id="hometop"></div>
-    <h2>Sites</h2><div class="grid" id="homesites"></div>
+    <div class="shelf"><div class="shelf-h"><h2>Sites</h2><button type="button" class="seeall" data-go="sites">See all ›</button></div>
+      <div class="grid small" id="homesites"></div></div>
+    <div class="shelf"><div class="shelf-h"><h2>Most liked</h2><button type="button" class="seeall" data-go="top">See all ›</button></div>
+      <div class="grid big" id="hometop"></div></div>
   </section>
 
   <section id="sites" hidden><h1>Sites</h1><p class="sub">Places with VR video that play well in your headset</p><div id="vrsites"></div><div id="adultsites"></div></section>
-  <section id="top" hidden><h1>Top videos</h1><p class="sub">The sharpest VR videos we know (8K uploads)</p><div id="vrtop"></div></section>
+  <section id="top" hidden><h1>Most liked</h1><p class="sub">What Framecast viewers like most, and the sharpest VR videos we know (8K uploads)</p><div id="vrtop"></div></section>
   <section id="favs" hidden><h1>Favourites</h1><p class="sub">Tap the heart on any site or video. Kept on this PC.</p><div class="grid" id="favlist"></div></section>
   <section id="history" hidden><h1>History</h1><p class="sub">Videos you played in VR, newest first. Kept on this PC.</p>
     <div><button type="button" class="alt" id="clearhistory">Clear history</button></div><div class="grid" id="histlist"></div></section>
@@ -218,6 +252,7 @@
     for (const b of document.querySelectorAll('nav [data-view]')) b.classList.toggle('on', b.dataset.view === view);
   }
   for (const b of document.querySelectorAll('nav [data-view]')) b.addEventListener('click', () => show(b.dataset.view));
+  for (const b of document.querySelectorAll('[data-go]')) b.addEventListener('click', () => show(b.dataset.go));   // See all
 
   // Theme: Match Windows (default), Light or Dark, kept on this PC.
   const dark = matchMedia('(prefers-color-scheme: dark)');
@@ -285,7 +320,7 @@
   // list: the addresses of the row it sits in, so the player's ⏮ / ⏭ can move along that row.
   const COLOURS = ['#1E3A8A', '#0F766E', '#7C3AED', '#B45309', '#BE123C', '#0E7490'];
   // mark: 'mark' adds a "Mark as 18+" button, 'unmark' a "Not 18+" one (Sites view only).
-  function tile(name, url, list = [url], mark = null) {
+  function tile(name, url, list = [url], mark = null, note = hostOf(url)) {
     const a = document.createElement('a');
     a.className = 'tile'; a.href = url;
     a.addEventListener('click', e => {
@@ -297,13 +332,18 @@
     const thumb = document.createElement('div');
     thumb.className = 'thumb';
     if (yt) thumb.style.backgroundImage = `url(https://i.ytimg.com/vi/${yt}/hqdefault.jpg)`;
-    else { thumb.textContent = name[0]; thumb.style.background = COLOURS[name.length % COLOURS.length]; }
+    else {   // a site: its first letter on a two-colour gradient picked from its name
+      const c = [...name].reduce((n, ch) => n + ch.charCodeAt(0), 0);
+      thumb.textContent = name[0];
+      thumb.style.background = `linear-gradient(135deg, ${COLOURS[c % COLOURS.length]}, ${COLOURS[(c + 2) % COLOURS.length]})`;
+    }
     const title = document.createElement('b'); title.textContent = name;
+    const sub = document.createElement('small'); sub.textContent = note;
     const heart = document.createElement('button');
     heart.className = 'heart' + (isFav(url) ? ' on' : ''); heart.textContent = isFav(url) ? '♥' : '♡';
     heart.title = isFav(url) ? 'Remove from Favourites' : 'Save to Favourites';
     heart.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); toggleFav(name, url); });
-    a.append(thumb, title, heart);
+    a.append(thumb, title, sub, heart);
     if (mark && app) {
       const m = Object.assign(document.createElement('button'), { className: 'mark', textContent: mark === 'mark' ? '18+' : 'Not 18+',
         title: mark === 'mark' ? 'Mark as 18+' : 'Not an adult site: show it in Sites again' });
@@ -333,10 +373,17 @@
       g.className = 'grid'; g.append(...adultState.sites.map(x => tile(x.name, x.url, urls, 'unmark')));
       $('adultsites').append(Object.assign(document.createElement('p'), { className: 'group', textContent: '18+' }), g);
     }
-    $('hometop').replaceChildren(...tiles(VR_TOP.flatMap(g => g.items).slice(0, 4)));
-    $('homesites').replaceChildren(...tiles(VR_SITES.flatMap(g => g.items).slice(0, 4)));
     const myFavs = favList.filter(f => adultState.unlocked || !isAdult(f.url));   // adult favourites only when unlocked
     const seen = historyList.filter(h => adultState.unlocked || !isAdult(h.url)).reverse();
+    // Home: Continue watching (newest 4, only when there are any), 6 sites, 3 most liked videos
+    const cont = seen.filter(h => !isAdult(h.url)).slice(0, 4);
+    $('contshelf').hidden = !cont.length;
+    $('homecont').replaceChildren(...cont.map(h => tile(h.name, h.url, cont.map(x => x.url))));
+    const sites = VR_SITES.flatMap(g => g.items), hosts = sites.map(([, u]) => hostOf(u));
+    const oneEach = sites.filter((x, i) => hosts.indexOf(hosts[i]) === i);   // a different site in each card first
+    $('homesites').replaceChildren(...tiles([...oneEach, ...sites.filter(x => !oneEach.includes(x))].slice(0, 6)));
+    const liked = mostLiked.length ? mostLiked.map(v => [v.title, v.url]) : VR_TOP.flatMap(g => g.items);
+    $('hometop').replaceChildren(...tiles(liked.slice(0, 3)));
     $('histlist').replaceChildren(...seen.map(h => tile(h.name, h.url, seen.map(x => x.url))));
     $('favlist').replaceChildren(...(myFavs.length ? myFavs.map(f => tile(f.name, f.url, myFavs.map(x => x.url))) : [Object.assign(document.createElement('p'), { className: 'muted', textContent: 'Nothing here yet.' })]));
   }
@@ -481,9 +528,12 @@
   $('reportproblem').addEventListener('click', () => { if (app) app('report'); });
 
   // First start: open the browser-button help. After the rename: say so once.
+  $('extopen').addEventListener('click', () => { $('extsteps').hidden = !$('extsteps').hidden; });
+  $('exthide').addEventListener('click', () => { localStorage.setItem('xrvp-hide-ext', '1'); $('ext').hidden = true; });
+  $('ext').hidden = localStorage.getItem('xrvp-hide-ext') === '1';
   if (query.get('welcome') === 'renamed') $('renamed').hidden = false;
   else if (query.get('welcome')) {
-    $('ext').open = true; $('ext').classList.add('welcome');
+    $('ext').hidden = $('extsteps').hidden = false; $('ext').classList.add('welcome');
     $('pmsg').textContent = 'Welcome! One more step: add the browser button (below). You only do this once.';
   }
   $('extsetup').addEventListener('click', async () => {
