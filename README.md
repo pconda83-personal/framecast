@@ -41,7 +41,7 @@ That's it. Keep the folder where it is (if you move it, start Framecast once fro
 
 <p align="center"><img src="docs/images/extension-card.png" alt="The Framecast card in Chrome: Opening in your headset as 180° 3D, Change format, Send now" width="320"></p>
 
-**From the headset:** open SteamVR's Desktop view, find a video in Framecast (Sites, Most liked, Favourites) or in Chrome, and press **Play in VR**.
+**From the headset:** open SteamVR's Desktop view, find a video in Framecast (Sites, Top picks, Favourites) or in Chrome, and press **Play in VR**.
 
 **In VR:** pull the trigger to show the menu, point and pull to press a button. Hold **Format** to pick from every format.
 **More** holds the settings (size, 3D depth, rotate, room, speed) and **Controls** lists every control; **Pin on controllers** puts labels on your controllers. **✕** takes you back to the app home or to Chrome.
@@ -56,7 +56,7 @@ That's it. Keep the folder where it is (if you move it, start Framecast once fro
 Netflix, Disney+ and other copy-protected services can't be shown in VR.
 
 **Does it send anything about me?** What you watch stays on your PC. The only thing that ever leaves it is a
-like you give a video, sent anonymously to count it in Most liked. See the [privacy policy](PRIVACY.md).
+like you give a video, sent anonymously to count it in Top picks (once the like counter is online). See the [privacy policy](PRIVACY.md).
 
 **Something isn't working.** Framecast's home screen has **Help → Report a problem**, which fills in a GitHub issue for you
 to check and send. You can also [open an issue](../../issues) yourself.

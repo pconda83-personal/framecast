@@ -76,6 +76,7 @@ flowchart LR
 | `app/actions.js` | The app's buttons (`window.__xrvpApp(action)`): home, back to Chrome, open in your Chrome, close, SteamVR menu, library, next/previous |
 | `app/library.js` | `library.json`: favourites, likes, History, settings, adult-site settings (PIN as a hash) and marks; the "up next" list in memory |
 | `app/video-key.js` | One key per video from any of its links, and "is this title the same video?" (used by the app and the home page) |
+| `app/thumbs.js` | Tile pictures: a small screenshot of each page you open (its video, or the whole page), kept on this PC |
 | `app/likes.js` | Sends likes to the anonymous like counter (`cloud/likes`) and reads Most liked; nothing is sent until `LIKES_URL` is set |
 | `app/migrate.js` | Moves an old XR Video Player install's data over once (see `docs/RENAME.md`) |
 | `app/steamvr.js` | Show the SteamVR desktop view in the headset, or close the SteamVR menu (with SteamVR's own `vrcmd.exe`) |

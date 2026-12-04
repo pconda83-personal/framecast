@@ -141,6 +141,21 @@
       return best;
     }
 
+    // A picture of this page for its tile on the home screen (app/thumbs.js): once its video has played
+    // a couple of seconds, or 4 seconds after a page with no video opens. Never while the Starting VR
+    // cover is up; the panel hides for that moment so it isn't in the picture. Once per address.
+    let pageUrl = '', pageSince = 0, thumbDone = '';
+    function takeThumb(v) {
+      if (location.href !== pageUrl) { pageUrl = location.href; pageSince = Date.now(); }
+      if (!window.__xrvpApp || thumbDone === pageUrl || window.__xrvp.hideStarting || document.hidden) return;
+      if (v ? v.paused || v.currentTime < 2 || !v.videoWidth : Date.now() - pageSince < 4000) return;
+      thumbDone = pageUrl;
+      const r = v && v.getBoundingClientRect();
+      host.style.visibility = 'hidden';
+      window.__xrvpApp('thumb', { url: pageUrl, rect: r ? { x: r.x, y: r.y, width: r.width, height: r.height } : null })
+        .catch(() => {}).finally(() => { host.style.visibility = ''; });
+    }
+
     function refresh() {
       videos = listVideos();
       if (chosen && !videos.includes(chosen)) { chosen = null; chosenByUser = false; }
@@ -194,6 +209,8 @@
           age: 'This site wants to confirm your age.', drm: 'This video is protected, so it can’t play in VR.' }[need]);
         if (need !== 'drm') return;
       }
+
+      takeThumb(v);
 
       // The site's own VR button: point it out (once per page) and say to click it before playing.
       const vrBtn = active ? null : findSiteVRButton();

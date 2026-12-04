@@ -11,6 +11,7 @@ const errors = require('./errors');
 const updates = require('./updates');
 const library = require('./library');
 const likes = require('./likes');
+const thumbs = require('./thumbs');
 
 // browser: the app's puppeteer browser; exe: Chrome's path; goHome(): opens the app home in the app's tab;
 // openPage(url): opens a web page in the app's tab and starts VR there.
@@ -24,6 +25,16 @@ function makeAppAction({ browser, exe, goHome, openPage, starting = () => null }
   return async (action, arg) => {
     if (action === 'starting') return starting();   // asked by every page as it loads: not logged
     if (action === 'font') return interFont();       // Inter, for the page script's cover and VR panels
+    // Tile pictures (app/thumbs.js): a page asks for its picture to be taken; the home screen reads them.
+    if (action === 'thumb') {
+      const url = webUrl(arg && arg.url);
+      const page = url && (await browser.pages()).find(p => p.url() === url);
+      if (!page) return 'no page';
+      const r = arg.rect, rect = r && [r.x, r.y, r.width, r.height].every(Number.isFinite) ? r : null;
+      await thumbs.capture(page, url, rect).catch(e => log('tile picture failed:', e.message));
+      return 'ok';
+    }
+    if (action === 'thumbs') return thumbs.forUrls(arg);
     log('app button:', action);
 
     // App home (from VR: also show the desktop view, so you see the app's window in the headset).

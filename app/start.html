@@ -54,7 +54,7 @@
 
   /* Tiles: sites and videos */
   /* Shelves: a heading with "See all" on the right, then a row of cards. Sites are small (6 across),
-     Most liked large (3 across), the rest 4 across. Cards never overlap: each sits in its own grid cell. */
+     Top picks large (3 across), the rest 4 across. Cards never overlap: each sits in its own grid cell. */
   .shelf { display: flex; flex-direction: column; gap: 12px; }
   .shelf[hidden] { display: none; }
   .shelf-h { display: flex; align-items: baseline; justify-content: space-between; }
@@ -72,7 +72,7 @@
   .tile small { display: block; color: var(--t2); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .tile:hover .thumb { transform: translateY(-2px); box-shadow: 0 0 0 2px var(--acc), 0 16px 30px -14px #000; }
   .heart { position: absolute; top: 8px; right: 8px; width: 32px; height: 32px; border-radius: 999px; border: 0; cursor: pointer;
-           background: rgba(0,0,0,.5); color: #fff; font-size: 16px; opacity: 0; transition: opacity .15s; }
+           background: rgba(0,0,0,.5); color: #fff; font-size: 16px; opacity: .85; transition: opacity .15s; }   /* always shown: Favourites */
   .tile:hover .heart, .heart.on { opacity: 1; }
   .heart.on { color: #FF5C6C; }
   /* The browser-button banner: one line, with Add to Chrome and ✕ */
@@ -107,7 +107,7 @@
   <div class="navsec">Watch</div>
   <button data-view="home" class="on"><svg class="i" viewBox="0 0 24 24"><path d="M3 10 12 3l9 7v10a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>Home</button>
   <button data-view="sites"><svg class="i" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-18 0a9 9 0 1 1 18 0M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>Sites</button>
-  <button data-view="top"><svg class="i" viewBox="0 0 24 24"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg>Most liked</button>
+  <button data-view="top"><svg class="i" viewBox="0 0 24 24"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg>Top picks</button>
   <div class="navsec">Library</div>
   <button data-view="favs"><svg class="i" viewBox="0 0 24 24"><path d="M12 20s-7-4.5-9-9a4.5 4.5 0 0 1 9-3 4.5 4.5 0 0 1 9 3c-2 4.5-9 9-9 9z"/></svg>Favourites</button>
   <button data-view="history"><svg class="i" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-18 0a9 9 0 1 1 18 0M12 7v5l3 2"/></svg>History</button>
@@ -154,7 +154,7 @@
     </div>
     <video id="v" controls></video>
 
-    <!-- Shelves: Continue watching first (only when there is History), then Sites (small) and Most liked (large) -->
+    <!-- Shelves: Continue watching first (only when there is History), then Sites (small) and Top picks (large) -->
     <div class="shelf" id="contshelf" hidden><div class="shelf-h"><h2>Continue watching</h2><button type="button" class="seeall" data-go="history">See all ›</button></div>
       <div class="grid" id="homecont"></div></div>
 
@@ -176,12 +176,12 @@
 
     <div class="shelf"><div class="shelf-h"><h2>Sites</h2><button type="button" class="seeall" data-go="sites">See all ›</button></div>
       <div class="grid small" id="homesites"></div></div>
-    <div class="shelf"><div class="shelf-h"><h2>Most liked</h2><button type="button" class="seeall" data-go="top">See all ›</button></div>
+    <div class="shelf"><div class="shelf-h"><h2>Top picks</h2><button type="button" class="seeall" data-go="top">See all ›</button></div>
       <div class="grid big" id="hometop"></div></div>
   </section>
 
   <section id="sites" hidden><h1>Sites</h1><p class="sub">Places with VR video that play well in your headset</p><div id="vrsites"></div><div id="adultsites"></div></section>
-  <section id="top" hidden><h1>Most liked</h1><p class="sub">What Framecast viewers like most, and the sharpest VR videos we know (8K uploads)</p><div id="vrtop"></div></section>
+  <section id="top" hidden><h1>Top picks</h1><p class="sub">The sharpest VR videos we know (8K uploads). Once Framecast counts likes, what viewers like most shows here too.</p><div id="vrtop"></div></section>
   <section id="favs" hidden><h1>Favourites</h1><p class="sub">Tap the heart on any site or video. Kept on this PC.</p><div class="grid" id="favlist"></div></section>
   <section id="history" hidden><h1>History</h1><p class="sub">Videos you played in VR, newest first. Kept on this PC.</p>
     <div><button type="button" class="alt" id="clearhistory">Clear history</button></div><div class="grid" id="histlist"></div></section>
@@ -197,7 +197,7 @@
         <li>Start SteamVR (or turn on your Steam Frame)</li><li>Play the video in Chrome, on any site</li>
         <li>Click the Framecast button in Chrome's toolbar</li><li>Put on your headset: the video is waiting around you</li></ol></div>
       <div class="card glass"><b>… or start in the headset</b><ol>
-        <li>Open SteamVR's Desktop view</li><li>Find the video in Chrome or here (Sites, Most liked, Favourites)</li>
+        <li>Open SteamVR's Desktop view</li><li>Find the video in Chrome or here (Sites, Top picks, Favourites)</li>
         <li>Press Play in VR, or the Framecast button in Chrome</li><li>The video opens around you</li></ol></div>
     </div>
     <div class="card glass"><b>Framecast only links to videos</b><span class="muted">Every video belongs to its owner and the site that hosts it.
@@ -227,7 +227,7 @@
       <div id="updatebox" style="margin-top:10px"></div></div>
     <div class="card glass"><b>Go straight to VR</b><span class="muted">On: picking a video starts VR right away. Off: its page opens first, with the Play in VR bar.</span>
       <div class="seg" style="margin-top:10px"><button type="button" class="alt" id="straightoff">Off</button><button type="button" class="alt" id="straighton">On</button></div></div>
-    <div class="card glass"><b>Adult sites (18+)</b><span class="muted">Off: adult sites are hidden everywhere. On: they appear only in an 18+ group under Sites, never on Home or in Most liked.</span>
+    <div class="card glass"><b>Adult sites (18+)</b><span class="muted">Off: adult sites are hidden everywhere. On: they appear only in an 18+ group under Sites, never on Home or in Top picks.</span>
       <div class="seg" style="margin-top:10px"><button type="button" class="alt" id="adultoff">Off</button><button type="button" class="alt" id="adulton">On</button></div>
       <div id="pinrow" hidden style="margin-top:12px"><span class="muted" id="pinline"></span>
         <div style="margin-top:8px"><button type="button" id="setpin"></button> <button type="button" class="alt" id="removepin">Remove PIN</button></div></div></div>
@@ -321,6 +321,18 @@
   // list: the addresses of the row it sits in, so the player's ⏮ / ⏭ can move along that row.
   const COLOURS = ['#1E3A8A', '#0F766E', '#7C3AED', '#B45309', '#BE123C', '#0E7490'];
   // mark: 'mark' adds a "Mark as 18+" button, 'unmark' a "Not 18+" one (Sites view only).
+  // Pictures the app took of pages you opened (app/thumbs.js), asked for in one go per screen draw.
+  let wantPics = [];
+  function askPicture(url, el) {
+    if (!app) return;
+    if (!wantPics.length) queueMicrotask(async () => {
+      const batch = wantPics; wantPics = [];
+      const pics = await app('thumbs', batch.map(w => w.url)).catch(() => null) || {};
+      for (const w of batch) if (pics[w.url]) { w.el.textContent = ''; w.el.style.background = `#1E3A8A url(${pics[w.url]}) center/cover`; }
+    });
+    wantPics.push({ url, el });
+  }
+
   function tile(name, url, list = [url], mark = null, note = hostOf(url)) {
     const a = document.createElement('a');
     a.className = 'tile'; a.href = url;
@@ -333,10 +345,11 @@
     const thumb = document.createElement('div');
     thumb.className = 'thumb';
     if (yt) thumb.style.backgroundImage = `url(https://i.ytimg.com/vi/${yt}/hqdefault.jpg)`;
-    else {   // a site: its first letter on a two-colour gradient picked from its name
+    else {   // the picture the app took of it (askPicture); until then, its first letter on a gradient
       const c = [...name].reduce((n, ch) => n + ch.charCodeAt(0), 0);
       thumb.textContent = name[0];
       thumb.style.background = `linear-gradient(135deg, ${COLOURS[c % COLOURS.length]}, ${COLOURS[(c + 2) % COLOURS.length]})`;
+      askPicture(url, thumb);
     }
     const title = document.createElement('b'); title.textContent = name;
     const sub = document.createElement('small'); sub.textContent = note;
@@ -433,9 +446,9 @@
       ['Save PIN', async () => { if (!/^\d{4}$/.test(box.value)) { box.focus(); return false; } await app('setpin', box.value); loadAdult(); }]], box);
     box.focus();
   });
-  // Mark as 18+: hidden from Sites, Most liked and Favourites at once; shown only in the 18+ group.
+  // Mark as 18+: hidden from Sites, Top picks and Favourites at once; shown only in the 18+ group.
   const confirmMark = (name, url) => dialog(`Mark ${hostOf(url)} as 18+?`,
-    'It\'s hidden from Sites, Most liked and Favourites right away. When adult sites are on, it shows only in the 18+ group.',
+    'It\'s hidden from Sites, Top picks and Favourites right away. When adult sites are on, it shows only in the 18+ group.',
     [['Cancel', () => {}, true], ['Mark as 18+', () => app('markadult', { name, url }).then(loadAdult)]]);
 
   // The PIN, asked when App home opens (adult sites on, a PIN set, still locked). "Continue without
