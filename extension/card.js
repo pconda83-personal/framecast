@@ -1,0 +1,173 @@
+// The extension's card (design/prototype: the "toast" in Your Chrome). background.js puts this file
+// into the page when you click the extension, so the card floats over the page as see-through glass
+// with rounded corners (a Chrome popup can't be see-through). It asks background.js to find the video,
+// shows the format it will open as, and sends it after 4 seconds unless you change something first.
+// With no video on the page it opens the app home instead. Click again, press Esc or click away to close.
+(() => {
+  const old = document.querySelector('[data-framecast-card]');
+  if (old) return old.remove();   // a second click closes the card
+
+  const COUNTDOWN_MS = 4000;
+  // The player's formats (ids from page/formats.js): short name, long name, why it might be picked.
+  const FORMATS = {
+    auto:      ['Auto', 'Framecast looks at the picture', 'Framecast looks at the picture and picks'],
+    flat:      ['Flat 2D', 'Flat screen (2D)', 'A normal video on a big screen'],
+    sbs3d:     ['3D SBS', '3D screen, side by side', 'Two pictures side by side'],
+    tb3d:      ['3D TB', '3D screen, top/bottom', 'Two pictures top and bottom'],
+    '180sbs':  ['180° 3D', '180° 3D, side by side', 'Found “VR180” in the title'],
+    '180mono': ['180° 2D', '180° 2D', 'Found “180” in the title'],
+    '360mono': ['360° 2D', '360° 2D', 'Found “360” in the title'],
+    '360tb':   ['360° 3D TB', '360° 3D, top/bottom', 'Found “360” and “top/bottom” in the title'],
+    '360sbs':  ['360° 3D SBS', '360° 3D, side by side', 'Found “360” and “3D” in the title'],
+  };
+
+  // A first guess from words in the title or address. The app checks the picture itself when it's Auto.
+  function guessFormat(text) {
+    const t = text.toLowerCase();
+    if (/\b360/.test(t)) return /\b(tb|top.?bottom|over.?under)\b/.test(t) ? '360tb' : /\b(sbs|3d|stereo)\b/.test(t) ? '360sbs' : '360mono';
+    if (/\b(vr ?)?180\b/.test(t)) return /\b(2d|mono)\b/.test(t) ? '180mono' : '180sbs';
+    if (/\b(sbs|side.?by.?side|3d)\b/.test(t)) return 'sbs3d';
+    return 'auto';
+  }
+
+  // A small picture of a format: the frame (round for 180°/360°, with the number), split for the two eyes.
+  function pic(id, w) {
+    const deg = (id.match(/^(180|360)/) || [])[1], tb = /tb/.test(id), sbs = /sbs/.test(id);
+    return `<svg width="${w}" height="${w * 0.6}" viewBox="0 0 44 26" style="flex:none">
+      <rect x="1" y="1" width="42" height="24" rx="${deg ? 12 : 3}" fill="rgba(255,255,255,.12)" stroke="currentColor" stroke-width="1.6"/>
+      ${sbs ? '<path d="M22 1v24" stroke="currentColor" stroke-width="1.6" stroke-dasharray="2 2"/>' : ''}
+      ${tb ? '<path d="M1 13h42" stroke="currentColor" stroke-width="1.6" stroke-dasharray="2 2"/>' : ''}
+      ${deg ? `<text x="22" y="${tb ? 10 : 17}" text-anchor="middle" font-size="8" font-weight="700" fill="currentColor">${deg}</text>` : ''}</svg>`;
+  }
+
+  // Inter, from the extension (manifest: web_accessible_resources). Falls back to Segoe UI.
+  new FontFace('Inter', `url(${chrome.runtime.getURL('fonts/InterVariable.woff2')})`, { weight: '100 900' })
+    .load().then(f => document.fonts.add(f)).catch(() => {});
+
+  // The card lives in a shadow root, so the page's styles can't change it (and ours can't leak out).
+  const host = document.createElement('div');
+  host.setAttribute('data-framecast-card', '');
+  host.style.cssText = 'all:initial;position:fixed;top:12px;right:14px;z-index:2147483647';
+  const root = host.attachShadow({ mode: 'open' });
+  root.innerHTML = `<style>
+    /* The prototype's dark glass: the page shows through, blurred */
+    .card { position: relative; box-sizing: border-box; width: 320px; padding: 14px; border-radius: 20px;
+            display: flex; flex-direction: column; gap: 8px; color: #F5F6F8; text-align: left;
+            font: 14px/1.4 Inter, "Segoe UI", system-ui, sans-serif;
+            background: rgba(22,24,32,.74); -webkit-backdrop-filter: blur(24px) saturate(170%); backdrop-filter: blur(24px) saturate(170%);
+            border: 1px solid rgba(255,255,255,.16); box-shadow: inset 0 1px 0 rgba(255,255,255,.22), 0 18px 48px rgba(0,0,0,.35);
+            animation: in .18s ease-out; }
+    @keyframes in { from { opacity: 0; transform: translateY(-6px); } }
+    .muted { color: rgba(245,246,248,.62); font-size: 13px; }
+    button { font: inherit; color: #fff; cursor: pointer; border: 0; margin: 0; }
+    /* App home, top right; the first line of text keeps clear of it */
+    #home { position: absolute; top: 10px; right: 10px; width: 32px; height: 32px; border-radius: 10px; background: rgba(255,255,255,.1);
+            display: flex; align-items: center; justify-content: center; padding: 0; }
+    #home:hover { background: rgba(255,255,255,.2); }
+    .card > #home + * { margin-right: 38px; }
+    svg.i { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    .fmtrow { display: flex; align-items: center; gap: 12px; }
+    .why { font-size: 12px; border-radius: 10px; padding: 7px 9px; background: rgba(255,255,255,.08); }
+    .bar { height: 4px; border-radius: 999px; background: rgba(255,255,255,.15); overflow: hidden; }
+    .bar div { height: 4px; width: 100%; background: #2563EB; transition: width ${COUNTDOWN_MS}ms linear; }
+    .row { display: flex; gap: 8px; }
+    .pill, .btn { flex: 1; height: 36px; border-radius: 999px; font-size: 14px; font-weight: 600; }
+    .pill { background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.22); }
+    .btn { background: #2563EB; box-shadow: inset 0 1px 0 rgba(255,255,255,.35); }
+    .pill:hover { background: rgba(255,255,255,.2); } .btn:hover { background: #3B76F0; }
+    /* Change format: every format with its picture */
+    #picks { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    #picks button { height: 40px; border-radius: 12px; border: 1px solid rgba(255,255,255,.15); background: rgba(255,255,255,.06);
+                    display: flex; align-items: center; gap: 6px; padding: 0 6px; font-size: 12px; font-weight: 600; }
+    #picks button.on { border: 2px solid #8AB4FF; background: rgba(255,255,255,.18); }
+    /* Sending / opening: a spinner and a line */
+    .spin { display: flex; gap: 10px; align-items: center; }
+    .spin i { width: 22px; height: 22px; box-sizing: border-box; border-radius: 999px; border: 3px solid rgba(255,255,255,.25);
+              border-top-color: #fff; animation: sp .9s linear infinite; flex: none; }
+    @keyframes sp { to { transform: rotate(360deg); } }
+    [hidden] { display: none !important; }
+  </style>
+  <div class="card">
+    <button id="home" title="Open the Framecast app" aria-label="Open the Framecast app"><svg class="i" viewBox="0 0 24 24"><path d="M3 10 12 3l9 7v10a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg></button>
+    <div id="busy"><div class="spin"><i></i><b id="busytitle">Looking for a video</b></div><div class="muted" id="busytext" style="margin-top:8px"></div></div>
+    <div id="found" hidden style="display:flex;flex-direction:column;gap:8px">
+      <div class="muted">Opening in your headset as</div>
+      <div class="fmtrow"><span id="pic"></span><div><div style="font-size:20px;font-weight:700" id="fmt"></div><div class="muted" id="long" style="font-size:12px"></div></div></div>
+      <div class="why" id="why"></div>
+      <div class="bar" id="bar"><div id="count"></div></div>
+      <div class="row"><button class="pill" id="change">Change format</button><button class="btn" id="send">Send now</button></div>
+      <div id="picks" hidden></div>
+    </div>
+  </div>`;
+  const $ = id => root.getElementById(id);
+  document.documentElement.appendChild(host);
+
+  let mode = 'auto', auto = true, timer;
+  const ask = msg => chrome.runtime.sendMessage(msg);   // background.js answers for this tab
+  const close = (after = 0) => setTimeout(() => {
+    host.remove(); clearTimeout(timer);
+    removeEventListener('pointerdown', away, true); removeEventListener('keydown', esc, true);
+  }, after);
+  // Clicking anywhere else on the page, or Esc, closes the card.
+  const away = e => { if (!e.composedPath().includes(host)) close(); };
+  const esc = e => { if (e.key === 'Escape') close(); };
+  addEventListener('pointerdown', away, true);
+  addEventListener('keydown', esc, true);
+
+  // One state at a time: busy (spinner) or found (the format card).
+  function busy(title, text = '') {
+    clearTimeout(timer);
+    $('found').hidden = true; $('busy').hidden = false;
+    $('busytitle').textContent = title; $('busytext').textContent = text;
+  }
+  function showFormat() {
+    $('pic').innerHTML = pic(mode, 52);
+    $('fmt').textContent = FORMATS[mode][0];
+    $('long').textContent = FORMATS[mode][1];
+    $('why').replaceChildren(Object.assign(document.createElement('b'), { textContent: auto ? 'Auto: ' : 'Your choice: ' }),
+      auto ? FORMATS[mode][2] : 'remembered for this video next time');
+  }
+  // Hands the video to the app; the card goes once Chrome has passed it on.
+  async function send() {
+    busy('Sending to Framecast', `As ${FORMATS[mode][0]} · pausing the video here…`);
+    await ask({ type: 'send', mode: mode === 'auto' ? undefined : mode });
+    close(900);
+  }
+  async function openHome(title, text) {
+    busy(title, text);
+    await ask({ type: 'home' });
+    close(1400);
+  }
+  // The countdown stops as soon as you point at the card (you're reading it).
+  function stopCountdown() { clearTimeout(timer); $('bar').hidden = true; }
+
+  // Change format: every format as a button; picking one shows it (the countdown stays stopped).
+  function togglePicks() {
+    stopCountdown();
+    const box = $('picks');
+    box.hidden = !box.hidden;
+    $('change').textContent = box.hidden ? 'Change format' : 'Close';
+    box.replaceChildren(...Object.keys(FORMATS).map(id => {
+      const b = Object.assign(document.createElement('button'), { className: id === mode ? 'on' : '' });
+      b.innerHTML = pic(id, 30);
+      b.append(FORMATS[id][0]);
+      b.addEventListener('click', () => { mode = id; auto = false; showFormat(); togglePicks(); });
+      return b;
+    }));
+  }
+
+  $('home').addEventListener('click', () => openHome('Opening Framecast home'));
+  $('send').addEventListener('click', send);
+  $('change').addEventListener('click', togglePicks);
+  root.querySelector('.card').addEventListener('mouseenter', stopCountdown);
+
+  (async () => {
+    const found = await ask({ type: 'find' });
+    if (!found || !found.video) return openHome('Opening Framecast home', 'No video on this page, so we’ll take you to the app.');
+    mode = guessFormat(found.video.title + ' ' + location.href);
+    showFormat();
+    $('busy').hidden = true; $('found').hidden = false;
+    requestAnimationFrame(() => requestAnimationFrame(() => { $('count').style.width = '0'; }));
+    timer = setTimeout(send, COUNTDOWN_MS);
+  })();
+})();

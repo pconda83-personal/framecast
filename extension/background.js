@@ -1,4 +1,4 @@
-// Clicking the extension opens its card (popup.js), which asks this file to:
+// Clicking the extension puts its card (card.js) on the page, which asks this file to:
 //  - find the real video on the page (not an ad, preview or background loop) and send it to Framecast
 //    (the highest-quality file the page lists plus where you were; otherwise the page itself),
 //    in the format picked on the card, if any
@@ -128,9 +128,18 @@ function flash(tab, kind, title) {
   }, kind === 'problem' ? 8000 : 3000);
 }
 
-// The card's questions (popup.js): { type: 'find' | 'send' | 'home', tab, mode }.
+// Clicking the extension: the card goes on the page. Pages Chrome keeps extensions off
+// (new tab, settings, the Web Store) can't hold it, so those open the app home instead.
+chrome.action.onClicked.addListener(tab => {
+  const home = () => send(tab, { kind: 'home' }).then(sent => done(tab, sent, 'home'));
+  if (!isWeb(tab.url)) return home();
+  chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ['card.js'] }).catch(home);
+});
+
+// The card's questions (card.js, in the page): { type: 'find' | 'send' | 'home', mode }.
 chrome.runtime.onMessage.addListener((msg, sender, reply) => {
-  const { type, tab, mode } = msg || {};
+  const { type, mode } = msg || {};
+  const tab = sender.tab;
   if (!tab) return false;
   const answer = type === 'find' ? findForCard(tab)
     : type === 'send' ? openInPlayer(tab, undefined, mode)
