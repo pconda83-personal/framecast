@@ -1392,14 +1392,15 @@ function toggleFav(k){ st.favs.has(k) ? st.favs.delete(k) : st.favs.add(k); }
 function favInfo(k){ if (k[0] === 's') { const x = SITES[+k.slice(1)]; return { name:x[0], url:x[3] }; }
   if (k[0] === 'v') { const i = +k.slice(1); return { name:TOP[i][0], url:'youtube.com/watch?v=vr' + i }; }
   const u = k.slice(2); return { name:u.replace(/^https?:\/\//, '').replace(/^www\./, '').split('/')[0], url:u }; }
-const GENERIC = new Set(['vr','3d','360','180','tv','the','video','videos','official','channel','www','com']);
+const GENERIC = new Set(['vr','vr180','vr360','3d','2d','360','180','4k','5k','6k','8k','hd','uhd','tv','the','video','videos','official','channel','full','www','com']);
 const words = t => new Set(t.toLowerCase().replace(/[^a-z0-9 ]+/g, ' ').split(' ').filter(w => w && !GENERIC.has(w)));
+// Only warn when it's really the same thing: the same video (any form of its link), or the same
+// page. Different videos on the same site are fine. A near-identical title (same words, same order
+// of length) also counts, to catch the same video saved from a different link.
 function similar(a, b){
-  const ka = videoKey(a.url), kb = videoKey(b.url); if (ka === kb) return true;            // same page or same video
-  const ha = ka.split('/')[0], hb = kb.split('/')[0], pa = ka.slice(ha.length), pb = kb.slice(hb.length);
-  if (ha === hb && (!pa || !pb)) return true;                                              // same site, one is its home page
-  const A = words(a.name), B = words(b.name); if (!A.size || !B.size) return false;
-  const both = [...A].filter(w => B.has(w)).length; return both / Math.min(A.size, B.size) >= 0.6;  // nearly the same name
+  if (videoKey(a.url) === videoKey(b.url)) return true;
+  const A = words(a.name), B = words(b.name); if (A.size < 2 || B.size < 2) return false;
+  const both = [...A].filter(w => B.has(w)).length; return both / Math.max(A.size, B.size) >= 0.85;
 }
 function saveFav(k, done){
   if (st.favs.has(k)) { toggleFav(k); done(); return; }
