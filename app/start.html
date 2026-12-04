@@ -75,6 +75,7 @@
   .seg button { margin-right: 6px; } .seg button.on { background: var(--acc); color: #fff; }
 </style>
 <script src="vr-videos.js"></script>
+<script src="video-key.js"></script>
 </head>
 <body>
 <div class="layout">
@@ -86,6 +87,7 @@
   <button data-view="top">Top videos</button>
   <div class="navsec">Library</div>
   <button data-view="favs">Favourites</button>
+  <button data-view="history">History</button>
   <div class="navsec">App</div>
   <button data-view="start">Get started</button>
   <button data-view="help">Help</button>
@@ -146,6 +148,8 @@
   <section id="sites" hidden><h1>Sites</h1><p class="sub">Places with VR video that play well in your headset</p><div id="vrsites"></div><div id="adultsites"></div></section>
   <section id="top" hidden><h1>Top videos</h1><p class="sub">The sharpest VR videos we know (8K uploads)</p><div id="vrtop"></div></section>
   <section id="favs" hidden><h1>Favourites</h1><p class="sub">Tap the heart on any site or video. Kept on this PC.</p><div class="grid" id="favlist"></div></section>
+  <section id="history" hidden><h1>History</h1><p class="sub">Videos you played in VR, newest first. Kept on this PC.</p>
+    <div><button type="button" class="alt" id="clearhistory">Clear history</button></div><div class="grid" id="histlist"></div></section>
 
   <section id="start" hidden>
     <h1>Get started</h1><p class="sub">Set it up once, then watch any web video in VR in two clicks</p>
@@ -186,6 +190,8 @@
       <div class="seg" id="theme" style="margin-top:10px"><button type="button" class="alt" data-theme="system">Match Windows</button><button type="button" class="alt" data-theme="light">Light</button><button type="button" class="alt" data-theme="dark">Dark</button></div></div>
     <div class="card glass"><b>Updates</b><span class="muted" id="updateline">Checks GitHub for a newer version at most twice a day. Nothing about you or what you watch is sent.</span>
       <div id="updatebox" style="margin-top:10px"></div></div>
+    <div class="card glass"><b>Go straight to VR</b><span class="muted">On: picking a video starts VR right away. Off: its page opens first, with the Play in VR bar.</span>
+      <div class="seg" style="margin-top:10px"><button type="button" class="alt" id="straightoff">Off</button><button type="button" class="alt" id="straighton">On</button></div></div>
     <div class="card glass"><b>Adult sites (18+)</b><span class="muted">Off: adult sites are hidden everywhere. On: they appear only in an 18+ group under Sites, never on Home or in Top videos.</span>
       <div class="seg" style="margin-top:10px"><button type="button" class="alt" id="adultoff">Off</button><button type="button" class="alt" id="adulton">On</button></div>
       <div id="pinrow" hidden style="margin-top:12px"><span class="muted" id="pinline"></span>
@@ -245,8 +251,10 @@
   // Favourites: sites and videos you hearted, as [{ name, url }]. In the app they live in its library
   // (app/library.js), shared with the player's ♡; opened on its own, this page keeps them itself.
   let favList = [];
-  const isFav = url => favList.some(f => f.url === url);
+  const isFav = url => favList.some(f => videoKey(f.url) === videoKey(url));   // any link to the same video (video-key.js)
+  let historyList = [], prefs = { straight: false };   // prefs: the app's settings (app/library.js)
   async function loadFavs() {
+    if (app) { const h = await app('history'); historyList = Array.isArray(h) ? h : []; }
     const old = app && JSON.parse(localStorage.getItem('xrvp-favs') || '[]');   // saved by this page before 1.1: move them over once
     if (old && old.length) {
       const have = (await app('favs')).map(f => f.url);
@@ -257,10 +265,19 @@
     if (!Array.isArray(favList)) favList = [];   // a pretend app in the tests answers 'ok' to everything
     renderAll();
   }
-  async function toggleFav(name, url) {
+  async function toggleFav(name, url, sure = false) {
+    // Saving a video whose title is nearly the same as one saved before: say so, with its link.
+    const twin = !sure && !isFav(url) && favList.find(f => sameTitle(f.name, name));
+    if (twin) return savedBefore(twin, () => toggleFav(name, url, true));
     if (app) await app('fav', { name, url });
     else localStorage.setItem('xrvp-favs', JSON.stringify(isFav(url) ? favList.filter(f => f.url !== url) : [...favList, { name, url }]));
     loadFavs();
+  }
+
+  function savedBefore(twin, saveAnyway) {
+    const link = Object.assign(document.createElement('a'), { href: twin.url, textContent: twin.name, style: 'color:var(--acc)' });
+    dialog('Saved before', 'This looks like a video already in your Favourites:', [
+      ['Open it', () => { location.href = twin.url; }, true], ['Don’t save', () => {}, true], ['Save anyway', saveAnyway]], link);
   }
 
   // One tile: a YouTube video shows its own thumbnail; a site shows its first letter on a colour.
@@ -270,7 +287,11 @@
   function tile(name, url, list = [url], mark = null) {
     const a = document.createElement('a');
     a.className = 'tile'; a.href = url;
-    a.addEventListener('click', () => { if (app) app('queue', { urls: list, at: list.indexOf(url) }); });
+    a.addEventListener('click', e => {
+      if (!app) return;
+      app('queue', { urls: list, at: list.indexOf(url) });
+      if (prefs.straight) { e.preventDefault(); app('play', url); }   // Go straight to VR
+    });
     const yt = (url.match(/[?&]v=([\w-]{11})/) || [])[1];
     const thumb = document.createElement('div');
     thumb.className = 'thumb';
@@ -290,8 +311,8 @@
     }
     return a;
   }
-  // Tiles for a row of [name, url] pairs, without adult sites.
-  const tiles = (items, mark) => { items = items.filter(([, u]) => !isAdult(u)); return items.map(([n, u]) => tile(n, u, items.map(i => i[1]), mark)); };
+  // Tiles for a row of [name, url] pairs, without adult sites and without the same video twice.
+  const tiles = (items, mark) => { items = items.filter(([, u], i) => !isAdult(u) && items.findIndex(([, x]) => videoKey(x) === videoKey(u)) === i); return items.map(([n, u]) => tile(n, u, items.map(i => i[1]), mark)); };
   const grid = (items, mark) => { const g = document.createElement('div'); g.className = 'grid'; g.append(...tiles(items, mark)); return g; };
   function fillGroups(boxId, groups, mark) {
     const box = $(boxId); box.textContent = '';
@@ -313,6 +334,8 @@
     $('hometop').replaceChildren(...tiles(VR_TOP.flatMap(g => g.items).slice(0, 4)));
     $('homesites').replaceChildren(...tiles(VR_SITES.flatMap(g => g.items).slice(0, 4)));
     const myFavs = favList.filter(f => adultState.unlocked || !isAdult(f.url));   // adult favourites only when unlocked
+    const seen = historyList.filter(h => adultState.unlocked || !isAdult(h.url)).reverse();
+    $('histlist').replaceChildren(...seen.map(h => tile(h.name, h.url, seen.map(x => x.url))));
     $('favlist').replaceChildren(...(myFavs.length ? myFavs.map(f => tile(f.name, f.url, myFavs.map(x => x.url))) : [Object.assign(document.createElement('p'), { className: 'muted', textContent: 'Nothing here yet.' })]));
   }
 
@@ -378,6 +401,17 @@
     box.focus();
   }
   loadAdult().then(askPin);
+
+  // Settings: Go straight to VR (Off / On), and clearing History.
+  async function loadPrefs(change) {
+    const got = app && await app(change ? 'setsetting' : 'settings', change);
+    if (got && 'straight' in got) prefs = got;
+    $('straightoff').classList.toggle('on', !prefs.straight); $('straighton').classList.toggle('on', prefs.straight);
+  }
+  $('straighton').addEventListener('click', () => loadPrefs({ name: 'straight', value: true }));
+  $('straightoff').addEventListener('click', () => loadPrefs({ name: 'straight', value: false }));
+  $('clearhistory').addEventListener('click', () => app && app('clearhistory').then(loadFavs));
+  loadPrefs();
 
   // A link from outside (framecast://, which any website can try to open): show where it goes, wait for Open.
   (() => {

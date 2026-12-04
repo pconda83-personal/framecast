@@ -55,3 +55,20 @@ test('marking: your mark wins over a detected label, and a site you unmark is no
   library.markAdult({ url: 'https://x.example/' }, 'detected');
   assert.equal(library.adult().sites.length, 0);
 });
+
+test('one video, one place: another link to a saved video counts as the same; History never repeats', () => {
+  library.toggle('favs', { name: 'Alps', url: 'https://www.youtube.com/watch?v=abcdefghijk' });
+  assert.equal(library.has('favs', 'https://youtu.be/abcdefghijk?t=30'), true);
+  assert.equal(library.toggle('favs', { name: 'Alps', url: 'https://youtu.be/abcdefghijk' }), false, 'second link removes it');
+  library.clearHistory();
+  library.watched({ name: 'A', url: 'https://a.com/1' });
+  library.watched({ name: 'B', url: 'https://a.com/2' });
+  library.watched({ name: 'A again', url: 'https://a.com/1?utm_source=x' });
+  assert.deepEqual(library.list('history').map(h => h.name), ['B', 'A again']);
+});
+
+test('settings: Go straight to VR is off until turned on; unknown settings are ignored', () => {
+  assert.equal(library.settings().straight, false);
+  assert.equal(library.setSetting({ name: 'straight', value: true }).straight, true);
+  assert.equal('evil' in library.setSetting({ name: 'evil', value: true }), false);
+});

@@ -337,3 +337,28 @@ test('adult sites: hidden by default, the PIN is asked on App home, and unlocked
   assert.deepEqual(await shown(), { group: true, fav: 1, home: false });
   await page.close();
 });
+
+test('saving a video already saved under another link warns first; History lists newest first', { skip }, async () => {
+  const page = await browser.newPage();
+  await page.evaluateOnNewDocument(() => {
+    window.__calls = [];
+    window.__xrvpApp = async (action, arg) => {
+      window.__calls.push(action);
+      if (action === 'favs') return [{ name: 'Swiss Alps Hike: North Face Trail (8K VR180)', url: 'https://other.example/alps' }];
+      if (action === 'history') return [{ name: 'Old', url: 'https://a.example/1' }, { name: 'New', url: 'https://a.example/2' }];
+      return action === 'errors' ? [] : 'ok';
+    };
+  });
+  await page.goto(base + '/app/start.html');
+  await page.waitForFunction(() => document.querySelectorAll('#histlist .tile').length === 2, { timeout: 5000 });
+  assert.deepEqual(await page.$$eval('#histlist .tile b', bs => bs.map(b => b.textContent)), ['New', 'Old']);
+  // The same hike from YouTube: the warning, with the saved one's link; nothing saved yet.
+  await page.evaluate(() => [...document.querySelectorAll('#vrtop .tile')].find(t => /North Face/.test(t.textContent)).querySelector('.heart').click());
+  await page.waitForFunction(() => document.getElementById('dlg').open);
+  assert.equal(await page.$eval('#dlgtitle', e => e.textContent), 'Saved before');
+  assert.equal(await page.$eval('#dlgbody a', a => a.href), 'https://other.example/alps');
+  assert.equal(await page.evaluate(() => window.__calls.includes('fav')), false);
+  await page.click('#dlgacts button:last-child');   // Save anyway
+  await page.waitForFunction(() => window.__calls.includes('fav'));
+  await page.close();
+});

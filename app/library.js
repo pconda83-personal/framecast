@@ -1,30 +1,54 @@
-// Your library: favourites, likes and adult-content settings (kept in library.json in the data
-// folder, so the home page and the player share them), and the "up next" list (in memory).
+// Your library: favourites, likes, history, settings and adult-content settings (kept in
+// library.json in the data folder, so the home page and the player share them), and the
+// "up next" list (in memory). Videos are told apart by their key (app/video-key.js): no duplicates.
 // Likes stay on this PC for now; the anonymous like counter comes later (docs/REBUILD.md, step 8).
 const fs = require('fs');
 const crypto = require('crypto');
 const path = require('path');
 const { DATA } = require('./paths');
 const { webUrl } = require('./requests');
+const { videoKey } = require('./video-key');
 
 const FILE = path.join(DATA, 'library.json');
 const MAX_ITEMS = 1000;   // keeps the file small even after years of use
+const MAX_HISTORY = 200;
 
 const load = () => { try { return JSON.parse(fs.readFileSync(FILE, 'utf8')); } catch { return {}; } };
 const save = lib => { try { fs.mkdirSync(DATA, { recursive: true }); fs.writeFileSync(FILE, JSON.stringify(lib, null, 2)); } catch { /* read-only disk: keep going */ } };
 
-// Favourites or likes as [{ name, url }], newest last.
+// Favourites, likes or history as [{ name, url }], newest last.
 function list(kind) { return load()[kind] || []; }
+// Is this video (any link to it) in the list?
+const has = (kind, url) => list(kind).some(i => videoKey(i.url) === videoKey(url));
 
-// Adds the item if it isn't there, removes it if it is. Returns true when it's now in the list.
+// Adds the video if it isn't there, removes it if it is. Returns true when it's now in the list.
 function toggle(kind, { name, url } = {}) {
   url = webUrl(url);
   if (!url || !['favs', 'likes'].includes(kind)) return false;
-  const lib = load(), items = lib[kind] || [];
-  const on = !items.some(i => i.url === url);
-  lib[kind] = on ? [...items, { name: String(name || url).slice(0, 300), url }].slice(-MAX_ITEMS) : items.filter(i => i.url !== url);
+  const lib = load(), items = lib[kind] || [], key = videoKey(url);
+  const on = !items.some(i => videoKey(i.url) === key);
+  lib[kind] = on ? [...items, { name: String(name || url).slice(0, 300), url }].slice(-MAX_ITEMS) : items.filter(i => videoKey(i.url) !== key);
   save(lib);
   return on;
+}
+
+// History: a video played in VR moves to the end (newest), never listed twice. clear: empties it.
+function watched({ name, url } = {}) {
+  url = webUrl(url);
+  if (!url) return;
+  const lib = load(), key = videoKey(url);
+  lib.history = [...(lib.history || []).filter(i => videoKey(i.url) !== key), { name: String(name || url).slice(0, 300), url }].slice(-MAX_HISTORY);
+  save(lib);
+}
+const clearHistory = () => { const lib = load(); lib.history = []; save(lib); };
+
+// Settings: straight = "Go straight to VR" (picking a video skips its page). Off by default.
+const SETTINGS = { straight: false };
+const settings = () => ({ ...SETTINGS, ...load().settings });
+function setSetting({ name, value } = {}) {
+  if (!(name in SETTINGS)) return settings();
+  const lib = load(); lib.settings = { ...lib.settings, [name]: !!value }; save(lib);
+  return settings();
 }
 
 // Up next: the list a video was started from on the home page (a site group, Top videos or
@@ -89,4 +113,4 @@ const markAdult = ({ name, url } = {}, how = 'marked') => changeAdult(a => {
 });
 const unmarkAdult = host => changeAdult(a => { a.sites = a.sites.filter(x => x.host !== host); a.cleared = [...a.cleared, String(host)].slice(-MAX_ITEMS); });
 
-module.exports = { list, toggle, setQueue, step, adult, setAdult, setPin, unlock, markAdult, unmarkAdult };
+module.exports = { list, has, toggle, watched, clearHistory, settings, setSetting, setQueue, step, adult, setAdult, setPin, unlock, markAdult, unmarkAdult };

@@ -76,6 +76,7 @@
     const pageTitle = (q.get('title') || document.title || '').trim();
     const app = window.__xrvpApp;
     if (app && pageUrl) app('saved', pageUrl).then(saved => { st.saved = saved; st.menuDirty = true; }).catch(() => {});
+    if (app && pageUrl) app('watched', { name: pageTitle, url: pageUrl });   // History (app/library.js)
     // A short message in the menu's top line for two seconds ("No next video").
     const flash = text => { st.flash = text; st.flashUntil = performance.now() + 2000; st.menuDirty = true; };
     // Next on a site without an "up next" list: press the site's own Next button, if it has one.

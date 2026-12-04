@@ -28,9 +28,15 @@ function makeAppAction({ browser, exe, goHome, openPage }) {
     }
 
     // Favourites and likes (app/library.js), shared by the home page and the player.
-    if (action === 'favs' || action === 'likes') return library.list(action);
+    if (action === 'favs' || action === 'likes' || action === 'history') return library.list(action);
     if (action === 'fav' || action === 'like') return library.toggle(action + 's', arg);
-    if (action === 'saved') return { fav: library.list('favs').some(i => i.url === arg), like: library.list('likes').some(i => i.url === arg) };
+    if (action === 'saved') return { fav: library.has('favs', arg), like: library.has('likes', arg) };
+    if (action === 'watched') { library.watched(arg); return 'ok'; }
+    if (action === 'clearhistory') { library.clearHistory(); return 'ok'; }
+    if (action === 'settings') return library.settings();
+    if (action === 'setsetting') return library.setSetting(arg);
+    // Go straight to VR: open a page and start VR there without waiting on its Play in VR button.
+    if (action === 'play') { const url = webUrl(arg); if (url) await openPage(url); return url ? 'ok' : 'bad url'; }
 
     // Adult (18+) sites: settings, PIN and marks (app/library.js). 'detected' comes from the page
     // script when a site carries an adult label (page/panel.js).
