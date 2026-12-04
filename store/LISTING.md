@@ -27,7 +27,7 @@ Play a video in Chrome, click the Framecast button, and it opens in the free Fra
 
 Windows only: this extension needs the Framecast app for Windows 10 or 11 (free, open source) and SteamVR.
 On Mac, Linux or ChromeOS the button can't do anything.
-https://github.com/pconda83-personal/xr-video-player/releases/latest
+https://github.com/pconda83-personal/framecast/releases/latest
 Download it, unzip it and start it once. After that, the button starts the app by itself, even when it's closed.
 
 In the headset
@@ -50,8 +50,8 @@ Privacy: nothing is collected. The extension only passes the page and video you 
 
 **Additional fields**
 - Official URL: leave as *None* (needs a verified domain)
-- Homepage URL: `https://github.com/pconda83-personal/xr-video-player`
-- Support URL: `https://github.com/pconda83-personal/xr-video-player/issues`
+- Homepage URL: `https://github.com/pconda83-personal/framecast`
+- Support URL: `https://github.com/pconda83-personal/framecast/issues`
 - Mature content: No
 
 ## Privacy practices
@@ -81,7 +81,7 @@ Then tick all three certifications:
 - I do not use or transfer user data for purposes that are unrelated to my item's single purpose
 - I do not use or transfer user data to determine creditworthiness or for lending purposes
 
-**Privacy policy URL:** `https://github.com/pconda83-personal/xr-video-player/blob/main/PRIVACY.md`
+**Privacy policy URL:** `https://github.com/pconda83-personal/framecast/blob/main/PRIVACY.md`
 
 ## Distribution
 

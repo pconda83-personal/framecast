@@ -8,8 +8,8 @@ and where every file is.
 You need Windows, [Node.js](https://nodejs.org) 18 or newer, and Chrome (or Edge).
 
 ```powershell
-git clone https://github.com/pconda83-personal/xr-video-player
-cd xr-video-player
+git clone https://github.com/pconda83-personal/framecast
+cd framecast
 npm install
 npm start
 ```

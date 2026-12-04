@@ -4,7 +4,7 @@
   "name": "Framecast – VR Video Player",
   "version": "1.7.0",
   "description": "One click sends the video you are watching to Framecast, a free Windows app that plays it in SteamVR.",
-  "homepage_url": "https://github.com/pconda83-personal/xr-video-player",
+  "homepage_url": "https://github.com/pconda83-personal/framecast",
   "permissions": ["contextMenus", "scripting", "activeTab", "nativeMessaging"],
   "host_permissions": ["http://127.0.0.1:47810/*"],
   "background": { "service_worker": "background.js" },
