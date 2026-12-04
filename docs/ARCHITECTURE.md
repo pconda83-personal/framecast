@@ -73,7 +73,11 @@ flowchart LR
 | `app/requests.js` | Checks every link passed in (http/https only) |
 | `app/instance.js` | One app at a time: a second launch hands its link to the running one (random port + secret). Also the fixed port for the extension |
 | `app/browser.js` | Starts the app's Chrome, adds the page script and the app's functions to every page, opens links, starts VR automatically |
-| `app/actions.js` | The app's buttons (`window.__xrvpApp(action)`): home, back to Chrome, open in your Chrome, close, SteamVR menu |
+| `app/actions.js` | The app's buttons (`window.__xrvpApp(action)`): home, back to Chrome, open in your Chrome, close, SteamVR menu, library, next/previous |
+| `app/library.js` | `library.json`: favourites, likes, History, settings, adult-site settings (PIN as a hash) and marks; the "up next" list in memory |
+| `app/video-key.js` | One key per video from any of its links, and "is this title the same video?" (used by the app and the home page) |
+| `app/likes.js` | Sends likes to the anonymous like counter (`cloud/likes`) and reads Most liked; nothing is sent until `LIKES_URL` is set |
+| `app/migrate.js` | Moves an old XR Video Player install's data over once (see `docs/RENAME.md`) |
 | `app/steamvr.js` | Show the SteamVR desktop view in the headset, or close the SteamVR menu (with SteamVR's own `vrcmd.exe`) |
 | `app/windows.js` + `app/focus-chrome.ps1` | Clipboard and bringing windows to the front |
 | `app/video-access.js` | Lets the VR view read a video from another site (adds a permission header to video downloads only, for the page you opened) |
@@ -86,10 +90,12 @@ flowchart LR
 | `page/videos.js` | Finding the video on the page; a site's own VR button |
 | `page/math.js` | 3D math and pointing at panels |
 | `page/renderer.js` | WebGL: the video as a screen or a 180°/360° sphere |
-| `page/vr-menu.js` | The menu and help card in the headset |
+| `page/vr-menu.js` | The menu (with the Framecast logo), the format list, the help card and the labels pinned on the controllers |
 | `page/vr-session.js` | Starting VR, controllers, the frame loop |
 | `page/panel.js` | The Play in VR panel on the page, and site helpers (robot checks, embedded players) |
-| `extension/` | The Chrome extension (Manifest V3): `background.js` does the work, `launch.html` is the fallback tab, `channel.js` says which app to talk to |
+| `extension/` | The Chrome extension (Manifest V3): `popup.html`/`popup.js` is the card you see when you click it, `background.js` finds and sends the video, `launch.html` is the fallback tab, `channel.js` says which app to talk to |
+| `cloud/likes/` | The anonymous like counter (a Cloudflare Worker); not part of the app download |
+| `design/brand/` | The logo; `scripts/make-icons.js` makes every icon from it |
 | `scripts/` | Developer tools: `build-release.js`, `make-store-images.js`, `make-bookmarks.js`, `lint-page.js`, `make-exe.js` |
 | `tests/` | Automated tests (`npm test`); `*.browser.test.js` run in a hidden Chrome |
 | `eslint.config.js` | Code checks (`npm run lint`) |
