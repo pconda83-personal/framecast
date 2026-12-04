@@ -8,17 +8,19 @@ const vm = require('vm');
 // Loads the extension with a pretend Chrome. `videos` is what the page reports; `appOpen` whether the app answers.
 function loadExtension({ videos = [], appOpen = true } = {}) {
   const sent = [], tabs = [], injected = [];
-  let click;   // the toolbar button's handler
+  let click, message;   // the toolbar button's and the messages' handlers
+  const store = {}, badge = {};
   const chrome = {
-    action: { onClicked: { addListener(f) { click = f; } }, setBadgeText: async () => {}, setBadgeBackgroundColor: async () => {}, setTitle: async () => {} },
-    runtime: { onInstalled: { addListener() {} }, onMessage: { addListener() {} }, getURL: p => 'chrome-extension://id/' + p,
+    action: { onClicked: { addListener(f) { click = f; } }, setBadgeText: async ({ text }) => { badge.text = text; }, setBadgeBackgroundColor: async () => {}, setTitle: async () => {} },
+    runtime: { onInstalled: { addListener() {} }, onMessage: { addListener(f) { message = f; } }, getURL: p => 'chrome-extension://id/' + p,
       sendNativeMessage: async () => { throw new Error('no helper'); } },
     contextMenus: { onClicked: { addListener() {} } },
     scripting: { executeScript: async ({ func, files }) => {
       if (files) return injected.push(...files);
       return func.name === 'describeVideos' ? [{ result: videos }] : [];
     } },
-    tabs: { create: t => tabs.push(t) },
+    tabs: { create: t => tabs.push(t), update: async (id, t) => tabs.push(t) },
+    storage: { session: { get: async k => ({ [k]: store[k] }), set: async o => Object.assign(store, o), remove: async k => { delete store[k]; } } },
   };
   const fetch = async (url, opts) => { sent.push(JSON.parse(opts.body)); if (!appOpen) throw new Error('closed'); return { ok: true }; };
   const ext = f => fs.readFileSync(path.join(__dirname, '..', 'extension', f), 'utf8');
@@ -26,7 +28,7 @@ function loadExtension({ videos = [], appOpen = true } = {}) {
   ctx.importScripts = f => vm.runInContext(ext(f).replace('const CHANNEL', 'var CHANNEL'), ctx);   // as a service worker does
   const src = ext('background.js');
   vm.runInContext(src + '\n;this.__t = { isMainVideo, VIDEO_PAGE, openInPlayer, findForCard };', ctx);
-  return { ...ctx.__t, sent, tabs, injected, click: t => click(t) };
+  return { ...ctx.__t, sent, tabs, injected, badge, click: t => click(t), message: (msg, t) => message(msg, { tab: t }, () => {}) };
 }
 
 // A video as describeVideos() reports it; override what a case needs.
@@ -119,4 +121,16 @@ test('the toolbar button puts the card on web pages, and opens App home elsewher
   assert.deepEqual(ext.injected, ['card.js']);
   await ext.click(tab('chrome://newtab/'));
   assert.equal(ext.sent.at(-1).kind, 'home');
+});
+
+test('a page sent back from a robot check is marked until a real video shows', async () => {
+  const ext = loadExtension();
+  const t = tab('https://a.com/watch');
+  await ext.message({ type: 'back', url: t.url }, t);
+  await new Promise(r => setImmediate(r));
+  assert.equal(ext.tabs.at(-1).url, t.url, 'the page loads in that tab');
+  assert.equal(ext.badge.text, '!');
+  assert.deepEqual({ ...(await ext.findForCard(t)) }, { video: null, robot: true });
+  await ext.message({ type: 'back', url: 'javascript:alert(1)' }, t);
+  assert.equal(ext.tabs.length, 1, 'only web pages');
 });

@@ -57,10 +57,14 @@ function forgetInstance() {
 // extensions can't fake that Origin, so they can't make the app open pages.
 const EXT_PORT = CHANNEL.port;   // 47810; the Beta 47811
 const ALLOWED_ORIGINS = new Set(require('./setup.js').allowedIds().map(id => 'chrome-extension://' + id));
+// Which of our extensions last talked to the app (normal or Web Store copy), so the app can open its pages.
+let lastExtension = null;
+const extensionOrigin = () => lastExtension;
 function listenForExtension(onOpen) {
   const server = http.createServer((req, res) => {
     const origin = String(req.headers.origin || '');
     if (!ALLOWED_ORIGINS.has(origin)) { res.writeHead(403); return res.end(); }
+    lastExtension = origin;
     const cors = { 'Access-Control-Allow-Origin': origin, 'Access-Control-Allow-Headers': 'Content-Type' };
     if (req.method === 'OPTIONS') { res.writeHead(204, cors); return res.end(); }
     if (req.method === 'GET' && req.url === '/ping') { res.writeHead(200, cors); return res.end('framecast'); }
@@ -81,4 +85,4 @@ function listenForExtension(onOpen) {
   return server;
 }
 
-module.exports = { handOver, listen, listenForExtension, forgetInstance, EXT_PORT };
+module.exports = { handOver, listen, listenForExtension, extensionOrigin, forgetInstance, EXT_PORT };

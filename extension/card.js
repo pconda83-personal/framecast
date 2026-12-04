@@ -85,11 +85,18 @@
     .spin i { width: 22px; height: 22px; box-sizing: border-box; border-radius: 999px; border: 3px solid rgba(255,255,255,.25);
               border-top-color: #fff; animation: sp .9s linear infinite; flex: none; }
     @keyframes sp { to { transform: rotate(360deg); } }
+    .warn { width: 34px; height: 34px; border-radius: 10px; background: rgba(245,158,11,.22); color: #FCD34D; font-weight: 700;
+            display: flex; align-items: center; justify-content: center; flex: none; }
     [hidden] { display: none !important; }
   </style>
   <div class="card">
     <button id="home" title="Open the Framecast app" aria-label="Open the Framecast app"><svg class="i" viewBox="0 0 24 24"><path d="M3 10 12 3l9 7v10a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg></button>
     <div id="busy"><div class="spin"><i></i><b id="busytitle">Looking for a video</b></div><div class="muted" id="busytext" style="margin-top:8px"></div></div>
+    <div id="robot" hidden style="display:flex;flex-direction:column;gap:12px">
+      <div style="display:flex;gap:10px;margin-right:38px"><div class="warn">!</div><div><b>This site is checking you’re human</b>
+        <div class="muted" style="margin-top:4px">So we brought it back to your Chrome. Pass the check, then press the Framecast button again.</div></div></div>
+      <button class="btn" id="gotit" style="flex:none">Got it</button>
+    </div>
     <div id="found" hidden style="display:flex;flex-direction:column;gap:8px">
       <div class="muted">Opening in your headset as</div>
       <div class="fmtrow"><span id="pic"></span><div><div style="font-size:20px;font-weight:700" id="fmt"></div><div class="muted" id="long" style="font-size:12px"></div></div></div>
@@ -159,10 +166,12 @@
   $('home').addEventListener('click', () => openHome('Opening Framecast home'));
   $('send').addEventListener('click', send);
   $('change').addEventListener('click', togglePicks);
+  $('gotit').addEventListener('click', () => close());
   root.querySelector('.card').addEventListener('mouseenter', stopCountdown);
 
   (async () => {
     const found = await ask({ type: 'find' });
+    if (found && found.robot) { $('busy').hidden = true; $('robot').hidden = false; return; }
     if (!found || !found.video) return openHome('Opening Framecast home', 'No video on this page, so we’ll take you to the app.');
     mode = guessFormat(found.video.title + ' ' + location.href);
     showFormat();

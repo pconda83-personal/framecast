@@ -145,10 +145,16 @@
       const checkBox = !!document.querySelector('iframe[src*="challenges.cloudflare.com"], iframe[src*="/recaptcha/"], iframe[src*="hcaptcha.com"], iframe[src*="captcha-delivery.com"], #challenge-form, .cf-turnstile, .g-recaptcha, .h-captcha');
       const robotCheck = !active && (checkBox || /just a moment|security verification|verify you are human|verifying you are human|checking your browser|checking if the site connection is secure|are you a robot|not a robot|human verification|unusual traffic|attention required|captcha|press (and|&) hold/.test(head));
       $('.inchrome').style.display = robotCheck ? '' : 'none';
-      if (robotCheck) {
-        if (!msg.dataset.err) say('This site is checking whether you are a person. You can answer it here, but if it keeps asking, ' +
-          'click 🌐 Open in my Chrome: watch it there and send the video here with the extension button.');
+      if (!robotCheck) window.__xrvpRobotSince = 0;
+      else {
+        // Many checks pass by themselves in a few seconds. If it's still there after 5, the page
+        // goes back to your own Chrome (where you're signed in) and the extension button says why.
+        const since = window.__xrvpRobotSince || (window.__xrvpRobotSince = Date.now());
         if (!window.__xrvpRobotLogged) { window.__xrvpRobotLogged = true; vlog('robot check page:', location.hostname); }
+        if (Date.now() - since > 5000 && window.__xrvpApp && !window.__xrvpRobotSent) {
+          window.__xrvpRobotSent = true;
+          window.__xrvpApp('robotcheck', location.href).catch(() => {});
+        } else if (!msg.dataset.err) say('This site is checking whether you are a person…');
         return;
       }
 

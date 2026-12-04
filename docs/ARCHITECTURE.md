@@ -93,7 +93,7 @@ flowchart LR
 | `page/vr-menu.js` | The menu (with the Framecast logo), the format list, the help card and the labels pinned on the controllers |
 | `page/vr-session.js` | Starting VR, controllers, the frame loop |
 | `page/panel.js` | The Play in VR panel on the page, and site helpers (robot checks, embedded players) |
-| `extension/` | The Chrome extension (Manifest V3): `card.js` is the glass card it puts on the page when you click it, `background.js` finds and sends the video, `launch.html` is the fallback tab, `channel.js` says which app to talk to |
+| `extension/` | The Chrome extension (Manifest V3): `card.js` is the glass card it puts on the page when you click it, `background.js` finds and sends the video, `launch.html` is the fallback tab, `back.html` brings a page back from the app after a robot check, `channel.js` says which app to talk to |
 | `cloud/likes/` | The anonymous like counter (a Cloudflare Worker); not part of the app download |
 | `design/brand/` | The logo; `scripts/make-icons.js` makes every icon from it |
 | `scripts/` | Developer tools: `build-release.js`, `make-store-images.js`, `make-bookmarks.js`, `lint-page.js`, `make-exe.js` |

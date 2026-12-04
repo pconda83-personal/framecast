@@ -74,6 +74,19 @@ function makeAppAction({ browser, exe, goHome, openPage, starting = () => null }
       return 'ok';
     }
 
+    // The page kept asking "are you human?": your own Chrome usually gets through. The page goes back
+    // there through the extension's back.html, which marks the Framecast button so its card can say
+    // what happened; the app goes home. Without the extension, the page just opens in Chrome.
+    if (action === 'robotcheck') {
+      const url = webUrl(arg);
+      if (!url) return 'bad url';
+      const ext = require('./instance').extensionOrigin();
+      startChrome([ext ? `${ext}/back.html#${encodeURIComponent(url)}` : url]);
+      log('robot check: back to normal Chrome:', new URL(url).hostname);
+      try { await goHome(); } catch (e) { log('home failed:', e.message); }
+      return 'ok';
+    }
+
     // Adding the extension: Chrome's extensions page in your own Chrome, and the folder to load,
     // shown selected in File Explorer (it can be dragged onto that page).
     if (action === 'extsetup') {

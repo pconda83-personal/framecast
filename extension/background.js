@@ -136,11 +136,30 @@ chrome.action.onClicked.addListener(tab => {
   chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ['card.js'] }).catch(home);
 });
 
-// The card's questions (card.js, in the page): { type: 'find' | 'send' | 'home', mode }.
+// A site kept asking "are you human?" inside Framecast, so the app sent the page back here
+// (back.html). It loads in that tab, and the button shows an amber ! until the check is passed;
+// the card then says what happened (findForCard).
+const robotKey = tab => 'robot' + tab.id;
+async function backFromApp(tab, url) {
+  if (!isWeb(url)) return;
+  await chrome.storage.session.set({ [robotKey(tab)]: true });
+  await chrome.tabs.update(tab.id, { url });
+  chrome.action.setBadgeBackgroundColor({ tabId: tab.id, color: '#D97706' });
+  chrome.action.setBadgeText({ tabId: tab.id, text: '!' });
+  chrome.action.setTitle({ tabId: tab.id, title: 'This site is checking you’re human: pass the check, then click Framecast' });
+}
+async function passedCheck(tab) {
+  await chrome.storage.session.remove(robotKey(tab));
+  chrome.action.setBadgeText({ tabId: tab.id, text: '' }).catch(() => {});
+}
+
+// The card's questions (card.js, in the page): { type: 'find' | 'send' | 'home', mode },
+// and back.html's { type: 'back', url }.
 chrome.runtime.onMessage.addListener((msg, sender, reply) => {
   const { type, mode } = msg || {};
   const tab = sender.tab;
   if (!tab) return false;
+  if (type === 'back') return void backFromApp(tab, msg.url);
   const answer = type === 'find' ? findForCard(tab)
     : type === 'send' ? openInPlayer(tab, undefined, mode)
     : type === 'home' ? send(tab, { kind: 'home' }).then(sent => done(tab, sent, 'home')) : null;
@@ -149,10 +168,13 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
   return true;   // the reply comes later
 });
 // What the card shows: the video's title, or null when there's nothing to send.
+// After a robot check (backFromApp) only a real video counts: until then it's { robot: true }.
 async function findForCard(tab) {
   if (!isWeb(tab.url)) return { video: null };
   const v = await findVideo(tab);
-  if (v) return { video: { title: v.title } };
+  const robot = !!(await chrome.storage.session.get(robotKey(tab)))[robotKey(tab)];
+  if (v) { if (robot) await passedCheck(tab); return { video: { title: v.title } }; }
+  if (robot) return { video: null, robot: true };
   return { video: VIDEO_PAGE.test(tab.url) ? { title: tab.title || '' } : null };   // a video page still loading
 }
 
