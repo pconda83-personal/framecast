@@ -1,0 +1,34 @@
+# Rebuild: from the prototype to the real app
+
+The real app and extension are rebuilt to match the clickable prototype (`design/prototype/index.html`)
+and renamed to Framecast. Work happens on the `rebuild` branch and follows [RELEASING.md](RELEASING.md):
+
+1. **Integ:** every push to `rebuild` runs the GitHub Checks (lint, tests, build).
+2. **Staging (Beta):** when a group of steps is done and checked, it is merged into `main` and tagged
+   `v1.1.0-beta.N` for testers.
+3. **Production:** only after the feedback round and the final changes. Not part of this work yet.
+
+Code follows the rules in [CONTRIBUTING.md](../CONTRIBUTING.md#code-style): short, plain, commented.
+
+## Steps
+
+Each step is saved (committed and pushed) as soon as it works. ✅ done · ⏳ in progress · ⬜ not started
+
+| # | Step | Status |
+|---|---|---|
+| 0 | `rebuild` branch, Checks run on it, this plan | ✅ |
+| 1 | Rename to Framecast: names, data folder, helper, link type; old Beta installs move over ([RENAME.md](RENAME.md)) | ⬜ |
+| 2 | Home page: sidebar, Home, Sites, Most liked, Favourites, History, Get started, Settings, themes | ⬜ |
+| 3 | Player bar: previous/next around play, quiet Like/Favourite, format tap to cycle and hold to pick | ⬜ |
+| 4 | Help sheet and "Pin on controllers" (labels on the controllers, changing with what you do) | ⬜ |
+| 5 | Extension: send card with an App home button | ⬜ |
+| 6 | Content: adult sites off by default, 18+ agreement, PIN, Mark as 18+, automatic detection | ⬜ |
+| 7 | One video, one place: video keys from links, no duplicates, "saved before" warning | ⬜ |
+| 8 | Anonymous like counter (needs a small cloud service) and a PRIVACY.md paragraph | ⬜ |
+| 9 | Beta `v1.1.0-beta.1`: headset checklist, then staging | ⬜ |
+
+## Notes for whoever picks this up
+
+- Read the step's part of the prototype first; it is the spec.
+- Run `npm test` and `npm run lint` before every push.
+- Update the table above in the same commit as the work.
