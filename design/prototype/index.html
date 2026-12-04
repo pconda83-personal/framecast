@@ -1063,7 +1063,7 @@ function playTop(i){ const v=TOP[i]; Object.assign(st,{title:v[0],site:['YouTube
 function openPage(site, title){
   st.bg = colsOf(title ? TOP.find(v=>v[0]===title)[2] : site[2]); setBg(st.bg);
   st.site=site; st.title = title || (site[0]+' – featured VR video'); adultBtn();
-  st.favKey = title ? 'v'+TOP.findIndex(v=>v[0]===title) : (SITES.indexOf(site)>=0 ? 's'+SITES.indexOf(site) : null); favUI();
+  st.favKey = title ? 'v'+TOP.findIndex(v=>v[0]===title) : (SITES.indexOf(site)>=0 ? 's'+SITES.indexOf(site) : 'u:'+site[3]); favUI();
   { const tag=(title?TOP.find(v=>v[0]===title)[1]:site[1])||''; const g = /360/.test(tag)?5 : /180|Live|8K|Tours/.test(tag)?3 : /3D/.test(tag)?1 : 0;
     st.fmt=g; st.auto=true; st.why = g===5?'The picture wraps all the way round (360°)' : g===3?'Found “VR180” in the title, and the left and right halves match' : g===1?'The left and right halves match (3D movie)':'A normal video'; if(store.get('xrvp-fmtpref')==='flat'){ st.fmt=0; st.why='Your setting: always start as a flat screen'; } fmtUI(); }
   $('#pg-url').textContent=site[3]; const robot = site[1]==='Demo', novid = site[1]==='Tours', drm = site[1]==='Protected';
@@ -1388,14 +1388,40 @@ function histPage(){
 // Favourites
 function heart(k){ const on = st.favs.has(k); return `<span class="heart${on ? ' on' : ''}" data-fav="${k}" role="button" title="${on ? 'Saved to Favourites' : 'Save to Favourites'}" aria-label="${on ? 'Remove from' : 'Save to'} Favourites">${ICON.heart}</span>`; }
 function toggleFav(k){ st.favs.has(k) ? st.favs.delete(k) : st.favs.add(k); }
+// Saving something that looks like what you already saved: warn, show the saved one, let them choose.
+function favInfo(k){ if (k[0] === 's') { const x = SITES[+k.slice(1)]; return { name:x[0], url:x[3] }; }
+  if (k[0] === 'v') { const i = +k.slice(1); return { name:TOP[i][0], url:'youtube.com/watch?v=vr' + i }; }
+  const u = k.slice(2); return { name:u.replace(/^https?:\/\//, '').replace(/^www\./, '').split('/')[0], url:u }; }
+const GENERIC = new Set(['vr','3d','360','180','tv','the','video','videos','official','channel','www','com']);
+const words = t => new Set(t.toLowerCase().replace(/[^a-z0-9 ]+/g, ' ').split(' ').filter(w => w && !GENERIC.has(w)));
+function similar(a, b){
+  const ka = videoKey(a.url), kb = videoKey(b.url); if (ka === kb) return true;            // same page or same video
+  const ha = ka.split('/')[0], hb = kb.split('/')[0], pa = ka.slice(ha.length), pb = kb.slice(hb.length);
+  if (ha === hb && (!pa || !pb)) return true;                                              // same site, one is its home page
+  const A = words(a.name), B = words(b.name); if (!A.size || !B.size) return false;
+  const both = [...A].filter(w => B.has(w)).length; return both / Math.min(A.size, B.size) >= 0.6;  // nearly the same name
+}
+function saveFav(k, done){
+  if (st.favs.has(k)) { toggleFav(k); done(); return; }
+  const me = favInfo(k), hits = [...st.favs].filter(o => similar(me, favInfo(o)));
+  if (!hits.length) { toggleFav(k); done(); return; }
+  modal(`<b style="font-size:20px">You saved something like this before</b><div class="muted" style="font-size:14px"><b>${me.name}</b> looks a lot like ${hits.length > 1 ? 'these' : 'this one'} in your Favourites:</div>
+  <div style="display:flex;flex-direction:column;gap:8px">${hits.map(o => { const f = favInfo(o); return `<button class="pill" data-seen="${o}" style="justify-content:space-between;display:flex;gap:12px;text-align:left"><span><b>${f.name}</b><br><span class="muted" style="font-size:13px">${f.url}</span></span><span style="font-size:13px">Open ↗</span></button>`; }).join('')}</div>
+  <div style="display:flex;gap:10px;justify-content:flex-end"><button class="pill" id="m-no">Don’t save</button><button class="btn" id="m-yes">Save anyway</button></div>`);
+  $('#m-no').onclick = closeModal;
+  $('#m-yes').onclick = () => { closeModal(); toggleFav(k); done(); };
+  $$('[data-seen]').forEach(b => b.onclick = () => { closeModal(); const o = b.dataset.seen;
+    if (o[0] === 's') openPage(SITES[+o.slice(1)]); else if (o[0] === 'v') { const v = TOP[+o.slice(1)]; openPage(['YouTube','',v[2],'youtube.com/watch'], v[0]); } else openPage(['Your link','','#1E3A8A,#0F766E',o.slice(2)]); });
+}
 function likeUI(){ const v = st.favKey && st.favKey[0] === 'v'; $('#p-like').style.display = v ? 'flex' : 'none'; if (v) { $('#likev').textContent = LIKES[+st.favKey.slice(1)]; const on = st.likes.has(st.title); $('#p-like').style.background = on ? 'rgba(62,123,250,.3)' : ''; $('#p-like').lastElementChild.textContent = on ? 'Liked' : 'Like'; } }
 $('#p-like').onclick = () => { toggleLike(); likeUI(); };
 function favUI(){ likeUI(); const b = $('#p-fav'); b.style.display = st.favKey ? '' : 'none'; const on = st.favs.has(st.favKey); b.textContent = on ? '♥' : '♡'; b.style.color = on ? '#F87171' : ''; }
-$('#p-fav').onclick = () => { if (st.favKey) { toggleFav(st.favKey); favUI(); } };
+$('#p-fav').onclick = () => { if (st.favKey) saveFav(st.favKey, favUI); };
 function favPage(){ const ks = [...st.favs], ss = ks.filter(k => k[0] === 's').map(k => +k.slice(1)), vs = ks.filter(k => k[0] === 'v').map(k => +k.slice(1));
   return `<h2 class="ph">Favourites</h2>` + (!ks.length
     ? `<div class="glass" style="border-radius:24px;padding:28px;font-size:17px">Nothing here yet. Tap the heart on any site or video and it shows up here.</div>`
-    : (ss.length ? `<div class="tiles">${ss.map(i => tile(SITES[i], i)).join('')}</div>` : '') + (vs.length ? `<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:18px">${vs.map(i => vidcard(TOP[i], i)).join('')}</div>` : '')); }
+    : (ss.length ? `<div class="tiles">${ss.map(i => tile(SITES[i], i)).join('')}</div>` : '')
+      + ks.filter(k => k[0] === 'u').map(k => `<div class="glass histrow" style="display:flex;align-items:center;gap:14px;padding:14px 18px;border-radius:18px"><span style="flex:1"><b>${favInfo(k).name}</b><br><span class="muted" style="font-size:13px">${k.slice(2)}</span></span><button class="chip" data-fav="${k}">Remove</button></div>`).join('') + (vs.length ? `<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:18px">${vs.map(i => vidcard(TOP[i], i)).join('')}</div>` : '')); }
 
 // Headset status card in the sidebar
 function hsUI(){ const c = $('#hscard'); if (!c) return; const bad = sim('steamvr') && !st.vrOn;
@@ -1436,7 +1462,7 @@ function settingsPage(){
     </div></div>`; }
 
 function wireExtras(){
-  $$('[data-fav]').forEach(h => h.onclick = e => { e.stopPropagation(); toggleFav(h.dataset.fav); renderHome(); });
+  $$('[data-fav]').forEach(h => h.onclick = e => { e.stopPropagation(); saveFav(h.dataset.fav, renderHome); });
   $$('[data-hist]').forEach(b => b.onclick = () => resume(+b.dataset.hist));
   $$('[data-histx]').forEach(b => b.onclick = () => { st.hist.splice(+b.dataset.histx, 1); renderHome(); });
   const hc = $('#histclear'); if (hc) hc.onclick = () => { st.hist = []; renderHome(); };
