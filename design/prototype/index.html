@@ -946,7 +946,27 @@ function setBg(cols){
 }
 const colsOf = g => g.split(',');
 // Get started: install, the two ways to watch, and what Framecast is (and isn't)
-const adult = () => store.get('xrvp-adult') === 'on';
+// Adult sites: the setting, plus an optional PIN. With a PIN they stay hidden until it's entered,
+// and lock again when Framecast closes. (Real app: stores only a salted hash of the PIN.)
+const adultOn = () => store.get('xrvp-adult') === 'on';
+const pinSet = () => !!store.get('xrvp-adultpin');
+const adult = () => adultOn() && (!pinSet() || st.unlocked);
+function pinModal(title, sub, onOk, check){
+  modal(`<div style="display:flex;gap:12px;align-items:center"><div style="width:44px;height:44px;border-radius:12px;background:rgba(62,123,250,.2);display:flex;align-items:center;justify-content:center;flex:none"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></div><b style="font-size:20px">${title}</b></div>
+  <div class="muted" style="font-size:14px">${sub}</div>
+  <input id="m-pin" type="password" inputmode="numeric" maxlength="4" placeholder="• • • •" autocomplete="off" style="height:56px;border-radius:14px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.08);color:inherit;font-size:28px;letter-spacing:.5em;text-align:center;outline:none">
+  <div id="m-err" style="color:#FDA29B;font-size:13px;min-height:16px"></div>
+  <div style="display:flex;gap:10px;justify-content:flex-end"><button class="pill" id="m-no">Cancel</button><button class="btn" id="m-yes">OK</button></div>`);
+  const inp = $('#m-pin'); inp.focus(); inp.oninput = () => { inp.value = inp.value.replace(/\D/g, ''); $('#m-err').textContent = ''; };
+  const go = () => { const v = inp.value; if (v.length !== 4) { $('#m-err').textContent = 'Enter 4 digits'; return; }
+    if (check && v !== store.get('xrvp-adultpin')) { $('#m-err').textContent = 'That PIN isn’t right'; inp.value = ''; return; }
+    closeModal(); onOk(v); };
+  $('#m-yes').onclick = go; inp.onkeydown = e => { if (e.key === 'Enter') go(); }; $('#m-no').onclick = closeModal;
+}
+const askPin = then => pinModal('Enter your PIN', 'Adult sites are locked with a PIN.', then, true);
+function setPin(){ pinModal('Choose a 4-digit PIN', 'You’ll need it to show adult sites, change this setting or turn adult sites off. If you forget it, uninstalling Framecast resets it.', v1 =>
+  pinModal('Enter it again', 'Just to make sure.', v2 => { if (v1 !== v2) { setPin(); setTimeout(() => $('#m-err').textContent = 'The two PINs didn’t match. Try again.', 0); return; }
+    store.set('xrvp-adultpin', v1); st.unlocked = false; renderHome(); })); }
 // Sites people mark as 18+: hidden for you right away (unless adult sites are on). Your mark is sent
 // anonymously like a like, and a site joins the shared adult list once enough people mark it.
 const marked = () => JSON.parse(store.get('xrvp-marked') || '[]');
@@ -1008,7 +1028,7 @@ function renderHome(){
     + (st.extAdded ? '' : `<div class="notice" id="extcard"><div class="nicon">${ICON.puzzle}</div><div style="flex:1"><b>Add the browser button</b><span>Send any video here in one click · Chrome or Edge</span></div><button class="btn" id="addchrome">Add to Chrome</button><button class="iconbtn" id="extx" aria-label="Hide">${ICON.x}</button></div>`)
     + contRow(shelf) + shelf('Sites','sites',`<div class="tiles">${SITES.slice(0,6).map(tile).join('')}</div>`)
     + shelf('Most liked','top',`<div class="grid3">${TOP.slice(0,3).map(vidcard).join('')}</div>`);
-  else if(st.tab==='sites') m.innerHTML = search + ph('Sites','Places with VR video that play well in your headset',`<div class="chips" id="schips">${['All','180° / 360°','3D movies','Tours & places'].map((c,i)=>`<button class="chip${(st.sf||0)===i?' on':''}" data-sf="${i}">${c}</button>`).join('')}</div>`) + `<div class="tiles">${SITES.map((s,i)=>[i,s]).filter(([i])=>{const f=st.sf||0; return f===0||(f===1&&i<6)||(f===2&&(i>=6&&i<8||i===12))||(f===3&&i>=8&&i<12);}).map(([i,s])=>tile(s,i)).join('')}</div><div class="muted" style="font-size:13px">The real app lists all 33 here.</div>`;
+  else if(st.tab==='sites') m.innerHTML = search + ph('Sites','Places with VR video that play well in your headset',`<div class="chips" id="schips">${['All','180° / 360°','3D movies','Tours & places'].map((c,i)=>`<button class="chip${(st.sf||0)===i?' on':''}" data-sf="${i}">${c}</button>`).join('')}</div>`) + `<div class="tiles">${SITES.map((s,i)=>[i,s]).filter(([i])=>{const f=st.sf||0; return f===0||(f===1&&i<6)||(f===2&&(i>=6&&i<8||i===12))||(f===3&&i>=8&&i<12);}).map(([i,s])=>tile(s,i)).join('')}</div><div class="muted" style="font-size:13px">The real app lists all 33 here.</div>` + (adultOn() && pinSet() && !st.unlocked ? `<button class="pill" id="unlock18" style="align-self:flex-start">🔒 18+ sites are locked · Unlock</button>` : '');
   else if(st.tab==='top') m.innerHTML = search + ph('Most liked',"Anonymous likes from Framecast viewers · updated every hour · no accounts" + (adult() ? '' : ' · adult sites hidden')) + `<div class="grid3">${TOP.map(vidcard).join('')}</div>`;
   else if(st.tab==='fav') m.innerHTML = favPage();
   else if(st.tab==='hist') m.innerHTML = histPage();
@@ -1390,7 +1410,9 @@ function settingsPage(){
     <div style="display:flex;flex-direction:column;gap:18px">
       ${card('Appearance', row('Theme', 'Match Windows follows your Windows light or dark setting. The headset follows it too.', `<div class="seg">${Object.entries(THEMES).map(([k,v])=>`<button data-theme="${k}" class="${(store.get('xrvp-theme')||'system')===k?'on':''}">${v}</button>`).join('')}</div>`))}
       ${card('Updates', row('Update channel', ch === 'beta' ? 'Beta: new things first, may have bugs' : 'Normal: tested releases', `<div class="seg"><button data-chan="normal" class="${ch === 'normal' ? 'on' : ''}">Normal</button><button data-chan="beta" class="${ch === 'beta' ? 'on' : ''}">Beta</button></div>`))}
-      ${card('Content', row('Adult (18+) sites', adult() ? 'On. Adult sites can open in VR and appear in Sites, search and Most liked.' : 'Off. Framecast won’t open sites on its adult list and hides them from Sites, search and Most liked.', sw('adult', adult()))
+      ${card('Content', row('Adult (18+) sites', adultOn() ? 'On. Adult sites can open in VR and appear in Sites, search and Most liked.' : 'Off. Framecast won’t open sites on its adult list and hides them from Sites, search and Most liked.', sw('adult', adultOn()))
+        + (adultOn() ? row('Lock adult sites with a PIN', !pinSet() ? 'Hide them until a 4-digit PIN is entered. Handy on a shared PC.' : st.unlocked ? 'Unlocked until you close Framecast.' : 'Locked. Adult sites stay hidden until you enter your PIN.',
+            `<div style="display:flex;gap:8px;align-items:center">${pinSet() ? (st.unlocked ? '<button class="vc setbtn" id="set-lock">Lock now</button>' : '<button class="vc setbtn" id="set-unlock">Unlock</button>') : ''}${sw('adultpin', pinSet())}</div>`) : '')
         + row('Sites you marked 18+', marked().length ? marked().join(' · ') : 'None yet. Use “Mark this site as 18+” on any site’s page.', marked().length ? `<button class="vc setbtn" id="set-unmark">Clear</button>` : ''))}
       ${card('Privacy', row('Share my likes anonymously', 'Counts your likes in Most liked. Sends only the video link and title with a random install number, never who you are.', sw('sharelikes', shareLikes()))
         + row('Keep an error log', 'Stays on this PC. Nothing is sent unless you press Report a problem.', sw('log', store.get('xrvp-log') !== 'off'))
@@ -1408,12 +1430,15 @@ function wireExtras(){
     if (k === 'chips') { store.set('xrvp-chips', document.body.classList.contains('nochips') ? 'on' : 'off'); chipsUI(); }
     else if (k === 'lefty') { store.set('xrvp-lefty', lefty() ? 'off' : 'on'); handUI(); }
     else if (k === 'pin') { store.set('xrvp-pin', pinned() ? 'off' : 'on'); }
-    else if (k === 'adult') { if (adult()) store.set('xrvp-adult', 'off'); else { ageGate(); return; } }
+    else if (k === 'adult') { if (adultOn()) { if (pinSet()) { askPin(() => { store.set('xrvp-adult', 'off'); renderHome(); }); return; } store.set('xrvp-adult', 'off'); } else { ageGate(); return; } }
+    else if (k === 'adultpin') { if (pinSet()) { askPin(() => { store.set('xrvp-adultpin', ''); st.unlocked = false; renderHome(); }); } else setPin(); return; }
     else if (k === 'direct') { store.set('xrvp-direct', direct() ? 'off' : 'on'); }
     else if (k === 'sharelikes') { store.set('xrvp-sharelikes', shareLikes() ? 'off' : 'on'); }
     else store.set('xrvp-log', store.get('xrvp-log') === 'off' ? 'on' : 'off');
     renderHome(); });
   { const u = $('#set-unmark'); if (u) u.onclick = () => { store.set('xrvp-marked', '[]'); renderHome(); }; }
+  $$('#set-unlock,#unlock18').forEach(b => b.onclick = () => askPin(() => { st.unlocked = true; renderHome(); }));
+  { const l = $('#set-lock'); if (l) l.onclick = () => { st.unlocked = false; renderHome(); }; }
   $$('[data-theme]').forEach(b => b.onclick = () => { store.set('xrvp-theme', b.dataset.theme); themeUI(); renderHome(); });
   $$('[data-chan]').forEach(b => b.onclick = () => { store.set('xrvp-channel', b.dataset.chan); renderHome(); });
   const w = $('#set-walk'); if (w) w.onclick = () => { store.set('xrvp-walk', ''); w.textContent = '✓ Next time in VR'; };
