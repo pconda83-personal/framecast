@@ -284,3 +284,22 @@ test('the home page offers a newer version, and Download asks the app to open it
   assert.ok(calls.includes('skipupdate:1.2.0'), calls.join(' '));
   await page.close();
 });
+
+test('Help: the pin switch, and controller labels that follow what you are doing', { skip }, async () => {
+  const page = await open('/blank');
+  const got = await page.evaluate(() => {
+    const { helpTarget, controllerLines, HELP_W, HELP_H } = window.__xrvp;
+    const line = (role, s, key) => (controllerLines(role, s).find(l => l[0] === key) || [])[1];
+    return {
+      pin: helpTarget({ u: 200 / HELP_W, v: 1 - (HELP_H - 78) / HELP_H }).id,
+      close: helpTarget({ u: 0.5, v: 0.5 }).id,
+      hidden: line('move', {}, 'Trigger'),
+      open: line('move', { menu: true }, 'Trigger'),
+      picking: line('move', { menu: true, picking: true }, 'Trigger'),
+      flatZoom: line('zoom', {}, 'Stick ↑↓'),
+      sphereZoom: line('zoom', { sphere: true }, 'Stick ↑↓'),
+    };
+  });
+  assert.deepEqual(got, { pin: 'pin', close: 'helpclose', hidden: 'Show the menu', open: 'Click a button',
+    picking: 'Pick a format', flatZoom: 'Screen size', sphereZoom: 'Zoom' });
+});

@@ -144,10 +144,11 @@
     ['🏠 Room', 'Show your room around the video (on / off)'],
     ['👁 Passthrough', 'Hide the video and see only your room'],
     ['✕ Exit VR / ↩ Chrome', 'Leave VR / go to Chrome to send another video'],
-    ['🏠 App', 'Leave VR and go back to the app home (your sites & favourites)'],
+    ['🏠 App', 'Back to the app home (your sites and favourites)'],
   ];
-  const HELP_W = 1400, HELP_H = 120 + HELP_ROWS.length * 62 + 60;
-  function drawHelp(ctx) {
+  const HELP_W = 1400, HELP_H = 120 + HELP_ROWS.length * 62 + 150;
+  const PIN = { x: 50, y: HELP_H - 120, w: 560, h: 84 };   // the "Pin on controllers" switch at the bottom
+  function drawHelp(ctx, pinned) {
     ctx.fillStyle = '#16181d'; ctx.fillRect(0, 0, HELP_W, HELP_H);
     ctx.strokeStyle = '#1a73e8'; ctx.lineWidth = 6; ctx.strokeRect(3, 3, HELP_W - 6, HELP_H - 6);
     ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
@@ -159,9 +160,44 @@
       ctx.fillStyle = '#8ab4f8'; ctx.font = 'bold 34px Segoe UI, sans-serif'; ctx.fillText(k, 50, y);
       ctx.fillStyle = '#e8e8ea'; ctx.font = '34px Segoe UI, sans-serif'; ctx.fillText(v, 520, y);
     });
-    ctx.fillStyle = '#9aa0a6'; ctx.font = '28px Segoe UI, sans-serif'; ctx.textAlign = 'center';
-    ctx.fillText('Click this card to close it', HELP_W / 2, HELP_H - 38);
+    ctx.fillStyle = pinned ? '#1a73e8' : '#2a2d35'; ctx.fillRect(PIN.x, PIN.y, PIN.w, PIN.h);
+    ctx.fillStyle = '#fff'; ctx.font = 'bold 34px Segoe UI, sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText(pinned ? '📌 Pinned on controllers: on' : '📌 Pin on controllers', PIN.x + PIN.w / 2, PIN.y + PIN.h / 2);
+    ctx.fillStyle = '#9aa0a6'; ctx.font = '28px Segoe UI, sans-serif'; ctx.textAlign = 'right';
+    ctx.fillText('Click anywhere else to close', HELP_W - 50, PIN.y + PIN.h / 2);
   }
+  // What the pointer is on, on the help card: the pin switch, or anywhere else (closes it).
+  function helpTarget(uv) {
+    const x = uv.u * HELP_W, y = (1 - uv.v) * HELP_H;
+    return { id: x >= PIN.x && x <= PIN.x + PIN.w && y >= PIN.y && y <= PIN.y + PIN.h ? 'pin' : 'helpclose' };
+  }
+
+  // ---------- labels pinned on the controllers (Help → Pin on controllers) ----------
+  // A small card floating just above each controller, saying what its buttons do right now.
+  const LABEL_W = 760, LABEL_H = 300;
+  // The lines for one controller. role: 'zoom' (left stick), 'move' (right stick) or 'both' (only one
+  // controller). s: what's happening (menu open, picking a format, 180/360 video, dragging).
+  function controllerLines(role, s) {
+    const trigger = s.picking ? 'Pick a format' : s.menu ? 'Click a button' : 'Show the menu';
+    const lines = [['Trigger', trigger], ['Grip', s.dragging ? 'Move your hand to drag' : s.menu ? 'Hide the menu' : 'Show the menu · hold to drag']];
+    const zoom = s.sphere ? 'Zoom' : 'Screen size';
+    if (role === 'zoom') lines.push(['Stick ↑↓', zoom], ['Stick ←→', 'Back / forward 10 s']);
+    if (role === 'move') lines.push(['Stick', s.sphere ? '←→ turn · ↑↓ tilt' : 'Not used here'], ['Stick click', s.sphere ? 'Face the front' : 'Show the menu']);
+    if (role === 'both') lines.push(['Stick ↑↓', zoom], ['Stick ←→', s.sphere ? 'Turn the view' : 'Back / forward 10 s']);
+    return lines;
+  }
+  function drawLabel(ctx, lines) {
+    ctx.clearRect(0, 0, LABEL_W, LABEL_H);
+    ctx.fillStyle = 'rgba(22,24,29,0.92)'; ctx.fillRect(0, 0, LABEL_W, LABEL_H);
+    ctx.fillStyle = '#1a73e8'; ctx.fillRect(0, 0, 8, LABEL_H);
+    ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
+    lines.forEach(([k, v], i) => {
+      const y = 40 + i * 72;
+      ctx.fillStyle = '#8ab4f8'; ctx.font = 'bold 34px Segoe UI, sans-serif'; ctx.fillText(k, 30, y);
+      ctx.fillStyle = '#fff'; ctx.font = '34px Segoe UI, sans-serif'; ctx.fillText(v, 230, y);
+    });
+  }
+
   // The help card sits just above the menu, facing you the same way.
   const helpPanel = menu => {
     const w = 1.25, h = w * HELP_H / HELP_W;

@@ -52,9 +52,11 @@
     const menuTex = r.makeTex(false);
     const helpCanvas = document.createElement('canvas');
     helpCanvas.width = HELP_W; helpCanvas.height = HELP_H;
-    drawHelp(helpCanvas.getContext('2d'));
     const helpTex = r.makeTex(false);
-    r.upload(helpTex, helpCanvas);
+    let pinned = localStorage.getItem('xrvpPinLabels') === '1';   // Help → Pin on controllers, remembered
+    const drawHelpCard = () => { drawHelp(helpCanvas.getContext('2d'), pinned); r.upload(helpTex, helpCanvas); };
+    drawHelpCard();
+    const labels = new Map();   // controller -> { canvas, tex, text }: its pinned label
 
     let mode = modeById(modeId);
     const screen = { dist: 3.5, width: 6.5, y: 0 };   // ~85° wide: fills most of the view
@@ -121,6 +123,7 @@
       else if (id === 'help') st.help = !st.help;
       else if (id === 'rotate') view.rot = (view.rot + 1) % 4;
       else if (id === 'helpclose') st.help = false;
+      else if (id === 'pin') { pinned = !pinned; localStorage.setItem('xrvpPinLabels', pinned ? '1' : '0'); drawHelpCard(); }
       else if (id === 'room' && canSee) { view.room = !view.room; localStorage.setItem('xrvpRoom', view.room ? '1' : '0'); }
       else if (id === 'see' && canSee) view.see = !view.see;
       st.menuDirty = true;
@@ -203,6 +206,30 @@
     }
     const GRAB_GAIN = 1;     // 1:1: the picture stays under your hand, like really grabbing it
 
+    // Which stick job a controller has (see the joystick roles in handleInput).
+    const roleOf = src => src.handedness === 'left' ? 'zoom' : (src.handedness === 'right' && session.inputSources.length > 1) ? 'move' : 'both';
+
+    // The pinned labels: a card just above each controller, turned toward you, redrawn when its text
+    // changes. Returns what to draw: [{ m: model matrix, tex }].
+    function labelQuads(frame, head) {
+      const quads = [];
+      for (const src of session.inputSources) {
+        const pose = src.gripSpace && frame.getPose(src.gripSpace, ref);
+        if (!pose) continue;
+        const lines = controllerLines(roleOf(src), { menu: !!st.menu, picking: st.picking, sphere: mode.kind === 'sphere', dragging: wasDrag({ inputSource: src }) });
+        let l = labels.get(src);
+        if (!l) { l = { canvas: document.createElement('canvas'), tex: r.makeTex(false), text: '' }; l.canvas.width = LABEL_W; l.canvas.height = LABEL_H; labels.set(src, l); }
+        const text = JSON.stringify(lines);
+        if (text !== l.text) { drawLabel(l.canvas.getContext('2d'), lines); r.upload(l.tex, l.canvas); l.text = text; }
+        const p = pose.transform.position, c = [p.x, p.y + 0.09, p.z];
+        let nx = head.x - c[0], nz = head.z - c[2];
+        const len = Math.hypot(nx, nz) || 1; nx /= len; nz /= len;
+        const panel = { c, r: [nz, 0, -nx], u: [0, 1, 0], n: [nx, 0, nz] };
+        quads.push({ m: panelMatrix(panel, 0.17, 0.17 * LABEL_H / LABEL_W), tex: l.tex });
+      }
+      return quads;
+    }
+
     function handleInput(frame) {
       handleDrag(frame);
       st.pointer = null;
@@ -218,7 +245,7 @@
             const onHelp = hp ? hitPanel(hp, o, d) : null;
             const hit = onHelp || hitPanel(st.menu, o, d);
             if (hit) {
-              const ph = { src, target: onHelp ? { id: 'helpclose' } : menuTarget(hit, st.picking), uv: hit, panel: onHelp ? hp : st.menu };
+              const ph = { src, target: onHelp ? helpTarget(onHelp) : menuTarget(hit, st.picking), uv: hit, panel: onHelp ? hp : st.menu };
               st.hits.set(src, ph);
               if (!st.pointer || src.handedness === 'right') st.pointer = ph;
             }
@@ -231,8 +258,7 @@
         // Joystick roles. Left stick: zoom (up/down) and skip (left/right).
         // Right stick: move the view (turn left/right, tilt up/down); click it to face the front again.
         // With only one controller, that stick turns (left/right) and zooms (up/down).
-        const pads = session.inputSources.length;
-        const role = h === 'left' ? 'zoom' : (h === 'right' && pads > 1) ? 'move' : 'both';
+        const role = roleOf(src);
         const sphere = mode.kind === 'sphere';
         gp.buttons.forEach((b, i) => {
           const key = h + i, was = st.prev[key];
@@ -311,6 +337,7 @@
       gl.clearColor(0, 0, 0, canSee && (view.room || view.see) ? 0 : 1);   // alpha 0 = your room shows through
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
       const p = pose.transform.position;
+      const pins = pinned ? labelQuads(frame, p) : [];
       r.begin();
       for (const v of pose.views) {
         const vp = layer.getViewport(v);
@@ -326,6 +353,7 @@
             r.drawQuad(pv, panelMatrix(pp, 0.018, 0.018, off), null, [1, 1, 1, 1]);
           }
         }
+        for (const q of pins) r.drawQuad(pv, q.m, q.tex);
       }
       r.end();
     }
