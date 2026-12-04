@@ -6,6 +6,7 @@
 // Right-click menus do the same without the card.
 
 importScripts('channel.js');   // CHANNEL: which app to talk to (the normal app or the Beta)
+importScripts('look.js');      // modeFrom: the video's format, as the app works it out
 
 const isWeb = u => /^https?:\/\//i.test(u || '');
 
@@ -21,6 +22,15 @@ function describeVideos() {
     }
     return best;
   };
+  // The picture's layout, if look.js was put in the page first and the site lets us read the picture.
+  const look = v => {
+    if (typeof lookAtFrame !== 'function' || v.readyState < 2 || !v.videoWidth) return null;
+    try {
+      const a = lookAtFrame(v);
+      return { layout: a.sbs === null && a.tb === null ? null : layoutFrom(a.sbs, a.tb), ar: v.videoWidth / v.videoHeight,
+        wrap: { mono: a.wrapMono === 1, sbs: a.wrapSbs === 1, tb: a.wrapTb === 1 } };
+    } catch { return null; }
+  };
   return [...document.querySelectorAll('video')].map(v => {
     const r = v.getBoundingClientRect();
     const sources = [...v.querySelectorAll('source')].map(s => {
@@ -34,7 +44,7 @@ function describeVideos() {
       playing: !v.paused, muted: v.muted, loop: v.loop, area: r.width * r.height,
       w: r.width, h: r.height, ready: v.readyState, live: v.duration === Infinity,
       visible: r.width > 0 && r.height > 0 && getComputedStyle(v).visibility !== 'hidden',
-      title: document.title,
+      title: document.title, look: look(v),
     };
   });
 }
@@ -54,6 +64,7 @@ const VIDEO_PAGE = /youtube\.com\/(watch|shorts|live)|youtu\.be\/|vimeo\.com\/\d
 
 async function findVideo(tab) {
   try {
+    await chrome.scripting.executeScript({ target: { tabId: tab.id, allFrames: true }, files: ['look.js'] }).catch(() => {});
     const res = await chrome.scripting.executeScript({ target: { tabId: tab.id, allFrames: true }, func: describeVideos });
     const all = res.flatMap(r => r.result || []).filter(isMainVideo);
     const score = v => (v.playing ? 10 : 0) + (!v.muted ? 6 : 0) + (!v.loop ? 4 : 0) + (v.duration > 120 ? 6 : 0)
@@ -167,15 +178,21 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
   answer.then(reply, () => reply(null));
   return true;   // the reply comes later
 });
-// What the card shows: the video's title, or null when there's nothing to send.
+// What the card shows: the video's title and format, or null when there's nothing to send.
 // After a robot check (backFromApp) only a real video counts: until then it's { robot: true }.
 async function findForCard(tab) {
   if (!isWeb(tab.url)) return { video: null };
   const v = await findVideo(tab);
   const robot = !!(await chrome.storage.session.get(robotKey(tab)))[robotKey(tab)];
-  if (v) { if (robot) await passedCheck(tab); return { video: { title: v.title } }; }
+  if (v) {
+    if (robot) await passedCheck(tab);
+    const look = v.look || {};
+    const mode = modeFrom({ ...look, text: v.title + ' ' + tab.url });   // null: the app decides in the headset
+    return { video: { title: v.title, mode, by: look.layout ? 'picture' : 'title' } };
+  }
   if (robot) return { video: null, robot: true };
-  return { video: VIDEO_PAGE.test(tab.url) ? { title: tab.title || '' } : null };   // a video page still loading
+  if (!VIDEO_PAGE.test(tab.url)) return { video: null };
+  return { video: { title: tab.title || '', mode: modeFrom({ text: (tab.title || '') + ' ' + tab.url }), by: 'title' } };   // a video page still loading
 }
 
 chrome.runtime.onInstalled.addListener(() => {

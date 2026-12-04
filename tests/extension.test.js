@@ -134,3 +134,12 @@ test('a page sent back from a robot check is marked until a real video shows', a
   await ext.message({ type: 'back', url: 'javascript:alert(1)' }, t);
   assert.equal(ext.tabs.length, 1, 'only web pages');
 });
+
+test('the card shows the format worked out from the picture, else from the title', async () => {
+  const sbs = loadExtension({ videos: [video({ look: { layout: 'sbs', ar: 2, wrap: {} } })] });
+  assert.deepEqual({ ...(await sbs.findForCard(tab('https://a.com/watch'))).video }, { title: 'A video', mode: '180sbs', by: 'picture' });
+  const words = loadExtension({ videos: [video({ title: 'Beach 360', look: null })] });
+  assert.equal((await words.findForCard(tab('https://a.com/watch'))).video.mode, '360mono');
+  const none = loadExtension({ videos: [video({ look: null })] });
+  assert.equal((await none.findForCard(tab('https://a.com/watch'))).video.mode, null, 'nothing to go on: Auto');
+});

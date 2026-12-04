@@ -8,27 +8,19 @@
   if (old) return old.remove();   // a second click closes the card
 
   const COUNTDOWN_MS = 4000;
-  // The player's formats (ids from page/formats.js): short name, long name, why it might be picked.
+  // The player's formats (ids from page/formats.js): short name, long name, and why it was picked
+  // from the title, and from the picture (background.js works it out with look.js, as the app does).
   const FORMATS = {
-    auto:      ['Auto', 'Framecast looks at the picture', 'Framecast looks at the picture and picks'],
-    flat:      ['Flat 2D', 'Flat screen (2D)', 'A normal video on a big screen'],
-    sbs3d:     ['3D SBS', '3D screen, side by side', 'Two pictures side by side'],
-    tb3d:      ['3D TB', '3D screen, top/bottom', 'Two pictures top and bottom'],
-    '180sbs':  ['180° 3D', '180° 3D, side by side', 'Found “VR180” in the title'],
-    '180mono': ['180° 2D', '180° 2D', 'Found “180” in the title'],
-    '360mono': ['360° 2D', '360° 2D', 'Found “360” in the title'],
-    '360tb':   ['360° 3D TB', '360° 3D, top/bottom', 'Found “360” and “top/bottom” in the title'],
-    '360sbs':  ['360° 3D SBS', '360° 3D, side by side', 'Found “360” and “3D” in the title'],
+    auto:      ['Auto', 'Framecast looks at the picture', 'Framecast checks the picture once it plays', ''],
+    flat:      ['Flat 2D', 'Flat screen (2D)', 'A normal video on a big screen', 'A normal picture, one view'],
+    sbs3d:     ['3D SBS', '3D screen, side by side', 'Found “SBS” in the title', 'The left and right halves match'],
+    tb3d:      ['3D TB', '3D screen, top/bottom', 'Found “top/bottom” in the title', 'The top and bottom halves match'],
+    '180sbs':  ['180° 3D', '180° 3D, side by side', 'Found “VR180” in the title', 'The left and right halves match, each one square'],
+    '180mono': ['180° 2D', '180° 2D', 'Found “180” in the title', 'Found “180” in the title'],
+    '360mono': ['360° 2D', '360° 2D', 'Found “360” in the title', 'The picture’s left and right edges join up'],
+    '360tb':   ['360° 3D TB', '360° 3D, top/bottom', 'Found “360” and “top/bottom” in the title', 'The top and bottom halves match and wrap around'],
+    '360sbs':  ['360° 3D SBS', '360° 3D, side by side', 'Found “360” and “3D” in the title', 'The left and right halves match and wrap around'],
   };
-
-  // A first guess from words in the title or address. The app checks the picture itself when it's Auto.
-  function guessFormat(text) {
-    const t = text.toLowerCase();
-    if (/\b360/.test(t)) return /\b(tb|top.?bottom|over.?under)\b/.test(t) ? '360tb' : /\b(sbs|3d|stereo)\b/.test(t) ? '360sbs' : '360mono';
-    if (/\b(vr ?)?180\b/.test(t)) return /\b(2d|mono)\b/.test(t) ? '180mono' : '180sbs';
-    if (/\b(sbs|side.?by.?side|3d)\b/.test(t)) return 'sbs3d';
-    return 'auto';
-  }
 
   // A small picture of a format: the frame (round for 180°/360°, with the number), split for the two eyes.
   function pic(id, w) {
@@ -109,7 +101,7 @@
   const $ = id => root.getElementById(id);
   document.documentElement.appendChild(host);
 
-  let mode = 'auto', auto = true, timer;
+  let mode = 'auto', auto = true, by = 'title', timer;
   const ask = msg => chrome.runtime.sendMessage(msg);   // background.js answers for this tab
   const close = (after = 0) => setTimeout(() => {
     host.remove(); clearTimeout(timer);
@@ -132,12 +124,12 @@
     $('fmt').textContent = FORMATS[mode][0];
     $('long').textContent = FORMATS[mode][1];
     $('why').replaceChildren(Object.assign(document.createElement('b'), { textContent: auto ? 'Auto: ' : 'Your choice: ' }),
-      auto ? FORMATS[mode][2] : 'remembered for this video next time');
+      !auto ? 'remembered for this video next time' : by === 'picture' && mode !== 'auto' ? FORMATS[mode][3] : FORMATS[mode][2]);
   }
   // Hands the video to the app; the card goes once Chrome has passed it on.
   async function send() {
     busy('Sending to Framecast', `As ${FORMATS[mode][0]} · pausing the video here…`);
-    await ask({ type: 'send', mode: mode === 'auto' ? undefined : mode });
+    await ask({ type: 'send', mode: mode === 'auto' ? undefined : mode });   // the format shown is the one it opens in
     close(900);
   }
   async function openHome(title, text) {
@@ -173,7 +165,8 @@
     const found = await ask({ type: 'find' });
     if (found && found.robot) { $('busy').hidden = true; $('robot').hidden = false; return; }
     if (!found || !found.video) return openHome('Opening Framecast home', 'No video on this page, so we’ll take you to the app.');
-    mode = guessFormat(found.video.title + ' ' + location.href);
+    mode = FORMATS[found.video.mode] ? found.video.mode : 'auto';
+    by = found.video.by;
     showFormat();
     $('busy').hidden = true; $('found').hidden = false;
     requestAnimationFrame(() => requestAnimationFrame(() => { $('count').style.width = '0'; }));

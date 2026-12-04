@@ -15,7 +15,7 @@ module.exports = [
   { files: ['**/*.js'], languageOptions: { ecmaVersion: 2023, sourceType: 'commonjs', globals: globals.node }, rules },
   { files: ['extension/**/*.js'], languageOptions: { sourceType: 'script', globals: { ...globals.browser, ...globals.webextensions } } },
   { files: ['extension/background.js', 'extension/launch.js'], languageOptions: { globals: { CHANNEL: 'readonly' } } },
-  { files: ['extension/background.js'], languageOptions: { globals: { importScripts: 'readonly' } } },
+  { files: ['extension/background.js'], languageOptions: { globals: { importScripts: 'readonly', lookAtFrame: 'readonly', layoutFrom: 'readonly', modeFrom: 'readonly' } } },   // look.js
   // Node files that hand functions to Chrome to run in a page (puppeteer's page.evaluate).
   { files: ['app/browser.js', 'scripts/make-store-images.js', 'tests/*.browser.test.js'], languageOptions: { globals: { ...globals.node, ...globals.browser } } },
   { files: ['app/vr-videos.js', 'app/video-key.js'], languageOptions: { sourceType: 'script', globals: { ...globals.browser, module: 'writable' } } },

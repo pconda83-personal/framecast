@@ -60,46 +60,7 @@
     return video.__xrvpReadable;
   }
 
-  let sampleCanvas = null;
-  function grabFrame(video) {
-    const ar = video.videoWidth / video.videoHeight;
-    const w = 192, h = Math.max(24, Math.min(192, Math.round(w / ar))) & ~1;
-    sampleCanvas = sampleCanvas || document.createElement('canvas');
-    sampleCanvas.width = w; sampleCanvas.height = h;
-    const g = sampleCanvas.getContext('2d', { willReadFrequently: true });
-    g.drawImage(video, 0, 0, w, h);
-    const d = g.getImageData(0, 0, w, h).data;      // throws if the site forbids reading the picture
-    const lum = new Float32Array(w * h);
-    for (let i = 0; i < lum.length; i++) lum[i] = 0.299 * d[i * 4] + 0.587 * d[i * 4 + 1] + 0.114 * d[i * 4 + 2];
-    return { lum, w, h };
-  }
-  // How alike two areas of the frame are (1 = identical pattern); null if an area is too plain to tell.
-  function alike(f, ax, ay, bx, by, w, h) {
-    let sa = 0, sb = 0, saa = 0, sbb = 0, sab = 0;
-    const n = w * h;
-    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-      const a = f.lum[(ay + y) * f.w + ax + x], b = f.lum[(by + y) * f.w + bx + x];
-      sa += a; sb += b; saa += a * a; sbb += b * b; sab += a * b;
-    }
-    const va = saa - sa * sa / n, vb = sbb - sb * sb / n;
-    if (va < n * 36 || vb < n * 36) return null;
-    return (sab - sa * sb / n) / Math.sqrt(va * vb);
-  }
-  const best = vals => { const v = vals.filter(x => x !== null); return v.length ? Math.max(...v) : null; };
-  // Do the left and right edges of this area join up (a 360° picture)?
-  function wraps(f, x0, y0, w, h) {
-    const edge = alike(f, x0, y0, x0 + w - 2, y0, 2, h);
-    const ctrl = alike(f, x0, y0, x0 + Math.round(w / 3), y0, 2, h);
-    if (edge === null) return null;
-    return edge > 0.8 && edge - (ctrl ?? 0) > 0.15 ? 1 : 0;
-  }
-  function analyzeFrame(video) {
-    const f = grabFrame(video), { w, h } = f, hw = w >> 1, hh = h >> 1, m = 6;
-    const sbs = [], tb = [];
-    for (let s = -m; s <= m; s++) sbs.push(alike(f, m, 0, hw + m + s, 0, hw - 2 * m, h));       // 3D eyes are slightly shifted
-    for (let s = -m; s <= m; s += 2) for (let u = -2; u <= 2; u++) tb.push(alike(f, m, 2, m + s, hh + 2 + u, w - 2 * m, hh - 4));
-    return { sbs: best(sbs), tb: best(tb), wrapMono: wraps(f, 0, 0, w, h), wrapSbs: wraps(f, 0, 0, hw, h), wrapTb: wraps(f, 0, 0, w, hh) };
-  }
+  // The picture check itself (lookAtFrame, layoutFrom, modeFrom) is extension/look.js, shared with the extension's card.
   // Look at a few different moments of the video (one frame can be a black or plain title card).
   function sampleLooks(video) {
     if (!video || video.readyState < 2 || video.seeking || !video.videoWidth) return;
@@ -108,7 +69,7 @@
     if (L.blocked || L.tries >= 8 || performance.now() - L.lastAt < 1500 || video.currentTime === L.lastT) return;
     L.lastAt = performance.now(); L.lastT = video.currentTime; L.tries++;
     try {
-      const a = analyzeFrame(video);
+      const a = lookAtFrame(video);
       for (const k of ['sbs', 'tb', 'wrapMono', 'wrapSbs', 'wrapTb']) if (a[k] !== null) L[k].push(a[k]);
     } catch { L.blocked = true; }
   }
@@ -117,51 +78,21 @@
     const L = looks.get(video);
     if (!L || (!L.sbs.length && !L.tb.length)) return { layout: null };
     const sbs = avg(L.sbs), tb = avg(L.tb), n = Math.max(L.sbs.length, L.tb.length);
-    let layout = null;
-    if (sbs !== null && sbs > 0.8 && (tb === null || sbs >= tb)) layout = 'sbs';
-    else if (tb !== null && tb > 0.8) layout = 'tb';
-    else if ((sbs === null || sbs < 0.6) && (tb === null || tb < 0.6)) layout = 'mono';
+    const layout = layoutFrom(sbs, tb);
     const wr = k => L[k].length ? avg(L[k]) > 0.5 : false;
     return { layout, sure: n >= 2, sbs, tb, wrap: { mono: wr('wrapMono'), sbs: wr('wrapSbs'), tb: wr('wrapTb') } };
   }
-  const near = (x, a, tol = 0.1) => Math.abs(x - a) <= tol;
-
   function guessMode(video) {
     const mem = rememberedMode();
     if (mem && MODES.some(m => m.id === mem)) return mem;
     let src = '';
     try { src = decodeURIComponent(video.currentSrc || video.src || ''); } catch { src = video.currentSrc || ''; }
-    const text = ((video.dataset.title || '') + ' ' + src + ' ' + document.title).toLowerCase();
-    const tbT  = /(_|-|\b)(tb|ou|3dv)(_|-|\b)|top.?bottom|over.?under/.test(text);
-    const sbsT = /(_|-|\b)(sbs|lr|3dh)(_|-|\b)|side.?by.?side/.test(text);
-    const t360 = /(^|[^0-9])360([^0-9p]|$)/.test(text);
-    const t180 = /(^|[^0-9])180([^0-9p]|$)|vr180/.test(text);
-    const vrish = /vr\b|\bvr|oculus|3d|stereo/.test(text);   // also matches site names ending in 'vr'
-    const ar = video.videoWidth && video.videoHeight ? video.videoWidth / video.videoHeight : 0;
     const P = pictureLayout(video);
-    const layout = P.layout || (tbT ? 'tb' : sbsT ? 'sbs' : null);
-
-    if (layout === 'sbs') {
-      if (P.wrap && P.wrap.sbs || (t360 && !t180)) return '360sbs';
-      if (near(ar, 2, 0.15) || t180 || vrish) return '180sbs';   // each eye square: a VR180 video
-      return 'sbs3d';                                              // a 3D movie
-    }
-    if (layout === 'tb') {
-      if (P.wrap && P.wrap.tb || t360 || near(ar, 1, 0.1)) return '360tb';
-      return 'tb3d';
-    }
-    if (layout === 'mono') {
-      if (P.wrap && P.wrap.mono && near(ar, 2, 0.1) || (t360 && near(ar, 2, 0.15))) return '360mono';
-      if (t180 && near(ar, 1, 0.15)) return '180mono';
-      return 'flat';
-    }
-    // Picture not readable yet: words and shape only.
-    if (t360) return '360mono';
-    if (t180) return '180sbs';
-    if (vrish && near(ar, 2, 0.2)) return '180sbs';   // e.g. 5400x2700 VR video
-    const site = siteMode();
-    if (site && MODES.some(m => m.id === site)) return site;
-    return 'flat';
+    const id = modeFrom({ layout: P.layout, wrap: P.wrap, text: (video.dataset.title || '') + ' ' + src + ' ' + document.title,
+      ar: video.videoWidth && video.videoHeight ? video.videoWidth / video.videoHeight : 0 });
+    if (id) return id;
+    const site = siteMode();   // nothing to go on: the format last used on this site
+    return site && MODES.some(m => m.id === site) ? site : 'flat';
   }
   // The order the in-VR Format button goes through: best guess, then the formats most like it.
   function formatOrder(video, current) {

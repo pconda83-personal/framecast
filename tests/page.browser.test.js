@@ -78,7 +78,7 @@ test('format guess from the picture: two matching halves mean 3D', { skip }, asy
     localStorage.clear();
     // The format code looks at most once every 1.5 s, counted from page load.
     await new Promise(r => setTimeout(r, Math.max(0, 1600 - performance.now())));
-    const { analyzeFrame, sampleLooks, pictureLayout, guessMode, formatOrder } = window.__xrvp;
+    const { lookAtFrame, sampleLooks, pictureLayout, guessMode, formatOrder } = window.__xrvp;
     // A frame of random blocks; for 3D, the same blocks in both halves.
     function frame(w, h, layout) {
       const c = document.createElement('canvas'); c.width = w; c.height = h;
@@ -100,7 +100,7 @@ test('format guess from the picture: two matching halves mean 3D', { skip }, asy
     for (const [name, w, h, layout] of [['sbs180', 1920, 960, 'sbs'], ['sbsMovie', 1920, 1080, 'sbs'],
       ['tbSquare', 1024, 1024, 'tb'], ['flat', 1280, 720, null]]) {
       const c = frame(w, h, layout);
-      const a = analyzeFrame(c);
+      const a = lookAtFrame(c);
       sampleLooks(c);
       out[name] = { sbs: a.sbs > 0.8, tb: a.tb > 0.8, layout: pictureLayout(c).layout, mode: guessMode(c) };
       if (name === 'sbs180') out.order = formatOrder(c, 'flat');
