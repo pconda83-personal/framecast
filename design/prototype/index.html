@@ -538,6 +538,7 @@ body.light #lookhint{background:rgba(246,247,250,.85);color:#14161C}
     <button class="nav" data-tab="fav"><svg class="i" viewBox="0 0 24 24"><path d="M12 20s-7-4.5-9-9a4.5 4.5 0 0 1 9-3 4.5 4.5 0 0 1 9 3c-2 4.5-9 9-9 9z"/></svg>Favourites</button>
     <button class="nav" data-tab="hist"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>History</button>
     <div class="navsec">App</div>
+    <button class="nav" data-tab="start"><svg class="i" viewBox="0 0 24 24"><path d="M5 3v18l15-9z"/></svg>Get started</button>
     <button class="nav" data-tab="help"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14"/><path d="M12 17.5v.01"/></svg>Help</button>
     <button class="nav" data-tab="settings"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/></svg>Settings</button>
     <div style="flex:1"></div>
@@ -561,6 +562,7 @@ body.light #lookhint{background:rgba(246,247,250,.85);color:#14161C}
       <div class="fmt" id="fmts"></div>
       <div style="display:flex;gap:8px"><button class="sb">Paste link</button><button class="sb">Copy link</button></div>
       <div style="display:flex;gap:8px"><button class="sb" id="p-home">Home</button><button class="sb" id="p-controls">Controls</button></div>
+      <button class="sb" id="p-adult" style="font-size:12px;opacity:.8">Mark this site as 18+</button>
     </div>
     <div style="display:flex;gap:8px"><button class="sb" id="p-more">More</button><button class="sb" id="p-fav" aria-label="Favourite" title="Favourite" style="flex:none;width:44px;font-size:17px">♡</button><button class="sb" id="p-home2" aria-label="App home" title="App home" style="flex:none;width:44px;font-size:16px">⌂</button><button class="sb" id="p-min" aria-label="Collapse" style="flex:none;width:44px">—</button></div>
   </div>
@@ -908,7 +910,7 @@ function startVR(){
 }
 
 /* --- app home --- */
-function tile(s,i){ return `<button class="tile" data-site="${i}"><div class="thumb" style="background-image:${art(SITEART[i]||'mount',s[2].split(','))}"><span class="tag">${s[1]}</span>${heart('s'+i)}</div><div class="tmeta"><b>${s[0]}</b><span>${s[3].split('/')[0]}</span></div></button>`; }
+function tile(s,i){ if (!adult() && isMarked(s[3].split('/')[0])) return ''; return `<button class="tile" data-site="${i}"><div class="thumb" style="background-image:${art(SITEART[i]||'mount',s[2].split(','))}"><span class="tag">${s[1]}</span>${heart('s'+i)}</div><div class="tmeta"><b>${s[0]}</b><span>${s[3].split('/')[0]}</span></div></button>`; }
 function vidcard(v,i){ return `<button class="tile" data-top="${i}"><div class="thumb wide" style="background-image:${art(TOPART[i],v[2].split(','))}"><span class="tag">${v[1]}</span>${heart('v'+i)}<span class="playov">${ICON.play}</span></div><div class="tmeta"><b>${v[0]}</b><span>${ICON.thumb}${LIKES[i]} likes · ${[30,24,13,18,9,41][i]} min</span></div></button>`; }
 // Likes made in the headset wait here until you send them as GitHub votes (on the PC)
 function sendVotes(after){ const n=[...st.likes.values()].filter(v=>v==='pending').length;
@@ -939,6 +941,59 @@ function setBg(cols){
     nxt.style.background=bgCss(cols); nxt.dataset.c=cols.join(); nxt.style.opacity='1'; cur.style.opacity='0'; });
 }
 const colsOf = g => g.split(',');
+// Get started: install, the two ways to watch, and what Framecast is (and isn't)
+const adult = () => store.get('xrvp-adult') === 'on';
+// Sites people mark as 18+: hidden for you right away (unless adult sites are on). Your mark is sent
+// anonymously like a like, and a site joins the shared adult list once enough people mark it.
+const marked = () => JSON.parse(store.get('xrvp-marked') || '[]');
+const isMarked = host => marked().includes(host);
+function markAdult(site){ const host = site[3].split('/')[0];
+  if (isMarked(host)) { store.set('xrvp-marked', JSON.stringify(marked().filter(h => h !== host))); adultBtn(); return; }
+  modal(`<b style="font-size:20px">Mark ${host} as 18+?</b><div class="muted" style="font-size:14px">It’s hidden from your Sites, search and Most liked right away${adult() ? ' when adult sites are off' : ''}. Your mark is sent anonymously and helps add it to the adult list for everyone, once enough people mark it.</div><div style="display:flex;gap:10px;justify-content:flex-end"><button class="pill" id="m-no">Cancel</button><button class="btn" id="m-yes">Mark as 18+</button></div>`);
+  $('#m-no').onclick = closeModal;
+  $('#m-yes').onclick = () => { store.set('xrvp-marked', JSON.stringify([...marked(), host])); closeModal(); adultBtn(); };
+}
+function adultBtn(){ const b = $('#p-adult'); if (!st.site || !st.site[3]) { b.style.display = 'none'; return; } b.style.display = '';
+  b.textContent = isMarked(st.site[3].split('/')[0]) ? '18+ · marked by you (undo)' : 'Mark this site as 18+'; }
+$('#p-adult').onclick = () => st.site && markAdult(st.site);
+function ageGate(){
+  modal(`<div style="display:flex;gap:12px"><div style="width:44px;height:44px;border-radius:12px;background:rgba(240,68,56,.2);color:#FDA29B;display:flex;align-items:center;justify-content:center;font-weight:800;flex:none">18+</div><div><b style="font-size:20px">Show adult sites?</b><div class="muted" style="font-size:14px;margin-top:6px">Adult sites can show sexual content. By turning this on you confirm that:</div></div></div>
+  <ul class="muted" style="font-size:14px;margin:0;padding-left:22px;display:flex;flex-direction:column;gap:6px"><li>you are <b>18 or older</b> (or the age of majority where you live)</li><li>viewing adult content is legal where you are</li><li>you’ll keep it out of reach of children on this PC</li></ul>
+  <label style="display:flex;gap:10px;align-items:center;font-size:14px"><input type="checkbox" id="m-age"> I am 18 or older and agree</label>
+  <div style="display:flex;gap:10px;justify-content:flex-end"><button class="pill" id="m-no">Keep it off</button><button class="btn" id="m-yes" disabled style="opacity:.5">Turn on</button></div>`);
+  $('#m-age').onchange = e => { $('#m-yes').disabled = !e.target.checked; $('#m-yes').style.opacity = e.target.checked ? 1 : .5; };
+  $('#m-no').onclick = closeModal;
+  $('#m-yes').onclick = () => { store.set('xrvp-adult', 'on'); closeModal(); renderHome(); };
+}
+function startPage(){
+  const step = (n, t, d) => `<div style="display:flex;gap:14px;align-items:flex-start"><span style="flex:none;width:30px;height:30px;border-radius:999px;background:var(--acc);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px">${n}</span><div><b style="font-size:16px">${t}</b><div class="muted" style="font-size:14px;margin-top:2px">${d}</div></div></div>`;
+  const box = (h, sub, steps) => `<div class="glass" style="border-radius:24px;padding:22px 24px;display:flex;flex-direction:column;gap:16px"><div><div style="font-size:19px;font-weight:700">${h}</div>${sub ? `<div class="muted" style="font-size:14px;margin-top:2px">${sub}</div>` : ''}</div>${steps}</div>`;
+  return `<div class="pagehead"><div><h1>Get started</h1><p>Set it up once, then watch any web video in VR in two clicks</p></div></div>
+  <div style="display:flex;flex-direction:column;gap:18px;overflow:auto;padding-bottom:20px">
+    ${box('1 · Install', 'About 2 minutes · Windows 10 or 11 · SteamVR · Chrome or Edge',
+      `<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:20px">`
+      + step(1, 'Download Framecast', 'Get the latest ZIP from the Framecast releases page on GitHub.')
+      + step(2, 'Unzip and start it', 'Put the folder anywhere and open <b>Framecast.exe</b>. It sets itself up, with no installer and no admin rights needed.')
+      + step(3, 'Add the browser button', 'Add <b>Framecast</b> from the Chrome Web Store, then pin it next to the address bar.')
+      + `</div>`)}
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:18px">
+      ${box('2 · Start at your PC', 'Find the video first, then put the headset on',
+        step(1, 'Start SteamVR', 'From Steam, or turn on your Steam Frame.')
+        + step(2, 'Play the video in Chrome', 'Any site: open the video on your computer as usual.')
+        + step(3, 'Click the Framecast button', 'In Chrome’s toolbar, or press <b>Play in VR</b> here in the app.')
+        + step(4, 'Put on your Steam Frame', 'The video is waiting for you, around you.'))}
+      ${box('… or start in the headset', 'Already wearing your Steam Frame',
+        step(1, 'Open SteamVR’s Desktop view', 'Your PC screen appears in front of you.')
+        + step(2, 'Search for the video', 'In Chrome or in this app: Sites, Most liked or your Favourites.')
+        + step(3, 'Click Play in VR', 'Or the Framecast button in Chrome. The video opens around you and the desktop moves out of the way.')
+        + step(4, 'Pin labels to your controllers', 'Optional: Help → <b>Pin on controllers</b> shows what each button does.'))}
+    </div>
+    <div class="glass" style="border-radius:20px;padding:16px 22px;display:flex;gap:14px;align-items:flex-start">
+      <svg class="i" viewBox="0 0 24 24" style="width:22px;height:22px;flex:none;margin-top:1px"><circle cx="12" cy="12" r="9"/><path d="M12 8v.01M11 12h1v5h1"/></svg>
+      <div style="font-size:14px"><b>Framecast only links to videos.</b> <span class="muted">Every video belongs to its owner and the site that hosts it. Framecast doesn’t host, copy or download anything: it opens the site’s own page and shows it in VR, so the site’s rules, ads and sign-ins still apply.</span></div>
+    </div>
+  </div>`;
+}
 function renderHome(){
   $$('.nav').forEach(n=>n.classList.toggle('on',n.dataset.tab===st.tab));
   const m=$('#main');
@@ -950,10 +1005,11 @@ function renderHome(){
     + contRow(shelf) + shelf('Sites','sites',`<div class="tiles">${SITES.slice(0,6).map(tile).join('')}</div>`)
     + shelf('Most liked','top',`<div class="grid3">${TOP.slice(0,3).map(vidcard).join('')}</div>`);
   else if(st.tab==='sites') m.innerHTML = search + ph('Sites','Places with VR video that play well in your headset',`<div class="chips" id="schips">${['All','180° / 360°','3D movies','Tours & places'].map((c,i)=>`<button class="chip${(st.sf||0)===i?' on':''}" data-sf="${i}">${c}</button>`).join('')}</div>`) + `<div class="tiles">${SITES.map((s,i)=>[i,s]).filter(([i])=>{const f=st.sf||0; return f===0||(f===1&&i<6)||(f===2&&(i>=6&&i<8||i===12))||(f===3&&i>=8&&i<12);}).map(([i,s])=>tile(s,i)).join('')}</div><div class="muted" style="font-size:13px">The real app lists all 33 here.</div>`;
-  else if(st.tab==='top') m.innerHTML = search + ph('Most liked',"Anonymous likes from Framecast viewers · updated every hour · no accounts") + `<div class="grid3">${TOP.map(vidcard).join('')}</div>`;
+  else if(st.tab==='top') m.innerHTML = search + ph('Most liked',"Anonymous likes from Framecast viewers · updated every hour · no accounts" + (adult() ? '' : ' · adult sites hidden')) + `<div class="grid3">${TOP.map(vidcard).join('')}</div>`;
   else if(st.tab==='fav') m.innerHTML = favPage();
   else if(st.tab==='hist') m.innerHTML = histPage();
   else if(st.tab==='settings') m.innerHTML = settingsPage();
+  else if(st.tab==='start') m.innerHTML = startPage();
   else m.innerHTML = `<h2 class="ph">Help</h2><div class="glass" style="border-radius:28px;padding:28px;display:grid;grid-template-columns:1fr 1fr;gap:12px 40px;font-size:16px">${[['Trigger','Press a menu button'],['Grip','Grab and move the screen'],['Left stick ← →','Skip 10 s'],['Menu','Show or hide the menu'],['Something wrong?','Report a problem (sends a GitHub issue you can check first)']].map(([a,b])=>`<div><b>${a}</b><div class="muted">${b}</div></div>`).join('')}</div>`;
   $$('.nav').forEach(n=>n.onclick=()=>{ st.tab=n.dataset.tab; renderHome(); });
   $$('[data-tabgo]').forEach(b=>b.onclick=()=>{ st.tab=b.dataset.tabgo; renderHome(); });
@@ -978,7 +1034,7 @@ const direct = () => store.get('xrvp-direct') === 'on';
 function playTop(i){ const v=TOP[i]; Object.assign(st,{title:v[0],site:['YouTube','',v[2],'youtube.com/watch'],t:0,dur:1830,bg:colsOf(v[2]),from:'app',favKey:'v'+i}); fmtFromTag(v[1]); startVR(); }
 function openPage(site, title){
   st.bg = colsOf(title ? TOP.find(v=>v[0]===title)[2] : site[2]); setBg(st.bg);
-  st.site=site; st.title = title || (site[0]+' – featured VR video');
+  st.site=site; st.title = title || (site[0]+' – featured VR video'); adultBtn();
   st.favKey = title ? 'v'+TOP.findIndex(v=>v[0]===title) : (SITES.indexOf(site)>=0 ? 's'+SITES.indexOf(site) : null); favUI();
   { const tag=(title?TOP.find(v=>v[0]===title)[1]:site[1])||''; const g = /360/.test(tag)?5 : /180|Live|8K|Tours/.test(tag)?3 : /3D/.test(tag)?1 : 0;
     st.fmt=g; st.auto=true; st.why = g===5?'The picture wraps all the way round (360°)' : g===3?'Found “VR180” in the title, and the left and right halves match' : g===1?'The left and right halves match (3D movie)':'A normal video'; if(store.get('xrvp-fmtpref')==='flat'){ st.fmt=0; st.why='Your setting: always start as a flat screen'; } fmtUI(); }
@@ -1318,6 +1374,8 @@ function settingsPage(){
     <div style="display:flex;flex-direction:column;gap:18px">
       ${card('Appearance', row('Theme', 'Match Windows follows your Windows light or dark setting. The headset follows it too.', `<div class="seg">${Object.entries(THEMES).map(([k,v])=>`<button data-theme="${k}" class="${(store.get('xrvp-theme')||'system')===k?'on':''}">${v}</button>`).join('')}</div>`))}
       ${card('Updates', row('Update channel', ch === 'beta' ? 'Beta: new things first, may have bugs' : 'Normal: tested releases', `<div class="seg"><button data-chan="normal" class="${ch === 'normal' ? 'on' : ''}">Normal</button><button data-chan="beta" class="${ch === 'beta' ? 'on' : ''}">Beta</button></div>`))}
+      ${card('Content', row('Adult (18+) sites', adult() ? 'On. Adult sites can open in VR and appear in Sites, search and Most liked.' : 'Off. Framecast won’t open sites on its adult list and hides them from Sites, search and Most liked.', sw('adult', adult()))
+        + row('Sites you marked 18+', marked().length ? marked().join(' · ') : 'None yet. Use “Mark this site as 18+” on any site’s page.', marked().length ? `<button class="vc setbtn" id="set-unmark">Clear</button>` : ''))}
       ${card('Privacy', row('Share my likes anonymously', 'Counts your likes in Most liked. Sends only the video link and title with a random install number, never who you are.', sw('sharelikes', shareLikes()))
         + row('Keep an error log', 'Stays on this PC. Nothing is sent unless you press Report a problem.', sw('log', store.get('xrvp-log') !== 'off'))
         + row('Error log', 'See what was recorded', `<button class="vc setbtn" id="set-logs">Open folder</button>`))}
@@ -1334,10 +1392,12 @@ function wireExtras(){
     if (k === 'chips') { store.set('xrvp-chips', document.body.classList.contains('nochips') ? 'on' : 'off'); chipsUI(); }
     else if (k === 'lefty') { store.set('xrvp-lefty', lefty() ? 'off' : 'on'); handUI(); }
     else if (k === 'pin') { store.set('xrvp-pin', pinned() ? 'off' : 'on'); }
+    else if (k === 'adult') { if (adult()) store.set('xrvp-adult', 'off'); else { ageGate(); return; } }
     else if (k === 'direct') { store.set('xrvp-direct', direct() ? 'off' : 'on'); }
     else if (k === 'sharelikes') { store.set('xrvp-sharelikes', shareLikes() ? 'off' : 'on'); }
     else store.set('xrvp-log', store.get('xrvp-log') === 'off' ? 'on' : 'off');
     renderHome(); });
+  { const u = $('#set-unmark'); if (u) u.onclick = () => { store.set('xrvp-marked', '[]'); renderHome(); }; }
   $$('[data-theme]').forEach(b => b.onclick = () => { store.set('xrvp-theme', b.dataset.theme); themeUI(); renderHome(); });
   $$('[data-chan]').forEach(b => b.onclick = () => { store.set('xrvp-channel', b.dataset.chan); renderHome(); });
   const w = $('#set-walk'); if (w) w.onclick = () => { store.set('xrvp-walk', ''); w.textContent = '✓ Next time in VR'; };
