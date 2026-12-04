@@ -69,6 +69,7 @@
     .btn { background: #2563EB; box-shadow: inset 0 1px 0 rgba(255,255,255,.35); }
     .pill:hover { background: rgba(255,255,255,.2); } .btn:hover { background: #3B76F0; }
     .btn { display: flex; align-items: center; justify-content: center; gap: 8px; }
+    .btn .logo { width: 32px; height: 18px; flex: none; }
     .sq { flex: none; width: 36px; padding: 0; display: flex; align-items: center; justify-content: center; }
     /* Change format: every format with its picture */
     #picks { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
@@ -101,7 +102,7 @@
         <button class="pill" id="change">Change format</button>
         <button class="pill sq" id="tune" title="Open it in the Framecast app to adjust before VR" aria-label="Adjust in the app">
           <svg class="i" viewBox="0 0 24 24"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94z"/></svg></button>
-        <button class="btn" id="send"><svg class="i" viewBox="0 0 24 24"><path d="M2 8V6a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-6"/><path d="M2 12a9 9 0 0 1 8 8M2 16a5 5 0 0 1 4 4"/><path d="M2 20h.01"/></svg>Cast</button>
+        <button class="btn" id="send"><!-- the Framecast logo (extension/logo.svg), in white --><svg class="logo" viewBox="150 150 1445 810" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="70" stroke-linecap="round" d="M846 642C930 610 960 690 1010 780C1035 820 1050 824 1080 824H1310Q1474 824 1474 660V370Q1474 201 1310 201H434Q270 201 270 370V660Q270 710 292 742M354 653A205 205 0 0 1 559 858M354 528A330 330 0 0 1 684 858M354 403A455 455 0 0 1 809 858"/><path fill="currentColor" d="M477 843A95 95 0 1 1 287 843A95 95 0 1 1 477 843ZM226 373H270V660H226A58 58 0 0 1 168 602V431A58 58 0 0 1 226 373ZM1474 373H1518A58 58 0 0 1 1576 431V602A58 58 0 0 1 1518 660H1474Z"/></svg><span id="castlabel">Cast</span></button>
       </div>
       <div id="picks" hidden></div>
     </div>
@@ -109,10 +110,10 @@
   const $ = id => root.getElementById(id);
   document.documentElement.appendChild(host);
 
-  let mode = 'auto', auto = true, by = 'title', timer;
+  let mode = 'auto', auto = true, by = 'title', timer, tick;
   const ask = msg => chrome.runtime.sendMessage(msg);   // background.js answers for this tab
   const close = (after = 0) => setTimeout(() => {
-    host.remove(); clearTimeout(timer);
+    host.remove(); clearTimeout(timer); clearInterval(tick);
     removeEventListener('pointerdown', away, true); removeEventListener('keydown', esc, true);
   }, after);
   // Clicking anywhere else on the page, or Esc, closes the card.
@@ -123,7 +124,7 @@
 
   // One state at a time: busy (spinner) or found (the format card).
   function busy(title, text = '') {
-    clearTimeout(timer);
+    clearTimeout(timer); clearInterval(tick);
     $('found').hidden = true; $('busy').hidden = false;
     $('busytitle').textContent = title; $('busytext').textContent = text;
   }
@@ -147,7 +148,16 @@
     close(1400);
   }
   // The countdown stops as soon as you point at the card (you're reading it).
-  function stopCountdown() { clearTimeout(timer); $('bar').hidden = true; }
+  function stopCountdown() { clearTimeout(timer); clearInterval(tick); $('bar').hidden = true; $('castlabel').textContent = 'Cast'; }
+  // The bar empties and the button counts down (Cast in 4, 3, 2, 1), then it casts.
+  function startCountdown() {
+    let left = COUNTDOWN_MS / 1000;
+    const show = () => { $('castlabel').textContent = `Cast in ${left}`; };
+    show();
+    tick = setInterval(() => { left--; if (left > 0) show(); }, 1000);
+    timer = setTimeout(() => { clearInterval(tick); send(); }, COUNTDOWN_MS);
+    requestAnimationFrame(() => requestAnimationFrame(() => { $('count').style.width = '0'; }));
+  }
 
   // Change format: every format as a button; picking one shows it (the countdown stays stopped).
   function togglePicks() {
@@ -179,7 +189,6 @@
     by = found.video.by;
     showFormat();
     $('busy').hidden = true; $('found').hidden = false;
-    requestAnimationFrame(() => requestAnimationFrame(() => { $('count').style.width = '0'; }));
-    timer = setTimeout(() => send(), COUNTDOWN_MS);
+    startCountdown();
   })();
 })();
