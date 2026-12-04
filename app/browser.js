@@ -45,7 +45,8 @@ async function launch(exe, wanted) {
   });
 }
 
-// Runs the app in the launched browser. welcome: first run, so the start page shows how to add the extension.
+// Runs the app in the launched browser. welcome: 'first' (the start page shows how to add the extension),
+// 'renamed' (it says XR Video Player is now Framecast) or false.
 async function run(browser, wanted, exe, welcome) {
   const INJECT = pageScript();   // the page script, joined from page/*.js
   errors.setContext({ chrome: await browser.version().catch(() => '') });   // for error reports
@@ -92,7 +93,7 @@ async function run(browser, wanted, exe, welcome) {
   async function openRequest(page, req) {
     if (!req || req.kind === 'home') {
       autoRun++;
-      await page.goto(START + (welcome ? '?welcome=1' : ''));   // first run: show how to add the extension
+      await page.goto(START + (welcome ? '?welcome=' + welcome : ''));   // 'first': how to add the extension; 'renamed': the new name
       welcome = false;
       log('opened start page'); return;
     }

@@ -14,6 +14,7 @@ const { requestFromArgs } = require('./app/requests');
 const { handOver } = require('./app/instance');
 const { launch, run } = require('./app/browser');
 const errors = require('./app/errors');
+const migrate = require('./app/migrate');
 
 // Anything that goes wrong and isn't handled is kept for an error report (app/errors.js).
 process.on('uncaughtException', e => { errors.record('launcher', e); log('error:', e.stack || e.message); process.exit(1); });
@@ -29,16 +30,16 @@ async function main() {
   if (await handOver(wanted)) { log('handed to running app:', wanted ? wanted.url : '(start page)'); return process.exit(0); }
 
   // Renamed from XR Video Player: move the old install's data over before anything uses it.
-  const moved = require('./app/migrate.js').moveOldData();
-  if (moved === 'busy') { log('old app still open: asked to close it'); require('./app/migrate.js').askToCloseOldApp(); return process.exit(0); }
+  const moved = migrate.moveOldData();
+  if (moved === 'busy') { log('old app still open: asked to close it'); migrate.askToCloseOldApp(); return process.exit(0); }
   if (moved === 'moved') log('moved the old XR Video Player data over');
 
   // First run (or the folder moved): register the extension helper, the framecast:// link and shortcuts.
-  let welcome = false;   // first run: the start page shows how to add the extension
+  let welcome = moved === 'moved' ? 'renamed' : false;   // the start page says so once (app/browser.js)
   try {
     const s = require('./app/setup.js').setup();
     if (s.changed) log(s.firstRun ? 'first run: set up the extension helper, link and shortcuts' : 'setup updated for this folder');
-    welcome = s.firstRun;
+    if (s.firstRun) welcome = 'first';
   } catch (e) { log('setup failed:', e.message); errors.record('setup', e); }
 
   const exe = findBrowser();

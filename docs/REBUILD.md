@@ -18,7 +18,7 @@ Each step is saved (committed and pushed) as soon as it works. ✅ done · ⏳ i
 |---|---|---|
 | 0 | `rebuild` branch, Checks run on it, this plan | ✅ |
 | 1 | Rename to Framecast: names, data folder, helper, link type; old Beta installs move over ([RENAME.md](RENAME.md)). Still to do: the one-time "now called Framecast" note on Home (step 2), README and docs text | ✅ |
-| 2 | Home page: sidebar, Home, Sites, Most liked, Favourites, History, Get started, Settings, themes | ⬜ |
+| 2 | Home page: sidebar, Home, Sites, Top videos, Favourites, Get started, Help, Settings, themes, "now called Framecast" note. History and "Go straight to VR" move to step 7 | ✅ |
 | 3 | Player bar: previous/next around play, quiet Like/Favourite, format tap to cycle and hold to pick | ⬜ |
 | 4 | Help sheet and "Pin on controllers" (labels on the controllers, changing with what you do) | ⬜ |
 | 5 | Extension: send card with an App home button | ⬜ |
