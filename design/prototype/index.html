@@ -434,6 +434,17 @@ body.light #help .seg button{background:rgba(20,22,28,.07);box-shadow:inset 0 0 
 body.light #help .seg button:hover{background:rgba(20,22,28,.14)}
 body.light #help .seg button.on{background:rgba(62,123,250,.18);box-shadow:inset 0 0 0 1.5px rgba(62,123,250,.7);color:#2D5BF5}
 body.light #help .cl{background:rgba(20,22,28,.07);box-shadow:inset 0 0 0 1px rgba(20,22,28,.06)}
+/* ===== Player bar v3: like + favourite are quiet icons by the title; previous / next around play ===== */
+#s-vr .vm-icon{width:52px;height:52px;padding:0;border-radius:16px;background:none;box-shadow:none;color:rgba(255,255,255,.75)}
+#s-vr .vm-icon:hover{background:rgba(255,255,255,.12);color:#fff}
+#s-vr #v-like.on,#s-vr #v-fav.on{background:none;box-shadow:none}
+#s-vr #v-like.on{color:#7FA6FF}#s-vr #v-like.on svg{fill:rgba(62,123,250,.35)}
+#s-vr .vm-c{gap:16px}
+.vm-top .vm-time{margin-right:6px}
+body.light #s-vr .vm-icon{background:none;box-shadow:none;color:rgba(20,22,28,.7)}
+body.light #s-vr .vm-icon:hover{background:rgba(20,22,28,.08);color:#14161C}
+body.light #s-vr #v-like.on{color:#2D5BF5}
+body.light #s-vr #v-fav.on{background:none}
 </style>
 </head>
 <body>
@@ -622,21 +633,20 @@ body.light #help .cl{background:rgba(20,22,28,.07);box-shadow:inset 0 0 0 1px rg
     </div>
   </div>
   <div id="vrmenu">
-    <div class="vm-top"><div id="vthumb"></div><div style="flex:1;min-width:0"><div class="vm-title" id="vtitle">Iceland &amp; Beyond</div><div class="vm-sub" id="vsub"></div></div><span class="vm-time" id="vtime"></span></div>
+    <div class="vm-top"><div id="vthumb"></div><div style="flex:1;min-width:0"><div class="vm-title" id="vtitle">Iceland &amp; Beyond</div><div class="vm-sub" id="vsub"></div></div><span class="vm-time" id="vtime"></span><button class="vc vm-icon" id="v-like" aria-label="Like this video" title="Like"><svg class="i" viewBox="0 0 24 24" style="width:26px;height:26px;stroke-width:1.9"><path d="M7 10v11H4V10zM7 10l4-7a2 2 0 0 1 3 2l-1 5h6a2 2 0 0 1 2 2.3l-1.4 7A2 2 0 0 1 17.6 21H7"/></svg></button><button class="vc vm-icon" id="v-fav" aria-label="Save to Favourites" title="Save to Favourites"><svg class="i" viewBox="0 0 24 24" style="width:26px;height:26px;stroke-width:1.9"><path d="M12 20s-7-4.5-9-9a4.5 4.5 0 0 1 9-3 4.5 4.5 0 0 1 9 3c-2 4.5-9 9-9 9z"/></svg></button></div>
     <div id="track"><div id="vfill"></div><div id="vknob"></div></div>
     <div class="vm-row">
       <div class="vm-l">
-      <button class="vc" id="v-like" style="height:60px;padding:0 20px 0 16px;font-size:17px;border-radius:20px" aria-label="Like this video"><svg class="i" viewBox="0 0 24 24" style="width:24px;height:24px;stroke-width:1.9"><path d="M7 10v11H4V10zM7 10l4-7a2 2 0 0 1 3 2l-1 5h6a2 2 0 0 1 2 2.3l-1.4 7A2 2 0 0 1 17.6 21H7"/></svg><span>Like</span></button>
-      <button class="vc" id="v-fav" style="height:60px;padding:0 20px 0 16px;font-size:17px;border-radius:20px" aria-label="Save to Favourites"><svg class="i" viewBox="0 0 24 24" style="width:24px;height:24px;stroke-width:1.9"><path d="M12 20s-7-4.5-9-9a4.5 4.5 0 0 1 9-3 4.5 4.5 0 0 1 9 3c-2 4.5-9 9-9 9z"/></svg><span>Favourite</span></button>
-      <button class="vc" id="v-next" data-key="L click" style="width:60px;height:60px" aria-label="Next video"><svg viewBox="0 0 24 24" style="width:24px;height:24px"><path d="M5.5 5.2v13.6c0 .7.8 1.1 1.4.7l9.6-6.8c.5-.4.5-1.1 0-1.4L6.9 4.5c-.6-.4-1.4 0-1.4.7z" fill="currentColor"/><rect x="17.5" y="4.5" width="2.4" height="15" rx="1.2" fill="currentColor"/></svg></button>
+      <button class="vc" id="v-fmt" data-key="B" style="height:60px;padding:0 20px 0 14px;font-size:17px;border-radius:20px"></button>
       </div>
       <div class="vm-c">
+      <button class="vc" id="v-prev" style="width:56px;height:56px" aria-label="Restart, double-click for the previous video" title="Restart · double-click: previous video"><svg viewBox="0 0 24 24" style="width:22px;height:22px"><path d="M18.5 5.2v13.6c0 .7-.8 1.1-1.4.7l-9.6-6.8c-.5-.4-.5-1.1 0-1.4l9.6-6.8c.6-.4 1.4 0 1.4.7z" fill="currentColor"/><rect x="4.1" y="4.5" width="2.4" height="15" rx="1.2" fill="currentColor"/></svg></button>
       <button class="vc" id="v-back" style="width:64px;height:64px" aria-label="Back 10 seconds"><svg class="i" viewBox="0 0 24 24" style="width:30px;height:30px;stroke-width:1.8"><path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3"/><path d="M4.5 3.5v4h4"/><text x="12.3" y="15.2" text-anchor="middle" font-size="7" font-weight="700" fill="currentColor" stroke="none" font-family="Inter,sans-serif">10</text></svg></button>
       <button class="vc" id="v-play" data-key="A" style="width:80px;height:80px" aria-label="Play or pause"></button>
       <button class="vc" id="v-fwd" style="width:64px;height:64px" aria-label="Forward 10 seconds"><svg class="i" viewBox="0 0 24 24" style="width:30px;height:30px;stroke-width:1.8"><path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3"/><path d="M19.5 3.5v4h-4"/><text x="11.7" y="15.2" text-anchor="middle" font-size="7" font-weight="700" fill="currentColor" stroke="none" font-family="Inter,sans-serif">10</text></svg></button>
+      <button class="vc" id="v-next" data-key="L click" style="width:56px;height:56px" aria-label="Next video"><svg viewBox="0 0 24 24" style="width:22px;height:22px"><path d="M5.5 5.2v13.6c0 .7.8 1.1 1.4.7l9.6-6.8c.5-.4.5-1.1 0-1.4L6.9 4.5c-.6-.4-1.4 0-1.4.7z" fill="currentColor"/><rect x="17.5" y="4.5" width="2.4" height="15" rx="1.2" fill="currentColor"/></svg></button>
       </div>
       <div class="vm-r">
-      <button class="vc" id="v-fmt" data-key="B" style="height:60px;padding:0 20px 0 14px;font-size:17px;border-radius:20px"></button>
       <button class="vc" id="v-more" style="height:60px;padding:0 20px 0 16px;font-size:17px;border-radius:20px"><svg class="i" viewBox="0 0 24 24" style="width:24px;height:24px;stroke-width:1.9"><path d="M4 7h9M18 7h2M4 17h3M12 17h8"/><circle cx="15.5" cy="7" r="2.3"/><circle cx="9.5" cy="17" r="2.3"/></svg>More</button>
       <span class="vm-sep"></span>
       <button class="vc red" id="v-exit" style="width:60px;height:60px" aria-label="Exit VR"><svg class="i" viewBox="0 0 24 24" style="width:24px;height:24px;stroke-width:2"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
@@ -988,8 +998,8 @@ const mmss = s => `${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,'0'
 function vrUI(){
   { const ak=st.title+'|'+(st.bg||''); if($('#scene').dataset.ak!==ak){ const a=artFor(st.title,st.bg); $('#scene').dataset.ak=ak; ['#scene','#screenwin','#vthumb'].forEach(q=>$(q).style.backgroundImage=a); } }
   $('#vsub').textContent=`${st.site && st.site[0]!=='Your link' ? st.site[0] : 'ExampleTube'} · ${FORMATS[st.fmt]} · ${QUAL[st.q]}`;
-  { const fk = vrFavKey(), on = st.favs.has(fk); $('#v-fav').classList.toggle('on', on); $('#v-fav span').textContent = on ? 'Saved' : 'Favourite'; }
-  { const lk = st.likes.get(st.title); $('#v-like').classList.toggle('on', !!lk); $('#v-like span').textContent = lk ? 'Liked' : 'Like'; }
+  { const fk = vrFavKey(), on = st.favs.has(fk); $('#v-fav').classList.toggle('on', on); $('#v-fav').title = on ? 'Saved to Favourites' : 'Save to Favourites'; }
+  { const lk = st.likes.get(st.title); $('#v-like').classList.toggle('on', !!lk); $('#v-like').title = lk ? 'Liked' : 'Like'; }
   $('#vtitle').textContent=st.title; $('#vtime').textContent=`${mmss(st.t)} / ${mmss(st.dur)}`; $('#vfill').style.width=(st.t/st.dur*100)+'%';
   $('#v-play').innerHTML = st.paused?PLAY:PAUSE; $('#v-fmt').innerHTML=dia(st.fmt,34)+' '+FORMATS[st.fmt];
   const flat = SCREEN(st.fmt); $('#scene').style.display = st.pass?'none':(flat?'none':'block'); $('#screenwin').style.display = (!st.pass && flat)?'block':'none';
@@ -1208,12 +1218,17 @@ $('#e-leave').onclick = () => { st.err = false; $('#vrerr').style.display = 'non
 function fmtFromTag(tag){ const g = /360/.test(tag) ? 5 : /180|Live|8K|Tours/.test(tag) ? 3 : /3D/.test(tag) ? 1 : 0;
   st.fmt = g; st.auto = true; st.why = g === 5 ? 'The picture wraps all the way round (360°)' : g === 3 ? 'Found “VR180” in the title' : g === 1 ? 'The left and right halves match (3D movie)' : 'A normal video';
   if (store.get('xrvp-fmtpref') === 'flat') st.fmt = 0; fmtUI(); }
-function nextVideo(key){ remember();
-  const i = (TOP.findIndex(v => v[0] === st.title) + 1) % TOP.length, v = TOP[i];
+function nextVideo(key, dir = 1){ remember();
+  const i = (TOP.findIndex(v => v[0] === st.title) + dir + TOP.length) % TOP.length, v = TOP[i];
   st.title = v[0]; st.t = 0; st.dur = 540 + i * 120; st.bg = colsOf(v[2]); fmtFromTag(v[1]);
   st.upX = false; st.paused = false; $('#upnext').style.display = 'none'; vrUI();
-  const msg = `Next: <b>${v[0]}</b> · as ${FORMATS[st.fmt]}`; key ? ctl(key, msg) : vrToast(msg); }
+  const msg = `${dir < 0 ? 'Previous' : 'Next'}: <b>${v[0]}</b> · as ${FORMATS[st.fmt]}`; key ? ctl(key, msg) : vrToast(msg); }
 $('#v-next').onclick = () => nextVideo();
+// Previous: one press starts this video again; a double press goes to the previous video (like a music player)
+let prevAt = 0;
+$('#v-prev').onclick = () => { const now = Date.now();
+  if (now - prevAt < 450) { prevAt = 0; nextVideo(null, -1); return; }
+  prevAt = now; st.t = 0; vrUI(); vrToast('<b>Started again</b> · press twice for the previous video'); };
 // Like in the headset: only noted here. The GitHub vote happens later on the PC (home page reminder).
 function vrFavKey(){ const i = TOP.findIndex(v => v[0] === st.title); return i >= 0 ? 'v' + i : st.favKey || 't:' + st.title; }
 $('#v-fav').onclick = () => { const k = vrFavKey(); toggleFav(k); vrUI(); vrToast(st.favs.has(k) ? '<b>Saved to Favourites</b> · on this PC' : 'Removed from Favourites'); };
