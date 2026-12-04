@@ -1,5 +1,5 @@
 // Error reports (docs/ERROR-TRIAGE.md). Every failure is kept on this PC as one line of
-// %LOCALAPPDATA%\XRVideoPlayer\errors.jsonl, private details removed. Nothing is sent anywhere:
+// %LOCALAPPDATA%\Framecast\errors.jsonl, private details removed. Nothing is sent anywhere:
 // the home page offers "Report it", which opens a pre-filled GitHub issue in your own Chrome
 // showing exactly what would be sent, and you choose whether to press Submit.
 const fs = require('fs');

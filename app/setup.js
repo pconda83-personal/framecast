@@ -1,6 +1,6 @@
 // First-run setup, done by the app itself (no installer, no admin rights; your Windows account only):
 //  - the helper that lets the Chrome extension start the app (Chrome "native messaging")
-//  - the xrplayer:// link
+//  - the framecast:// link (and the old xrplayer:// one, so an old extension can still start it)
 //  - Start Menu and Desktop shortcuts
 //  - an entry in Windows Settings > Apps > Installed apps, to remove it again (uninstall.ps1)
 // It runs again only when the app folder or Node.js changes (e.g. the folder was moved).
@@ -10,17 +10,18 @@ const path = require('path');
 const crypto = require('crypto');
 const { execFileSync } = require('child_process');
 const { CHANNEL } = require('./channel');   // the normal app or the Beta: names below differ
-// Release ZIPs start from "XR Video Player.exe" (Node built in: app/starter.js); a copy run from source
-// starts from "XR Video Player.vbs" with the Node.js on this PC.
+// Release ZIPs start from "Framecast.exe" (Node built in: app/starter.js); a copy run from source
+// starts from "Framecast.vbs" with the Node.js on this PC.
 const EXE = require('node:sea').isSea() ? process.execPath : null;
 
 const DIR = path.join(__dirname, '..');   // the app folder (launcher, VBS, package.json)
 const APP = __dirname;                     // app/: the helper, icon, uninstaller
 const DATA = path.join(process.env.LOCALAPPDATA || DIR, CHANNEL.data);
 const STAMP = path.join(DATA, 'setup.json');
-const HOST_KEY = 'HKCU\\Software\\Google\\Chrome\\NativeMessagingHosts\\' + CHANNEL.host;
-const EDGE_HOST_KEY = 'HKCU\\Software\\Microsoft\\Edge\\NativeMessagingHosts\\' + CHANNEL.host;
-const LINK_KEY = 'HKCU\\Software\\Classes\\' + CHANNEL.scheme;
+// The helper and link under the new name and the old one (XR Video Player), so an old extension can
+// still start the new app. The old names can go a few versions after 1.1 (docs/RENAME.md).
+const HOSTS = [CHANNEL.host, CHANNEL.old.host];
+const SCHEMES = [CHANNEL.scheme, CHANNEL.old.scheme];
 const APPS_KEY = 'HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\' + CHANNEL.appsKey;
 
 // The extension's ID comes from the public key in its manifest, so it's the same on every PC.
@@ -47,32 +48,37 @@ function setup({ force = false } = {}) {
   }
   const firstRun = !stamp;
   const wscript = path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'wscript.exe');
-  const vbs = path.join(DIR, 'XR Video Player.vbs');
-  const icon = path.join(APP, 'xr-player.ico');
+  const vbs = path.join(DIR, 'Framecast.vbs');
+  const icon = path.join(APP, 'framecast.ico');
   const version = JSON.parse(fs.readFileSync(path.join(DIR, 'package.json'), 'utf8')).version;
 
   // What starts the app: the exe, or (from source) Windows Script Host running the VBS
   const target = EXE || wscript, targetArgs = EXE ? '' : `"${vbs}"`;
 
   // Files that hold this PC's paths
-  if (!EXE) fs.writeFileSync(path.join(DIR, 'node-path.txt'), node);   // read by XR Video Player.vbs
+  if (!EXE) fs.writeFileSync(path.join(DIR, 'node-path.txt'), node);   // read by Framecast.vbs
   // (before 1.5 these two were in the app folder itself: remove the old copies)
   for (const f of ['native-host.bat', 'com.xrvideoplayer.launcher.json']) try { fs.unlinkSync(path.join(DIR, f)); } catch {}
   const bat = path.join(APP, 'native-host.bat');
   fs.writeFileSync(bat, EXE ? `@echo off\r\n"${EXE}" --native-host %*\r\n` : `@echo off\r\n"${node}" "%~dp0native-host.js" %*\r\n`);
-  const hostJson = path.join(APP, CHANNEL.host + '.json');
-  fs.writeFileSync(hostJson, JSON.stringify({
-    name: CHANNEL.host, description: 'Starts ' + CHANNEL.name, path: bat, type: 'stdio',
-    allowed_origins: allowedIds().map(id => `chrome-extension://${id}/`),
-  }, null, 2));
-
-  // Registry (current user only)
-  reg(HOST_KEY, '/ve', '/t', 'REG_SZ', '/d', hostJson);
-  reg(EDGE_HOST_KEY, '/ve', '/t', 'REG_SZ', '/d', hostJson);
-  reg(LINK_KEY, '/ve', '/t', 'REG_SZ', '/d', 'URL:' + CHANNEL.name);
-  reg(LINK_KEY, '/v', 'URL Protocol', '/t', 'REG_SZ', '/d', '');
-  reg(LINK_KEY + '\\DefaultIcon', '/ve', '/t', 'REG_SZ', '/d', icon + ',0');
-  reg(LINK_KEY + '\\shell\\open\\command', '/ve', '/t', 'REG_SZ', '/d', `"${target}" ${targetArgs ? targetArgs + ' ' : ''}"%1"`);
+  // Registry (current user only): the helper for Chrome and Edge, then the links
+  for (const host of HOSTS) {
+    const hostJson = path.join(APP, host + '.json');
+    fs.writeFileSync(hostJson, JSON.stringify({
+      name: host, description: 'Starts ' + CHANNEL.name, path: bat, type: 'stdio',
+      allowed_origins: allowedIds().map(id => `chrome-extension://${id}/`),
+    }, null, 2));
+    for (const browser of ['Google\\Chrome', 'Microsoft\\Edge']) {
+      reg(`HKCU\\Software\\${browser}\\NativeMessagingHosts\\${host}`, '/ve', '/t', 'REG_SZ', '/d', hostJson);
+    }
+  }
+  for (const scheme of SCHEMES) {
+    const key = 'HKCU\\Software\\Classes\\' + scheme;
+    reg(key, '/ve', '/t', 'REG_SZ', '/d', 'URL:' + CHANNEL.name);
+    reg(key, '/v', 'URL Protocol', '/t', 'REG_SZ', '/d', '');
+    reg(key + '\\DefaultIcon', '/ve', '/t', 'REG_SZ', '/d', icon + ',0');
+    reg(key + '\\shell\\open\\command', '/ve', '/t', 'REG_SZ', '/d', `"${target}" ${targetArgs ? targetArgs + ' ' : ''}"%1"`);
+  }
   const uninstall = `powershell.exe -NoProfile -ExecutionPolicy Bypass -File "${path.join(APP, 'uninstall.ps1')}"`;
   reg(APPS_KEY, '/v', 'DisplayName', '/t', 'REG_SZ', '/d', CHANNEL.name);
   reg(APPS_KEY, '/v', 'DisplayVersion', '/t', 'REG_SZ', '/d', version);

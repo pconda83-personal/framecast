@@ -1,7 +1,7 @@
 // One click, the right thing:
-//  - a real video on the page (not an ad, preview or background loop): it goes to XR Video Player
+//  - a real video on the page (not an ad, preview or background loop): it goes to Framecast
 //    (the highest-quality file the page lists plus where you were; otherwise the page itself)
-//  - no real video: XR Video Player opens on its home screen (your VR sites and favourites)
+//  - no real video: Framecast opens on its home screen (your VR sites and favourites)
 
 importScripts('channel.js');   // CHANNEL: which app to talk to (the normal app or the Beta)
 
@@ -65,18 +65,20 @@ async function findVideo(tab) {
 
 // Sends the request straight to the open app (a private port on this PC). If the app
 // isn't open, shows a small page with a button that starts it with this video: Chrome
-// only lets an xrplayer:// link start a program after a real click.
+// only lets a framecast:// link start a program after a real click.
 const APP = 'http://127.0.0.1:' + CHANNEL.port;
 async function send(tab, params) {
   try {
     const r = await fetch(APP + '/open', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(params) });
     if (r.ok) return true;
   } catch { /* app not open */ }
-  // App closed: start it through the helper registered on this PC (no click needed).
-  try {
-    const res = await chrome.runtime.sendNativeMessage(CHANNEL.host, params);
-    if (res && res.ok) return 'started';
-  } catch { /* helper not installed */ }
+  // App closed: start it through the helper registered on this PC (no click needed), new name first.
+  for (const host of [CHANNEL.host, CHANNEL.oldHost]) {
+    try {
+      const res = await chrome.runtime.sendNativeMessage(host, params);
+      if (res && res.ok) return 'started';
+    } catch { /* helper not installed under this name */ }
+  }
   const q = new URLSearchParams();
   for (const [k, v] of Object.entries(params)) if (v !== undefined && v !== null && v !== '') q.set(k, String(v));
   chrome.tabs.create({ url: chrome.runtime.getURL('launch.html') + '?' + q.toString(), index: tab.index + 1 });
@@ -107,16 +109,16 @@ async function openInPlayer(tab, explicitUrl) {
 }
 
 // Badge: ▶ video sent, ⌂ home opened, … starting.
-const done = (tab, sent, what) => sent === 'started' ? flash(tab, '…', what === 'home' ? 'Opening XR Video Player…' : 'Starting XR Video Player with this video…')
-  : sent ? flash(tab, what === 'home' ? '⌂' : '▶', what === 'home' ? 'No video here: opened XR Video Player home' : 'Sent this video to XR Video Player')
-  : flash(tab, '…', 'Start XR Video Player from the new tab');
+const done = (tab, sent, what) => sent === 'started' ? flash(tab, '…', what === 'home' ? 'Opening Framecast…' : 'Starting Framecast with this video…')
+  : sent ? flash(tab, what === 'home' ? '⌂' : '▶', what === 'home' ? 'No video here: opened Framecast home' : 'Sent this video to Framecast')
+  : flash(tab, '…', 'Start Framecast from the new tab');
 function flash(tab, text, title) {
   if (!tab) return;
   chrome.action.setBadgeText({ tabId: tab.id, text });
   chrome.action.setTitle({ tabId: tab.id, title });
   setTimeout(() => {
     chrome.action.setBadgeText({ tabId: tab.id, text: '' }).catch(() => {});
-    chrome.action.setTitle({ tabId: tab.id, title: 'XR Video Player: send this video, or open the app' }).catch(() => {});
+    chrome.action.setTitle({ tabId: tab.id, title: 'Framecast: send this video, or open the app' }).catch(() => {});
   }, 3000);
 }
 
@@ -124,9 +126,9 @@ chrome.action.onClicked.addListener(tab => openInPlayer(tab));
 
 chrome.runtime.onInstalled.addListener(() => {
   chrome.contextMenus.removeAll(() => {
-    chrome.contextMenus.create({ id: 'page',  title: 'Open this video in XR Video Player', contexts: ['page', 'video'] });
-    chrome.contextMenus.create({ id: 'link',  title: 'Open link in XR Video Player',      contexts: ['link'] });
-    chrome.contextMenus.create({ id: 'home',  title: 'Open XR Video Player home',         contexts: ['page', 'link', 'video', 'action'] });
+    chrome.contextMenus.create({ id: 'page',  title: 'Open this video in Framecast', contexts: ['page', 'video'] });
+    chrome.contextMenus.create({ id: 'link',  title: 'Open link in Framecast',      contexts: ['link'] });
+    chrome.contextMenus.create({ id: 'home',  title: 'Open Framecast home',         contexts: ['page', 'link', 'video', 'action'] });
   });
 });
 

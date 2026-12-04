@@ -12,7 +12,7 @@ const { execFileSync } = require('child_process');
 
 const ROOT = path.join(__dirname, '..');
 
-async function makeExe({ out, name, version, icon = path.join(ROOT, 'app', 'xr-player.ico') }) {
+async function makeExe({ out, name, version, icon = path.join(ROOT, 'app', 'framecast.ico') }) {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'xrvp-exe-'));
   try {
     // 1 + 2: icon and file details
@@ -27,7 +27,7 @@ async function makeExe({ out, name, version, icon = path.join(ROOT, 'app', 'xr-p
     const beta = Number((/-beta\.(\d+)$/.exec(version) || [])[1] || 0);
     for (const lang of info.getAllLanguagesForStringValues()) {
       info.setStringValues(lang, {
-        FileDescription: name, ProductName: name, CompanyName: 'XR Video Player contributors',
+        FileDescription: name, ProductName: name, CompanyName: 'Framecast contributors',
         OriginalFilename: name + '.exe', InternalName: name, FileVersion: version, ProductVersion: version,
         LegalCopyright: 'MIT License; includes Node.js (MIT License)',
       });
@@ -66,8 +66,8 @@ module.exports = { makeExe };
 
 // By hand: node scripts/make-exe.js "<out.exe>"   (a test exe, for trying it out)
 if (require.main === module) {
-  const out = process.argv[2] || path.join(ROOT, 'dist', 'XR Video Player.exe');
+  const out = process.argv[2] || path.join(ROOT, 'dist', 'Framecast.exe');
   fs.mkdirSync(path.dirname(out), { recursive: true });
-  makeExe({ out, name: 'XR Video Player', version: require('../package.json').version })
+  makeExe({ out, name: 'Framecast', version: require('../package.json').version })
     .then(f => console.log('made', f), e => { console.error(e); process.exit(1); });
 }

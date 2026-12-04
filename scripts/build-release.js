@@ -3,7 +3,7 @@
 //   node scripts/build-release.js --channel beta --version 1.2.0-beta.1   the Beta (side by side with the normal app)
 // (npm run build -- --channel beta --version 1.2.0-beta.1 does the same.)
 // The app ZIP holds the app, the Chrome extension, its one library (node_modules) and
-// "XR Video Player.exe" (Node.js with app/starter.js built in: scripts/make-exe.js), so people only unzip
+// "Framecast.exe" (Node.js with app/starter.js built in: scripts/make-exe.js), so people only unzip
 // it and double-click the exe. Its channel.json says
 // which channel it is (app/channel.js). Files land in dist/; the GitHub release workflow uploads them.
 const fs = require('fs');
@@ -24,7 +24,7 @@ if (!m || m[1] !== pkg.version || (channel.id === 'beta') !== !!m[2])
   throw new Error(`Version ${version} doesn't fit: package.json says ${pkg.version}; a Beta needs ${pkg.version}-beta.N, the normal app ${pkg.version}`);
 
 const beta = channel.id === 'beta';
-const label = beta ? 'XR-Video-Player-Beta' : 'XR-Video-Player';
+const label = beta ? 'Framecast-Beta' : 'Framecast';
 const DIST = path.join(ROOT, 'dist');
 const STAGE = path.join(DIST, channel.name);
 const ZIP = path.join(DIST, `${label}-${version}-windows.zip`);
@@ -35,7 +35,7 @@ fs.mkdirSync(STAGE, { recursive: true });
 // The project's own files: everything Git would publish (so logs and this PC's files stay out).
 const files = execFileSync('git', ['ls-files', '--cached', '--others', '--exclude-standard'], { cwd: ROOT, encoding: 'utf8' })
   .split('\n').map(s => s.trim()).filter(Boolean)
-  .filter(f => f !== 'XR Video Player.vbs')   // from source only: releases start from the exe
+  .filter(f => f !== 'Framecast.vbs')   // from source only: releases start from the exe
   .filter(f => fs.existsSync(path.join(ROOT, f)) && !/^(\.gitignore|eslint\.config\.js|(\.github|\.claude|scripts|store|design|docs|tests)\/.*)$/.test(f));   // developer files (scripts, checks, store, design kit, docs, tests): not needed in the app
 for (const f of files) {
   fs.mkdirSync(path.dirname(path.join(STAGE, f)), { recursive: true });
@@ -55,12 +55,12 @@ function channelExtension(dir) {
     manifest.key = channel.extensionKey;
     manifest.version += '.' + m[2];   // Chrome wants plain numbers: 1.6.0 + beta.3 → 1.6.0.3
     manifest.host_permissions = [`http://127.0.0.1:${channel.port}/*`];
-    manifest.action.default_title = manifest.action.default_title.replace('XR Video Player', channel.name);
+    manifest.action.default_title = manifest.action.default_title.replace('Framecast', channel.name);
   }
   fs.writeFileSync(file, JSON.stringify(manifest, null, 2) + '\n');
   fs.writeFileSync(path.join(dir, 'channel.js'),
     `// Which app this extension talks to (written by scripts/build-release.js for the ${channel.id} channel).\n` +
-    `// eslint-disable-next-line no-unused-vars\nconst CHANNEL = ${JSON.stringify({ name: channel.name, port: channel.port, host: channel.host, scheme: channel.scheme })};\n`);
+    `// eslint-disable-next-line no-unused-vars\nconst CHANNEL = ${JSON.stringify({ name: channel.name, port: channel.port, host: channel.host, oldHost: channel.old.host, scheme: channel.scheme })};\n`);
   return manifest;
 }
 channelExtension(path.join(STAGE, 'extension'));
@@ -69,7 +69,7 @@ async function finish() {
 // The app's library, fresh from the lock file
 execSync('npm ci --omit=dev --no-audit --no-fund', { cwd: STAGE, stdio: 'inherit' });
 
-// "XR Video Player.exe": Node.js (the one running this script) with the starter built in, and Node's license
+// "Framecast.exe": Node.js (the one running this script) with the starter built in, and Node's license
 const EXE = path.join(STAGE, channel.name + '.exe');
 await makeExe({ out: EXE, name: channel.name, version });
 const nodeLicense = path.join(path.dirname(process.execPath), 'LICENSE');

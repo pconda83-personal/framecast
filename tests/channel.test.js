@@ -37,13 +37,13 @@ test('XRVP_CHANNEL=beta: the app uses the Beta\'s data folder and port', () => {
   const out = execFileSync(process.execPath, ['-e',
     "const p=require('./app/paths'),i=require('./app/instance');console.log(JSON.stringify({data:require('path').basename(p.DATA),port:i.EXT_PORT}))"],
   { cwd: ROOT, env: { ...process.env, XRVP_CHANNEL: 'beta', XRVP_LOG: path.join(os.tmpdir(), 'xrvp-ch.log') }, encoding: 'utf8' });
-  assert.deepEqual(JSON.parse(out), { data: 'XRVideoPlayer-Beta', port: 47811 });
+  assert.deepEqual(JSON.parse(out), { data: 'Framecast-Beta', port: 47811 });
 });
 
 test('the extension in the repo talks to the normal app', () => {
   const ctx = vm.createContext({});
   vm.runInContext(fs.readFileSync(path.join(ROOT, 'extension', 'channel.js'), 'utf8').replace('const CHANNEL', 'var CHANNEL'), ctx);
-  assert.deepEqual({ ...ctx.CHANNEL }, { name: P.name, port: P.port, host: P.host, scheme: P.scheme });
+  assert.deepEqual({ ...ctx.CHANNEL }, { name: P.name, port: P.port, host: P.host, oldHost: P.old.host, scheme: P.scheme });
   const manifest = JSON.parse(fs.readFileSync(path.join(ROOT, 'extension', 'manifest.json'), 'utf8'));
   assert.deepEqual(manifest.host_permissions, [`http://127.0.0.1:${P.port}/*`]);
 });

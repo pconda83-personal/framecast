@@ -1,9 +1,9 @@
-// What "XR Video Player.exe" runs (release ZIPs only; scripts/make-exe.js builds it).
+// What "Framecast.exe" runs (release ZIPs only; scripts/make-exe.js builds it).
 // The exe is Node.js with this small script built in (a Node "single executable application"). It runs
 // the app's files next to it, so the ZIP needs no separate node.exe and no script to start it:
-//   XR Video Player.exe [link]        the app (launcher.js), like "XR Video Player.vbs" from source
-//   XR Video Player.exe --native-host the extension helper (app/native-host.js), started by Chrome
-//   XR Video Player.exe --selftest    prints what it found and quits (the release build checks this)
+//   Framecast.exe [link]        the app (launcher.js), like "Framecast.vbs" from source
+//   Framecast.exe --native-host the extension helper (app/native-host.js), started by Chrome
+//   Framecast.exe --selftest    prints what it found and quits (the release build checks this)
 const path = require('path');
 const { createRequire } = require('module');
 

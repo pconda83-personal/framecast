@@ -1,6 +1,6 @@
 // Single instance and the local ports.
 // The running app listens on 127.0.0.1 with a random port and a secret token kept in
-// %LOCALAPPDATA%\XRVideoPlayer\instance.json (XRVideoPlayer-Beta for the Beta). A second launch hands its link over and quits.
+// %LOCALAPPDATA%\Framecast\instance.json (Framecast-Beta for the Beta). A second launch hands its link over and quits.
 // The Chrome extension talks to the app on a fixed port (EXT_PORT), from our extension only.
 const fs = require('fs');
 const http = require('http');
@@ -63,7 +63,7 @@ function listenForExtension(onOpen) {
     if (!ALLOWED_ORIGINS.has(origin)) { res.writeHead(403); return res.end(); }
     const cors = { 'Access-Control-Allow-Origin': origin, 'Access-Control-Allow-Headers': 'Content-Type' };
     if (req.method === 'OPTIONS') { res.writeHead(204, cors); return res.end(); }
-    if (req.method === 'GET' && req.url === '/ping') { res.writeHead(200, cors); return res.end('xr-video-player'); }
+    if (req.method === 'GET' && req.url === '/ping') { res.writeHead(200, cors); return res.end('framecast'); }
     if (req.method !== 'POST' || req.url !== '/open') { res.writeHead(404, cors); return res.end(); }
     let data = '';
     req.on('data', c => { data += c; if (data.length > 1e5) req.destroy(); });

@@ -1,6 +1,6 @@
 # The form the app's "Report it" button opens, filled in (app/errors.js). Reviewed on request: docs/ERROR-TRIAGE.md.
 name: Error report
-description: Something went wrong in XR Video Player (the app fills in the details).
+description: Something went wrong in Framecast (the app fills in the details).
 title: "Error: "
 labels: [error-report]
 body:

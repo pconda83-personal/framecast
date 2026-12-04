@@ -1,6 +1,6 @@
-// Chrome "native messaging" helper: lets the extension start XR Video Player when it is closed.
+// Chrome "native messaging" helper: lets the extension start Framecast when it is closed.
 // Chrome runs this (through native-host.bat) only for the extension listed in
-// com.xrvideoplayer.launcher.json. It reads one message, starts the app with it, and replies.
+// com.framecast.launcher.json. It reads one message, starts the app with it, and replies.
 const { spawn } = require('child_process');
 const path = require('path');
 const { CHANNEL } = require('./channel');
@@ -24,13 +24,13 @@ process.stdin.on('data', chunk => {
   for (const k of ['kind', 'url', 't', 'title', 'page']) {
     if (msg && msg[k] !== undefined && msg[k] !== null && msg[k] !== '') q.set(k, String(msg[k]).slice(0, 4000));
   }
-  // The app checks the request again (web addresses only), same as an xrplayer:// link.
+  // The app checks the request again (web addresses only), same as a framecast:// link.
   const link = CHANNEL.scheme + '://open?' + q.toString();
   try {
     // Start the app directly with this same Node.js. "--trusted": the request came from our own
-    // extension (Chrome only lets the extension IDs in com.xrvideoplayer.launcher.json run this helper),
-    // so the app opens it straight away. xrplayer:// links typed or clicked on websites don't have it.
-    // From a release, this runs inside "XR Video Player.exe", which starts the app when given no flag.
+    // extension (Chrome only lets the extension IDs in com.framecast.launcher.json run this helper),
+    // so the app opens it straight away. framecast:// links typed or clicked on websites don't have it.
+    // From a release, this runs inside "Framecast.exe", which starts the app when given no flag.
     const args = require('node:sea').isSea() ? ['--trusted', link] : [path.join(__dirname, '..', 'launcher.js'), '--trusted', link];
     const child = spawn(process.execPath, args,
       { detached: true, stdio: 'ignore', windowsHide: true, cwd: path.join(__dirname, '..') });

@@ -27,7 +27,7 @@ const frame = (title, sub, body) => `<!DOCTYPE html><meta charset="utf-8"><style
   await p.goto(pathToFileURL(path.join(APP, 'app', 'start.html')).href);
   const home = await p.screenshot({ encoding: 'base64' });
   await p.setViewport({ width: 1280, height: 800 });
-  await p.setContent(frame('Click the extension on any video', 'It opens in XR Video Player on your PC and starts VR in SteamVR',
+  await p.setContent(frame('Click the extension on any video', 'It opens in Framecast on your PC and starts VR in SteamVR',
     `<img src="data:image/png;base64,${home}" style="width:880px;height:600px;object-fit:cover;object-position:top;border-radius:14px;box-shadow:0 20px 60px #0009;border:1px solid #2f3238">`));
   await p.screenshot({ path: out('screenshot-1-home.png') });
 
@@ -50,7 +50,7 @@ const frame = (title, sub, body) => `<!DOCTYPE html><meta charset="utf-8"><style
   await p.setViewport({ width: 440, height: 280 });
   await p.setContent(`<!DOCTYPE html><meta charset="utf-8"><style>body{margin:0;width:440px;height:280px;display:flex;align-items:center;gap:22px;padding:0 30px;box-sizing:border-box;
     background:linear-gradient(135deg,#0d1b2a,#1a1030);font:16px system-ui,"Segoe UI",sans-serif;color:#e8e8ea}</style>
-    <img src="${icon}" style="width:110px;height:110px"><div><div style="font-size:30px;font-weight:700;line-height:1.1">XR Video Player</div>
+    <img src="${icon}" style="width:110px;height:110px"><div><div style="font-size:30px;font-weight:700;line-height:1.1">Framecast</div>
     <div style="color:#9aa0a6;margin-top:10px;font-size:17px">Watch web videos in VR<br>with one click</div></div>`);
   await p.screenshot({ path: out('promo-small.png') });
 

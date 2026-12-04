@@ -69,7 +69,7 @@ async function status({ now = Date.now(), getReleases = fetchReleases } = {}) {
 }
 
 async function fetchReleases() {
-  const res = await fetch(API, { headers: { Accept: 'application/vnd.github+json', 'User-Agent': 'xr-video-player-update-check' },
+  const res = await fetch(API, { headers: { Accept: 'application/vnd.github+json', 'User-Agent': 'framecast-update-check' },
     signal: AbortSignal.timeout(6000) });
   if (!res.ok) throw new Error('GitHub answered ' + res.status);
   return res.json();

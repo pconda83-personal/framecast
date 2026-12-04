@@ -1,4 +1,4 @@
-// XR Video Player: the app's entry point.
+// Framecast: the app's entry point.
 // Opens a dedicated Chrome/Edge window and adds the "Play in VR" panel (the page script in page/)
 // to every page it shows. The work is in app/:
 //   paths.js     where things are          instance.js  single instance, local ports
@@ -6,6 +6,7 @@
 //   browser.js   Chrome launch, pages      actions.js   the app's buttons
 //   steamvr.js   SteamVR helpers           windows.js   clipboard, window focus
 //   setup.js     first-run setup           native-host.js  how the extension starts the app
+//   migrate.js   moving over from the old name (XR Video Player)
 //   start.html   the app home page         uninstall.ps1   removes it again
 const { log } = require('./app/log');
 const { findBrowser } = require('./app/paths');
@@ -21,13 +22,18 @@ process.on('unhandledRejection', e => { errors.record('launcher (async)', e); lo
 async function main() {
   const args = process.argv.slice(2);
   const wanted = requestFromArgs(args.filter(a => a !== '--trusted'));
-  // Only our extension's helper passes --trusted. Anything else (an xrplayer:// link, which any
+  // Only our extension's helper passes --trusted. Anything else (a framecast:// link, which any
   // website can try to open) shows the address and waits for you to click Open.
   if (wanted && wanted.kind !== 'home' && !args.includes('--trusted')) wanted.confirm = true;
   // Already running? Hand the link over and quit.
   if (await handOver(wanted)) { log('handed to running app:', wanted ? wanted.url : '(start page)'); return process.exit(0); }
 
-  // First run (or the folder moved): register the extension helper, the xrplayer:// link and shortcuts.
+  // Renamed from XR Video Player: move the old install's data over before anything uses it.
+  const moved = require('./app/migrate.js').moveOldData();
+  if (moved === 'busy') { log('old app still open: asked to close it'); require('./app/migrate.js').askToCloseOldApp(); return process.exit(0); }
+  if (moved === 'moved') log('moved the old XR Video Player data over');
+
+  // First run (or the folder moved): register the extension helper, the framecast:// link and shortcuts.
   let welcome = false;   // first run: the start page shows how to add the extension
   try {
     const s = require('./app/setup.js').setup();

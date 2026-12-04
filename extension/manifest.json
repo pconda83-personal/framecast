@@ -1,15 +1,15 @@
 {
   "manifest_version": 3,
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAxpvcKn8IRYWVJtLXS2P3RB1eaXy9/o6UyEwVh00JAGR52YafU96Ei1A9qXwMFjhFVqozDVSGRdzq/dqfcN26Ou8hIeguqzgVrdaVcnnKdQNBkg1NM+PIWrav9NhMAo+J8bPXK9hbSGQ7N0m0kILFUcr5qGFA4iyolnjVvVRlgdDNu/LTAGSPJ9tI08fIkQ8Zq7afrmIqxBJf4QQbrw0dvFoD9Ey7VsjBTyEt2asIXzL347JdGjAVgkMy1Se01shYul4ETqn8srWpNxguPKG+0dpCCIVVWSd/PvpCKN3x86izX/lEl5QRQWY9xFzrahdLhr+w05biisJt9EpCp8ezawIDAQAB",
-  "name": "Open in XR Video Player",
+  "name": "Framecast – VR Video Player",
   "version": "1.6.0",
-  "description": "One click sends the video you are watching to XR Video Player, a free Windows app that plays it in SteamVR.",
+  "description": "One click sends the video you are watching to Framecast, a free Windows app that plays it in SteamVR.",
   "homepage_url": "https://github.com/pconda83-personal/xr-video-player",
   "permissions": ["contextMenus", "scripting", "activeTab", "nativeMessaging"],
   "host_permissions": ["http://127.0.0.1:47810/*"],
   "background": { "service_worker": "background.js" },
   "action": {
-    "default_title": "XR Video Player: send this video, or open the app",
+    "default_title": "Framecast: send this video, or open the app",
     "default_icon": { "16": "icon16.png", "32": "icon32.png", "48": "icon48.png", "128": "icon128.png" }
   },
   "icons": { "16": "icon16.png", "32": "icon32.png", "48": "icon48.png", "128": "icon128.png" }

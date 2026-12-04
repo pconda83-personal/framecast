@@ -1,5 +1,5 @@
-' Starts XR Video Player without a console window.
-' An optional first argument (an xrplayer:// link or a web address) is passed on to the app.
+' Starts Framecast without a console window.
+' An optional first argument (a framecast:// link or a web address) is passed on to the app.
 Set fso = CreateObject("Scripting.FileSystemObject")
 dir = fso.GetParentFolderName(WScript.ScriptFullName)
 Set sh = CreateObject("WScript.Shell")
@@ -21,7 +21,7 @@ End If
 On Error Resume Next
 sh.Run node & " """ & dir & "\launcher.js""" & arg, 0, False
 If Err.Number <> 0 Then
-  MsgBox "XR Video Player could not start: Node.js was not found." & vbCrLf & vbCrLf & _
+  MsgBox "Framecast could not start: Node.js was not found." & vbCrLf & vbCrLf & _
     "Download the ready-to-run version (it includes everything) from the project's Releases page on GitHub," & _
-    " or install Node.js from https://nodejs.org.", vbExclamation, "XR Video Player"
+    " or install Node.js from https://nodejs.org.", vbExclamation, "Framecast"
 End If

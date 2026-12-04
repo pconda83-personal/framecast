@@ -35,14 +35,14 @@ test('a second launch hands its link to the running app, and the ports check who
   const extFree = await portFree(EXT_PORT);
   const got = [];
   const server = listen(r => got.push(r));
-  await until(() => fs.existsSync(path.join(tmp, 'XRVideoPlayer', 'instance.json')));
+  await until(() => fs.existsSync(path.join(tmp, 'Framecast', 'instance.json')));
 
   assert.equal(await handOver({ url: 'https://example.com/v', t: 3 }), true);
   await until(() => got.length);
   assert.equal(got[0].url, 'https://example.com/v');
   assert.equal(got[0].t, 3);
 
-  const { port } = JSON.parse(fs.readFileSync(path.join(tmp, 'XRVideoPlayer', 'instance.json'), 'utf8'));
+  const { port } = JSON.parse(fs.readFileSync(path.join(tmp, 'Framecast', 'instance.json'), 'utf8'));
   assert.equal(await post(port, '/open', { token: 'wrong', request: { url: 'https://evil.com' } }), 403, 'wrong secret');
 
   if (!extFree) t.diagnostic(`port ${EXT_PORT} is in use (is the app running?): skipped the extension-port checks`);

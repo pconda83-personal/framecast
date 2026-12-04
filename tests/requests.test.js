@@ -3,7 +3,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { cleanRequest, requestFromArgs, webUrl } = require('../app/requests');
 
-const link = params => 'xrplayer://open?' + new URLSearchParams(params).toString();
+const link = params => 'framecast://open?' + new URLSearchParams(params).toString();
 
 test('a plain web address opens as a page', () => {
   assert.deepEqual(requestFromArgs(['https://example.com/watch?v=1']),
@@ -17,9 +17,14 @@ test('anything that is not http/https is refused', () => {
   assert.equal(webUrl('chrome://settings'), null);
 });
 
-test('an xrplayer:// video link keeps its time, title and page', () => {
+test('a framecast:// video link keeps its time, title and page', () => {
   const r = requestFromArgs([link({ url: 'https://cdn.example.com/v.mp4', kind: 'video', t: '12.5', title: 'Hi', page: 'https://example.com/p' })]);
   assert.deepEqual(r, { url: 'https://cdn.example.com/v.mp4', t: 12.5, confirm: false, kind: 'video', title: 'Hi', page: 'https://example.com/p' });
+});
+
+test('links under the old name (xrplayer://) still work', () => {
+  assert.equal(requestFromArgs(['xrplayer://open?url=https%3A%2F%2Fa.com%2Fv']).url, 'https://a.com/v');
+  assert.equal(requestFromArgs(['xrplayer-beta://open?kind=home']).kind, 'home');
 });
 
 test('home needs no address', () => {

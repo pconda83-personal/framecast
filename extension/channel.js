@@ -1,4 +1,6 @@
 // Which app this extension talks to. This is the normal app; the build writes the Beta's values here
-// for "XR Video Player (Beta)" (scripts/build-release.js, from app/channel.js).
+// for "Framecast (Beta)" (scripts/build-release.js, from app/channel.js).
+// oldHost: the helper's name before the rename, so this extension can still start an app that hasn't
+// been updated yet (docs/RENAME.md).
 // eslint-disable-next-line no-unused-vars
-const CHANNEL = { name: 'XR Video Player', port: 47810, host: 'com.xrvideoplayer.launcher', scheme: 'xrplayer' };
+const CHANNEL = { name: 'Framecast', port: 47810, host: 'com.framecast.launcher', oldHost: 'com.xrvideoplayer.launcher', scheme: 'framecast' };

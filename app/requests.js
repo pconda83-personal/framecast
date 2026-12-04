@@ -1,5 +1,5 @@
-// Links passed in (from the Chrome extension, the command line or an xrplayer:// link).
-// Accepts  xrplayer://open?url=...&kind=video|page&t=<seconds>&title=...&page=...
+// Links passed in (from the Chrome extension, the command line or a framecast:// link (or the old xrplayer:// one)).
+// Accepts  framecast://open?url=...&kind=video|page&t=<seconds>&title=...&page=...
 // or a plain http(s) address. Only http/https addresses are allowed, so a link
 // can't make the app open local files or other kinds of links.
 
@@ -29,7 +29,7 @@ function requestFromArgs(argv) {
   for (const raw of argv) {
     const a = String(raw || '').trim();
     if (!a) continue;
-    if (/^xrplayer(-beta)?:/i.test(a)) {   // the normal app's link or the Beta's
+    if (/^(framecast|xrplayer)(-beta)?:/i.test(a)) {   // the normal app's link or the Beta's, new name or old
       try { return cleanRequest(Object.fromEntries(new URL(a).searchParams)); } catch { return null; }
     }
     const r = cleanRequest({ url: a });

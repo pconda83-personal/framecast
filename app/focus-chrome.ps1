@@ -1,7 +1,7 @@
-# Brings a Chrome window to the front: your normal Chrome, or with -App XR Video Player's own window.
+# Brings a Chrome window to the front: your normal Chrome, or with -App Framecast's own window.
 # Exit code 0: done. Exit code 2: no such window is open.
 # -Profile: the app's Chrome profile folder, so the Beta and the normal app each find their own window.
-param([switch]$App, [string]$Profile = 'XRVideoPlayer\profile')
+param([switch]$App, [string]$Profile = 'Framecast\profile')
 Add-Type @"
 using System;
 using System.Runtime.InteropServices;
@@ -14,7 +14,7 @@ public static class XrvpWin {
 "@
 $ids = Get-CimInstance Win32_Process -Filter "Name='chrome.exe'" |
   Where-Object { if ($App) { $_.CommandLine -and $_.CommandLine.IndexOf($Profile, [StringComparison]::OrdinalIgnoreCase) -ge 0 }
-                 else { $_.CommandLine -notmatch 'XRVideoPlayer' } } | ForEach-Object { $_.ProcessId }
+                 else { $_.CommandLine -notmatch 'Framecast' } } | ForEach-Object { $_.ProcessId }
 $win = if ($ids) { Get-Process -Id $ids -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowHandle -ne 0 } | Select-Object -First 1 }
 if (-not $win) { exit 2 }
 $h = $win.MainWindowHandle

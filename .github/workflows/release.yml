@@ -70,16 +70,16 @@ jobs:
         if: env.KIND == 'beta'
         run: |
           cat > notes.md <<EOF
-          **XR Video Player Beta $VERSION** — a test version for testers, built from $(git rev-parse --short HEAD).
+          **Framecast Beta $VERSION** — a test version for testers, built from $(git rev-parse --short HEAD).
 
-          **Testers:** download \`XR-Video-Player-Beta-$VERSION-windows.zip\`. It installs next to the normal app
+          **Testers:** download \`Framecast-Beta-$VERSION-windows.zip\`. It installs next to the normal app
           (its own name, settings and extension) and its home page shows an orange **BETA** mark.
-          Its extension: load the ZIP's \`extension\` folder unpacked, or use the "XR Video Player (Beta)" store item.
+          Its extension: load the ZIP's \`extension\` folder unpacked, or use the "Framecast (Beta)" store item.
 
           **Before promoting:** go through the [headset checklist](https://github.com/${GITHUB_REPOSITORY}/blob/main/docs/HEADSET-CHECKLIST.md).
-          Then tag the same commit \`v$BASE\`: the \`XR-Video-Player-$BASE-…\` files below become the release as they are.
+          Then tag the same commit \`v$BASE\`: the \`Framecast-$BASE-…\` files below become the release as they are.
           EOF
-          gh release create "$TAG" dist/*.zip --prerelease --title "XR Video Player Beta $VERSION" --notes-file notes.md --verify-tag
+          gh release create "$TAG" dist/*.zip --prerelease --title "Framecast Beta $VERSION" --notes-file notes.md --verify-tag
 
       # ---------- Production: promote the files the beta tested ----------
       - name: Find the beta of this commit
@@ -96,15 +96,15 @@ jobs:
         if: env.KIND == 'production'
         run: |
           mkdir promote
-          gh release download "$BETA" --dir promote --pattern "XR-Video-Player-$BASE-windows.zip" --pattern "XR-Video-Player-extension-*-chrome-web-store.zip"
+          gh release download "$BETA" --dir promote --pattern "Framecast-$BASE-windows.zip" --pattern "Framecast-extension-*-chrome-web-store.zip"
           ls -l promote
-          [ -f "promote/XR-Video-Player-$BASE-windows.zip" ] || { echo "::error::$BETA has no XR-Video-Player-$BASE-windows.zip"; exit 1; }
+          [ -f "promote/Framecast-$BASE-windows.zip" ] || { echo "::error::$BETA has no Framecast-$BASE-windows.zip"; exit 1; }
           cat > notes.md <<EOF
-          **XR Video Player $BASE**
+          **Framecast $BASE**
 
-          Download \`XR-Video-Player-$BASE-windows.zip\`, unzip it anywhere and double-click **XR Video Player**.
-          The Chrome extension: [Open in XR Video Player](https://github.com/${GITHUB_REPOSITORY}#readme).
+          Download \`Framecast-$BASE-windows.zip\`, unzip it anywhere and double-click **Framecast**.
+          The Chrome extension: [Open in Framecast](https://github.com/${GITHUB_REPOSITORY}#readme).
 
           These are the same files that were tested as [$BETA](https://github.com/${GITHUB_REPOSITORY}/releases/tag/$BETA) (not rebuilt).
           EOF
-          gh release create "$TAG" promote/*.zip --latest --title "XR Video Player $BASE" --notes-file notes.md --verify-tag
+          gh release create "$TAG" promote/*.zip --latest --title "Framecast $BASE" --notes-file notes.md --verify-tag

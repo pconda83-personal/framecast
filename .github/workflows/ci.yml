@@ -47,6 +47,6 @@ jobs:
       - name: Keep the ZIPs
         uses: actions/upload-artifact@v4
         with:
-          name: xr-video-player-${{ github.sha }}
+          name: framecast-${{ github.sha }}
           path: dist/*.zip
           retention-days: 14

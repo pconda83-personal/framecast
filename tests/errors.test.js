@@ -13,9 +13,9 @@ const errors = require('../app/errors');
 const home = os.homedir();
 const user = os.userInfo().username;
 
-test.beforeEach(() => { for (const f of fs.readdirSync(path.join(tmp, 'XRVideoPlayer'), { withFileTypes: true }).filter(d => d.isFile()))
-  fs.rmSync(path.join(tmp, 'XRVideoPlayer', f.name)); });
-fs.mkdirSync(path.join(tmp, 'XRVideoPlayer'), { recursive: true });
+test.beforeEach(() => { for (const f of fs.readdirSync(path.join(tmp, 'Framecast'), { withFileTypes: true }).filter(d => d.isFile()))
+  fs.rmSync(path.join(tmp, 'Framecast', f.name)); });
+fs.mkdirSync(path.join(tmp, 'Framecast'), { recursive: true });
 
 test('nothing private is kept: addresses, the user folder and the user name are removed', () => {
   const e = new Error(`could not open https://www.example.com/watch?v=SECRET for ${user}`);
