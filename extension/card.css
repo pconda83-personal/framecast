@@ -41,3 +41,14 @@ svg.i { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-widt
 .warn { width: 34px; height: 34px; border-radius: 10px; background: rgba(245,158,11,.22); color: #FCD34D; font-weight: 700;
         display: flex; align-items: center; justify-content: center; flex: none; }
 [hidden] { display: none !important; }
+/* The card's parts. All styling lives here, none in card.js's markup: strict sites block inline styles. */
+#busytext { margin-top: 8px; }
+#notice { display: flex; flex-direction: column; gap: 12px; }
+.noticehead { display: flex; gap: 10px; margin-right: 38px; }
+#noticetext { margin-top: 4px; }
+#noticelink { display: inline-block; margin-top: 6px; color: #8AB4FF; }
+#gotit { flex: none; }
+#found { display: flex; flex-direction: column; gap: 8px; }
+#fmt { font-size: 20px; font-weight: 700; }
+#long { font-size: 12px; }
+#pic svg, #picks svg { flex: none; }

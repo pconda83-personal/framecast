@@ -5,30 +5,37 @@ const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 
-// Loads the extension with a pretend Chrome. `videos` is what the page reports; `appOpen` whether the app answers.
-function loadExtension({ videos = [], appOpen = true } = {}) {
-  const sent = [], tabs = [], injected = [];
+// Loads the extension with a pretend Chrome. `videos` is what the page reports; `appOpen` whether the app
+// answers; `ping` what the app says it is (GET /ping; the extension checks the versions match).
+// `reply` is what answers on the app's port (another program there answers something else).
+function loadExtension({ videos = [], appOpen = true, ping = { app: 'framecast', protocol: 1 }, reply = 'ok' } = {}) {
+  const sent = [], tabs = [], injected = [], helper = [];
   let click, message;   // the toolbar button's and the messages' handlers
   const store = {}, badge = {};
   const chrome = {
     action: { onClicked: { addListener(f) { click = f; } }, setBadgeText: async ({ text }) => { badge.text = text; }, setBadgeBackgroundColor: async () => {}, setTitle: async () => {} },
     runtime: { onInstalled: { addListener() {} }, onMessage: { addListener(f) { message = f; } }, getURL: p => 'chrome-extension://id/' + p,
-      sendNativeMessage: async () => { throw new Error('no helper'); } },
+      sendNativeMessage: async (host, m) => { helper.push(m); throw new Error('no helper'); } },
     contextMenus: { onClicked: { addListener() {} } },
     scripting: { executeScript: async ({ func, files }) => {
       if (files) return injected.push(...files);
       return func.name === 'describeVideos' ? [{ result: videos }] : [];
     } },
-    tabs: { create: t => tabs.push(t), update: async (id, t) => tabs.push(t) },
+    tabs: { create: t => tabs.push(t), update: async (id, t) => tabs.push(t), onRemoved: { addListener() {} } },
     storage: { session: { get: async k => ({ [k]: store[k] }), set: async o => Object.assign(store, o), remove: async k => { delete store[k]; } } },
   };
-  const fetch = async (url, opts) => { sent.push(JSON.parse(opts.body)); if (!appOpen) throw new Error('closed'); return { ok: true }; };
+  const fetch = async (url, opts) => {
+    if (url.endsWith('/ping')) { if (!appOpen) throw new Error('closed'); return { ok: true, text: async () => typeof ping === 'string' ? ping : JSON.stringify(ping) }; }
+    sent.push(JSON.parse(opts.body));
+    if (!appOpen) throw new Error('closed');
+    return { ok: true, text: async () => reply };
+  };
   const ext = f => fs.readFileSync(path.join(__dirname, '..', 'extension', f), 'utf8');
   const ctx = vm.createContext({ chrome, fetch, URL, URLSearchParams, setTimeout() {}, console });
   ctx.importScripts = f => vm.runInContext(ext(f).replace('const CHANNEL', 'var CHANNEL'), ctx);   // as a service worker does
   const src = ext('background.js');
   vm.runInContext(src + '\n;this.__t = { isMainVideo, VIDEO_PAGE, openInPlayer, findForCard };', ctx);
-  return { ...ctx.__t, sent, tabs, injected, badge, click: t => click(t), message: (msg, t) => message(msg, { tab: t }, () => {}) };
+  return { ...ctx.__t, sent, helper, tabs, injected, badge, click: t => click(t), message: (msg, t) => message(msg, { tab: t }, () => {}) };
 }
 
 // A video as describeVideos() reports it; override what a case needs.
@@ -81,19 +88,19 @@ test('a stream with no file to pass on sends the page instead', async () => {
 test('no video: a video site still sends the page, anything else opens app home', async () => {
   let ext = loadExtension();
   await ext.openInPlayer(tab('https://www.youtube.com/watch?v=abc'));
-  assert.deepEqual({ ...ext.sent[0] }, { kind: 'page', url: 'https://www.youtube.com/watch?v=abc' });
+  assert.deepEqual({ ...ext.sent[0] }, { kind: 'page', url: 'https://www.youtube.com/watch?v=abc', protocol: 1 });
   ext = loadExtension({ videos: [video({ duration: 10 })] });   // only an ad
   await ext.openInPlayer(tab('https://news.example.com/'));
-  assert.deepEqual({ ...ext.sent[0] }, { kind: 'home' });
+  assert.deepEqual({ ...ext.sent[0] }, { kind: 'home', protocol: 1 });
   ext = loadExtension();
   await ext.openInPlayer(tab('chrome://extensions'));
-  assert.deepEqual({ ...ext.sent[0] }, { kind: 'home' });
+  assert.deepEqual({ ...ext.sent[0] }, { kind: 'home', protocol: 1 });
 });
 
 test('a right-clicked link is sent as it is', async () => {
   const ext = loadExtension();
   await ext.openInPlayer(tab('https://a.com/list'), 'https://b.com/v.mp4');
-  assert.deepEqual({ ...ext.sent[0] }, { url: 'https://b.com/v.mp4', page: 'https://a.com/list' });
+  assert.deepEqual({ ...ext.sent[0] }, { url: 'https://b.com/v.mp4', page: 'https://a.com/list', protocol: 1 });
 });
 
 test('app closed and no helper: a tab opens to start it, with the request', async () => {
@@ -113,6 +120,25 @@ test('the card: finds the video, and sends the format picked on it', async () =>
   const none = loadExtension();
   assert.equal((await none.findForCard(tab('https://example.com/'))).video, null);
   assert.equal((await none.findForCard(tab('chrome://newtab'))).video, null);
+});
+
+test('app and extension versions: the card says which one to update', async () => {
+  const at = tab('https://a.com/watch'), videos = [video({})];
+  const notice = async ping => (await loadExtension({ videos, ping }).findForCard(at)).notice;
+  assert.equal(await notice({ app: 'framecast', protocol: 1 }), undefined, 'same version');
+  assert.equal(await notice('framecast'), 'appold', 'an app from before this check');
+  assert.equal(await notice({ app: 'framecast', protocol: 2 }), 'extold', 'a newer app');
+  assert.equal(await notice('<html>something else</html>'), undefined, 'another program on the port');
+  assert.equal(await loadExtension({ videos, appOpen: false }).findForCard(at).then(r => r.notice), undefined, 'app closed');
+  const app = fs.readFileSync(path.join(__dirname, '..', 'app', 'instance.js'), 'utf8').match(/const PROTOCOL = (\d+)/)[1];
+  assert.equal(fs.readFileSync(path.join(__dirname, '..', 'extension', 'background.js'), 'utf8').match(/const PROTOCOL = (\d+)/)[1], app, 'both sides speak the same version');
+});
+
+test('another program on the app port: the request goes through the helper instead', async () => {
+  const ext = loadExtension({ reply: 'hello from something else' });
+  await ext.openInPlayer(tab('https://www.youtube.com/watch?v=abc'));
+  assert.equal(ext.helper.length, 2, 'tried the helper (both names)');
+  assert.equal(ext.helper[0].url, 'https://www.youtube.com/watch?v=abc');
 });
 
 test('the toolbar button puts the card on web pages, and opens App home elsewhere', async () => {

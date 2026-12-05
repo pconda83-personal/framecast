@@ -28,7 +28,7 @@ function cleanRequest(r) {
     title: String(r.title || '').slice(0, 300),
     page: webUrl(r.page),
     mode: MODE_IDS.includes(r.mode) ? r.mode : null,   // a format picked in the extension, else the page works it out
-    tune: r.tune === true || r.tune === 'true',        // the extension's wrench: open it in the app to adjust, no VR yet
+    tune: r.tune === true || r.tune === 'true',        // the extension's "Open in app first": adjust in the app, no VR yet
     picked: r.picked === true || r.picked === 'true',  // you chose mode (remember it); else it's the extension's guess
     ref: refOf(r.ref),                                 // the extension's reference for this click (logs)
   };

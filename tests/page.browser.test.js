@@ -22,6 +22,8 @@ const PAGES = {
   '/novideo': '<title>Hello</title><body><p>Nothing to watch here.</p></body>',
   '/embed': '<title>Blog</title><body><iframe src="https://player.invalid/embed/1" width="640" height="360" allow="autoplay; fullscreen"></iframe></body>',
   '/robot': '<title>Just a moment...</title><body>Checking your browser</body>',
+  '/robot-es': '<title>Un momento</title><body>Verificando que eres humano. Marca: No soy un robot</body>',
+  '/login': '<title>Mi cuenta</title><body><form><input name="u"><input type="password" name="p"></form></body>',
 };
 test.before(async () => {
   if (skip) return;
@@ -207,10 +209,13 @@ test('the Play in VR panel: no video, an embedded player, a robot check', { skip
   assert.equal((await panelButton(page)).go, '▶ Open the embedded video');
   await page.close();
 
-  page = await open('/robot', { panel: true });
-  await waitPanel(page, () => document.querySelector('[data-xrvp]')?.shadowRoot?.querySelector('.inchrome')?.style.display === '');
-  assert.equal((await panelButton(page)).inChrome, true, 'Open in my Chrome is offered');
-  await page.close();
+  // A robot check in English or another language, and a sign-in page known by its password box
+  for (const p of ['/robot', '/robot-es', '/login']) {
+    page = await open(p, { panel: true });
+    await waitPanel(page, () => document.querySelector('[data-xrvp]')?.shadowRoot?.querySelector('.inchrome')?.style.display === '');
+    assert.equal((await panelButton(page)).inChrome, true, p + ': Open in my Chrome is offered');
+    await page.close();
+  }
 });
 
 test('a link from outside the app waits for you to click Open', { skip }, async () => {

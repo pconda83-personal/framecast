@@ -21,9 +21,13 @@ process.stdin.on('data', chunk => {
   let msg;
   try { msg = JSON.parse(buf.subarray(4, 4 + n).toString('utf8')); } catch { return reply({ ok: false, error: 'bad message' }); }
   const q = new URLSearchParams();
-  for (const k of ['kind', 'url', 't', 'title', 'page']) {
+  for (const k of ['kind', 'url', 't', 'title', 'page', 'mode', 'tune', 'picked', 'ref']) {
     if (msg && msg[k] !== undefined && msg[k] !== null && msg[k] !== '') q.set(k, String(msg[k]).slice(0, 4000));
   }
+  // Chrome tells this helper which extension called (an argument like chrome-extension://<id>/): the
+  // app remembers it, so it can send pages back to that extension's card ("back to your Chrome").
+  const caller = process.argv.find(a => a.startsWith('chrome-extension://'));
+  if (caller) require('./instance').rememberExtension(caller.replace(/\/$/, ''));
   // The app checks the request again (web addresses only), same as a framecast:// link.
   const link = CHANNEL.scheme + '://open?' + q.toString();
   try {

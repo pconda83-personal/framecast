@@ -40,9 +40,15 @@ The app opens by itself if it's closed (the helper on this PC). Only if that fai
 
 ## Talking to the app
 
-- `POST http://127.0.0.1:<port>/open` with `{ kind: 'video' | 'page' | 'home', url, t, title, page, mode, tune }`.
+- `GET http://127.0.0.1:<port>/ping` → `{ app: 'framecast', version, protocol }`. Before the card shows a video, the
+  extension checks `protocol` matches its own `PROTOCOL` (background.js; app/instance.js). If not, the card says
+  which one to update. **Raise `PROTOCOL` on both sides when the messages change.**
+- `POST http://127.0.0.1:<port>/open` with `{ kind: 'video' | 'page' | 'home', url, t, title, page, mode, picked, tune, ref, protocol }`.
   The app accepts only its own extension's origin (`app/instance.js`) and checks every field (`app/requests.js`).
-- App closed: the native-messaging helper starts it with the same request (`app/native-host.js`).
+  It replies `ok`; anything else means another program has the port, and the extension uses the helper instead.
+- App closed (or port taken): the native-messaging helper starts it, or hands the request to the open app,
+  with the same request (`app/native-host.js`). It also saves which extension called, so the app can send
+  pages back to that extension's card after a restart (`%LOCALAPPDATA%\Framecast\extension.json`).
 
 ## Finding what went wrong (logs)
 

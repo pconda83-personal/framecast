@@ -5,6 +5,24 @@
   //   Play in VR (big), then any message about this page, the video (if there are several), the format,
   //   and a row of Back / More / Home / Hide. More holds the rarer things (links, controls, closing).
   // It collapses to a small "VR" pill. All of it lives in a shadow root, so the page can't restyle it.
+  // Words on a page that needs your own Chrome (lower case), in English, Spanish, French, German,
+  // Portuguese, Italian, Japanese, Chinese and Russian. Only phrases that ask you to do something, so
+  // an ordinary page that mentions "sign in" in its menu isn't caught.
+  const NEEDS_WORDS = {
+    robot: new RegExp(['just a moment', 'security verification', 'verify you are human', 'verifying you are human',
+      'checking your browser', 'checking if the site connection is secure', 'are you a robot', 'not a robot',
+      'human verification', 'unusual traffic', 'attention required', 'captcha', 'press (and|&) hold',
+      'no soy un robot', 'eres humano', 'je ne suis pas un robot', 'êtes humain', 'ich bin kein roboter',
+      'ein mensch sind', 'não sou um robô', 'você é humano', 'non sono un robot', 'ロボットではありません',
+      '人間であることを確認', '人机验证', '我不是机器人', 'я не робот', 'что вы человек'].join('|')),
+    signin: new RegExp(['sign in to (confirm|watch|continue|view)', 'log ?in to (watch|continue|view)',
+      'you must (be )?(signed|logged) in', 'members only', 'inicia sesión para', 'connectez-vous pour',
+      'melde dich an, um', 'faça login para', 'accedi per', 'ログインして', '登录后', 'войдите, чтобы'].join('|')),
+    age: new RegExp(['confirm your age', 'age.?restricted', 'are you (over )?18', 'age verification', 'verify your age',
+      'mayor de 18', 'mayor de edad', 'avez-vous 18 ans', 'plus de 18 ans', 'über 18', 'maior de 18', 'maggiorenne',
+      '18歳以上', '已满18', 'старше 18'].join('|')),
+  };
+
   function buildPanel() {
     loadInter();
     const host = document.createElement('div');
@@ -187,14 +205,17 @@
       // Things only your own Chrome can sort out, where you're signed in (the extension says what to do):
       //   robot: a "checking you're human" page or check box   signin: the site wants you signed in
       //   age: it wants to confirm your age   drm: the video is protected, so VR can't show its picture
+      // Spotted first by things that look the same in every language (the check box's frame, a password
+      // box), then by the page's words (English, plus the most common other languages: NEEDS_WORDS).
       const head = (document.title + ' ' + (document.body ? document.body.innerText.slice(0, 1500) : '')).toLowerCase();
-      const checkBox = !!document.querySelector('iframe[src*="challenges.cloudflare.com"], iframe[src*="/recaptcha/"], iframe[src*="hcaptcha.com"], iframe[src*="captcha-delivery.com"], #challenge-form, .cf-turnstile, .g-recaptcha, .h-captcha');
+      const checkBox = !!document.querySelector('iframe[src*="challenges.cloudflare.com"], iframe[src*="/recaptcha/"], iframe[src*="hcaptcha.com"], iframe[src*="captcha-delivery.com"], iframe[src*="arkoselabs.com"], #challenge-form, .cf-turnstile, .g-recaptcha, .h-captcha, #px-captcha');
+      const passwordBox = [...document.querySelectorAll('input[type=password]')].some(i => i.offsetWidth > 0);
       const need = active ? null
-        : checkBox || /just a moment|security verification|verify you are human|verifying you are human|checking your browser|checking if the site connection is secure|are you a robot|not a robot|human verification|unusual traffic|attention required|captcha|press (and|&) hold/.test(head) ? 'robot'
+        : checkBox || NEEDS_WORDS.robot.test(head) ? 'robot'
         : v && v.mediaKeys ? 'drm'
         : v ? null
-        : /sign in to (confirm|watch|continue|view)|log ?in to (watch|continue|view)|you must (be )?(signed|logged) in|members only/.test(head) ? 'signin'
-        : /confirm your age|age.?restricted|are you (over )?18|age verification|verify your age/.test(head) ? 'age' : null;
+        : passwordBox || NEEDS_WORDS.signin.test(head) ? 'signin'
+        : NEEDS_WORDS.age.test(head) ? 'age' : null;
       $('.inchrome').style.display = need ? '' : 'none';
       if (!need) window.__xrvpNeedSince = 0;
       else {

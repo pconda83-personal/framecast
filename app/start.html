@@ -560,7 +560,7 @@
   })();
   $('reportproblem').addEventListener('click', () => { if (app) app('report'); });
   // Donate: the page opens in your own Chrome (where you're signed in to pay). Hidden until there's a page.
-  const DONATE_URL = '';   // e.g. https://ko-fi.com/<name> or https://github.com/sponsors/<name>
+  const DONATE_URL = 'https://github.com/sponsors/pconda83-personal';   // GitHub Sponsors (also .github/FUNDING.yml)
   $('donate').hidden = !DONATE_URL;
   $('donate').addEventListener('click', () => { if (app) app('openinchrome', DONATE_URL); else open(DONATE_URL); });
 

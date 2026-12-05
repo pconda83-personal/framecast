@@ -100,6 +100,10 @@ Where things are:
 - `launcher.log` names the sites you opened (not the pages or videos); it stays on your PC
 - DRM-protected services (Netflix, Disney+ and similar) can't be shown in VR
 
+## Support Framecast
+
+Framecast is free. If you enjoy it, you can support it on [GitHub Sponsors](https://github.com/sponsors/pconda83-personal), or with **♥ Donate now** on the app's About & donate page.
+
 ## License
 
 MIT, see [LICENSE](LICENSE).

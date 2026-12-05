@@ -2,7 +2,7 @@
 // asks this file to:
 //  - find the real video on the page (not an ad, preview or background loop), with its format and
 //    whether it's protected, and cast it to Framecast (the highest-quality file the page lists plus
-//    where you were; otherwise the page itself), or open it in the app to adjust (the wrench)
+//    where you were; otherwise the page itself), or open it in the app to adjust (Open in app first)
 //  - open Framecast's home screen (your VR sites and favourites)
 // It also takes pages back from the app when they need your own Chrome (back.html; backFromApp).
 // Right-click menus do the same without the card. How the parts fit: extension/README.md.
@@ -88,16 +88,35 @@ async function findVideo(tab) {
   }
 }
 
-// Sends the request straight to the open app (a private port on this PC). If the app
-// isn't open, shows a small page with a button that starts it with this video: Chrome
-// only lets a framecast:// link start a program after a real click.
+// Sends the request straight to the open app (a private port on this PC). If the app isn't open
+// (or another program holds that port), the helper starts it or hands the request to it. If that
+// fails too, shows a small page with a button that starts it with this video: Chrome only lets a
+// framecast:// link start a program after a real click.
 const APP = 'http://127.0.0.1:' + CHANNEL.port;
+// The version of the messages between this extension and the app. It must match app/instance.js
+// PROTOCOL: raise both when what they send each other changes. A mismatch shows "update" in the card.
+const PROTOCOL = 1;
+// Is the open app one this extension can talk to? 'appold' / 'extold' when one needs an update, else
+// null: also when the app is closed (it's started later, and checks itself then), or when another
+// program holds the port (then send() goes through the helper instead).
+async function versionProblem(tab) {
+  try {
+    const text = await (await fetch(APP + '/ping')).text();
+    let app = {};
+    try { app = JSON.parse(text); } catch { if (text !== 'framecast') return null; }   // 'framecast': an app from before this check
+    if (text !== 'framecast' && app.app !== 'framecast') return null;   // not Framecast on that port
+    const theirs = app.protocol || 0;
+    if (theirs === PROTOCOL) return null;
+    log(tab, 'app and extension versions differ', { app: app.version || 'old', appProtocol: theirs, protocol: PROTOCOL });
+    return theirs < PROTOCOL ? 'appold' : 'extold';
+  } catch { return null; }
+}
 async function send(tab, params) {
-  params = { ...params, ref: tab.ref };   // the app logs it too
+  params = { ...params, ref: tab.ref, protocol: PROTOCOL };   // the app logs them too
   try {
     const r = await fetch(APP + '/open', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(params) });
-    if (r.ok) { log(tab, 'sent to the app', { kind: params.kind, site: site(params.url), mode: params.mode, tune: !!params.tune }); return true; }
-    log(tab, 'the app refused it', { status: r.status });
+    if (r.ok && await r.text() === 'ok') { log(tab, 'sent to the app', { kind: params.kind, site: site(params.url), mode: params.mode, tune: !!params.tune }); return true; }
+    log(tab, 'the app refused it, or another program answered on its port', { status: r.status });
   } catch { /* app not open */ }
   // App closed: start it through the helper registered on this PC (no click needed), new name first.
   for (const host of [CHANNEL.host, CHANNEL.oldHost]) {
@@ -175,6 +194,7 @@ chrome.action.onClicked.addListener(tab => {
 // this tab, the button shows an amber !, and the card says what to do (findForCard) until it's sorted.
 // Kept per tab, for that site only (stored in session storage, so it survives the worker sleeping).
 const noticeKey = tab => 'notice' + tab.id;
+chrome.tabs.onRemoved.addListener(id => chrome.storage.session.remove(noticeKey({ id })));   // a closed tab's notice goes too
 async function backFromApp(tab, url, why) {
   if (!isWeb(url)) return;
   log(tab, 'page came back from the app', { why, site: site(url) });
@@ -218,7 +238,8 @@ async function findForCard(tab) {
 }
 async function whatIsHere(tab) {
   if (!isWeb(tab.url)) return { video: null };
-  const v = await findVideo(tab);
+  const [v, update] = await Promise.all([findVideo(tab), versionProblem(tab)]);
+  if (update) return { notice: update };
   const notice = v && v.drm ? 'drm' : await noticeFor(tab);
   if (notice === 'drm' || (notice && !v)) return { notice };
   if (notice) await clearNotice(tab);   // a playable video now: the check was passed

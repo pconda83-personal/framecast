@@ -20,7 +20,10 @@ test.before(async () => {
   if (skip) return;
   server = http.createServer((req, res) => {   // a page, and the card's look (card.css), as the extension serves it
     if (req.url === '/card.css') { res.writeHead(200, { 'Content-Type': 'text/css' }); return res.end(require('fs').readFileSync(path.join(__dirname, '..', 'extension', 'card.css'))); }
-    res.writeHead(200, { 'Content-Type': 'text/html' }); res.end('<title>A page</title><body></body>');
+    // /strict: a site with strict security rules (like a bank's): no inline styles, no fonts from elsewhere.
+    // 'unsafe-inline' scripts and 'self' styles stand in for the extension, which Chrome lets past these rules.
+    const csp = req.url === '/strict' ? { 'Content-Security-Policy': "default-src 'none'; script-src 'unsafe-inline'; style-src 'self'" } : {};
+    res.writeHead(200, { 'Content-Type': 'text/html', ...csp }); res.end('<title>A page</title><body></body>');
   });
   await new Promise(r => server.listen(0, '127.0.0.1', r));
   base = 'http://127.0.0.1:' + server.address().port;
@@ -30,10 +33,10 @@ test.after(async () => { if (browser) await browser.close(); if (server) server.
 
 // Opens a page and clicks the extension: `find` is background.js's answer to the card's first question;
 // `stored` is what chrome.storage.local already holds (the remembered Cast choice).
-async function openCard(find, stored = {}) {
+async function openCard(find, stored = {}, at = '/watch') {
   const page = await browser.newPage();
   page.on('pageerror', e => { throw e; });
-  await page.goto(base + '/watch');
+  await page.goto(base + at);
   await page.evaluate((answer, stored) => {
     window.sent = [];   // every message the card sends, in order
     window.stored = stored;
@@ -175,6 +178,17 @@ test('no answer from the extension: the card says so instead of spinning', { ski
   await page.waitForFunction(() => !document.querySelector('[data-framecast-card]').shadowRoot.getElementById('notice').hidden);
   assert.match(await text(page, 'noticetext'), /Reload this page/);
   assert.equal(await visible(page, 'busy'), false, 'no spinner');
+  await page.close();
+});
+
+test('on a site with strict security rules the card still has its full look', { skip }, async () => {
+  const page = await openCard(VR180, {}, '/strict');
+  await page.waitForFunction(() => !document.querySelector('[data-framecast-card]').shadowRoot.getElementById('found').hidden);
+  const look = await inCard(page, root => {
+    const s = id => getComputedStyle(root.getElementById(id));
+    return { found: s('found').display, fmt: s('fmt').fontSize, radius: getComputedStyle(root.querySelector('.card')).borderRadius };
+  });
+  assert.deepEqual(look, { found: 'flex', fmt: '20px', radius: '20px' });
   await page.close();
 });
 

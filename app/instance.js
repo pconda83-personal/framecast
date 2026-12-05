@@ -3,6 +3,7 @@
 // %LOCALAPPDATA%\Framecast\instance.json (Framecast-Beta for the Beta). A second launch hands its link over and quits.
 // The Chrome extension talks to the app on a fixed port (EXT_PORT), from our extension only.
 const fs = require('fs');
+const path = require('path');
 const http = require('http');
 const crypto = require('crypto');
 const { CHANNEL, DATA, INSTANCE } = require('./paths');
@@ -56,33 +57,53 @@ function forgetInstance() {
 // Only requests from our own extension are accepted (its IDs: setup.js). Web pages and other
 // extensions can't fake that Origin, so they can't make the app open pages.
 const EXT_PORT = CHANNEL.port;   // 47810; the Beta 47811
+// The version of the messages between the app and the extension: must match extension/background.js
+// PROTOCOL. The extension asks /ping before casting and says which one needs an update.
+const PROTOCOL = 1;
+const VERSION = require('../package.json').version;
 const ALLOWED_ORIGINS = new Set(require('./setup.js').allowedIds().map(id => 'chrome-extension://' + id));
-// Which of our extensions last talked to the app (normal or Web Store copy), so the app can open its pages.
+// Which of our extensions last talked to the app (normal or Web Store copy), so the app can open its
+// pages (back.html). Kept in DATA/extension.json so it survives a restart; the native helper
+// (app/native-host.js) saves it too when the extension starts a closed app.
+const EXT_FILE = path.join(DATA, 'extension.json');
 let lastExtension = null;
-const extensionOrigin = () => lastExtension;
+function rememberExtension(origin) {
+  if (!ALLOWED_ORIGINS.has(origin) || origin === lastExtension) return;
+  lastExtension = origin;
+  try { fs.mkdirSync(DATA, { recursive: true }); fs.writeFileSync(EXT_FILE, JSON.stringify({ origin })); } catch {}
+}
+function extensionOrigin() {
+  if (!lastExtension) try { lastExtension = JSON.parse(fs.readFileSync(EXT_FILE, 'utf8')).origin; } catch {}
+  return ALLOWED_ORIGINS.has(lastExtension) ? lastExtension : null;
+}
 function listenForExtension(onOpen) {
   const server = http.createServer((req, res) => {
     const origin = String(req.headers.origin || '');
     if (!ALLOWED_ORIGINS.has(origin)) { res.writeHead(403); return res.end(); }
-    lastExtension = origin;
+    rememberExtension(origin);
     const cors = { 'Access-Control-Allow-Origin': origin, 'Access-Control-Allow-Headers': 'Content-Type' };
     if (req.method === 'OPTIONS') { res.writeHead(204, cors); return res.end(); }
-    if (req.method === 'GET' && req.url === '/ping') { res.writeHead(200, cors); return res.end('framecast'); }
+    if (req.method === 'GET' && req.url === '/ping') {
+      res.writeHead(200, { ...cors, 'Content-Type': 'application/json' });
+      return res.end(JSON.stringify({ app: 'framecast', version: VERSION, protocol: PROTOCOL }));
+    }
     if (req.method !== 'POST' || req.url !== '/open') { res.writeHead(404, cors); return res.end(); }
     let data = '';
     req.on('data', c => { data += c; if (data.length > 1e5) req.destroy(); });
     req.on('end', () => {
-      let msg = null;
-      try { msg = cleanRequest(JSON.parse(data)); } catch {}
+      let msg = null, raw = {};
+      try { raw = JSON.parse(data); msg = cleanRequest(raw); } catch {}
+      if (raw.protocol !== PROTOCOL) log('extension and app versions differ: extension', raw.protocol || 'old', 'app', PROTOCOL, '(update the older one)');
       if (!msg) { res.writeHead(400, cors); return res.end('bad request'); }
       res.writeHead(200, cors); res.end('ok');
       log('from extension:', msg.kind, msg.url, msg.ref ? '#' + msg.ref : '', msg.mode ? 'as ' + msg.mode : '', msg.tune ? '(to adjust)' : '');
       onOpen(msg);
     });
   });
-  server.on('error', e => log('extension port', EXT_PORT, 'unavailable:', e.message));
+  // Another program on this port: the extension then reaches the app through its helper (slower, still works).
+  server.on('error', e => log('extension port', EXT_PORT, 'unavailable (another program uses it?):', e.message, '- the extension will use its helper instead'));
   server.listen(EXT_PORT, '127.0.0.1');
   return server;
 }
 
-module.exports = { handOver, listen, listenForExtension, extensionOrigin, forgetInstance, EXT_PORT };
+module.exports = { handOver, listen, listenForExtension, extensionOrigin, rememberExtension, forgetInstance, EXT_PORT, PROTOCOL };

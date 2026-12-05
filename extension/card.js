@@ -36,13 +36,16 @@
     '360sbs':  ['Found “360” and “3D” in the title', 'The left and right halves match and wrap around'],
   };
 
-  // Something to do on this page before it can play in VR (background.js findForCard): [title, what to do].
+  // Something to do on this page before it can play in VR (background.js findForCard): [title, what to do, link?].
+  const DOWNLOADS = 'https://github.com/pconda83-personal/framecast/releases';
   const NOTICES = {
     robot:  ['This site is checking you’re human', 'So we brought it back to your Chrome. Pass the check, then press the Framecast button again.'],
     signin: ['This site wants you to sign in', 'So we brought it back to your Chrome. Sign in here, then press the Framecast button again.'],
     age:    ['This site wants to confirm your age', 'So we brought it back to your Chrome. Confirm it here, then press the Framecast button again.'],
     drm:    ['This video is protected', 'The site locks its picture, so it can’t play in VR. You can keep watching it here.'],
     broken: ['Framecast didn’t answer', 'It may have just updated. Reload this page, then press the Framecast button again.'],
+    appold: ['The Framecast app needs an update', 'This extension is newer than the app on your PC. Get the newest app, then try again.', DOWNLOADS],
+    extold: ['The extension needs an update', 'The app on your PC is newer than this extension. Get the newest extension (or press Update on chrome://extensions), then try again.', DOWNLOADS],
   };
 
 
@@ -60,17 +63,18 @@
   // so it never appears unstyled.
   host.style.visibility = 'hidden';
   root.innerHTML = `<link rel="stylesheet" href="${chrome.runtime.getURL('card.css')}">
-  <div class="card">
+  <div class="card" role="dialog" aria-label="Framecast">
     <button id="home" title="Open the Framecast app" aria-label="Open the Framecast app"><svg class="i" viewBox="0 0 24 24"><path d="M3 10 12 3l9 7v10a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg></button>
-    <div id="busy"><div class="spin"><i></i><b id="busytitle">Looking for a video</b></div><div class="muted" id="busytext" style="margin-top:8px"></div></div>
-    <div id="notice" hidden style="display:flex;flex-direction:column;gap:12px">
-      <div style="display:flex;gap:10px;margin-right:38px"><div class="warn">!</div><div><b id="noticetitle"></b>
-        <div class="muted" id="noticetext" style="margin-top:4px"></div></div></div>
-      <button class="btn" id="gotit" style="flex:none">Got it</button>
+    <div id="busy" aria-live="polite"><div class="spin"><i></i><b id="busytitle">Looking for a video</b></div><div class="muted" id="busytext"></div></div>
+    <div id="notice" hidden role="alert">
+      <div class="noticehead"><div class="warn">!</div><div><b id="noticetitle"></b>
+        <div class="muted" id="noticetext"></div>
+        <a id="noticelink" target="_blank" rel="noopener" hidden>Get the newest version</a></div></div>
+      <button class="btn" id="gotit">Got it</button>
     </div>
-    <div id="found" hidden style="display:flex;flex-direction:column;gap:8px">
+    <div id="found" hidden>
       <div class="muted">Opening in your headset as</div>
-      <div class="fmtrow"><span id="pic"></span><div><div style="font-size:20px;font-weight:700" id="fmt"></div><div class="muted" id="long" style="font-size:12px"></div></div></div>
+      <div class="fmtrow"><span id="pic"></span><div><div id="fmt"></div><div class="muted" id="long"></div></div></div>
       <div class="why" id="why"></div>
       <div class="bar" id="bar"><div id="count"></div></div>
       <div class="row">
@@ -140,8 +144,9 @@
     close(1400);
   }
   function showNotice(why) {
-    const [title, text] = NOTICES[why] || NOTICES.robot;
+    const [title, text, link] = NOTICES[why] || NOTICES.robot;
     $('noticetitle').textContent = title; $('noticetext').textContent = text;
+    $('noticelink').hidden = !link; if (link) $('noticelink').href = link;
     $('busy').hidden = true; $('notice').hidden = false;
   }
   // The countdown stops as soon as you point at the card (you're reading it).

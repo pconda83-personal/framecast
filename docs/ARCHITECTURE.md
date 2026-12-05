@@ -113,6 +113,7 @@ flowchart LR
 | `%LOCALAPPDATA%\Framecast-Beta\…` | The same, for the Beta (it lives side by side with the normal app) |
 | `%LOCALAPPDATA%\Framecast\profile` | The app's own Chrome profile (your normal Chrome is never touched) |
 | `%LOCALAPPDATA%\Framecast\instance.json` | Port and secret of the running app |
+| `%LOCALAPPDATA%\Framecast\extension.json` | Which Framecast extension (its ID) to send pages back to |
 | `%LOCALAPPDATA%\Framecast\errors.jsonl` | Errors kept for a report (newest 200, private details removed); `errors-state.json`: which were reported or dismissed |
 | `%LOCALAPPDATA%\Framecast\update-check.json` | Last update check, a skipped version, update check on/off |
 | `%LOCALAPPDATA%\Framecast\setup.json` | What setup did, so it only runs again when something changes |
