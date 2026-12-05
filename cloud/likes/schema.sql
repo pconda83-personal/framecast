@@ -1,0 +1,46 @@
+-- The like counter's database (Cloudflare D1, free plan). Safe to run again: it only adds what's missing.
+-- Apply: npx wrangler d1 execute framecast --remote --file schema.sql
+
+-- One row per video that was ever liked. count = how many installs like it now.
+CREATE TABLE IF NOT EXISTS videos (
+  key      TEXT PRIMARY KEY,    -- one key per video, from any of its links (app/video-key.js)
+  url      TEXT NOT NULL,
+  title    TEXT NOT NULL DEFAULT '',
+  count    INTEGER NOT NULL DEFAULT 0,
+  liked_at INTEGER              -- when it was last newly liked (seconds), for "Recently liked"
+);
+CREATE INDEX IF NOT EXISTS videos_by_count ON videos (count DESC);
+CREATE INDEX IF NOT EXISTS videos_by_liked ON videos (liked_at DESC);
+
+-- Which install likes which video: one like per install per video. install is a random ID made by the app.
+CREATE TABLE IF NOT EXISTS likes (
+  key     TEXT NOT NULL,
+  install TEXT NOT NULL,
+  PRIMARY KEY (key, install)
+);
+
+-- Likes and un-likes per day (UTC), for the daily report and the limit alert.
+CREATE TABLE IF NOT EXISTS like_days (
+  day     TEXT PRIMARY KEY,     -- 2026-12-04
+  likes   INTEGER NOT NULL DEFAULT 0,
+  unlikes INTEGER NOT NULL DEFAULT 0
+);
+
+-- The app's anonymous daily note (Settings > Help improve Framecast): one row per install per day.
+CREATE TABLE IF NOT EXISTS usage_days (
+  day     TEXT NOT NULL,
+  install TEXT NOT NULL,
+  version TEXT NOT NULL DEFAULT '',
+  channel TEXT NOT NULL DEFAULT '',   -- production or beta
+  casts   INTEGER NOT NULL DEFAULT 0, -- videos started in VR
+  formats TEXT NOT NULL DEFAULT '{}', -- {"flat":2,"180sbs":1}
+  PRIMARY KEY (day, install)
+);
+
+-- How many likes one internet address sent in an hour, under a salted one-way hash. Deleted after two hours.
+CREATE TABLE IF NOT EXISTS limits (
+  who  TEXT NOT NULL,
+  hour INTEGER NOT NULL,
+  sent INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (who, hour)
+);

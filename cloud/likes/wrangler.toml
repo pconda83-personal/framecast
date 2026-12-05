@@ -5,6 +5,12 @@ compatibility_date = "2026-12-01"
 workers_dev = true      # online at https://framecast-likes.pconda83.workers.dev
 preview_urls = false    # no extra preview addresses
 
-[[kv_namespaces]]
-binding = "LIKES"
-id = "aef604bc603f446c9e77cba4383a79ad"
+# Likes and the usage counts (tables: schema.sql). Free plan: 100,000 rows written a day.
+[[d1_databases]]
+binding = "DB"
+database_name = "framecast"
+database_id = "5a3c3ebf-d1e9-4442-8ed3-7e8122d47c71"
+
+# Every hour: forget the hourly counts per internet address (worker.mjs, scheduled).
+[triggers]
+crons = ["17 * * * *"]

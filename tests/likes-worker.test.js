@@ -1,52 +1,87 @@
-// The anonymous like counter (cloud/likes/worker.mjs), with a pretend Cloudflare KV store.
+// The like counter and usage counts (cloud/likes/worker.mjs), run for real: Cloudflare's own local
+// Workers runtime (Miniflare) with a real local D1 database made from cloud/likes/schema.sql.
+// Skipped unless the counter's tools are installed (cd cloud/likes && npm install --no-save wrangler);
+// they aren't part of the app, so GitHub's Checks skip this file.
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const fs = require('fs');
+const path = require('path');
 
-// A KV store in memory (get/put/delete, expiry ignored).
-const kv = () => { const m = new Map(); return { get: async k => m.get(k) ?? null, put: async (k, v) => { m.set(k, v); }, delete: async k => { m.delete(k); } }; };
-const post = (body, ip = '1.2.3.4') => new Request('https://likes.example/like', { method: 'POST', body: JSON.stringify(body), headers: { 'CF-Connecting-IP': ip } });
-const v = (install, on = true) => ({ key: 'youtube:abcdefghijk', url: 'https://youtu.be/abcdefghijk', title: 'Alps', install, on });
+const DIR = path.join(__dirname, '..', 'cloud', 'likes');
+let Miniflare = null;
+try { ({ Miniflare } = require(path.join(DIR, 'node_modules', 'miniflare'))); } catch {}
+const skip = Miniflare ? false : 'needs the counter\'s tools: cd cloud/likes && npm install --no-save wrangler';
 
-test('the store full part-way (daily limit): 503, and the like is not lost when sent again', async () => {
-  const { default: worker } = await import('../cloud/likes/worker.mjs');
-  const store = kv();
-  const full = { ...store, put: async (k, val) => { if (k.startsWith('u:')) throw new Error('KV put() limit exceeded for the day'); return store.put(k, val); } };
-  assert.equal((await worker.fetch(post(v('install-aaaaaaaaaaaa')), { LIKES: full, SALT: 's' })).status, 503);
-  const r = await worker.fetch(post(v('install-aaaaaaaaaaaa')), { LIKES: store, SALT: 's' });   // the app retries the next day
-  // Not lost. (The store can't save two keys at once, so in this rare case it may count one extra.)
-  assert.ok((await r.json()).count >= 1, 'the like is not lost');
+// A fresh counter with an empty database.
+async function counter() {
+  const mf = new Miniflare({ modules: true, scriptPath: path.join(DIR, 'worker.mjs'), compatibilityDate: '2026-05-01',   // what the local runtime supports; the counter needs nothing newer
+    d1Databases: ['DB'], bindings: { SALT: 's', STATS_KEY: 'secret' } });
+  const db = await mf.getD1Database('DB');
+  for (const sql of fs.readFileSync(path.join(DIR, 'schema.sql'), 'utf8').replace(/--.*$/gm, '').split(';').map(s => s.trim()).filter(Boolean))
+    await db.prepare(sql).run();
+  const call = async (p, body, headers = {}) => {
+    const r = await mf.dispatchFetch('https://likes.example' + p, body ? { method: 'POST', body: JSON.stringify(body), headers } : { headers });
+    return { status: r.status, body: await r.json() };
+  };
+  return { mf, db, call };
+}
+const v = (install, on = true, key = 'youtube:abcdefghijk') => ({ key, url: 'https://a.com/' + key, title: key, install, on });
+const id = n => 'install-' + String(n).padStart(12, '0');
+const day = () => new Date().toISOString().slice(0, 10);
+
+test('one like per install per video; un-liking takes it back; Most liked and Recently liked', { skip }, async () => {
+  const { mf, call } = await counter();
+  try {
+    assert.equal((await call('/like', v(id(1)))).body.count, 1);
+    assert.equal((await call('/like', v(id(1)))).body.count, 1, 'same install again: still 1');
+    assert.equal((await call('/like', v(id(2)))).body.count, 2);
+    assert.equal((await call('/like', v(id(2), false))).body.count, 1);
+    await call('/like', v(id(1), true, 'two'));
+    await call('/like', v(id(1), false, 'two'));   // its only like taken back: off both lists
+    assert.deepEqual((await call('/top')).body.map(t => [t.title, t.count]), [['youtube:abcdefghijk', 1]]);
+    assert.deepEqual((await call('/recent')).body.map(t => t.title), ['youtube:abcdefghijk']);
+  } finally { await mf.dispose(); }
 });
 
-test('one like per install per video; un-liking takes it back; Most liked lists it', async () => {
-  const { default: worker } = await import('../cloud/likes/worker.mjs');
-  const env = { LIKES: kv(), SALT: 's' };
-  const count = async req => (await (await worker.fetch(req, env)).json()).count;
-  assert.equal(await count(post(v('install-aaaaaaaaaaaa'))), 1);
-  assert.equal(await count(post(v('install-aaaaaaaaaaaa'))), 1, 'same install again: still 1');
-  assert.equal(await count(post(v('install-bbbbbbbbbbbb'))), 2);
-  assert.equal(await count(post(v('install-bbbbbbbbbbbb', false))), 1);
-  const top = await (await worker.fetch(new Request('https://likes.example/top'), env)).json();
-  assert.deepEqual(top.map(t => [t.title, t.count]), [['Alps', 1]]);
+test('bad requests are refused, and one internet address can only send so many an hour', { skip }, async () => {
+  const { mf, call } = await counter();
+  try {
+    assert.equal((await call('/like', { ...v(id(1)), url: 'javascript:x' })).status, 400);
+    assert.equal((await call('/like', v('short'))).status, 400, 'install ID too short');
+    let last;
+    for (let i = 0; i < 61; i++) last = await call('/like', v(id(i)));
+    assert.equal(last.status, 429);
+  } finally { await mf.dispose(); }
 });
 
-test('bad requests are refused, and one internet address can only send so many likes an hour', async () => {
-  const { default: worker } = await import('../cloud/likes/worker.mjs');
-  const env = { LIKES: kv(), SALT: 's' };
-  assert.equal((await worker.fetch(post({ ...v('install-aaaaaaaaaaaa'), url: 'javascript:x' }), env)).status, 400);
-  assert.equal((await worker.fetch(post({ ...v('short') }), env)).status, 400, 'install ID too short');
-  let last;
-  for (let i = 0; i < 61; i++) last = await worker.fetch(post(v('install-' + String(i).padStart(12, '0')), '9.9.9.9'), env);
-  assert.equal(last.status, 429);
+test('the daily note adds up, and the report counts likes, installs, casts and formats', { skip }, async () => {
+  const { mf, call } = await counter();
+  try {
+    await call('/like', v(id(1)));
+    await call('/like', v(id(2)));
+    await call('/like', v(id(2), false));
+    assert.equal((await call('/usage', { install: id(1), version: '1.2.0', channel: 'beta', casts: 2, formats: { flat: 1, '180sbs': 1, nonsense: 5 } })).status, 200);
+    await call('/usage', { install: id(1), version: '1.2.0', channel: 'beta', casts: 1, formats: { flat: 1 } });   // sent again the same day
+    await call('/usage', { install: id(2), version: '1.1.0', channel: 'production', casts: 0, formats: {} });
+    assert.equal((await call('/usage', { install: 'x' })).status, 400);
+
+    assert.equal((await call('/stats?day=' + day())).status, 401, 'the report needs the secret');
+    const s = (await call('/stats?day=' + day(), null, { Authorization: 'Bearer secret' })).body;
+    assert.equal(s.likes, 2); assert.equal(s.unlikes, 1); assert.equal(s.totalLikes, 1);
+    assert.equal(s.activeInstalls, 2); assert.equal(s.newInstalls, 2);
+    assert.equal(s.casts, 3);
+    assert.deepEqual(s.formats, { flat: 2, '180sbs': 1 }, 'only known formats are kept');
+    assert.deepEqual(s.versions, { '1.2.0': 1, '1.1.0': 1 });
+    assert.deepEqual(s.channels, { beta: 1, production: 1 });
+    assert.deepEqual(s.week.map(w => [w.likes, w.installs]), [[2, 2]]);
+    assert.equal(s.freePlan.limit, 100000);
+  } finally { await mf.dispose(); }
 });
 
-test('Recently liked: newest first, once each, without videos no one likes any more', async () => {
-  const { default: worker } = await import('../cloud/likes/worker.mjs');
-  const env = { LIKES: kv(), SALT: 's' };
-  const like = (key, install, on = true) => worker.fetch(post({ key, url: 'https://a.com/' + key, title: key, install, on }), env);
-  await like('one', 'install-aaaaaaaaaaaa');
-  await like('two', 'install-aaaaaaaaaaaa');
-  await like('one', 'install-bbbbbbbbbbbb');   // liked again: to the front
-  await like('two', 'install-aaaaaaaaaaaa', false);   // its only like taken back
-  const recent = await (await worker.fetch(new Request('https://likes.example/recent'), env)).json();
-  assert.deepEqual(recent.map(r => [r.title, r.count]), [['one', 2]]);
+test('the database stops (the free plan\'s daily limit): 503, so the app keeps the like and sends it later', { skip }, async () => {
+  const { mf, db, call } = await counter();
+  try {
+    await db.prepare('DROP TABLE likes').run();   // stands in for D1 refusing writes
+    assert.equal((await call('/like', v(id(1)))).status, 503);
+  } finally { await mf.dispose(); }
 });

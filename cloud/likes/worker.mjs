@@ -1,85 +1,139 @@
-// The anonymous like counter: a small Cloudflare Worker (free plan) with one KV store, LIKES.
-// No accounts. A like carries the video's key, link and title, and a random install ID made by the
-// app (not linked to you). One like per install per video. Your internet address is only used,
-// hashed, to limit how many likes one place can send in an hour, and is forgotten after that hour.
+// The anonymous like counter and usage counts: a small Cloudflare Worker (free plan) with one D1
+// database, DB (tables: schema.sql). No accounts. The app makes a random install ID (not linked to you).
 //
-//   POST /like  { key, url, title, install, on }  ->  { count }
-//   GET  /top                                     ->  [{ key, url, title, count }]  most liked first
-//   GET  /recent                                  ->  [{ key, url, title, count }]  most recently liked first
+//   POST /like   { key, url, title, install, on }              ->  { count }   one like per install per video
+//   GET  /top                                                  ->  [{ key, url, title, count }]  most liked first
+//   GET  /recent                                               ->  the same, most recently liked first
+//   POST /usage  { install, version, channel, casts, formats } ->  { ok }      the app's daily note (if on)
+//   GET  /stats?day=2026-12-04   (Authorization: Bearer STATS_KEY)  ->  the daily report's numbers
 //
-// Deploy: see README.md in this folder.
+// Your internet address is only used, hashed, to limit how much one place can send in an hour, and is
+// deleted after two hours. Deploy and the daily report: README.md in this folder.
 
-const TOP_SIZE = 50;            // how many videos "Most liked" lists
-const RECENT_SIZE = 50;         // how many videos "Recently liked" lists
-const LIKES_PER_HOUR = 60;      // per internet address
+const TOP_SIZE = 50;            // how many videos "Most liked" and "Recently liked" list
+const PER_HOUR = 60;            // likes and notes per internet address per hour
 const HOUR = 3600;
+// D1's free plan: 100,000 rows written a day. Roughly what each thing costs, counting the indexes,
+// so the report can say how close a day came (Cloudflare's dashboard has the exact number).
+const FREE_ROWS_WRITTEN = 100000;
+const ROWS_PER_LIKE = 8, ROWS_PER_NOTE = 2;
+const FORMATS = ['flat', 'sbs3d', 'tb3d', '180sbs', '180mono', '360mono', '360tb', '360sbs'];   // extension/look.js
 
-const json = (body, status = 200) => new Response(JSON.stringify(body), {
-  status, headers: { 'Content-Type': 'application/json', 'Cache-Control': status === 200 ? 'public, max-age=300' : 'no-store' },
+const json = (body, status = 200, cache = status === 200) => new Response(JSON.stringify(body), {
+  status, headers: { 'Content-Type': 'application/json', 'Cache-Control': cache ? 'public, max-age=300' : 'no-store' },
 });
 const text = (s, max) => String(s || '').slice(0, max);
 const isWeb = u => /^https?:\/\//i.test(u || '');
+const isInstall = id => /^[\w-]{16,64}$/.test(id || '');
+const today = () => new Date().toISOString().slice(0, 10);
+const busy = () => json({ error: 'the counter is busy, try later' }, 503, false);   // the app keeps it and retries
 
 // A one-way, salted hash of the internet address, so it is never stored as it is.
 async function hashed(ip, salt) {
   const bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(salt + ip));
   return [...new Uint8Array(bytes)].slice(0, 12).map(b => b.toString(16).padStart(2, '0')).join('');
 }
+// true if this internet address has sent too much this hour.
+async function tooMany(req, env) {
+  const who = await hashed(req.headers.get('CF-Connecting-IP') || '', env.SALT || 'framecast');
+  const row = await env.DB.prepare('INSERT INTO limits (who, hour, sent) VALUES (?, ?, 1) ON CONFLICT (who, hour) DO UPDATE SET sent = sent + 1 RETURNING sent')
+    .bind(who, Math.floor(Date.now() / 1000 / HOUR)).first();
+  return row.sent > PER_HOUR;
+}
 
-// Likes or un-likes one video for one install; returns the video's new count.
+// Likes or un-likes one video for one install; returns the video's count. The steps that change
+// something run as one batch: all of them are saved, or none (then the app sends it again later).
 async function like(req, env) {
   const b = await req.json().catch(() => null);
-  if (!b || !text(b.key, 200) || !isWeb(b.url) || !/^[\w-]{16,64}$/.test(b.install || '')) return json({ error: 'bad request' }, 400);
-
-  const hour = Math.floor(Date.now() / 1000 / HOUR);
-  const who = await hashed(req.headers.get('CF-Connecting-IP') || '', env.SALT || 'framecast');
-  const limitKey = `r:${who}:${hour}`;
-  const sent = +(await env.LIKES.get(limitKey)) || 0;
-  if (sent >= LIKES_PER_HOUR) return json({ error: 'too many likes, try later' }, 429);
-  await env.LIKES.put(limitKey, String(sent + 1), { expirationTtl: 2 * HOUR });
-
-  const mine = `u:${b.install}:${b.key}`, liked = !!(await env.LIKES.get(mine));
-  const video = JSON.parse(await env.LIKES.get('v:' + b.key) || 'null') || { key: b.key, url: b.url, title: text(b.title, 200), count: 0 };
-  const changed = b.on ? !liked : liked;
-  if (b.on && !liked) video.count++;
-  if (!b.on && liked) video.count = Math.max(0, video.count - 1);
+  if (!b || !text(b.key, 200) || !isWeb(b.url) || !isInstall(b.install)) return json({ error: 'bad request' }, 400);
+  const db = env.DB, key = text(b.key, 200), on = !!b.on;
   try {
-    // The count is saved before "this install liked it": if the store stops part-way (the free plan's
-    // daily write limit), the app sends the like again later and it is still counted.
-    await env.LIKES.put('v:' + b.key, JSON.stringify(video));
-    if (changed) await (b.on ? env.LIKES.put(mine, '1') : env.LIKES.delete(mine));
-    await updateTop(env, video);
-    if (b.on && !liked) await updateRecent(env, video);
+    if (await tooMany(req, env)) return json({ error: 'too many likes, try later' }, 429);
+    const liked = !!(await db.prepare('SELECT 1 FROM likes WHERE key = ? AND install = ?').bind(key, b.install).first());
+    const steps = [];
+    if (on !== liked) steps.push(
+      db.prepare('INSERT INTO videos (key, url, title) VALUES (?, ?, ?) ON CONFLICT (key) DO UPDATE SET url = excluded.url, title = excluded.title')
+        .bind(key, text(b.url, 2000), text(b.title, 200)),
+      on ? db.prepare('INSERT OR IGNORE INTO likes (key, install) VALUES (?, ?)').bind(key, b.install)
+         : db.prepare('DELETE FROM likes WHERE key = ? AND install = ?').bind(key, b.install),
+      db.prepare(`UPDATE videos SET count = (SELECT COUNT(*) FROM likes WHERE key = ?1)${on ? ', liked_at = ?2' : ''} WHERE key = ?1`)
+        .bind(...(on ? [key, Math.floor(Date.now() / 1000)] : [key])),
+      db.prepare('INSERT INTO like_days (day, likes, unlikes) VALUES (?, ?, ?) ON CONFLICT (day) DO UPDATE SET likes = likes + excluded.likes, unlikes = unlikes + excluded.unlikes')
+        .bind(today(), on ? 1 : 0, on ? 0 : 1),
+    );
+    steps.push(db.prepare('SELECT count FROM videos WHERE key = ?').bind(key));
+    const results = await db.batch(steps);
+    return json({ count: (results.at(-1).results[0] || {}).count || 0 }, 200, false);
   } catch {
-    return json({ error: 'the counter is full for now, try later' }, 503);   // the app keeps the like and retries
+    return busy();
   }
-  return json({ count: video.count });
 }
 
-// Keeps the "Most liked" list up to date with this video's count.
-async function updateTop(env, video) {
-  const top = JSON.parse(await env.LIKES.get('top') || '[]').filter(v => v.key !== video.key);
-  if (video.count > 0) top.push(video);
-  top.sort((a, b) => b.count - a.count);
-  await env.LIKES.put('top', JSON.stringify(top.slice(0, TOP_SIZE)));
+// The app's anonymous daily note: versions, and how many videos it started in VR, in which formats.
+// Never what was watched. Sent again the same day (rare), the counts add up.
+async function usage(req, env) {
+  const b = await req.json().catch(() => null);
+  if (!b || !isInstall(b.install)) return json({ error: 'bad request' }, 400);
+  const casts = Math.min(1000, Math.max(0, b.casts | 0));
+  const formats = {};
+  for (const f of FORMATS) { const n = Math.min(1000, Math.max(0, (b.formats || {})[f] | 0)); if (n) formats[f] = n; }
+  const db = env.DB, day = today();
+  try {
+    if (await tooMany(req, env)) return json({ error: 'too many, try later' }, 429);
+    const old = await db.prepare('SELECT casts, formats FROM usage_days WHERE day = ? AND install = ?').bind(day, b.install).first();
+    if (old) for (const [f, n] of Object.entries(JSON.parse(old.formats))) formats[f] = (formats[f] || 0) + n;
+    await db.prepare('INSERT OR REPLACE INTO usage_days (day, install, version, channel, casts, formats) VALUES (?, ?, ?, ?, ?, ?)')
+      .bind(day, b.install, text(b.version, 30), b.channel === 'beta' ? 'beta' : 'production', casts + (old ? old.casts : 0), JSON.stringify(formats)).run();
+    return json({ ok: true }, 200, false);
+  } catch {
+    return busy();
+  }
 }
 
-// Keeps the "Recently liked" list: this video moves to the front (once, however often it's liked).
-async function updateRecent(env, video) {
-  const recent = JSON.parse(await env.LIKES.get('recent') || '[]').filter(v => v.key !== video.key);
-  await env.LIKES.put('recent', JSON.stringify([video, ...recent].slice(0, RECENT_SIZE)));
+// The daily report's numbers for one day (default: yesterday, UTC). Only with the secret STATS_KEY.
+async function stats(req, env, url) {
+  if (!env.STATS_KEY || req.headers.get('Authorization') !== 'Bearer ' + env.STATS_KEY) return json({ error: 'not allowed' }, 401);
+  const day = /^\d{4}-\d{2}-\d{2}$/.test(url.searchParams.get('day') || '') ? url.searchParams.get('day')
+    : new Date(Date.now() - 86400000).toISOString().slice(0, 10);
+  const db = env.DB, one = (sql, ...a) => db.prepare(sql).bind(...a).first(), all = async (sql, ...a) => (await db.prepare(sql).bind(...a).all()).results;
+  const likeDay = await one('SELECT likes, unlikes FROM like_days WHERE day = ?', day) || { likes: 0, unlikes: 0 };
+  const notes = await all('SELECT version, channel, casts, formats FROM usage_days WHERE day = ?', day);
+  const tally = (rows, f) => rows.reduce((t, r) => { const k = f(r) || '?'; t[k] = (t[k] || 0) + 1; return t; }, {});
+  const formats = {};
+  for (const r of notes) for (const [f, n] of Object.entries(JSON.parse(r.formats))) formats[f] = (formats[f] || 0) + n;
+  const rowsWritten = (likeDay.likes + likeDay.unlikes) * ROWS_PER_LIKE + notes.length * ROWS_PER_NOTE;
+  return json({
+    day,
+    likes: likeDay.likes, unlikes: likeDay.unlikes,
+    totalLikes: (await one('SELECT COALESCE(SUM(count), 0) AS n FROM videos')).n,
+    videosLiked: (await one('SELECT COUNT(*) AS n FROM videos WHERE count > 0')).n,
+    top: await all('SELECT title, url, count FROM videos WHERE count > 0 ORDER BY count DESC LIMIT 10'),
+    activeInstalls: notes.length,
+    newInstalls: (await one('SELECT COUNT(*) AS n FROM usage_days u WHERE day = ?1 AND NOT EXISTS (SELECT 1 FROM usage_days p WHERE p.install = u.install AND p.day < ?1)', day)).n,
+    casts: notes.reduce((n, r) => n + r.casts, 0), formats,
+    versions: tally(notes, r => r.version), channels: tally(notes, r => r.channel),
+    week: await all(`SELECT d.day, COALESCE(l.likes, 0) AS likes, COUNT(u.install) AS installs FROM
+      (SELECT DISTINCT day FROM like_days WHERE day > date(?1, '-7 days') AND day <= ?1 UNION SELECT DISTINCT day FROM usage_days WHERE day > date(?1, '-7 days') AND day <= ?1) d
+      LEFT JOIN like_days l ON l.day = d.day LEFT JOIN usage_days u ON u.day = d.day GROUP BY d.day ORDER BY d.day`, day),
+    freePlan: { rowsWritten, limit: FREE_ROWS_WRITTEN, percent: Math.round(rowsWritten / FREE_ROWS_WRITTEN * 100) },
+  }, 200, false);
 }
+
+const list = (env, order) => env.DB.prepare(`SELECT key, url, title, count FROM videos WHERE count > 0${order === 'recent' ? ' AND liked_at IS NOT NULL ORDER BY liked_at DESC' : ' ORDER BY count DESC'} LIMIT ?`)
+  .bind(TOP_SIZE).all().then(r => json(r.results)).catch(busy);
 
 export default {
   async fetch(req, env) {
-    const { pathname } = new URL(req.url);
-    if (req.method === 'POST' && pathname === '/like') return like(req, env);
-    if (req.method === 'GET' && pathname === '/top') return json(JSON.parse(await env.LIKES.get('top') || '[]'));
-    if (req.method === 'GET' && pathname === '/recent') {   // without videos since un-liked by everyone
-      const recent = JSON.parse(await env.LIKES.get('recent') || '[]');
-      const counts = await Promise.all(recent.map(async v => (JSON.parse(await env.LIKES.get('v:' + v.key) || 'null') || {}).count || 0));
-      return json(recent.map((v, i) => ({ ...v, count: counts[i] })).filter(v => v.count > 0));
-    }
+    const url = new URL(req.url), p = url.pathname;
+    if (req.method === 'POST' && p === '/like') return like(req, env);
+    if (req.method === 'POST' && p === '/usage') return usage(req, env);
+    if (req.method === 'GET' && p === '/top') return list(env, 'top');
+    if (req.method === 'GET' && p === '/recent') return list(env, 'recent');
+    if (req.method === 'GET' && p === '/stats') return stats(req, env, url);
     return json({ error: 'not found' }, 404);
+  },
+  // Every hour (wrangler.toml): forget the hourly counts per internet address after two hours.
+  async scheduled(event, env) {
+    await env.DB.prepare('DELETE FROM limits WHERE hour < ?').bind(Math.floor(Date.now() / 1000 / HOUR) - 2).run();
   },
 };
