@@ -1,6 +1,6 @@
 # Privacy policy
 
-*Framecast (formerly XR Video Player) and the Framecast Chrome extension. Last updated: 3 December 2026.*
+*Framecast (formerly XR Video Player) and the Framecast Chrome extension. Last updated: 4 December 2026.*
 
 **In short: what you watch stays on your PC. The only thing that ever leaves it is a like you give a video: anonymously, with no account, to count it in Most liked. Nothing is sold or shared.**
 
@@ -21,7 +21,7 @@ The app opens the pages you choose in its own browser window on your PC, like an
 
 ### Update check
 
-At most twice a day, when its home page opens, the app asks GitHub's public releases page whether there is a newer version. Like visiting a web page, GitHub sees your internet address; nothing about you, your PC or what you watch is sent. If there is a newer version the home page says so, with a link; nothing is downloaded by itself. Turn it off with **Turn off** next to the version line at the bottom of the home page.
+At most twice a day, when it starts or its home page opens, the app asks GitHub's public releases page whether there is a newer version. Like visiting a web page, GitHub sees your internet address; nothing about you, your PC or what you watch is sent. If there is a newer version the home page says so, with a link, and so does the extension's card (it asks the app on your PC, not GitHub); nothing is downloaded by itself. Turn it off with **Turn off** next to the version line at the bottom of the home page.
 
 ### Likes
 
@@ -30,7 +30,7 @@ When you like a video (👍 in the player), the app sends the anonymous like cou
 - the video's web address, its title, and a short key that identifies the video
 - a random ID made by the app when it was installed, so each install can like a video only once. It isn't linked to you, your PC, or any account.
 
-The counter keeps each video's address, title and number of likes, and which random IDs liked it. Like any web service, it sees your internet address; it uses it only to limit how many likes one place can send in an hour, as a salted one-way hash that is deleted after at most two hours. Liking an adult (18+) site is never sent. The counter's list of most-liked videos is public: it is the Most liked list in the app. Un-liking a video takes your like back.
+The counter keeps each video's address, title and number of likes, and which random IDs liked it. Like any web service, it sees your internet address; it uses it only to limit how many likes one place can send in an hour, as a salted one-way hash that is deleted after at most two hours. Liking an adult (18+) site is never sent. The counter's list of most-liked videos is public: it is the Most liked list in the app. Un-liking a video takes your like back. If a like can't be sent (no internet, or the counter is busy), it waits on your PC (`likes-pending.json`) and is sent later.
 
 ### Adult sites
 

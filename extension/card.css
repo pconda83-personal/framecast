@@ -43,6 +43,7 @@ svg.i { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-widt
 [hidden] { display: none !important; }
 /* The card's parts. All styling lives here, none in card.js's markup: strict sites block inline styles. */
 #busytext { margin-top: 8px; }
+#update { display: block; margin: 0 38px 10px 0; font-size: 12px; font-weight: 600; color: #8AB4FF; }
 #notice { display: flex; flex-direction: column; gap: 12px; }
 .noticehead { display: flex; gap: 10px; margin-right: 38px; }
 #noticetext { margin-top: 4px; }

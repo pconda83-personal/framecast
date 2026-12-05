@@ -61,6 +61,9 @@ async function run(browser, wanted, exe, welcome) {
   } catch (e) { log('could not pre-allow VR:', e.message); }
   await allowVideoReading(browser).then(() => log('video reading allowed for opened pages (security on)'))
     .catch(e => log('could not set up video reading:', e.message));
+  // A newer version? Asked now (at most twice a day), so the extension's card can say so even when
+  // the app opens straight into VR and App home never shows (app/updates.js logs the answer).
+  require('./updates').status().catch(() => {});
 
   const goHome = async () => {
     const [page] = await browser.pages();

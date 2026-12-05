@@ -86,7 +86,9 @@ function listenForExtension(onOpen) {
     if (req.method === 'OPTIONS') { res.writeHead(204, cors); return res.end(); }
     if (req.method === 'GET' && req.url === '/ping') {
       res.writeHead(200, { ...cors, 'Content-Type': 'application/json' });
-      return res.end(JSON.stringify({ app: 'framecast', version: VERSION, protocol: PROTOCOL }));
+      const latest = require('./updates').known();   // a newer app on GitHub: the card shows it
+      return res.end(JSON.stringify({ app: 'framecast', version: VERSION, protocol: PROTOCOL,
+        update: latest ? { version: latest.version, url: latest.url } : null }));
     }
     if (req.method !== 'POST' || req.url !== '/open') { res.writeHead(404, cors); return res.end(); }
     let data = '';

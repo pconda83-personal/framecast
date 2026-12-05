@@ -96,20 +96,25 @@ const APP = 'http://127.0.0.1:' + CHANNEL.port;
 // The version of the messages between this extension and the app. It must match app/instance.js
 // PROTOCOL: raise both when what they send each other changes. A mismatch shows "update" in the card.
 const PROTOCOL = 1;
-// Is the open app one this extension can talk to? 'appold' / 'extold' when one needs an update, else
-// null: also when the app is closed (it's started later, and checks itself then), or when another
-// program holds the port (then send() goes through the helper instead).
-async function versionProblem(tab) {
+// Asks the open app about itself (/ping). Returns { problem, update }:
+//   problem: 'appold' / 'extold' when the two can't talk until one is updated, else null: also when
+//            the app is closed (it's started later, and checks itself then), or another program
+//            holds the port (then send() goes through the helper instead)
+//   update:  { version, url } when a newer app is out (the app asks GitHub; app/updates.js), else null
+async function appStatus(tab) {
+  const none = { problem: null, update: null };
   try {
     const text = await (await fetch(APP + '/ping')).text();
     let app = {};
-    try { app = JSON.parse(text); } catch { if (text !== 'framecast') return null; }   // 'framecast': an app from before this check
-    if (text !== 'framecast' && app.app !== 'framecast') return null;   // not Framecast on that port
+    try { app = JSON.parse(text); } catch { if (text !== 'framecast') return none; }   // 'framecast': an app from before this check
+    if (text !== 'framecast' && app.app !== 'framecast') return none;   // not Framecast on that port
+    const update = app.update && /^https:\/\/github\.com\//.test(app.update.url) ? { version: String(app.update.version), url: app.update.url } : null;
+    if (update) log(tab, 'a newer app is out', { version: update.version, have: app.version });
     const theirs = app.protocol || 0;
-    if (theirs === PROTOCOL) return null;
+    if (theirs === PROTOCOL) return { problem: null, update };
     log(tab, 'app and extension versions differ', { app: app.version || 'old', appProtocol: theirs, protocol: PROTOCOL });
-    return theirs < PROTOCOL ? 'appold' : 'extold';
-  } catch { return null; }
+    return { problem: theirs < PROTOCOL ? 'appold' : 'extold', update };
+  } catch { return none; }
 }
 async function send(tab, params) {
   params = { ...params, ref: tab.ref, protocol: PROTOCOL };   // the app logs them too
@@ -231,15 +236,19 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
 });
 // What the card shows: { notice } when there's something to do on the page first (see backFromApp;
 // a protected video is spotted here too), else the video's title and format, or { video: null }.
+// Plus { update: { version, url } } when a newer app is out (the card mentions it).
 async function findForCard(tab) {
-  const answer = await whatIsHere(tab);
+  const app = appStatus(tab);   // asked while the page is searched
+  const answer = await whatIsHere(tab, app);
+  const { update } = await app;
+  if (update) answer.update = update;
   log(tab, 'card shows', { site: site(tab.url), ...(answer.notice ? { notice: answer.notice } : answer.video ? { mode: answer.video.mode || 'auto', by: answer.video.by } : { video: 'none' }) });
   return answer;
 }
-async function whatIsHere(tab) {
+async function whatIsHere(tab, appAnswer) {
   if (!isWeb(tab.url)) return { video: null };
-  const [v, update] = await Promise.all([findVideo(tab), versionProblem(tab)]);
-  if (update) return { notice: update };
+  const [v, app] = await Promise.all([findVideo(tab), appAnswer]);
+  if (app.problem) return { notice: app.problem };
   const notice = v && v.drm ? 'drm' : await noticeFor(tab);
   if (notice === 'drm' || (notice && !v)) return { notice };
   if (notice) await clearNotice(tab);   // a playable video now: the check was passed

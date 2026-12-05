@@ -138,6 +138,16 @@ test('app and extension versions: the card says which one to update', async () =
   assert.equal(fs.readFileSync(path.join(__dirname, '..', 'extension', 'background.js'), 'utf8').match(/const PROTOCOL = (\d+)/)[1], app, 'both sides speak the same version');
 });
 
+test('a newer app is out: the card is told (only for a GitHub link), and it is logged', async () => {
+  const at = tab('https://a.com/watch'), videos = [video({})];
+  const update = { version: '1.2.0', url: 'https://github.com/o/r/releases/tag/v1.2.0' };
+  const ext = loadExtension({ videos, ping: { app: 'framecast', protocol: 1, version: '1.1.0', update } });
+  assert.deepEqual({ ...(await ext.findForCard(at)).update }, update);
+  assert.ok(ext.logs.some(l => l.includes('a newer app is out')), 'logged');
+  const odd = loadExtension({ videos, ping: { app: 'framecast', protocol: 1, update: { version: '9', url: 'https://evil.example/x' } } });
+  assert.equal((await odd.findForCard(at)).update, undefined, 'not a GitHub link: ignored');
+});
+
 test('another program on the app port: the request goes through the helper instead', async () => {
   const ext = loadExtension({ reply: 'hello from something else' });
   await ext.openInPlayer(tab('https://www.youtube.com/watch?v=abc'));

@@ -65,6 +65,7 @@
   root.innerHTML = `<link rel="stylesheet" href="${chrome.runtime.getURL('card.css')}">
   <div class="card" role="dialog" aria-label="Framecast">
     <button id="home" title="Open the Framecast app" aria-label="Open the Framecast app"><svg class="i" viewBox="0 0 24 24"><path d="M3 10 12 3l9 7v10a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg></button>
+    <a id="update" target="_blank" rel="noopener" hidden></a>
     <div id="busy" aria-live="polite"><div class="spin"><i></i><b id="busytitle">Looking for a video</b></div><div class="muted" id="busytext"></div></div>
     <div id="notice" hidden role="alert">
       <div class="noticehead"><div class="warn">!</div><div><b id="noticetitle"></b>
@@ -199,6 +200,11 @@
   (async () => {
     const found = await ask({ type: 'find' });
     if (found === FAILED) return;
+    // A newer Framecast app is out (the app checks GitHub): say so, whatever else the card shows.
+    if (found && found.update) {
+      $('update').textContent = `⬆ Framecast ${found.update.version} is out · Get it`;
+      $('update').href = found.update.url; $('update').hidden = false;
+    }
     if (found && found.notice) return showNotice(found.notice);
     // No video found: the page opens in the app, which can often find it (a player from another site, say).
     if (!found || !found.video) return location.protocol.startsWith('http') ? send(true, 'No video found here, so you can pick one in the app.')

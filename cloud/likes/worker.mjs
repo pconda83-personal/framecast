@@ -40,11 +40,19 @@ async function like(req, env) {
 
   const mine = `u:${b.install}:${b.key}`, liked = !!(await env.LIKES.get(mine));
   const video = JSON.parse(await env.LIKES.get('v:' + b.key) || 'null') || { key: b.key, url: b.url, title: text(b.title, 200), count: 0 };
-  if (b.on && !liked) { video.count++; await env.LIKES.put(mine, '1'); }
-  if (!b.on && liked) { video.count = Math.max(0, video.count - 1); await env.LIKES.delete(mine); }
-  await env.LIKES.put('v:' + b.key, JSON.stringify(video));
-  await updateTop(env, video);
-  if (b.on && !liked) await updateRecent(env, video);
+  const changed = b.on ? !liked : liked;
+  if (b.on && !liked) video.count++;
+  if (!b.on && liked) video.count = Math.max(0, video.count - 1);
+  try {
+    // The count is saved before "this install liked it": if the store stops part-way (the free plan's
+    // daily write limit), the app sends the like again later and it is still counted.
+    await env.LIKES.put('v:' + b.key, JSON.stringify(video));
+    if (changed) await (b.on ? env.LIKES.put(mine, '1') : env.LIKES.delete(mine));
+    await updateTop(env, video);
+    if (b.on && !liked) await updateRecent(env, video);
+  } catch {
+    return json({ error: 'the counter is full for now, try later' }, 503);   // the app keeps the like and retries
+  }
   return json({ count: video.count });
 }
 

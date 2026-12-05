@@ -1,0 +1,53 @@
+// Sending likes (app/likes.js): a like that doesn't get through (no answer, or the counter full for the
+// day) waits on this PC and is sent again later, so totals aren't short. Uses a temporary data folder
+// and a pretend counter (fetch), so nothing is sent anywhere.
+const os = require('os');
+const fs = require('fs');
+const path = require('path');
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'xrvp-likes-'));
+process.env.LOCALAPPDATA = tmp;
+process.env.XRVP_LOG = path.join(tmp, 'test.log');
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+
+let answer = 503;      // what the pretend counter answers
+const got = [];        // the likes it counted
+global.fetch = async (url, opts) => {
+  if (answer === 'offline') throw new Error('no internet');
+  if (answer === 200) got.push(JSON.parse(opts.body));
+  return { ok: answer === 200, status: answer, json: async () => [] };
+};
+const likes = require('../app/likes');
+const waiting = () => { try { return Object.keys(JSON.parse(fs.readFileSync(likes.PENDING, 'utf8'))); } catch { return []; } };
+const logText = () => fs.readFileSync(process.env.XRVP_LOG, 'utf8');
+
+test('a like the counter can\'t take waits, and is sent with the next one', async () => {
+  await likes.send({ name: 'Alps', url: 'https://youtu.be/abcdefghijk' }, true);
+  assert.equal(waiting().length, 1, 'kept on this PC');
+  assert.match(logText(), /like not counted yet \(counter answered 503\): will try again later/);
+
+  answer = 'offline';
+  await likes.send({ name: 'Reef', url: 'https://youtu.be/bbbbbbbbbbb' }, true);
+  assert.equal(waiting().length, 2, 'both wait');
+  assert.match(logText(), /like not sent \(no internet\)/);
+
+  answer = 200;
+  await likes.send({ name: 'Dunes', url: 'https://youtu.be/ccccccccccc' }, true);
+  assert.deepEqual(got.map(l => l.title), ['Alps', 'Reef', 'Dunes'], 'the waiting ones first, then the new one');
+  assert.equal(waiting().length, 0, 'nothing left waiting');
+  assert.match(logText(), /sent a like that was waiting/);
+});
+
+test('only the newest choice for a video waits (like, then un-like = un-like)', async () => {
+  answer = 503;
+  await likes.send({ name: 'Alps', url: 'https://youtu.be/abcdefghijk' }, true);
+  await likes.send({ name: 'Alps', url: 'https://youtu.be/abcdefghijk' }, false);
+  assert.equal(waiting().length, 1);
+  answer = 200; got.length = 0;
+  await likes.mostLiked();   // reading the lists is also a moment to retry
+  await new Promise(r => setTimeout(r, 50));
+  assert.deepEqual(got.map(l => l.on), [false]);
+});
+
+test.after(() => fs.rmSync(tmp, { recursive: true, force: true }));

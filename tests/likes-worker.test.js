@@ -7,6 +7,16 @@ const kv = () => { const m = new Map(); return { get: async k => m.get(k) ?? nul
 const post = (body, ip = '1.2.3.4') => new Request('https://likes.example/like', { method: 'POST', body: JSON.stringify(body), headers: { 'CF-Connecting-IP': ip } });
 const v = (install, on = true) => ({ key: 'youtube:abcdefghijk', url: 'https://youtu.be/abcdefghijk', title: 'Alps', install, on });
 
+test('the store full part-way (daily limit): 503, and the like is not lost when sent again', async () => {
+  const { default: worker } = await import('../cloud/likes/worker.mjs');
+  const store = kv();
+  const full = { ...store, put: async (k, val) => { if (k.startsWith('u:')) throw new Error('KV put() limit exceeded for the day'); return store.put(k, val); } };
+  assert.equal((await worker.fetch(post(v('install-aaaaaaaaaaaa')), { LIKES: full, SALT: 's' })).status, 503);
+  const r = await worker.fetch(post(v('install-aaaaaaaaaaaa')), { LIKES: store, SALT: 's' });   // the app retries the next day
+  // Not lost. (The store can't save two keys at once, so in this rare case it may count one extra.)
+  assert.ok((await r.json()).count >= 1, 'the like is not lost');
+});
+
 test('one like per install per video; un-liking takes it back; Most liked lists it', async () => {
   const { default: worker } = await import('../cloud/likes/worker.mjs');
   const env = { LIKES: kv(), SALT: 's' };

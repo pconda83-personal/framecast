@@ -46,6 +46,7 @@ test('asks GitHub at most every 12 hours; Skip and Off are remembered', async ()
   assert.equal(s.channel, 'beta');
   assert.equal(s.current, current);
   assert.equal(s.latest.version, '99.0.0');
+  assert.equal(updates.known().version, '99.0.0', 'the extension\'s card sees it too (/ping), without asking GitHub');
   await updates.status({ now: t0 + 3600e3, getReleases });
   assert.equal(asked, 1, 'cached for 12 hours');
   await updates.status({ now: t0 + 13 * 3600e3, getReleases });
@@ -54,6 +55,7 @@ test('asks GitHub at most every 12 hours; Skip and Off are remembered', async ()
   updates.skip('99.0.0');
   s = await updates.status({ now: t0 + 13 * 3600e3, getReleases });
   assert.equal(s.latest, null, 'skipped');
+  assert.equal(updates.known(), null, 'skipped for the card too');
 
   updates.setEnabled(false);
   s = await updates.status({ now: t0 + 99 * 3600e3, getReleases });

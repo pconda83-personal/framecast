@@ -113,6 +113,15 @@ test('Change format → Open in app first: Cast opens the website in the app, an
   await page.close();
 });
 
+test('a newer app is out: the card says so, with a link to get it', { skip }, async () => {
+  const url = 'https://github.com/o/r/releases/tag/v1.2.0';
+  const page = await openCard({ ...VR180, update: { version: '1.2.0', url } }, { seenCountdown: true });
+  await page.waitForFunction(() => !document.querySelector('[data-framecast-card]').shadowRoot.getElementById('update').hidden);
+  assert.equal(await text(page, 'update'), '⬆ Framecast 1.2.0 is out · Get it');
+  assert.equal(await inCard(page, root => root.getElementById('update').href), url);
+  await page.close();
+});
+
 test('the first time, a tip says it casts by itself; never again after', { skip }, async () => {
   let page = await openCard(VR180);
   await page.waitForFunction(() => !document.querySelector('[data-framecast-card]').shadowRoot.getElementById('found').hidden);

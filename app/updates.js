@@ -1,5 +1,7 @@
-// "Update available": the home page asks GitHub Releases whether there is a newer version for this
+// "Update available": the app asks GitHub Releases whether there is a newer version for this
 // channel (docs/RELEASING.md). The normal app looks at normal releases; the Beta also at newer Betas.
+// It asks when the app starts (app/browser.js) and when the home page opens. App home shows the notice,
+// and so does the extension's card (it reads the last answer through /ping: known()).
 // It only shows a notice with a Download link (the release page, in your own Chrome): nothing is
 // downloaded or installed by itself. At most one check every 12 hours, and it can be turned off on the
 // home page. Copies run from source (dev) and GitHub Checks builds (integ) don't check: use git there.
@@ -64,9 +66,12 @@ async function status({ now = Date.now(), getReleases = fetchReleases } = {}) {
       log('update check:', s.latest ? 'version ' + s.latest.version + ' available' : 'up to date');
     } catch (e) { log('update check failed:', e.message); }
   }
-  const latest = s.latest && newer(s.latest.version, pkg.version) && s.latest.version !== s.skipped ? s.latest : null;
-  return { ...base, checks: true, latest };
+  return { ...base, checks: true, latest: offered(s) };
 }
+// The newer version to offer from a saved answer, or null (not newer than this copy, or skipped).
+const offered = s => s.latest && newer(s.latest.version, pkg.version) && s.latest.version !== s.skipped ? s.latest : null;
+// The last answer, without asking GitHub: what the extension's card shows (/ping, app/instance.js).
+const known = () => { const s = load(); return s.enabled === false ? null : offered(s); };
 
 async function fetchReleases() {
   const res = await fetch(API, { headers: { Accept: 'application/vnd.github+json', 'User-Agent': 'framecast-update-check' },
@@ -78,4 +83,4 @@ async function fetchReleases() {
 const skip = version => { const s = load(); s.skipped = String(version || ''); save(s); };
 const setEnabled = on => { const s = load(); s.enabled = !!on; save(s); };
 
-module.exports = { status, skip, setEnabled, pick, newer, parse, FILE, API };
+module.exports = { status, known, skip, setEnabled, pick, newer, parse, FILE, API };
