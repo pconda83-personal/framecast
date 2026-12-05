@@ -72,6 +72,7 @@ function fakeXR() {
   window.__xrvpLog = m => window.__logs.push(m);
   window.__xrvpApp = async (a, arg) => {
     window.__calls.push([a, arg]);
+    if (a === 'controllermodel') return (window.__models || {})[arg] || null;   // none: the simple shapes
     return { saved: { like: false, fav: false }, like: true, fav: true, next: 'ok', previous: 'none', vrcheck: '' }[a] ?? 'ok';
   };
 }
@@ -79,10 +80,11 @@ function fakeXR() {
 // A page with the pretend headset and the page script, its video playing, and VR started.
 // room: Room was left on last time, so VR starts see-through (the button checks need that);
 // otherwise VR starts plain.
-async function startVR({ room = true } = {}) {
+async function startVR({ room = true, models = null } = {}) {
   const page = await browser.newPage();
   page.on('pageerror', e => { throw e; });
   await page.evaluateOnNewDocument(fakeXR);
+  if (models) await page.evaluateOnNewDocument(m => { window.__models = m; }, models);
   await page.evaluateOnNewDocument(r => { localStorage.setItem('xrvpRoom', r ? '1' : '0'); }, room);
   await page.evaluateOnNewDocument(pageScript);
   await page.goto(base + '/watch');
@@ -269,6 +271,42 @@ test('your controllers are drawn in VR all the time, and not in Passthrough', { 
   await press(page, 'see');
   assert.equal(await drawn(), 0, 'in Passthrough you see the real ones');
   await press(page, 'see');
+  await page.close();
+});
+
+test('with the Steam Frame model from the app, the real controller is drawn instead of the shapes', { skip }, async () => {
+  // A one-triangle model, the way app/controller-models.js sends it, with a 1x1 grey picture.
+  const verts = new Float32Array([0, 0, 0, 0, 1, 0, 0, 0, 0.05, 0, 0, 0, 1, 0, 1, 0, 0, 0, 0.05, 0, 1, 0, 0, 1]);
+  const model = {
+    verts: Buffer.from(verts.buffer).toString('base64'), idx: Buffer.from(new Uint16Array([0, 1, 2]).buffer).toString('base64'), count: 3,
+    tex: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAAAAAA6fptVAAAACklEQVR4nGNgAAAAAgABSK+kcQAAAABJRU5ErkJggg==',
+    aim: { origin: [0, 0, 0.02], rotate: [-40, 0, 0] },
+  };
+  const page = await startVR({ models: { right: model } });
+  await page.evaluate(() => { window.__session.inputSources.push({ handedness: 'right', targetRaySpace: { hand: true }, gripSpace: { hand: true } }); });
+  const drawn = await page.evaluate(() => new Promise(r => {
+    const gl2 = WebGL2RenderingContext.prototype, orig = gl2.drawElements;
+    let model = 0, boxes = 0;
+    gl2.drawElements = function (mode, count, type, offset) {
+      if (this.isEnabled(this.DEPTH_TEST)) { if (count === 3) model++; else if (count === 6) boxes++; }
+      return orig.apply(this, arguments);
+    };
+    setTimeout(() => { gl2.drawElements = orig; r({ model, boxes }); }, 300);
+  }));
+  assert.ok(drawn.model > 0, 'the model is drawn');
+  assert.equal(drawn.boxes, 0, 'no simple shapes');
+  assert.deepEqual(await calls(page, 'controllermodel'), [['controllermodel', 'left'], ['controllermodel', 'right']]);
+  await page.close();
+});
+
+test('the controller model sits so the pointing pose lands on its aim point', { skip }, async () => {
+  const page = await startVR();
+  const at = await page.evaluate(() => {
+    const m = window.__xrvp.fromAim({ origin: [0.01, -0.02, 0.03], rotate: [-40, 0, 0] });
+    const p = [0.01, -0.02, 0.03];   // the aim point, in the model: should come out at the pose itself
+    return [0, 1, 2].map(r => m[r] * p[0] + m[4 + r] * p[1] + m[8 + r] * p[2] + m[12 + r]);
+  });
+  for (const c of at) assert.ok(Math.abs(c) < 1e-6, 'at the pose: ' + at);
   await page.close();
 });
 

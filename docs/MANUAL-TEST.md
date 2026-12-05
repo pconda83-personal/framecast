@@ -40,7 +40,7 @@ Send a video with the Framecast button in Chrome (the card counts down, then the
 | No flicker at the start | The picture appears once, steady; no switching between the SteamVR menu and the video | `VR steady after … ms: playing` (under 1000 ms is good) |
 | Right format | Not stretched, not doubled, the horizon level | `format 360mono …` names what it picked |
 | Smooth | No judder when you turn your head | `timing …: frames 85–90, late 0–3` (a few late at the start is fine) |
-| Sharp | Not blurry | `quality: asked YouTube for hd2160` (4K); `falling behind … now hd1440` means your PC stepped it down |
+| Sharp | Not blurry | `quality: asked YouTube for highres` (8K) or the video's best, like `hd2160` (4K); `falling behind … now hd1440` means your PC stepped it down |
 | Buttons | Pull the trigger for the menu: Pause, Play, Back 10 s, Forward 10 s, the timeline | — |
 | Ads | A YouTube ad with Skip is skipped by itself | `ad skipped on www.youtube.com` (not `still there`) |
 | Leaving | Menu → Leave → App home brings back the app home | `VR session ended` |

@@ -7,15 +7,15 @@
   // This asks YouTube's own player for a higher quality, through the player's functions on the page
   // (the ones its settings menu uses).
   //
-  // But not the very highest: in a headset test (2026-12-05) an 8K 360° video dropped VR from 90 to
-  // about 57 frames a second, which feels bad; 4K kept up. So:
-  //   - it asks for 4K at most (QUALITY_CAP),
-  //   - and if the headset still falls behind (late frames for 3 seconds in a row) it steps down one
+  // The very highest the video has, 8K included: whether a PC keeps up with 8K depends on the PC.
+  // (In one headset test, 2026-12-05, 8K 360° dropped VR from 90 to about 57 frames a second.) So:
+  //   - it asks for the highest there is (QUALITY_CAP is 8K, YouTube's 'highres'),
+  //   - and if the headset falls behind (late frames for 3 seconds in a row) it steps down one
   //     quality, as often as needed, never below 720p (QUALITY_FLOOR). Smooth beats sharp in VR.
 
   // YouTube's names, highest first.
   const QUALITIES = ['highres', 'hd2880', 'hd2160', 'hd1440', 'hd1080', 'hd720', 'large', 'medium', 'small', 'tiny'];
-  const QUALITY_CAP = 'hd2160';
+  const QUALITY_CAP = 'highres';
   const QUALITY_FLOOR = 'hd720';
   const qualityRank = q => { const i = QUALITIES.indexOf(q); return i < 0 ? QUALITIES.length : i; };   // lower is better
 

@@ -14,6 +14,7 @@ const library = require('./library');
 const likes = require('./likes');
 const usage = require('./usage');
 const thumbs = require('./thumbs');
+const { controllerModel } = require('./controller-models');
 
 // YouTube's Skip ad button (the same names as SKIP_AD in page/ads.js).
 const SKIP_AD = '.ytp-skip-ad-button, .ytp-ad-skip-button, .ytp-ad-skip-button-modern';
@@ -34,6 +35,7 @@ function makeAppAction({ browser, exe, goHome, openPage, starting = () => null, 
     if (action === 'starting') return starting();   // asked by every page as it loads: not logged
     if (action === 'stopstarting') { stopStarting(); return 'ok'; }   // the cover's Open in Chrome
     if (action === 'font') return interFont();       // Inter, for the page script's cover and VR panels
+    if (action === 'controllermodel') return controllerModel(arg);   // 'left' / 'right': the Steam Frame model, for VR
     // Tile pictures (app/thumbs.js): a page asks for its picture to be taken; the home screen reads them.
     if (action === 'thumb') {
       const url = webUrl(arg && arg.url);

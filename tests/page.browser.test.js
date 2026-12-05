@@ -745,10 +745,10 @@ function fakeYouTube8K() {
   return asked;
 }
 
-test('best quality: 4K at most, because 8K made VR drop frames in the headset', { skip }, async () => {
+test('best quality: the highest the video has, 8K included (a slow PC steps it down)', { skip }, async () => {
   const page = await open('/blank');
   const asked = await page.evaluate(fakeYouTube8K.toString() + '; const a = fakeYouTube8K(); window.__xrvp.bestQuality(); a');
-  assert.deepEqual(asked, ['hd2160']);
+  assert.deepEqual(asked, ['highres']);
   await page.close();
 });
 
@@ -757,7 +757,7 @@ test('best quality: when the headset falls behind for 3 s it steps down one qual
   const out = await page.evaluate(fakeYouTube8K.toString() + `; (() => {
     const asked = fakeYouTube8K(), video = document.createElement('video'), done = new AbortController();
     Object.defineProperty(video, 'paused', { value: false });
-    const q = window.__xrvp.keepBestQuality(video, done.signal);   // asks for 4K
+    const q = window.__xrvp.keepBestQuality(video, done.signal);   // asks for 8K
     const slow = { frames: 60, late: 30 }, smooth = { frames: 90, late: 0 };
     let now = 0;
     const seconds = (s, n) => { for (let i = 0; i < n; i++) q.second(s, now += 1000); };
@@ -771,8 +771,8 @@ test('best quality: when the headset falls behind for 3 s it steps down one qual
     done.abort();
     return { steady, afterOne, all: asked };
   })()`);
-  assert.deepEqual(out.steady, ['hd2160'], 'a slow second here and there changes nothing');
-  assert.deepEqual(out.afterOne, ['hd2160', 'hd1440']);
-  assert.deepEqual(out.all, ['hd2160', 'hd1440', 'hd1080', 'hd720'], 'one step at a time, and no lower than 720p');
+  assert.deepEqual(out.steady, ['highres'], 'a slow second here and there changes nothing');
+  assert.deepEqual(out.afterOne, ['highres', 'hd2160']);
+  assert.deepEqual(out.all, ['highres', 'hd2160', 'hd1440', 'hd1080', 'hd720'], 'one step at a time, and no lower than 720p');
   await page.close();
 });

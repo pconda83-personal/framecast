@@ -174,6 +174,12 @@
     const pageUrl = location.protocol === 'file:' ? q.get('page') || q.get('video') : location.href;
     const pageTitle = (q.get('title') || document.title || '').trim();
     const app = window.__xrvpApp;
+    // The real Steam Frame controllers (page/controllers.js), once loaded; simple shapes until then.
+    const controllers = {};
+    if (app) for (const hand of ['left', 'right']) {
+      loadController(app, r, hand).then(c => { if (c) controllers[hand] = c; })
+        .catch(e => vlog('controller model failed', hand, e.message));
+    }
     if (app && pageUrl) app('saved', pageUrl).then(saved => { st.saved = saved; st.menuDirty = true; }).catch(() => {});
     if (app && pageUrl) app('watched', { name: pageTitle, url: pageUrl });   // History (app/library.js)
     // A short message in the menu's top line for two seconds ("No next video").
@@ -469,7 +475,9 @@
       const hands = [];
       if (!view.see) for (const src of session.inputSources) {
         const hp = src.targetRaySpace && frame.getPose(src.targetRaySpace, ref);
-        if (hp) hands.push(...controllerModels(hp.transform.matrix));
+        const real = controllers[src.handedness];
+        if (hp && real) hands.push({ m: mul(hp.transform.matrix, real.fromAim), real });
+        else if (hp) hands.push(...controllerModels(hp.transform.matrix));
       }
       const words = !view.see && captions.update(now);   // subtitles on screen right now
       const wordsAt = words && captionMatrix(mode, screen, view, [p.x, p.y, p.z], r.screenAspect(mode, video.videoWidth, video.videoHeight));
@@ -491,7 +499,8 @@
             r.drawQuad(pv, panelMatrix(pp, 0.03, 0.03, off), tipTex);
           }
         }
-        for (const h of hands) r.drawSolid(pv, h.m, h.color);
+        const eye = [v.transform.position.x, v.transform.position.y, v.transform.position.z];
+        for (const h of hands) h.real ? r.drawModel(pv, h.m, h.real.mesh, h.real.tex, eye) : r.drawSolid(pv, h.m, h.color);
         for (const q of pins) r.drawQuad(pv, q.m, q.tex);
       }
       r.end();

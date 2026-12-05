@@ -161,7 +161,7 @@
       }
     }
     const drawQuad = (pv, model, tex, color) => draw(pv, model, quad, null, tex, color);
-    // A solid shaded box (a controller part). Depth testing is on just for these, so a box's near
+    // A solid shaded box (a controller part, when the real model isn't there). Depth testing is on just for these, so a box's near
     // faces hide its far ones; nothing else writes depth, so they draw over the rest.
     function drawSolid(pv, model, color) {
       gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL);
@@ -174,7 +174,72 @@
       });
       gl.disable(gl.DEPTH_TEST);
     }
+    // ---------- 3D models (the Steam Frame controllers, page/controllers.js) ----------
+    // Their own small shader: the model's texture, lit by a light above and in front of you, with a soft
+    // shine and a light edge so the dark plastic still shows its shape against a dark scene.
+    const mvs = `#version 300 es
+      precision highp float;
+      in vec3 aPos; in vec3 aNormal; in vec2 aUV;
+      uniform mat4 uMVP; uniform mat4 uModel;
+      out vec3 vN; out vec3 vW; out vec2 vUV;
+      void main() {
+        vN = mat3(uModel) * aNormal; vW = (uModel * vec4(aPos, 1.0)).xyz; vUV = aUV;
+        gl_Position = uMVP * vec4(aPos, 1.0);
+      }`;
+    const mfs = `#version 300 es
+      precision highp float;
+      in vec3 vN; in vec3 vW; in vec2 vUV;
+      uniform sampler2D uTex; uniform vec3 uEye;
+      out vec4 o;
+      void main() {
+        vec3 n = normalize(vN), v = normalize(uEye - vW), l = normalize(vec3(0.3, 1.0, 0.6));
+        vec3 base = max(texture(uTex, vUV).rgb * 1.8, vec3(0.06));
+        float diff = max(dot(n, l), 0.0);
+        float shine = pow(max(dot(n, normalize(l + v)), 0.0), 40.0) * 0.35;
+        float edge = pow(1.0 - max(dot(n, v), 0.0), 3.0) * 0.18;
+        o = vec4(base * (0.45 + 0.9 * diff) + shine + edge, 1.0);
+      }`;
+    const mprog = gl.createProgram();
+    gl.attachShader(mprog, sh(gl.VERTEX_SHADER, mvs));
+    gl.attachShader(mprog, sh(gl.FRAGMENT_SHADER, mfs));
+    gl.linkProgram(mprog);
+    if (!gl.getProgramParameter(mprog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(mprog));
+    const mloc = {
+      uMVP: gl.getUniformLocation(mprog, 'uMVP'), uModel: gl.getUniformLocation(mprog, 'uModel'),
+      uTex: gl.getUniformLocation(mprog, 'uTex'), uEye: gl.getUniformLocation(mprog, 'uEye'),
+    };
+    // verts: Float32Array of x y z, nx ny nz, u v per vertex; idx: Uint16Array of triangles.
+    function modelMesh(verts, idx) {
+      const vao = gl.createVertexArray();
+      gl.bindVertexArray(vao);
+      gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+      gl.bufferData(gl.ARRAY_BUFFER, verts, gl.STATIC_DRAW);
+      [['aPos', 3, 0], ['aNormal', 3, 12], ['aUV', 2, 24]].forEach(([name, size, offset]) => {
+        const a = gl.getAttribLocation(mprog, name);
+        gl.enableVertexAttribArray(a); gl.vertexAttribPointer(a, size, gl.FLOAT, false, 32, offset);
+      });
+      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer());
+      gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, idx, gl.STATIC_DRAW);
+      gl.bindVertexArray(null);
+      return { vao, count: idx.length };
+    }
+    // Depth testing is on just for models, so their near parts hide their far ones; nothing else
+    // writes depth, so they draw over the rest. eye: where this view's eye is, for the shine.
+    function drawModel(pv, model, m, tex, eye) {
+      gl.useProgram(mprog);
+      gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL);
+      gl.uniformMatrix4fv(mloc.uMVP, false, mul(pv, model));
+      gl.uniformMatrix4fv(mloc.uModel, false, model);
+      gl.uniform3fv(mloc.uEye, eye);
+      gl.uniform1i(mloc.uTex, 0);
+      gl.bindTexture(gl.TEXTURE_2D, tex.t);
+      gl.bindVertexArray(m.vao);
+      gl.drawElements(gl.TRIANGLES, m.count, gl.UNSIGNED_SHORT, 0);
+      gl.disable(gl.DEPTH_TEST);
+      gl.useProgram(prog);   // back to the main shader for whatever is drawn next
+    }
+
     const end = () => gl.bindVertexArray(null);
-    return { makeTex, upload, videoTex, begin, drawVideo, drawQuad, drawSolid, screenAspect, end };
+    return { makeTex, upload, videoTex, begin, drawVideo, drawQuad, drawSolid, modelMesh, drawModel, screenAspect, end };
   }
 

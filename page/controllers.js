@@ -2,8 +2,8 @@
 // One part of the page script: page/index.js joins the parts, in order, into one function.
 
   // ---------- Controllers ----------
-  // Chrome doesn't draw controllers in VR; the page has to. This is a simple model made of shaded
-  // boxes: a body along the pointing direction, a handle under it, a thumbstick on top and a trigger
+  // Chrome doesn't draw controllers in VR; the page has to. The real Steam Frame model is further down;
+  // until it loads, or if this PC doesn't have it, this simple model made of shaded boxes stands in: a body along the pointing direction, a handle under it, a thumbstick on top and a trigger
   // underneath, in the app's colours. It follows each controller's pointing pose (targetRaySpace),
   // whose -Z axis points where the beam goes, so the body lies behind the beam's start, in your hand.
   // Shown all the time (not in Passthrough, where you see the real ones); the pinned labels
@@ -20,4 +20,35 @@
   // The parts to draw for one controller, from its pointing pose matrix: [{ m, color }].
   function controllerModels(pose) {
     return CONTROLLER_PARTS.map(p => ({ m: mul(pose, trs(...p.at, ...p.size)), color: p.color }));
+  }
+
+  // ---------- The real Steam Frame controllers ----------
+  // The app reads Valve's model of each controller from your SteamVR install (app/controller-models.js).
+  // The model has its own origin; the pointing pose sits on it at aim (origin, rotate in degrees,
+  // rotated X then Y then Z), so the model goes at pointing pose × inverse(aim).
+  function fromAim(aim) {
+    const [ax, ay, az] = aim.rotate.map(d => d * Math.PI / 180);
+    const rx = new Float32Array([1, 0, 0, 0, 0, Math.cos(ax), Math.sin(ax), 0, 0, -Math.sin(ax), Math.cos(ax), 0, 0, 0, 0, 1]);
+    const ry = new Float32Array([Math.cos(ay), 0, -Math.sin(ay), 0, 0, 1, 0, 0, Math.sin(ay), 0, Math.cos(ay), 0, 0, 0, 0, 1]);
+    const rz = new Float32Array([Math.cos(az), Math.sin(az), 0, 0, -Math.sin(az), Math.cos(az), 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]);
+    const rot = mul(rx, mul(ry, rz));
+    const back = new Float32Array(16);   // the rotation turned back (its transpose)
+    for (let c = 0; c < 3; c++) for (let r = 0; r < 3; r++) back[c * 4 + r] = rot[r * 4 + c];
+    back[15] = 1;
+    const [ox, oy, oz] = aim.origin;
+    return mul(back, trs(-ox, -oy, -oz));
+  }
+
+  // Loads one hand's model into the renderer: { mesh, tex, fromAim }, or null when the app has none
+  // (then the simple shapes above are drawn).
+  async function loadController(app, r, hand) {
+    const m = await app('controllermodel', hand);
+    if (!m) return null;
+    const bytes = s => Uint8Array.from(atob(s), c => c.charCodeAt(0)).buffer;
+    const img = new Image();
+    img.src = m.tex;
+    await img.decode();
+    const tex = r.makeTex(true);
+    r.upload(tex, img);
+    return { mesh: r.modelMesh(new Float32Array(bytes(m.verts)), new Uint16Array(bytes(m.idx))), tex, fromAim: fromAim(m.aim) };
   }
