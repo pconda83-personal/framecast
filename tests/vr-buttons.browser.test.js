@@ -48,7 +48,8 @@ function fakeXR() {
   const head = { position: { x: 0, y: 1.6, z: 0 }, orientation: { x: 0, y: 0, z: 0, w: 1 }, matrix: I, inverse: { matrix: I } };
   const frame = { getViewerPose: () => ({ transform: head, views: [{ eye: 'left', projectionMatrix: I, transform: head }] }), getPose: () => null };
   class Session extends EventTarget {
-    constructor() { super(); Object.assign(this, { visibilityState: 'visible', environmentBlendMode: 'alpha-blend', inputSources: [], renderState: {}, ended: false }); }
+    // A see-through (AR) session blends with your room; a plain VR one is opaque, like the real headset.
+    constructor(mode) { super(); Object.assign(this, { visibilityState: 'visible', environmentBlendMode: mode === 'immersive-ar' ? 'alpha-blend' : 'opaque', inputSources: [], renderState: {}, ended: false }); }
     updateRenderState(s) { Object.assign(this.renderState, s); }
     async requestReferenceSpace() { return {}; }
     requestAnimationFrame(cb) { if (!this.ended) setTimeout(() => cb(performance.now(), frame), 11); return 1; }
@@ -60,7 +61,9 @@ function fakeXR() {
     static getNativeFramebufferScaleFactor() { return 1; }
   };
   WebGL2RenderingContext.prototype.makeXRCompatible = async () => {};
-  Object.defineProperty(navigator, 'xr', { value: { isSessionSupported: async () => true, requestSession: async () => (window.__session = new Session()) } });
+  window.__sessions = [];   // the kind of each session asked for, in order
+  Object.defineProperty(navigator, 'xr', { value: { isSessionSupported: async () => true,
+    requestSession: async mode => { window.__sessions.push(mode); return (window.__session = new Session(mode)); } } });
   window.__xrvpNoPanel = true;
   window.__calls = []; window.__logs = [];
   window.__xrvpLog = m => window.__logs.push(m);
@@ -71,10 +74,13 @@ function fakeXR() {
 }
 
 // A page with the pretend headset and the page script, its video playing, and VR started.
-async function startVR() {
+// room: Room was left on last time, so VR starts see-through (the button checks need that);
+// otherwise VR starts plain.
+async function startVR({ room = true } = {}) {
   const page = await browser.newPage();
   page.on('pageerror', e => { throw e; });
   await page.evaluateOnNewDocument(fakeXR);
+  await page.evaluateOnNewDocument(r => { localStorage.setItem('xrvpRoom', r ? '1' : '0'); }, room);
   await page.evaluateOnNewDocument(pageScript);
   await page.goto(base + '/watch');
   await page.waitForFunction(() => document.querySelector('video').readyState >= 2);
@@ -241,5 +247,17 @@ test("recovery: the site's player dying opens the page again at the same moment;
       may(200000, '/b')];                                     // a different video
   });
   assert.deepEqual(answers, [true, true, true, true, true, false, true]);
+  await page.close();
+});
+
+test('VR starts plain (no room showing through at the start); Passthrough restarts it see-through, with Passthrough on', { skip }, async () => {
+  const page = await startVR({ room: false });
+  assert.deepEqual(await page.evaluate(() => window.__sessions), ['immersive-vr'], 'plain VR at the start');
+  const t = (await peek(page)).t;
+  await press(page, 'see');
+  await page.waitForFunction(() => window.__sessions.length === 2 && window.__xrvp.vrActive(), { timeout: 10000 });
+  assert.deepEqual(await page.evaluate(() => window.__sessions), ['immersive-vr', 'immersive-ar']);
+  await page.waitForFunction(() => window.__xrvp.vrActive().peek().see === true, { timeout: 5000 });
+  assert.ok((await peek(page)).t >= t - 0.5, 'the video carries on from where it was');
   await page.close();
 });

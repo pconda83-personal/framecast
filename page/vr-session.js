@@ -29,8 +29,6 @@
 
     // A session left over from an earlier failed start would block a new one.
     if (window.__xrvp.session) { try { await window.__xrvp.session.end(); } catch {} window.__xrvp.session = null; }
-    // Prefer a see-through (AR) session so Room / Passthrough switch instantly. It draws solid
-    // black unless one of them is on, so otherwise it looks the same as a normal VR session.
     askApp('vrstarting');   // the app notes where SteamVR's log is now, to read what it adds (app/steamvr-log.js)
     // Close the SteamVR menu first (you usually start from its desktop view), and only then start VR,
     // so SteamVR switches the view once. Closing it after VR started made it switch twice, the menu
@@ -38,14 +36,23 @@
     // At most 0.7 s: Chrome only starts VR within a few seconds of your click, and a busy SteamVR can
     // keep vrcmd waiting much longer. VR starts anyway; the menu just may stay open.
     await Promise.race([askApp('hidedash'), new Promise(r => setTimeout(r, 700))]);
+    // Plain VR, unless your room is wanted. A see-through (AR) session puts your real room behind the
+    // player, and in the headset test (2026-12-05) it showed through while SteamVR switched over: the
+    // room and the video took turns for the first second. So AR is used only when Room was on last
+    // time, or you just pressed Room / Passthrough in plain VR (which restarts VR in AR, below).
     let session = null;
-    const tryAR = localStorage.getItem('xrvpNoAR') !== '1' && await navigator.xr.isSessionSupported('immersive-ar').catch(() => false);
-    if (tryAR) { try { session = await navigator.xr.requestSession('immersive-ar'); } catch (e) { vlog('AR session refused:', e.message); } }
+    const seeNow = sessionStorage.getItem('xrvpSeeNow') === '1';
+    sessionStorage.removeItem('xrvpSeeNow');
+    const arOK = localStorage.getItem('xrvpNoAR') !== '1' && await navigator.xr.isSessionSupported('immersive-ar').catch(() => false);
+    if (arOK && (seeNow || localStorage.getItem('xrvpRoom') === '1')) {
+      try { session = await navigator.xr.requestSession('immersive-ar'); } catch (e) { vlog('AR session refused:', e.message); }
+    }
     if (!session) session = await navigator.xr.requestSession('immersive-vr');
     window.__xrvp.session = session;
     if (window.__xrvp.hideStarting) window.__xrvp.hideStarting();   // VR is on: the Starting VR cover can go
     session.addEventListener('end', () => { if (window.__xrvp.session === session) window.__xrvp.session = null; });
     const canSee = session.environmentBlendMode === 'alpha-blend' || session.environmentBlendMode === 'additive';
+    const canSwitch = !canSee && arOK;   // plain VR now, but Room / Passthrough can restart it see-through
     // This session's log (page/vr-log.js). If SteamVR took the view away from Chrome, a notice in VR
     // can't be seen: end VR, say what to do on the page, and show the PC desktop in the headset.
     let quality = null;   // set below (keepBestQuality); the log tells it each second how VR is keeping up
@@ -136,7 +143,7 @@
 
     let mode = modeById(modeId);
     const screen = { dist: 3.5, width: 6.5, y: 0 };   // ~85° wide: fills most of the view
-    const view = { zoom: 1, depth: 0, yaw: 0, pitch: 0, rot: 0, room: canSee && localStorage.getItem('xrvpRoom') === '1', see: false };   // 180/360 zoom and turn/tilt, 3D depth, rotation
+    const view = { zoom: 1, depth: 0, yaw: 0, pitch: 0, rot: 0, room: canSee && localStorage.getItem('xrvpRoom') === '1', see: canSee && seeNow };   // 180/360 zoom and turn/tilt, 3D depth, rotation
     const st = {
       lastTime: -1, uploaded: false, error: null, prev: {}, hits: new Map(),
       menu: null, menuUntil: 0, hover: null, menuDirty: true, lastMenuDraw: 0, cursor: null, rays: [], startedAt: performance.now(),
@@ -222,6 +229,15 @@
       else if (id === 'pin') { pinned = !pinned; localStorage.setItem('xrvpPinLabels', pinned ? '1' : '0'); drawHelpCard(); }
       else if (id === 'room' && canSee) { view.room = !view.room; localStorage.setItem('xrvpRoom', view.room ? '1' : '0'); }
       else if (id === 'see' && canSee) view.see = !view.see;
+      // In plain VR: restart VR see-through, with Room or Passthrough on (pressing a VR button counts
+      // as a click, so Chrome lets VR start again). The video carries on from where it is.
+      else if ((id === 'room' || id === 'see') && canSwitch) {
+        if (id === 'room') localStorage.setItem('xrvpRoom', '1'); else sessionStorage.setItem('xrvpSeeNow', '1');
+        vlog('restarting VR see-through for', id === 'room' ? 'Room' : 'Passthrough');
+        st.restart = true;
+        session.end().catch(() => {});
+        return;
+      }
       st.menuDirty = true;
       showMenu(null);
     };
@@ -426,7 +442,7 @@
       if (!st.menu) { st.help = false; st.sheet = null; }
       if (st.menu && (st.menuDirty || now - st.lastMenuDraw > 500)) {
         const s = {
-          notice: ui.notice, paused: video.paused, modeLabel: mode.short, hover: st.hover, sphere: mode.kind === 'sphere', stereo: !!mode.stereo, zoom: view.zoom, depth: view.depth, yaw: view.yaw, rot: view.rot, kind: mode.kind, canSee, room: view.room, see: view.see,
+          notice: ui.notice, paused: video.paused, modeLabel: mode.short, hover: st.hover, sphere: mode.kind === 'sphere', stereo: !!mode.stereo, zoom: view.zoom, depth: view.depth, yaw: view.yaw, rot: view.rot, kind: mode.kind, canSee: canSee || canSwitch, room: view.room, see: view.see,
           subs: captions.on(), subsOff: !captions.available(),
           modeId: mode.id, saved: st.saved, flash: st.flash, title: pageTitle, rate: video.playbackRate, pinned, size: screen.width / 6.5,
           time: video.currentTime, duration: video.duration,
@@ -481,6 +497,8 @@
         const lose = gl.getExtension('WEBGL_lose_context');
         if (lose) lose.loseContext();
         resolve(st.error);
+        // Room / Passthrough pressed in plain VR: start again, see-through (enterVR reads the flag).
+        if (st.restart) setTimeout(() => enterVR(video, mode.id).catch(e => { vlog('VR restart failed:', e.message); vreport('vr restart', e); }), 0);
       });
       session.requestAnimationFrame(onFrame);
     });

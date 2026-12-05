@@ -116,7 +116,12 @@ async function run(browser, wanted, exe, welcome) {
       await page.evaluateOnNewDocument(c => { window.__xrvpChannel = c; }, { id: CHANNEL.id, name: CHANNEL.name });
       await page.evaluateOnNewDocument(INJECT);
       await page.evaluate(INJECT).catch(() => {});
-    } catch (e) { log('setup failed:', e.message); errors.record('page setup', e); }
+    } catch (e) {
+      // A tab closed while it was being set up (you closed it at once, or a site's pop-up went away):
+      // nothing to set up, and not a fault (GitHub error report #4).
+      if (page.isClosed() || /Target closed|Session closed/i.test(e.message)) { log('setup skipped: the tab closed'); return; }
+      log('setup failed:', e.message); errors.record('page setup', e);
+    }
   };
   browser.on('targetcreated', async t => {
     if (t.type() !== 'page') return;
