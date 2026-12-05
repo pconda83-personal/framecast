@@ -92,9 +92,10 @@ async function run(browser, wanted, exe, welcome) {
     const [page] = await browser.pages();
     if (page) { await openRequest(page, { kind: 'home' }); await page.bringToFront(); }
   };
-  const openPage = async url => {
+  // extra: { t, mode, picked } to start at a moment in a given format (the page's 'reopen').
+  const openPage = async (url, extra = {}) => {
     const [page] = await browser.pages();
-    if (page) await openRequest(page, { kind: 'page', url, t: 0 });
+    if (page) await openRequest(page, { kind: 'page', url, t: 0, ...extra });
   };
   // While the app waits to start VR for a video you sent: its format, for the page's Starting VR cover.
   let starting = null;

@@ -7,13 +7,25 @@
   const vreport = (where, e) => { try { if (e && !e.expected && window.__xrvpError) window.__xrvpError(where, { name: e.name, message: e.message, stack: e.stack }); } catch {} };
   const expected = message => Object.assign(new Error(message), { expected: true });
 
+  // True once Chrome sees a VR headset, checked every half second for up to ms.
+  async function waitForHeadset(ms) {
+    for (let end = performance.now() + ms, said = false; ;) {
+      if (await navigator.xr.isSessionSupported('immersive-vr').catch(() => false)) return true;
+      if (performance.now() >= end) return false;
+      if (!said) { said = true; vlog('waiting for SteamVR to see the headset'); }
+      await new Promise(r => setTimeout(r, 500));
+    }
+  }
+
   async function enterVR(video, modeId) {
     if (active) return;
     sampleLooks(video);
     vlog('Play in VR clicked; mode', modeId, 'video', video.videoWidth + 'x' + video.videoHeight);
     if (!navigator.xr) throw new Error('WebXR is not available in this browser.');
-    if (!(await navigator.xr.isSessionSupported('immersive-vr')))
-      throw expected('No VR headset found. Start SteamVR, make sure the headset is connected, then try again.');
+    // SteamVR just started, or the headset was asleep: Chrome says "no headset" for a few seconds.
+    // Wait up to 4 s for it (Chrome only lets VR start within a few seconds of your click).
+    if (!(await waitForHeadset(4000)))
+      throw expected("SteamVR isn't ready. Start SteamVR and put on the headset (it may be asleep), then press Play in VR again.");
 
     // A session left over from an earlier failed start would block a new one.
     if (window.__xrvp.session) { try { await window.__xrvp.session.end(); } catch {} window.__xrvp.session = null; }
@@ -68,6 +80,18 @@
     const sessionDone = new AbortController();
     session.addEventListener('end', () => sessionDone.abort());
     keepBestQuality(video, sessionDone.signal);
+    // The site's player died (page/recover.js): open the page again at the same moment and start VR
+    // there. After two tries in 5 minutes, or on a page that can't be opened again, end VR and say why.
+    watchPlayer(video, sessionDone.signal, (at, why) => {
+      vlog('site player stopped at', at.toFixed(1), 's:', why);
+      if (!/^https?:$/.test(location.protocol) || !mayRecover()) {
+        st.error = expected(`The site stopped the video (${why}). Try again in a few minutes.`);
+        session.end().catch(() => {});
+        return;
+      }
+      vlog('opening it again at', at.toFixed(1), 's, then VR');
+      askApp('reopen', { url: location.href, t: Math.floor(at), mode: mode.id });
+    });
     // The pointer beams, in the app's look: soft white that fades in from the controller and glows at
     // the tip; the app's blue when it's on a button. Drawn while the menu shows.
     const beamTex = { idle: r.makeTex(false), hot: r.makeTex(false) }, tipTex = r.makeTex(false);
@@ -113,7 +137,13 @@
     const ui = { notice: null };
     active = { session, video, auto: true, modeId: () => mode.id, setMode: id => { mode = modeById(id); st.menuDirty = true; } };
     if (window.__xrvpApp) window.__xrvpApp('vrstarted', mode.id).catch(() => {});   // counted for Help improve Framecast (app/usage.js)
-    if (video.paused) video.play().catch(() => {});
+    // The video waits, paused and not drawn, until VR runs smoothly (page/steady.js), then plays.
+    // Play in VR means play, so it plays then even if it was paused before.
+    video.pause();
+    const steady = makeSteadyStart(() => session.visibilityState === 'visible', ms => {
+      vlog('VR steady after', Math.round(ms), 'ms: playing');
+      video.play().catch(() => {});
+    });
 
     // Copy the video's picture only when it has a new frame. The headset draws 90 times a second and
     // most videos have 30 frames a second; copying the full picture on every headset frame made VR
@@ -188,6 +218,10 @@
       st.menuDirty = true;
       showMenu(null);
     };
+    // For tests (tests/vr-buttons.browser.test.js): press a button by its id, and read what it changed.
+    active.press = doAction;
+    active.peek = () => ({ mode: mode.id, sheet: st.sheet, help: st.help, pinned, zoom: view.zoom, depth: view.depth,
+      rot: view.rot, room: view.room, see: view.see, width: screen.width, subs: captions.on() });
 
     // Place the menu in front of where the user is looking, below eye level.
     let lastHead = null;
@@ -359,8 +393,9 @@
         vlog('first VR frame drawn; inputs', session.inputSources.length);
       }
 
+      const showVideo = steady(t);   // false for the first moments, while VR settles
       const newFrame = frames.fresh || (performance.now() - frames.seen > 250 && video.currentTime !== st.lastTime);
-      if (!st.makingReadable && video.readyState >= 2 && (newFrame || !st.uploaded)) {
+      if (showVideo && !st.makingReadable && video.readyState >= 2 && (newFrame || !st.uploaded)) {
         try { r.upload(r.videoTex, video); st.uploaded = true; st.lastTime = video.currentTime; frames.fresh = false; }
         catch (e) {
           // A video from another site: reload it in readable mode (once) while VR keeps running.
@@ -414,7 +449,7 @@
         const vp = layer.getViewport(v);
         gl.viewport(vp.x, vp.y, vp.width, vp.height);
         const pv = mul(v.projectionMatrix, v.transform.inverse.matrix);
-        if (!view.see) r.drawVideo(pv, v.eye === 'right' ? 1 : 0, mode, video.videoWidth, video.videoHeight, screen, [p.x, p.y, p.z], view);
+        if (!view.see && showVideo) r.drawVideo(pv, v.eye === 'right' ? 1 : 0, mode, video.videoWidth, video.videoHeight, screen, [p.x, p.y, p.z], view);
         if (words) r.drawQuad(pv, wordsAt, captions.tex);
         if (st.menu) {
           r.drawQuad(pv, panelMatrix(st.menu, st.menu.w, st.menu.h, [0, 0, 0.002]), menuTex);

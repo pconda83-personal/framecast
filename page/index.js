@@ -22,6 +22,8 @@ const FILES = [
   'vr-menu.js',    // in-VR menu and help card
   'captions.js',   // subtitles in VR
   'quality.js',    // asks YouTube for its best quality in VR
+  'recover.js',    // when the site's player dies in VR, start again at the same moment
+  'steady.js',     // start the video only once VR runs smoothly
   'vr-log.js',     // the VR player's log (launcher.log)
   'ads.js',        // skips a YouTube ad when YouTube offers Skip
   'vr-session.js', // VR session, controllers, frame loop

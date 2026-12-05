@@ -95,6 +95,15 @@ function makeAppAction({ browser, exe, goHome, openPage, starting = () => null, 
     }
     // Go straight to VR: open a page and start VR there without waiting on its Play in VR button.
     if (action === 'play') { const url = webUrl(arg); if (url) await openPage(url); return url ? 'ok' : 'bad url'; }
+    // The site's player died in VR (page/recover.js): open the page again at that moment, in the same
+    // format, and start VR there. Not awaited: the page asking is the one being replaced.
+    if (action === 'reopen') {
+      const url = webUrl(arg && arg.url), t = Math.max(0, Number(arg && arg.t) || 0), mode = String((arg && arg.mode) || '');
+      if (!url) return 'bad url';
+      log('player stopped: opening it again at', t + 's');
+      openPage(url, { t, mode, picked: !!mode }).catch(e => log('reopen failed:', e.message));
+      return 'ok';
+    }
 
     // Adult (18+) sites: settings, PIN and marks (app/library.js). 'detected' comes from the page
     // script when a site carries an adult label (page/panel.js).
