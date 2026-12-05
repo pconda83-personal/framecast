@@ -89,10 +89,13 @@
     const videoTex = makeTex(true);
 
     // Throws a SecurityError if the site does not allow its video to be read.
+    // Same size as last time: copy into the texture already there instead of making a new one.
     function upload(tex, source) {
+      const w = source.videoWidth || source.width, h = source.videoHeight || source.height;
       gl.bindTexture(gl.TEXTURE_2D, tex.t);
       gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, source);
+      if (tex.w === w && tex.h === h) gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, gl.RGBA, gl.UNSIGNED_BYTE, source);
+      else { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, source); tex.w = w; tex.h = h; }
       if (tex.mips) gl.generateMipmap(gl.TEXTURE_2D);   // sharp, shimmer-free when a big video is shrunk
     }
 

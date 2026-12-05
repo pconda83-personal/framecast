@@ -90,13 +90,21 @@
     const screen = { dist: 3.5, width: 6.5, y: 0 };   // ~85° wide: fills most of the view
     const view = { zoom: 1, depth: 0, yaw: 0, pitch: 0, rot: 0, room: canSee && localStorage.getItem('xrvpRoom') === '1', see: false };   // 180/360 zoom and turn/tilt, 3D depth, rotation
     const st = {
-      lastTime: -1, uploaded: false, error: null, prev: {}, hits: new Map(),
+      lastTime: -1, uploaded: false, error: null, dashAt: -Infinity, noticeTimer: 0, prev: {}, hits: new Map(),
       menu: null, menuUntil: 0, hover: null, menuDirty: true, lastMenuDraw: 0, cursor: null, rays: [], startedAt: performance.now(),
     };
     const ui = { notice: null };
     active = { session, video, auto: true, modeId: () => mode.id, setMode: id => { mode = modeById(id); st.menuDirty = true; } };
     if (window.__xrvpApp) window.__xrvpApp('vrstarted', mode.id).catch(() => {});   // counted for Help improve Framecast (app/usage.js)
     if (video.paused) video.play().catch(() => {});
+
+    // Copy the video's picture only when it has a new frame. The headset draws 90 times a second and
+    // most videos have 30 frames a second; copying the full picture on every headset frame made VR
+    // miss frames (and SteamVR flicker) while the page was busy loading. If the browser never tells
+    // us about new frames (frames.seen stays old), it falls back to copying whenever the time moved.
+    const frames = { fresh: true, seen: 0 };
+    const onVideoFrame = () => { frames.fresh = true; frames.seen = performance.now(); if (active) video.requestVideoFrameCallback(onVideoFrame); };
+    if (video.requestVideoFrameCallback) video.requestVideoFrameCallback(onVideoFrame);
 
     // This video's web page and title, for Like / Favourite. A video file played on the app's own
     // page (from the extension) gives its page in the address (?page=, else ?video=).
@@ -208,14 +216,28 @@
       else showMenu(null);                                 // menu hidden: trigger shows it
     });
     session.addEventListener('squeeze', e => { if (wasDrag(e)) return; st.menu ? (st.menu = null) : showMenu(null); });
+    // Close the SteamVR menu you started from. At most once every 2 seconds: SteamVR covers and
+    // uncovers the video several times while it switches over, and closing it on each of those
+    // made the start flicker.
+    const closeSteamVRMenu = () => {
+      if (!window.__xrvpApp || performance.now() - st.dashAt < 2000) return;
+      st.dashAt = performance.now();
+      window.__xrvpApp('hidedash').catch(() => {});
+    };
     session.addEventListener('visibilitychange', () => {
       vlog('VR visibility ->', session.visibilityState);
-      // The SteamVR menu covering the video right after starting: close it (only in the first seconds,
-      // so opening the menu yourself later still works).
-      if (session.visibilityState !== 'visible' && performance.now() - st.startedAt < 8000 && window.__xrvpApp) window.__xrvpApp('hidedash');
-      ui.notice = session.visibilityState === 'visible' ? null
-        : ['The SteamVR menu is open', 'Press the Steam / system button to close it and watch'];
-      st.menuDirty = true;
+      const covered = session.visibilityState !== 'visible';
+      // Only in the first seconds, so opening the menu yourself later still works.
+      if (covered && performance.now() - st.startedAt < 8000) closeSteamVRMenu();
+      // The "SteamVR menu is open" card shows only if the menu stays open for a moment, so the
+      // quick cover/uncover while SteamVR switches over doesn't flash it on and off.
+      clearTimeout(st.noticeTimer);
+      if (!covered) { ui.notice = null; st.menuDirty = true; return; }
+      st.noticeTimer = setTimeout(() => {
+        if (!active || session.visibilityState === 'visible') return;
+        ui.notice = ['The SteamVR menu is open', 'Press the Steam / system button to close it and watch'];
+        st.menuDirty = true;
+      }, 1500);
     });
 
     function handleDrag(frame) {
@@ -335,11 +357,12 @@
       if (!st.started) {
         st.started = true; st.startedAt = performance.now(); showMenu(pose.transform);
         vlog('first VR frame drawn; inputs', session.inputSources.length);
-        if (window.__xrvpApp) window.__xrvpApp('hidedash');   // close the SteamVR menu you started from
+        closeSteamVRMenu();
       }
 
-      if (!st.makingReadable && video.readyState >= 2 && (video.currentTime !== st.lastTime || !st.uploaded)) {
-        try { r.upload(r.videoTex, video); st.uploaded = true; st.lastTime = video.currentTime; }
+      const newFrame = frames.fresh || (performance.now() - frames.seen > 250 && video.currentTime !== st.lastTime);
+      if (!st.makingReadable && video.readyState >= 2 && (newFrame || !st.uploaded)) {
+        try { r.upload(r.videoTex, video); st.uploaded = true; st.lastTime = video.currentTime; frames.fresh = false; }
         catch (e) {
           // A video from another site: reload it in readable mode (once) while VR keeps running.
           if (e.name === 'SecurityError' && !st.triedReadable) {
