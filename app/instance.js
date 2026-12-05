@@ -6,27 +6,45 @@ const fs = require('fs');
 const path = require('path');
 const http = require('http');
 const crypto = require('crypto');
-const { CHANNEL, DATA, INSTANCE } = require('./paths');
+const { CHANNEL, DATA, INSTANCE, ROOT } = require('./paths');
 const { log } = require('./log');
 const { cleanRequest } = require('./requests');
 
 // Second launch: give the request to the app that's already running. Resolves true if it took it.
+// If the running app is another copy (another folder, say an older version), it closes instead
+// and this launch waits for it to go, then resolves false so it starts as the app itself.
 function handOver(request) {
   let info;
   try { info = JSON.parse(fs.readFileSync(INSTANCE, 'utf8')); } catch { return Promise.resolve(false); }
-  const body = JSON.stringify({ token: info.token, request });
+  const body = JSON.stringify({ token: info.token, request, from: ROOT });
   return new Promise(resolve => {
     const req = http.request({ host: '127.0.0.1', port: info.port, path: '/open', method: 'POST', timeout: 3000,
       headers: { 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(body) } },
-      res => { res.resume(); resolve(res.statusCode === 200); });
+      res => {
+        res.resume();
+        if (res.statusCode === 409) { log('another copy of Framecast was open: it closes so this one takes over'); return gone(info.pid).then(() => resolve(false)); }
+        resolve(res.statusCode === 200);
+      });
     req.on('error', () => resolve(false));
     req.on('timeout', () => { req.destroy(); resolve(false); });
     req.end(body);
   });
 }
 
+// Waits (up to 15 s) until the process with this id has ended.
+async function gone(pid) {
+  for (let i = 0; i < 75; i++) {
+    try { process.kill(pid, 0); } catch { return; }   // throws once there is no such process
+    await new Promise(r => setTimeout(r, 200));
+  }
+}
+
+// The same app folder? (Windows paths ignore case.)
+const sameFolder = (a, b) => path.resolve(a).toLowerCase() === path.resolve(b).toLowerCase();
+
 // Running app: accept requests from later launches (token) and from the extension. onOpen(request).
-function listen(onOpen) {
+// onReplace(): a launch from another copy of the app: close, so the one just started takes over.
+function listen(onOpen, onReplace = () => {}) {
   const token = crypto.randomBytes(24).toString('hex');
   const server = http.createServer((req, res) => {
     if (req.method !== 'POST' || req.url !== '/open') { res.writeHead(404); return res.end(); }
@@ -36,6 +54,11 @@ function listen(onOpen) {
       let msg = {};
       try { msg = JSON.parse(data); } catch {}
       if (msg.token !== token) { res.writeHead(403); return res.end(); }
+      if (msg.from && !sameFolder(msg.from, ROOT)) {
+        log('Framecast started from another folder:', msg.from, '- closing so it takes over');
+        res.writeHead(409); res.end('closing');
+        return onReplace();
+      }
       res.writeHead(200); res.end('ok');
       onOpen(cleanRequest(msg.request));
     });

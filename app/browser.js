@@ -182,7 +182,7 @@ async function run(browser, wanted, exe, welcome) {
       await page.bringToFront();
       focusAppWindow();
     } catch (e) { log('open failed:', e.message); errors.record('open link', e); }
-  });
+  }, () => browser.close().catch(() => process.exit(0)));   // another copy started: it takes over
 
   browser.on('disconnected', () => {
     log('browser closed');

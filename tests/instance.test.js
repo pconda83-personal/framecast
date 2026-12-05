@@ -43,7 +43,8 @@ test('with no app running, a second launch has nothing to hand over to', async (
 test('a second launch hands its link to the running app, and the ports check who is asking', async t => {
   const extFree = await portFree(EXT_PORT);
   const got = [];
-  const server = listen(r => got.push(r));
+  let replaced = 0;
+  const server = listen(r => got.push(r), () => replaced++);
   // Always close both servers, even when a check fails: an open server keeps this file running forever.
   t.after(async () => { await close(server); if (server.extension.listening) await close(server.extension); });
   await until(() => fs.existsSync(path.join(tmp, 'Framecast', 'instance.json')));
@@ -55,6 +56,12 @@ test('a second launch hands its link to the running app, and the ports check who
 
   const { port } = JSON.parse(fs.readFileSync(path.join(tmp, 'Framecast', 'instance.json'), 'utf8'));
   assert.equal(await post(port, '/open', { token: 'wrong', request: { url: 'https://evil.com' } }), 403, 'wrong secret');
+
+  // Started from another copy of the app (another folder): the running one closes so it takes over.
+  const { token } = JSON.parse(fs.readFileSync(path.join(tmp, 'Framecast', 'instance.json'), 'utf8'));
+  assert.equal(await post(port, '/open', { token, request: { url: 'https://example.com/w' }, from: 'C:/elsewhere/Framecast' }), 409);
+  assert.equal(replaced, 1);
+  assert.equal(got.length, 1, 'the other copy opens the link itself');
 
   if (!extFree) t.diagnostic(`port ${EXT_PORT} is in use (is the app running?): skipped the extension-port checks`);
   else {
