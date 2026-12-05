@@ -66,6 +66,8 @@ const BUTTONS = {
   dismiss:       { calls: [['dismiss', 'f1']] },
   reportproblem: { calls: [['report', null]] },
   donate:        { calls: [['openinchrome', 'https://github.com/sponsors/pconda83-personal']] },
+  contactask:    { calls: [['openinchrome', 'https://github.com/pconda83-personal/framecast/discussions/new/choose']] },
+  contactbug:    { calls: [['openinchrome', 'https://github.com/pconda83-personal/framecast/issues/new/choose']] },
   extsetup:      { calls: [['extsetup', null]] },
   clearhistory:  { first: ['clearhistory', null] },
   straighton:    { first: ['setsetting', { name: 'straight', value: true }] },

@@ -219,6 +219,10 @@
     <div class="card glass"><b>Support Framecast</b><span class="muted">Framecast is free with no ads. If it brings you a great VR
       moment, a small donation helps keep it going.</span>
       <div style="margin-top:10px"><button type="button" id="donate">♥ Donate now</button></div></div>
+    <div class="card glass"><b>Contact me</b><span class="muted">Questions and ideas go on GitHub, where I read every one and others
+      can find the answer too. A free GitHub account is all you need.</span>
+      <div style="margin-top:10px"><button type="button" id="contactask" class="contact" data-href="https://github.com/pconda83-personal/framecast/discussions/new/choose">💬 Ask or suggest</button>
+        <button type="button" id="contactbug" class="alt contact" data-href="https://github.com/pconda83-personal/framecast/issues/new/choose">🐞 Report a problem</button></div></div>
   </section>
 
   <section id="help" hidden>
@@ -583,6 +587,8 @@
   const DONATE_URL = 'https://github.com/sponsors/pconda83-personal';   // GitHub Sponsors (also .github/FUNDING.yml)
   $('donate').hidden = !DONATE_URL;
   $('donate').addEventListener('click', () => { if (app) app('openinchrome', DONATE_URL); else open(DONATE_URL); });
+  // Contact me: GitHub Discussions (questions, ideas) and Issues (problems), in your own Chrome too.
+  for (const b of document.querySelectorAll('.contact')) b.addEventListener('click', () => { if (app) app('openinchrome', b.dataset.href); else open(b.dataset.href); });
 
   // First start: open the browser-button help. After the rename: say so once.
   $('extopen').addEventListener('click', () => { $('extsteps').hidden = !$('extsteps').hidden; });
