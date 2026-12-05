@@ -183,7 +183,10 @@ function flash(tab, kind, title) {
 
 // Clicking the extension: the card goes on the page. Pages Chrome keeps extensions off
 // (new tab, settings, the Web Store) can't hold it, so those open the app home instead.
-chrome.action.onClicked.addListener(tab => {
+chrome.action.onClicked.addListener(tab => clickButton(tab));
+// The toolbar button: the card on a web page, App home anywhere else. (Named, so the end-to-end test
+// can press it: tests/e2e.test.js.)
+function clickButton(tab) {
   tab.ref = newRef();
   const home = () => send(tab, { kind: 'home' }).then(sent => done(tab, sent, 'home'));
   if (!isWeb(tab.url)) { log(tab, 'button clicked on a non-web page: App home'); return home(); }
@@ -192,7 +195,7 @@ chrome.action.onClicked.addListener(tab => {
   chrome.scripting.executeScript({ target: { tabId: tab.id }, func: ref => { window.framecastRef = ref; }, args: [tab.ref] })
     .then(() => chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ['look.js', 'card.js'] }))
     .catch(e => { log(tab, 'Chrome kept the card off this page: App home', { error: e.message }); home(); });
-});
+}
 
 // Back from the app: the page needed your own Chrome (why: 'robot' check, 'signin', 'age' check,
 // or a 'drm'-protected video; page/panel.js), so the app sent it here through back.html. It loads in

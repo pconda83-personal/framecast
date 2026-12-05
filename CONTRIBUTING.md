@@ -80,6 +80,10 @@ npm run lint
 - `npm test` runs everything in `tests/` with Node's own test runner (no extra tools). The `*.browser.test.js`
   files open a hidden Chrome to check the page script: format guessing, the VR menu, drawing the video, the
   Play in VR panel and the home page. They are skipped if Chrome isn't installed.
+- `tests/e2e.test.js` runs **the real app and the real extension together**: it serves a video page, presses
+  the extension's button, and follows that click through both logs until the app opens the video (and, with
+  "Open in app first", the website). The app runs hidden, on a test port, with a temporary data folder, so a
+  Framecast you have open is left alone. If it fails, its message says which step didn't happen.
 - `npm run lint` checks the code for mistakes (ESLint, `eslint.config.js`). The page script is checked joined
   together, as the app uses it (`scripts/lint-page.js`).
 - Fixed a bug? Add a test that would have caught it, in the `tests/` file for that part.

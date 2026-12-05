@@ -36,7 +36,9 @@ async function main() {
 
   // First run (or the folder moved): register the extension helper, the framecast:// link and shortcuts.
   let welcome = moved === 'moved' ? 'renamed' : false;   // the start page says so once (app/browser.js)
-  try {
+  // XRVP_TEST: the end-to-end test runs the real app, but leaves this PC's registry and shortcuts alone.
+  if (process.env.XRVP_TEST) log('test run: setup skipped');
+  else try {
     const s = require('./app/setup.js').setup();
     if (s.changed) log(s.firstRun ? 'first run: set up the extension helper, link and shortcuts' : 'setup updated for this folder');
     if (s.firstRun) welcome = 'first';

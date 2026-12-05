@@ -4,7 +4,8 @@
 // comes from here, so the Beta and the normal app can be installed side by side:
 // name, data folder, the extension's port, the extension helper's name, the link type, the
 // Installed apps entry and the extensions allowed to talk to it.
-// XRVP_CHANNEL=beta overrides channel.json (for tests).
+// XRVP_CHANNEL=beta overrides channel.json (for tests). XRVP_PORT: another extension port, so the
+// end-to-end test's app doesn't clash with a Framecast already running on this PC.
 const fs = require('fs');
 const path = require('path');
 
@@ -34,7 +35,8 @@ const CHANNELS = {
 const readFile = root => { try { return JSON.parse(fs.readFileSync(path.join(root, 'channel.json'), 'utf8')); } catch { return null; } };
 function readChannel(root = path.join(__dirname, '..')) {
   const id = process.env.XRVP_CHANNEL || (readFile(root) || {}).channel;
-  return CHANNELS[id] || CHANNELS.production;
+  const channel = CHANNELS[id] || CHANNELS.production;
+  return process.env.XRVP_PORT ? { ...channel, port: +process.env.XRVP_PORT } : channel;
 }
 // For error reports, where this copy came from: dev (run from source), integ (a GitHub Checks build),
 // beta or production (a release).

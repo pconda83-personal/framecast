@@ -10,8 +10,10 @@ const INSTANCE = path.join(DATA, 'instance.json');   // port + secret of the run
 const PROFILE = path.join(DATA, 'profile');          // the app's own Chrome profile (not your normal one)
 const START = pathToFileURL(path.join(__dirname, 'start.html')).href;   // the app home page
 
-// Chrome first, Edge if there's no Chrome.
+// Chrome first, Edge if there's no Chrome. XRVP_CHROME: a particular browser (the daily check on the
+// newest Chrome uses it: .github/workflows/chrome-check.yml).
 const BROWSERS = [
+  ...(process.env.XRVP_CHROME ? [process.env.XRVP_CHROME] : []),
   'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',
   'C:\\Program Files (x86)\\Google\\Chrome\\Application\\chrome.exe',
   path.join(process.env.LOCALAPPDATA || '', 'Google\\Chrome\\Application\\chrome.exe'),

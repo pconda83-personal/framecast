@@ -13,7 +13,7 @@ const pageScript = require('../page');
 function launchOptions(exe) {
   return ({
     executablePath: exe,
-    headless: false,
+    headless: !!process.env.XRVP_TEST,   // the end-to-end test runs the app's window hidden
     defaultViewport: null,
     ignoreDefaultArgs: true,
     args: [
