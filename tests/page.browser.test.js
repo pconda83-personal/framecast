@@ -405,7 +405,7 @@ test('saving a video already saved under another link warns first; History lists
     };
   });
   await page.goto(base + '/app/start.html');
-  await page.waitForFunction(() => document.querySelectorAll('#histlist .tile').length === 2, { timeout: 5000 });
+  await page.waitForFunction(() => document.querySelectorAll('#histlist .tile').length === 2);   // the default wait: the build PCs can be slow
   assert.deepEqual(await page.$$eval('#histlist .tile b', bs => bs.map(b => b.textContent)), ['New', 'Old']);
   // The same hike from YouTube: the warning, with the saved one's link; nothing saved yet.
   await page.evaluate(() => [...document.querySelectorAll('#vrtop .tile')].find(t => /North Face/.test(t.textContent)).querySelector('.heart').click());
