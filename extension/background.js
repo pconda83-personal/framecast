@@ -124,16 +124,20 @@ async function send(tab, params) {
     log(tab, 'the app refused it, or another program answered on its port', { status: r.status });
   } catch { /* app not open */ }
   // App closed: start it through the helper registered on this PC (no click needed), new name first.
+  // Chrome says "not found" when no helper is registered: the app was never set up on this PC.
+  // Any other error: it was set up, but its folder has since been moved or deleted.
+  let why = 'missing';
   for (const host of [CHANNEL.host, CHANNEL.oldHost]) {
     try {
       const res = await chrome.runtime.sendNativeMessage(host, params);
       if (res && res.ok) { log(tab, 'app was closed: started it with this request', { kind: params.kind, site: site(params.url) }); return 'started'; }
-    } catch { /* helper not installed under this name */ }
+      why = 'closed';
+    } catch (e) { if (!/not found/i.test(e.message)) why = 'moved'; }
   }
-  const q = new URLSearchParams();
+  const q = new URLSearchParams({ why });   // launch.html says what to do for each
   for (const [k, v] of Object.entries(params)) if (v !== undefined && v !== null && v !== '') q.set(k, String(v));
   chrome.tabs.create({ url: chrome.runtime.getURL('launch.html') + '?' + q.toString(), index: tab.index + 1 });
-  log(tab, 'app was closed and could not be started: showing "Framecast isn’t open"');
+  log(tab, 'app could not be started (' + why + '): showing the launch page');
   return false;
 }
 
