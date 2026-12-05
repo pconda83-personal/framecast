@@ -1172,7 +1172,7 @@ function renderHome(){
 }
 
 /* --- video page + in-page panel --- */
-const direct = () => store.get('xrvp-direct') === 'on';
+const direct = () => store.get('xrvp-direct') !== 'off';   // on unless turned off
 function playTop(i){ const v=TOP[i]; Object.assign(st,{title:v[0],site:['YouTube','',v[2],'youtube.com/watch'],t:0,dur:1830,bg:colsOf(v[2]),from:'app',favKey:'v'+i}); fmtFromTag(v[1]); startVR(); }
 function openPage(site, title){
   st.bg = colsOf(title ? TOP.find(v=>v[0]===title)[2] : site[2]); setBg(st.bg);

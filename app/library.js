@@ -52,7 +52,7 @@ function installId() {
 
 // Settings: straight = "Go straight to VR" (picking a video skips its page), off by default;
 // usage = "Help improve Framecast", the anonymous daily counts (app/usage.js), on unless turned off.
-const SETTINGS = { straight: false, usage: true, sharelikes: true, errorlog: true };
+const SETTINGS = { straight: true, usage: true, sharelikes: true, errorlog: true };
 const settings = () => ({ ...SETTINGS, ...load().settings });
 function setSetting({ name, value } = {}) {
   if (!(name in SETTINGS)) return settings();

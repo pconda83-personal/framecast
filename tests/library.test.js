@@ -67,8 +67,8 @@ test('one video, one place: another link to a saved video counts as the same; Hi
   assert.deepEqual(library.list('history').map(h => h.name), ['B', 'A again']);
 });
 
-test('settings: Go straight to VR is off until turned on; unknown settings are ignored', () => {
-  assert.equal(library.settings().straight, false);
-  assert.equal(library.setSetting({ name: 'straight', value: true }).straight, true);
+test('settings: Go straight to VR is on until turned off; unknown settings are ignored', () => {
+  assert.equal(library.settings().straight, true);
+  assert.equal(library.setSetting({ name: 'straight', value: false }).straight, false);
   assert.equal('evil' in library.setSetting({ name: 'evil', value: true }), false);
 });

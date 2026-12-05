@@ -315,7 +315,7 @@
   // (app/library.js), shared with the player's ♡; opened on its own, this page keeps them itself.
   let favList = [];
   const isFav = url => favList.some(f => videoKey(f.url) === videoKey(url));   // any link to the same video (video-key.js)
-  let historyList = [], mostLiked = [], recentlyLiked = [], prefs = { straight: false, usage: true, sharelikes: true, errorlog: true };   // prefs: the app's settings (app/library.js)
+  let historyList = [], mostLiked = [], recentlyLiked = [], prefs = { straight: true, usage: true, sharelikes: true, errorlog: true };   // prefs: the app's settings (app/library.js)
   async function loadFavs() {
     if (app) { const h = await app('history'); historyList = Array.isArray(h) ? h : []; }
     if (app) { const m = await app('mostliked'); mostLiked = Array.isArray(m) ? m : []; }   // anonymous likes (app/likes.js); [] while offline
