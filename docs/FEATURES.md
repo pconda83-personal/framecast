@@ -1,0 +1,66 @@
+# Every feature, and how we know it works
+
+One page for product owners and developers. For each feature, the table gives:
+
+- what you see,
+- where the code is,
+- how it's checked: by automated tests, which run on every change, and in a real headset,
+- what it can't do.
+
+**Headset** has three values:
+
+- ✅ seen working in a Steam Frame (with the date)
+- 🔜 built and tested automatically, still to try in the headset
+- — not needed
+
+Before a release, go through [HEADSET-CHECKLIST.md](HEADSET-CHECKLIST.md). To find out what went wrong in a
+headset test, read `launcher.log` with [VR-LOG.md](VR-LOG.md).
+
+## Getting a video into the headset
+
+| Feature | What you see | Code | Automated test | Headset | Can't do |
+|---|---|---|---|---|---|
+| One click from Chrome | The Framecast button shows a card with the format, and the video opens in VR at the same moment | `extension/`, `app/browser.js` | `e2e.test.js`, `card.browser.test.js` | ✅ | DRM services (Netflix, Disney+) |
+| Is Framecast installed? | Without the app, the extension says "Get the Framecast app first" and links to it | `extension/background.js`, `extension/launch.js` | — (checked by hand, 2026-12-05) | — | |
+| Go straight to VR | Picking a video starts VR by itself (on by default) | `app/browser.js` (`autoStartVR`) | `e2e.test.js` | ✅ | Sites with their own VR player: you're offered Open in Chrome |
+| Format found for you | Flat, 3D, 180° and 360° are worked out from the picture | `page/formats.js`, `extension/look.js` | `page.browser.test.js` | ✅ | Unusual layouts: pick it in the Format list |
+| Waits for SteamVR | If SteamVR is still starting, Play in VR waits up to 4 s, then explains what to do | `page/vr-session.js` (`waitForHeadset`) | — | 🔜 | Can't wait longer: Chrome only starts VR within a few seconds of a click |
+
+## Watching
+
+| Feature | What you see | Code | Automated test | Headset | Can't do |
+|---|---|---|---|---|---|
+| Steady start | The picture appears once VR is smooth, then the video plays, with no flicker | `page/steady.js` | `vr-buttons.browser.test.js` | 🔜 | |
+| SteamVR menu closed for you | The SteamVR menu you started from closes once, just before VR starts | `page/vr-session.js`, `app/steamvr.js` | `steamvr-log.test.js` | ✅ 2026-12-05 | |
+| Every VR button | Play/pause, back and forward 10 s, the timeline, previous, next, like, favourite, format, size, depth, rotate, room, passthrough, speed, subtitles, pin, help, leave | `page/vr-session.js`, `page/vr-menu.js` | `vr-buttons.browser.test.js` presses each one; a new button without a check fails it | ✅ | |
+| Skip ads | A YouTube ad is skipped as soon as YouTube offers Skip | `page/ads.js`, `app/actions.js` (`skipad`) | `page.browser.test.js` | ✅ 2026-12-05 | Ads without a Skip button still play. YouTube only |
+| Subtitles | More → Subtitles shows the site's subtitles under the picture | `page/captions.js` | `page.browser.test.js` | 🔜 | Only when the video has subtitles |
+| Best quality | YouTube plays its highest quality in VR | `page/quality.js` | `page.browser.test.js` | 🔜 | Slow internet may pause to load. YouTube only |
+| Recovers when the site's player dies | If YouTube shows "Something went wrong", VR comes back at the same moment by itself | `page/recover.js`, `app/actions.js` (`reopen`) | `vr-buttons.browser.test.js` | 🔜 | Stops after two tries in 5 minutes and says why |
+| Grab the picture, room, passthrough | Drag with your hand; see your room around the screen | `page/vr-session.js` | `vr-buttons.browser.test.js` | ✅ | |
+
+## The app and your library
+
+| Feature | What you see | Code | Automated test | Headset | Can't do |
+|---|---|---|---|---|---|
+| App home, Favourites, History, likes | Lists on the app's home page | `app/start.html`, `app/library.js` | `home-buttons.browser.test.js`, `library.test.js` | — | |
+| Most liked | Anonymous like counts from everyone | `app/likes.js`, `cloud/likes` | `likes.test.js` | — | Off with Settings → Share my likes |
+| Adult sites | Hidden by default, optional PIN, never on the home screen | `app/start.html`, `app/library.js` | `page.browser.test.js` | — | |
+| Updates | "Update available" on App home | `app/updates.js` | `updates.test.js` | — | |
+| Error reports | Report it opens a filled-in GitHub issue; Settings → Error log | `app/errors.js` | `errors.test.js` | — | |
+
+## Finding out what went wrong
+
+| Feature | What it gives | Code | Automated test |
+|---|---|---|---|
+| VR log | One line a second for 30 s, visibility, stalls, a summary per session | `page/vr-log.js` | `page.browser.test.js` |
+| SteamVR's side | SteamVR's own lines about each start, and the problem named ("Chrome lost the VR view: restart SteamVR") | `app/steamvr-log.js` | `steamvr-log.test.js` |
+
+## Known open problems
+
+- **YouTube's "Something went wrong" after a few minutes.** Seen on 2026-12-05. A likely cause, not
+  proven: the app's Chrome tells sites it is controlled by a program (`navigator.webdriver` is true),
+  because the app drives it, and YouTube may stop streaming to such browsers. Framecast now recovers
+  by itself (see above). The cause is open, and the app will not hide from YouTube's checks.
+- **SteamVR can get stuck** so that VR shows only your room and controllers. The log names it, the
+  page says "Restart SteamVR", and restarting SteamVR fixes it.

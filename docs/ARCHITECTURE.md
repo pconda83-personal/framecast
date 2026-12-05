@@ -139,6 +139,7 @@ flowchart LR
 | `app/likes.js` | Sends likes to the anonymous like counter (`cloud/likes`) and reads the most liked for Top picks; online at framecast-likes.pconda83.workers.dev |
 | `app/migrate.js` | Moves an old XR Video Player install's data over once (see `docs/RENAME.md`) |
 | `app/steamvr.js` | Show the SteamVR desktop view in the headset, or close the SteamVR menu (with SteamVR's own `vrcmd.exe`) |
+| `app/steamvr-log.js` | Copies SteamVR's own log lines about a VR start into `launcher.log` (`[steamvr]`) and names the problem when SteamVR takes the view away. See `docs/VR-LOG.md` |
 | `app/windows.js` + `app/focus-chrome.ps1` | Clipboard and bringing windows to the front |
 | `app/video-access.js` | Lets the VR view read a video from another site (adds a permission header to video downloads only, for the page you opened) |
 | `app/setup.js` | First run, for your Windows account only: extension helper, `framecast://` link, shortcuts, the Installed apps entry. Runs again if the folder moves |
@@ -151,18 +152,24 @@ flowchart LR
 | `page/math.js` | 3D math and pointing at panels |
 | `page/renderer.js` | WebGL: the video as a screen or a 180°/360° sphere |
 | `page/vr-menu.js` | The menu (with the Framecast logo), the format list, the help card and the labels pinned on the controllers |
+| `page/vr-log.js` | The VR player's log: start, visibility, timing each second, video stalls, a summary at the end. See `docs/VR-LOG.md` |
+| `page/ads.js` | Skips a YouTube ad as soon as YouTube shows its Skip button (the app presses it: the `skipad` action) |
+| `page/captions.js` | Subtitles in VR: the site's subtitles drawn under the picture; More → Subtitles flips the site's own switch |
+| `page/quality.js` | Asks YouTube for its best quality while in VR |
+| `page/recover.js` | When the site's player dies in VR (YouTube's "Something went wrong"), opens the page again at that moment and restarts VR (the `reopen` action) |
+| `page/steady.js` | The video waits, paused, until VR runs smoothly, so the start doesn't flicker |
 | `page/vr-session.js` | Starting VR, controllers, the frame loop |
 | `page/panel.js` | The Play in VR panel on the page, and site helpers (robot checks, embedded players) |
 | `extension/` | The Chrome extension (Manifest V3): `card.js` is the glass card it puts on the page when you click it (see `extension/README.md`), `look.js` works out a video's format from its picture (shared with the app's page script), `background.js` finds and sends the video, `launch.html` is the fallback tab, `back.html` brings a page back from the app when it needs your own Chrome, `channel.js` says which app to talk to |
 | `cloud/likes/` | The anonymous like counter (a Cloudflare Worker); not part of the app download |
 | `design/brand/` | The logo; `scripts/make-icons.js` makes every icon from it |
 | `scripts/` | Developer tools: `build-release.js`, `make-store-images.js`, `make-bookmarks.js`, `lint-page.js`, `make-exe.js` |
-| `tests/` | Automated tests (`npm test`); `*.browser.test.js` run in a hidden Chrome |
+| `tests/` | Automated tests (`npm test`); `*.browser.test.js` run in a hidden Chrome. `vr-buttons.browser.test.js` runs the real VR player against a pretend headset and presses every button |
 | `eslint.config.js` | Code checks (`npm run lint`) |
 | `.github/` | GitHub's **Checks** on every change (`workflows/ci.yml`), releases from version tags (`workflows/release.yml`), the pull request and error report forms |
 | `store/` | Chrome Web Store listing text and images |
 | `design/` | Design kit and the clickable prototype (the reference for the next UI) |
-| `docs/` | This file, releasing (`RELEASING.md`), error reports (`ERROR-TRIAGE.md`), the headset checklist, the plan (`HARDENING.md`) |
+| `docs/` | This file, every feature and how it's tested (`FEATURES.md`), reading the VR log (`VR-LOG.md`), releasing (`RELEASING.md`), error reports (`ERROR-TRIAGE.md`), the headset checklist, the plan (`HARDENING.md`) |
 | `.claude/skills/` | `/review-errors` for Claude Code: reviews the error reports on request |
 
 ## Where it keeps things on a PC

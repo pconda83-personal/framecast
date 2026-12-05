@@ -14,7 +14,13 @@ Use the ZIP that GitHub's checks built for your change (the run's **Artifacts**)
 - [ ] Right stick zooms and turns 180°/360° videos; clicking it faces the front again
 - [ ] Exit → App home and Exit → Chrome both get you out of VR, and the SteamVR menu opens on your PC desktop
   (`launcher.log`: `SteamVR desktop view opened`)
-- [ ] `launcher.log` has no `error:` lines
+- [ ] The start is smooth: the picture appears once, then plays (`launcher.log`: `VR steady after … ms`)
+- [ ] YouTube with a skippable ad: the ad is skipped by itself (`ad skipped on www.youtube.com`)
+- [ ] YouTube with subtitles: More → Subtitles shows them under the picture
+- [ ] YouTube looks sharp (`quality: asked YouTube for …` in the log)
+- [ ] Watch for 5 minutes: if YouTube says "Something went wrong", VR comes back at the same moment by itself
+  (`site player stopped at …`, `opening it again at …`)
+- [ ] `launcher.log` has no `error:` lines, and its `[steamvr]` lines name no problem (see `docs/VR-LOG.md`)
 
 Found a problem? Note the video's site, the format you expected and what you saw, and attach `launcher.log`
 (it names sites only, never full addresses).
