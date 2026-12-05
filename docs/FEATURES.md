@@ -46,7 +46,7 @@ headset test, read `launcher.log` with [VR-LOG.md](VR-LOG.md).
 |---|---|---|---|---|---|
 | App home, Favourites, History, likes | Lists on the app's home page | `app/start.html`, `app/library.js` | `home-buttons.browser.test.js`, `library.test.js` | — | |
 | Most liked | Anonymous like counts from everyone | `app/likes.js`, `cloud/likes` | `likes.test.js` | — | Off with Settings → Share my likes |
-| Adult sites | Hidden by default, optional PIN, never on the home screen | `app/start.html`, `app/library.js` | `page.browser.test.js` | — | |
+| Adult sites | Hidden every time the app starts; On always needs your 4-digit PIN (chosen with the 18+ agreement the first time); never on the home screen | `app/start.html`, `app/library.js` | `page.browser.test.js` | — | |
 | Updates | "Update available" on App home | `app/updates.js` | `updates.test.js` | — | |
 | Error reports | Report it opens a filled-in GitHub issue; Settings → Error log | `app/errors.js` | `errors.test.js` | — | |
 

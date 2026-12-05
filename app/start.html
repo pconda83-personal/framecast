@@ -257,7 +257,7 @@
     <div class="card glass"><b>Adult sites (18+)</b><span class="muted">Only ever shown in their own 18+ group under Sites.</span>
       <div class="seg" style="margin-top:10px"><button type="button" class="alt" id="adultoff">Off</button><button type="button" class="alt" id="adulton">On</button></div>
       <div id="pinrow" hidden style="margin-top:12px"><span class="muted" id="pinline"></span>
-        <div style="margin-top:8px"><button type="button" id="setpin"></button> <button type="button" class="alt" id="removepin">Remove PIN</button></div></div></div>
+        <div style="margin-top:8px"><button type="button" id="setpin">Change PIN</button></div></div></div>
   </section>
 </main>
 </div>
@@ -447,9 +447,7 @@
     if (got && Array.isArray(got.sites)) adultState = got;
     $('adultoff').classList.toggle('on', !adultState.on); $('adulton').classList.toggle('on', adultState.on);
     $('pinrow').hidden = !adultState.on;
-    $('pinline').textContent = adultState.hasPin ? 'A PIN keeps adult sites hidden until it\'s entered. It\'s asked when App home opens.' : 'Add a 4-digit PIN to keep adult sites hidden until it\'s entered.';
-    $('setpin').textContent = adultState.hasPin ? 'Change PIN' : 'Set a PIN';
-    $('removepin').hidden = !adultState.hasPin;
+    $('pinline').textContent = 'They\'re hidden each time the app starts. Turning them on asks for your PIN.';
     loadFavs();
   }
 
@@ -466,14 +464,37 @@
   }
   const pinBox = () => Object.assign(document.createElement('input'), { className: 'pin', inputMode: 'numeric', maxLength: 4, autocomplete: 'off', type: 'password' });
 
-  $('adulton').addEventListener('click', () => app && !adultState.on && dialog('Turn on adult sites?',
-    'Adult sites are for people 18 and over. By turning this on you confirm you are at least 18 and that viewing adult content is legal where you live. They will only appear in an 18+ group under Sites.',
-    [['Cancel', () => {}, true], ['I am 18 or older, turn on', () => app('setadult', { on: true, agreed: true }).then(loadAdult)]]));
+  // On: adult sites are hidden at every start, and turning them on always needs the PIN. The first
+  // time you agree to the 18+ terms and choose the PIN; after that it's asked (app/library.js setAdult).
+  $('adulton').addEventListener('click', () => {
+    if (!app || adultState.on) return;
+    const box = pinBox();
+    if (!adultState.hasPin) {
+      dialog('Turn on adult sites?', (adultState.agreed ? '' : 'Adult sites are for people 18 and over. By turning this on you confirm you are at least 18 and that viewing adult content is legal where you live. They will only appear in an 18+ group under Sites. ') +
+        'Choose a 4-digit PIN: you\'ll need it each time you turn adult sites on.', [
+        ['Cancel', () => {}, true],
+        [adultState.agreed ? 'Turn on' : 'I am 18 or older, turn on', async () => {
+          if ((await app('setadult', { on: true, agreed: true, pin: box.value })).on) return loadAdult();
+          box.value = ''; box.focus(); $('dlgtext').textContent = 'The PIN must be 4 digits. Choose one to turn adult sites on.'; return false;
+        }],
+      ], box);
+      box.addEventListener('keydown', e => { if (e.key === 'Enter') $('dlgacts').lastChild.click(); });
+      return box.focus();
+    }
+    dialog('Enter your PIN', 'Adult sites show once the PIN is entered.', [
+      ['Cancel', () => {}, true],
+      ['Turn on', async () => {
+        if ((await app('setadult', { on: true, pin: box.value })).on) return loadAdult();
+        box.value = ''; box.focus(); $('dlgtext').textContent = 'That PIN isn\'t right. Try again.'; return false;
+      }],
+    ], box);
+    box.addEventListener('keydown', e => { if (e.key === 'Enter') $('dlgacts').lastChild.click(); });
+    box.focus();
+  });
   $('adultoff').addEventListener('click', () => app && adultState.on && app('setadult', { on: false }).then(loadAdult));
-  $('removepin').addEventListener('click', () => app && app('setpin', '').then(loadAdult));
   $('setpin').addEventListener('click', () => {
     const box = pinBox();
-    dialog('Set a PIN', 'Four digits. You\'ll be asked for it when App home opens.', [['Cancel', () => {}, true],
+    dialog('Change PIN', 'Four digits. You\'ll be asked for it each time you turn adult sites on.', [['Cancel', () => {}, true],
       ['Save PIN', async () => { if (!/^\d{4}$/.test(box.value)) { box.focus(); return false; } await app('setpin', box.value); loadAdult(); }]], box);
     box.focus();
   });
@@ -482,19 +503,7 @@
     'It\'s hidden from Sites, Top picks and Favourites right away. When adult sites are on, it shows only in the 18+ group.',
     [['Cancel', () => {}, true], ['Mark as 18+', () => app('markadult', { name, url }).then(loadAdult)]]);
 
-  // The PIN, asked when App home opens (adult sites on, a PIN set, still locked). "Continue without
-  // adult content" opens the normal version, with adult sites hidden.
-  function askPin() {
-    if (!adultState.on || !adultState.hasPin || adultState.unlocked || query.get('video') || query.get('confirm')) return;
-    const box = pinBox();
-    dialog('Enter your PIN', 'Adult sites stay hidden until the PIN is entered.', [
-      ['Continue without adult content', () => {}, true],
-      ['Unlock', async () => { if (await app('unlock', box.value)) return loadAdult(); box.value = ''; box.focus(); $('dlgtext').textContent = 'That PIN isn\'t right. Try again.'; return false; }],
-    ], box);
-    box.addEventListener('keydown', e => { if (e.key === 'Enter') $('dlgacts').lastChild.click(); });
-    box.focus();
-  }
-  loadAdult().then(askPin);
+  loadAdult();
 
   // Settings: the Off / On switches, and clearing History.
   async function loadPrefs(change) {

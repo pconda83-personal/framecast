@@ -76,40 +76,48 @@ function step(by) {
 }
 
 // ---------- Adult (18+) sites ----------
-// Off by default; turning on needs the 18+ agreement. An optional 4-digit PIN keeps them hidden
-// until it's entered; they lock again when the app closes. Only a salted hash of the PIN is kept.
+// Hidden every time the app starts. You show them with Settings → Adult sites → On, which always
+// needs the 4-digit PIN: the first time you agree to the 18+ terms and choose the PIN; after that
+// On asks for it. Off hides them again. The PIN can be changed (while shown), never removed.
+// Only a salted hash of the PIN is kept.
 // sites: [{ name, url, host, how }], how = 'marked' (by you) or 'detected' (the site's adult label).
 // cleared: hosts you unmarked, so a detected label doesn't mark them again.
-let unlocked = false;   // in memory only: closing the app locks again
+let shown = false;   // in memory only: every start begins hidden
 const pinHash = (pin, salt) => crypto.scryptSync(String(pin), salt, 32).toString('hex');
-const adultOf = lib => ({ on: false, pin: null, sites: [], cleared: [], ...lib.adult });
+const adultOf = lib => ({ pin: null, sites: [], cleared: [], ...lib.adult });
+const pinRight = (a, pin) => !!a.pin && /^\d{4}$/.test(String(pin)) &&
+  crypto.timingSafeEqual(Buffer.from(pinHash(pin, a.pin.salt), 'hex'), Buffer.from(a.pin.hash, 'hex'));
 
-// What the home page needs: is it on, is there a PIN, is it unlocked, and which sites are 18+.
+// What the home page needs: shown now (on), agreed before, is there a PIN, and which sites are 18+.
+// unlocked is the same as on (kept for the home page's older name).
 function adult() {
   const a = adultOf(load());
-  return { on: a.on, hasPin: !!a.pin, unlocked: a.on && (!a.pin || unlocked), sites: a.sites };
+  return { on: shown, unlocked: shown, agreed: !!a.agreedAt, hasPin: !!a.pin, sites: a.sites };
 }
 // Changes and saves the adult settings with fn(settings).
 function changeAdult(fn) { const lib = load(); lib.adult = adultOf(lib); fn(lib.adult); save(lib); return adult(); }
 
-// Turning on needs agreed: true (the 18+ agreement). Turning off also removes the PIN.
-const setAdult = ({ on, agreed } = {}) => changeAdult(a => {
-  if (on && !agreed) return;
-  a.on = !!on; if (on) a.agreedAt = new Date().toISOString(); else a.pin = null;
+const newPin = pin => { const salt = crypto.randomBytes(16).toString('hex'); return { salt, hash: pinHash(pin, salt) }; };
+
+// Show (on: true) or hide (on: false) adult sites for this run. Showing always needs the PIN:
+// with none set yet (the first time), agreed: true (the 18+ terms) and pin, a new 4-digit PIN;
+// after that, the right pin.
+const setAdult = ({ on, agreed, pin } = {}) => changeAdult(a => {
+  delete a.on;   // older versions kept "on" across starts; now every start begins hidden
+  if (!on) { shown = false; return; }
+  if (!a.pin) {
+    if (!(agreed || a.agreedAt) || !/^\d{4}$/.test(String(pin))) return;
+    a.pin = newPin(pin);
+    a.agreedAt = a.agreedAt || new Date().toISOString();
+  } else if (!pinRight(a, pin)) return;
+  shown = true;
 });
-// A 4-digit PIN, or '' to remove it. Setting one leaves this run unlocked.
+// A new 4-digit PIN, only while adult sites are shown (so the old one was entered). Never removed.
 const setPin = pin => changeAdult(a => {
-  if (pin === '') { a.pin = null; return; }
-  if (!a.on || !/^\d{4}$/.test(String(pin))) return;
-  const salt = crypto.randomBytes(16).toString('hex');
-  a.pin = { salt, hash: pinHash(pin, salt) }; unlocked = true;
+  if (shown && /^\d{4}$/.test(String(pin))) a.pin = newPin(pin);
 });
-// Unlocks with the right PIN. Returns true or false.
-function unlock(pin) {
-  const a = adultOf(load());
-  unlocked = !!a.pin && /^\d{4}$/.test(String(pin)) && crypto.timingSafeEqual(Buffer.from(pinHash(pin, a.pin.salt), 'hex'), Buffer.from(a.pin.hash, 'hex'));
-  return unlocked;
-}
+// Shows them with the right PIN. Returns true or false. (The same as setAdult({ on: true, pin }).)
+function unlock(pin) { return setAdult({ on: true, pin }).on; }
 // Marks a site as 18+ (how: 'marked' or 'detected'), or removes your mark (unmark).
 const markAdult = ({ name, url } = {}, how = 'marked') => changeAdult(a => {
   url = webUrl(url);

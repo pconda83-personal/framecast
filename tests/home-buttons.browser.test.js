@@ -80,13 +80,12 @@ const BUTTONS = {
   logoff:        { first: ['setsetting', { name: 'errorlog', value: false }] },
   openlogs:      { first: ['openlogs', null] },
   adultoff:      { first: ['setadult', { on: false }] },
-  removepin:     { first: ['setpin', ''] },
   // No app call: these change the page itself (checked by what they show)
   extopen:   { shows: () => !document.getElementById('extsteps').hidden },
   exthide:   { shows: () => document.getElementById('ext').hidden && localStorage.getItem('xrvp-hide-ext') === '1' },
   paste:     { shows: () => location.href === 'https://example.com/watch?v=1', navigates: true },
   // With a dialog first: Cancel asks nothing; the confirm button asks the app
-  adulton:   { dialog: 'I am 18 or older, turn on', first: ['setadult', { on: true, agreed: true }], options: { adultOff: true } },
+  adulton:   { dialog: 'I am 18 or older, turn on', pin: '1234', first: ['setadult', { on: true, agreed: true, pin: '1234' }], options: { adultOff: true } },
   setpin:    { dialog: 'Save PIN', pin: '1234', first: ['setpin', '1234'] },
   // Only on a link from outside (?confirm=…): checked in their own test below
   confirmok: { own: true }, confirmno: { own: true },

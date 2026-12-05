@@ -331,37 +331,65 @@ test('Help: the pin switch, and controller labels that follow what you are doing
     picking: 'Pick a format', flatZoom: 'Screen size', sphereZoom: 'Zoom' });
 });
 
-test('adult sites: hidden by default, the PIN is asked on App home, and unlocked they show only under Sites', { skip }, async () => {
+// A pretend app for the adult tests: one marked site and one favourite on it.
+// pin: the PIN that is set ('' = none yet: the first time). Mirrors app/library.js setAdult.
+function adultApp(pin) {
+  let on = false;
+  const sites = [{ name: 'adult.example', url: 'https://adult.example/', host: 'adult.example', how: 'marked' }];
+  const state = () => ({ on, unlocked: on, agreed: !!pin, hasPin: !!pin, sites });
+  window.__xrvpApp = async (action, arg) => {
+    if (action === 'adult') return state();
+    if (action === 'setadult') {
+      if (!arg.on) on = false;
+      else if (!pin) { if (arg.agreed && /^\d{4}$/.test(arg.pin)) { pin = arg.pin; on = true; } }
+      else on = arg.pin === pin;
+      return state();
+    }
+    if (action === 'favs') return [{ name: 'Adult fav', url: 'https://adult.example/v/1' }];
+    return action === 'errors' ? [] : 'ok';
+  };
+}
+const adultShown = page => page.evaluate(() => ({
+  group: !!document.querySelector('#adultsites .tile'),
+  fav: document.querySelectorAll('#favlist .tile').length,
+  home: [...document.querySelectorAll('#home .tile')].some(t => t.href.includes('adult.example')),
+}));
+
+test('adult sites: hidden when App home opens, no PIN asked; On asks for the PIN, then they show only under Sites', { skip }, async () => {
   const page = await browser.newPage();
-  // A pretend app: adult sites on, a PIN set (1234), one marked site and one favourite on it.
-  await page.evaluateOnNewDocument(() => {
-    let unlocked = false;
-    const sites = [{ name: 'adult.example', url: 'https://adult.example/', host: 'adult.example', how: 'marked' }];
-    window.__xrvpApp = async (action, arg) => {
-      if (action === 'adult') return { on: true, hasPin: true, unlocked, sites };
-      if (action === 'unlock') return (unlocked = arg === '1234');
-      if (action === 'favs') return [{ name: 'Adult fav', url: 'https://adult.example/v/1' }];
-      return action === 'errors' ? [] : 'ok';
-    };
-  });
+  await page.evaluateOnNewDocument(adultApp, '1234');
   await page.goto(base + '/app/start.html');
-  await page.waitForFunction(() => document.getElementById('dlg').open, { timeout: 5000 });
-  const shown = () => page.evaluate(() => ({
-    group: !!document.querySelector('#adultsites .tile'),
-    fav: document.querySelectorAll('#favlist .tile').length,
-    home: [...document.querySelectorAll('#home .tile')].some(t => t.href.includes('adult.example')),
-  }));
-  // Continue without adult content: the normal version.
-  await page.click('#dlgacts button:first-child');
-  assert.deepEqual(await shown(), { group: false, fav: 0, home: false });
-  // A wrong PIN keeps the dialog open; the right one unlocks: the 18+ group and the favourite, never Home.
-  await page.reload();
-  await page.waitForFunction(() => document.getElementById('dlg').open, { timeout: 5000 });
+  await page.waitForFunction(() => !!document.getElementById('adulton'));
+  await new Promise(r => setTimeout(r, 800));
+  assert.equal(await page.evaluate(() => document.getElementById('dlg').open), false, 'nothing asked at the start');
+  assert.deepEqual(await adultShown(page), { group: false, fav: 0, home: false });
+  // On: the PIN. A wrong one keeps the dialog open; the right one shows the 18+ group and the favourite, never Home.
+  await page.evaluate(() => document.getElementById('adulton').click());
+  await page.waitForFunction(() => document.getElementById('dlg').open);
   await page.type('#dlgbody input', '0000'); await page.click('#dlgacts button:last-child');
   await page.waitForFunction(() => /isn't right/.test(document.getElementById('dlgtext').textContent));
   await page.type('#dlgbody input', '1234'); await page.click('#dlgacts button:last-child');
   await page.waitForFunction(() => !!document.querySelector('#adultsites .tile'));
-  assert.deepEqual(await shown(), { group: true, fav: 1, home: false });
+  assert.deepEqual(await adultShown(page), { group: true, fav: 1, home: false });
+  // Off hides them again.
+  await page.evaluate(() => document.getElementById('adultoff').click());
+  await page.waitForFunction(() => !document.querySelector('#adultsites .tile'));
+  await page.close();
+});
+
+test('adult sites: the first time, On asks for the 18+ agreement and a new PIN; no PIN, no adult sites', { skip }, async () => {
+  const page = await browser.newPage();
+  await page.evaluateOnNewDocument(adultApp, '');
+  await page.goto(base + '/app/start.html');
+  await page.waitForFunction(() => !!document.getElementById('adulton'));
+  await page.evaluate(() => document.getElementById('adulton').click());
+  await page.waitForFunction(() => document.getElementById('dlg').open);
+  assert.match(await page.$eval('#dlgtext', e => e.textContent), /18 and over.*Choose a 4-digit PIN/);
+  await page.click('#dlgacts button:last-child');                                   // no PIN typed
+  await page.waitForFunction(() => /must be 4 digits/.test(document.getElementById('dlgtext').textContent));
+  assert.deepEqual(await adultShown(page), { group: false, fav: 0, home: false });
+  await page.type('#dlgbody input', '4321'); await page.click('#dlgacts button:last-child');
+  await page.waitForFunction(() => !!document.querySelector('#adultsites .tile'), { timeout: 5000 });
   await page.close();
 });
 
