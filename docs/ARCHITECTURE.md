@@ -7,31 +7,90 @@ Framecast plays web videos in a VR headset (SteamVR on Windows). It has two halv
   adds a "Play in VR" panel to every page, and shows the video in the headset through **WebXR**
   (the browser's built-in VR support), which SteamVR displays.
 
-There is no server and no build step: plain JavaScript, run by Node.js, and a Chrome driven with
+There is no server of our own (only the small like counter) and no build step: plain JavaScript, run by Node.js, and a Chrome driven with
 [puppeteer-core](https://pptr.dev).
 
 ## The big picture
 
+Read it left to right: you press the button in your Chrome, the app on your PC opens the video in its own
+Chrome window, and that window shows it in the headset. The only things on the internet are GitHub (new
+versions) and the like counter; both are optional and carry no personal details.
+
 ```mermaid
 flowchart LR
-  subgraph You["Your Chrome"]
+  subgraph YOU["① Your Chrome"]
     EXT["Extension<br/>extension/background.js"]
+    CARD["Card on the page<br/>extension/card.js"]
   end
-  subgraph PC["This PC (Windows)"]
-    HOST["Extension helper<br/>app/native-host.js"]
-    LAUNCH["App<br/>launcher.js + app/"]
-    APPCHROME["The app's own Chrome window<br/>(separate profile)"]
-    PAGE["Page script<br/>page/*.js"]
+  subgraph PC["② The app on this PC (Windows)"]
+    HOST["Extension helper<br/>app/native-host.js<br/>starts the app if it is closed"]
+    APP["App<br/>launcher.js + app/"]
+    WIN["The app's own Chrome window<br/>separate profile, driven by puppeteer"]
+    PAGE["Page script<br/>page/*.js<br/>finds the video, draws VR"]
   end
-  VR["SteamVR + headset"]
+  VR["③ SteamVR + headset"]
+  subgraph NET["Internet (optional)"]
+    GH["GitHub Releases<br/>is there a newer version?"]
+    LIKES["Like counter<br/>cloud/likes (Cloudflare)"]
+  end
 
-  EXT -- "app open: POST 127.0.0.1:47810/open" --> LAUNCH
-  EXT -- "app closed: Chrome native messaging" --> HOST
-  HOST -- "starts it (--trusted)" --> LAUNCH
-  LAUNCH -- "puppeteer: opens pages,<br/>adds the page script" --> APPCHROME
-  APPCHROME --> PAGE
-  PAGE -- "WebXR immersive-vr" --> VR
-  PAGE -- "button presses: window.__xrvpApp()" --> LAUNCH
+  EXT --> CARD
+  EXT -- "app open:<br/>127.0.0.1:47810 /ping, /open" --> APP
+  EXT -- "app closed:<br/>native messaging" --> HOST
+  HOST -- "starts it" --> APP
+  APP -- "opens pages,<br/>adds the page script" --> WIN
+  WIN --> PAGE
+  PAGE -- "WebXR" --> VR
+  PAGE -- "buttons: __xrvpApp()" --> APP
+  APP -. "every 12 h" .-> GH
+  APP -. "likes, Top picks" .-> LIKES
+```
+
+### One click, step by step
+
+The same `#ref` (four letters) is written in the extension's log and the app's `launcher.log` for every
+click, so you can follow one click through both. The end-to-end test (`tests/e2e.test.js`) checks exactly
+this path.
+
+```mermaid
+sequenceDiagram
+  autonumber
+  actor You
+  participant EXT as Extension
+  participant CARD as Card (on the page)
+  participant APP as App (127.0.0.1:47810)
+  participant WIN as App's Chrome window
+  participant VR as Headset
+
+  You->>EXT: press the toolbar button
+  EXT->>CARD: show the card (#ref)
+  EXT->>APP: GET /ping
+  APP-->>EXT: version, protocol, newer version?
+  EXT->>EXT: find the real video, its format
+  EXT->>CARD: show the video, start a 4-second countdown
+  Note over CARD: You can change the format<br/>or choose "Open in app" first
+  CARD->>EXT: Cast
+  EXT->>APP: POST /open (link, time, format, #ref)
+  APP-->>EXT: ok
+  APP->>WIN: open the video
+  WIN->>VR: start WebXR, draw every frame
+```
+
+If the app answers anything but `ok`, another program has the port, so the extension uses the helper
+instead. If the versions differ (`PROTOCOL` in `background.js` and `app/instance.js`), the card says
+which one to update.
+
+### How a change gets to people
+
+```mermaid
+flowchart LR
+  CODE["A change<br/>pushed to main"] --> CHECKS["Checks<br/>.github/workflows/ci.yml<br/>lint + every test, end-to-end too"]
+  CHECKS --> TAG{"Version tag?"}
+  TAG -- "v1.2.0-beta.1" --> BETA["Beta pre-release<br/>release.yml: 4 ZIPs"]
+  TAG -- "v1.2.0" --> PROD["Normal release"]
+  BETA --> USERS["App and extension see it<br/>and say 'Framecast X is out'"]
+  PROD --> USERS
+  DAILY["Every morning<br/>chrome-check.yml"] -- "all tests on the newest Chrome + Chrome Beta" --> ISSUE["Fails: a GitHub issue<br/>Passes again: closed"]
 ```
 
 ## What happens when you click the extension
@@ -128,7 +187,7 @@ flowchart LR
   registered for our ID only; everything else needs your click.
 - **Links are checked** (`app/requests.js`): http/https only, so nothing can make the app open local files.
 - **The log names sites, not pages** (`app/log.js`).
-- **No server, no account, nothing sent anywhere.** The update check only reads GitHub's public release list (and can be turned off). Error reports go to GitHub only when the person presses Submit there.
+- **No account, nothing personal sent.** The update check only reads GitHub's public release list (and can be turned off). A like sends the video's address, its title and a random install ID, nothing else (see `PRIVACY.md`). Error reports go to GitHub only when the person presses Submit there.
 
 ## Words used in the code
 
