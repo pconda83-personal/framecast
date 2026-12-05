@@ -16,15 +16,14 @@ There are two kinds of VR lines:
 ```
 [page] Play in VR clicked; mode flat video 1920x1080
 [page] VR session started; visibility visible blend alpha-blend video 1920x1080
-[page] first VR frame drawn; inputs 0
-[page] VR visibility -> visible-blurred at 0.1 s
-[page] timing 1s: frames 90, late 0, worst 12 ms, video frames 30, visible-blurred, video 1920x1080 ready 4
+[page] first VR frame drawn; inputs 2
+[page] timing 1s: frames 90, late 0, worst 12 ms, video frames 30, visible, video 1920x1080 ready 4
 ...                                     (one timing line a second for the first 30 s)
 [steamvr] 4 s after VR started: 3 lines
+[steamvr]   22:51:17.900 vrcmd --hidedashboard
 [steamvr]   22:51:18.189 chrome connected as OpenXRInstance
 [steamvr]   22:51:18.371 chrome: OpenXRInstance -> OpenXRScene
-[steamvr]   22:51:18.900 vrcmd --hidedashboard
-[page] VR session ended after 95.2 s: frames 8560 video frames 2850 covered 95.1 s
+[page] VR session ended after 95.2 s: frames 8560 video frames 2850 covered 0.0 s
 [steamvr] VR ended: 1 lines
 ```
 
@@ -32,9 +31,9 @@ There are two kinds of VR lines:
 
 - **visibility**:
   - `visible` means you are watching.
-  - `visible-blurred` means something of SteamVR's is in front. **On Steam Frame this is normal for
-    the whole session**: the headset's own system overlay stays on top. So "covered" in the summary
-    is not a problem on its own.
+  - `visible-blurred` means something of SteamVR's is in front, usually its menu. A second or so
+    is normal: SteamVR switching over at the start, or you pressing the Steam button. If it lasts
+    the whole session, see "chrome disconnected" below.
   - `hidden` means the player's picture isn't shown at all.
 - **timing**:
   - `frames` is how many frames the headset drew that second (90 is perfect).
@@ -51,7 +50,8 @@ There are two kinds of VR lines:
   - Restarting SteamVR fixes it. (Found on 4 December 2026: plain Chrome failed the same way until
     SteamVR was restarted.)
 - **`vrcmd --hidedashboard`**: the app closed the SteamVR menu you started from. This happens once
-  per start. Closing it more often made the picture flicker.
+  per start, just *before* VR starts, so SteamVR switches the view only once. Closing it after VR
+  had started, or more than once, made the start flicker.
 - **`SteamVR menu opened`**: the Steam button, or the app's "back to the desktop", opened the menu.
 
 ## When something goes wrong

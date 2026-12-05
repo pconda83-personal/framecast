@@ -107,10 +107,11 @@ test("SteamVR's log is found next to Steam, from where vrcmd.exe is", () => {
   assert.equal(findServerLog(path.join(bin, 'vrcmd.exe')), path.join(steam, 'logs', 'vrserver.txt'));
 });
 
-test('the player closes the SteamVR menu once per start, never again on a visibility change', () => {
-  // Closing it on every "covered" made the start flicker, and on Steam Frame the player is
-  // always "visible-blurred", so it also put a false "menu is open" card over the video.
+test('the player closes the SteamVR menu once, before VR starts, never again on a visibility change', () => {
+  // Closing it after VR started made SteamVR switch the view twice, and closing it on every
+  // "covered" made it switch over and over: both made the start flicker.
   const src = fs.readFileSync(path.join(__dirname, '..', 'page', 'vr-session.js'), 'utf8');
   assert.equal(src.match(/askApp\('hidedash'\)/g).length, 1);
+  assert.ok(src.indexOf("await askApp('hidedash')") < src.indexOf("requestSession('immersive-ar')"), 'closed before VR is asked for');
   assert.doesNotMatch(src, /The SteamVR menu is open/);
 });

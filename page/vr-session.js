@@ -20,6 +20,10 @@
     // Prefer a see-through (AR) session so Room / Passthrough switch instantly. It draws solid
     // black unless one of them is on, so otherwise it looks the same as a normal VR session.
     askApp('vrstarting');   // the app notes where SteamVR's log is now, to read what it adds (app/steamvr-log.js)
+    // Close the SteamVR menu first (you usually start from its desktop view), and only then start VR,
+    // so SteamVR switches the view once. Closing it after VR started made it switch twice, the menu
+    // and the video taking turns for the first second (the start flicker). Never closed again after.
+    await askApp('hidedash');
     let session = null;
     const tryAR = localStorage.getItem('xrvpNoAR') !== '1' && await navigator.xr.isSessionSupported('immersive-ar').catch(() => false);
     if (tryAR) { try { session = await navigator.xr.requestSession('immersive-ar'); } catch (e) { vlog('AR session refused:', e.message); } }
@@ -224,10 +228,9 @@
       else showMenu(null);                                 // menu hidden: trigger shows it
     });
     session.addEventListener('squeeze', e => { if (wasDrag(e)) return; st.menu ? (st.menu = null) : showMenu(null); });
-    // Visibility is logged by page/vr-log.js and nothing else is done with it. On Steam Frame the
-    // player is 'visible-blurred' even while you watch (the headset's own system overlay stays on
-    // top), so that state can't mean "the SteamVR menu is open". Treating it so closed the menu over
-    // and over (the picture flickered) and put a "menu is open" card over the video.
+    // Visibility is logged by page/vr-log.js and nothing else is done with it. Closing the SteamVR
+    // menu whenever the player was covered made SteamVR switch the view over and over (the picture
+    // flickered). If you open the menu yourself, SteamVR shows it; no card of ours is needed.
 
     function handleDrag(frame) {
       for (const [src, g] of st.grabs) {
@@ -347,9 +350,6 @@
       if (!st.started) {
         st.started = true; st.startedAt = performance.now(); showMenu(pose.transform);
         vlog('first VR frame drawn; inputs', session.inputSources.length);
-        // Close the SteamVR menu you started from, once. Never again in this session: each close
-        // makes SteamVR switch the view, and repeating it is what made the start flicker.
-        askApp('hidedash');
       }
 
       const newFrame = frames.fresh || (performance.now() - frames.seen > 250 && video.currentTime !== st.lastTime);
