@@ -13,7 +13,7 @@ One page for product owners and developers. For each feature, the table gives:
 - 🔜 built and tested automatically, still to try in the headset
 - — not needed
 
-Before a release, go through [HEADSET-CHECKLIST.md](HEADSET-CHECKLIST.md). To find out what went wrong in a
+Before a release, run the headset check (below), then go through [HEADSET-CHECKLIST.md](HEADSET-CHECKLIST.md). To find out what went wrong in a
 headset test, read `launcher.log` with [VR-LOG.md](VR-LOG.md).
 
 ## Getting a video into the headset
@@ -54,13 +54,16 @@ headset test, read `launcher.log` with [VR-LOG.md](VR-LOG.md).
 | Feature | What it gives | Code | Automated test |
 |---|---|---|---|
 | VR log | One line a second for 30 s, visibility, stalls, a summary per session | `page/vr-log.js` | `page.browser.test.js` |
+| Headset check | Casts real YouTube videos to the Steam Frame through the running app, presses Play/Pause and ±10 s, and writes PASS/FAIL to `headset-check.log` | `scripts/headset-check.js` | run by hand: `node scripts/headset-check.js --beta` |
 | SteamVR's side | SteamVR's own lines about each start, and the problem named ("Chrome lost the VR view: restart SteamVR") | `app/steamvr-log.js` | `steamvr-log.test.js` |
 
 ## Known open problems
 
-- **YouTube's "Something went wrong" after a few minutes.** Seen on 2026-12-05. A likely cause, not
-  proven: the app's Chrome tells sites it is controlled by a program (`navigator.webdriver` is true),
-  because the app drives it, and YouTube may stop streaming to such browsers. Framecast now recovers
-  by itself (see above). The cause is open, and the app will not hide from YouTube's checks.
+- **YouTube's "Something went wrong" after about 40 s to a few minutes.** Seen on 2026-12-05.
+  It isn't caused by Framecast's own code: a plain Chrome started the way the app starts it, with no
+  Framecast page script and no VR, showed the same error after 50 s. Likely causes, not yet told
+  apart: the browser says it's controlled by a program (`navigator.webdriver` is true), or the
+  fresh profile isn't signed in to YouTube. Framecast recovers by itself (see above). The app will
+  not hide from YouTube's checks.
 - **SteamVR can get stuck** so that VR shows only your room and controllers. The log names it, the
   page says "Restart SteamVR", and restarting SteamVR fixes it.

@@ -6,6 +6,9 @@ headset on. Copy it into your pull request and tick what you tried.
 
 Use the ZIP that GitHub's checks built for your change (the run's **Artifacts**), or `npm start` from your copy.
 
+First run `node scripts/headset-check.js --beta` (see CONTRIBUTING.md). It checks start, playing, buttons and
+the logs by itself; this list covers what it can't see, like flicker and how the picture looks.
+
 - [ ] YouTube VR video: starts in VR by itself, picture is the right format
 - [ ] A flat video (any normal YouTube video): big screen, not a sphere
 - [ ] A 180° 3D video (e.g. DeoVR): both eyes look right, no doubled picture

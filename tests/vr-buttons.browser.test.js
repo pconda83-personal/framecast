@@ -91,6 +91,10 @@ const peek = page => page.evaluate(() => {
   const v = document.querySelector('video');
   return { ...window.__xrvp.vrActive().peek(), paused: v.paused, t: v.currentTime, d: v.duration, rate: v.playbackRate };
 });
+// Jump the video to t and wait until it's there. Paused, so a slow test machine can't move it on meanwhile.
+const seekTo = (page, t) => page.evaluate(t => new Promise(r => {
+  const v = document.querySelector('video'); v.pause(); v.addEventListener('seeked', r, { once: true }); v.currentTime = t;
+}), t);
 const calls = (page, name) => page.evaluate(n => window.__calls.filter(c => c[0] === n), name);
 const settle = ms => new Promise(r => setTimeout(r, ms));
 
@@ -104,12 +108,12 @@ const CHECKS = {
     assert.equal((await peek(page)).paused, before);
   },
   async back(page) {
-    await page.evaluate(() => { document.querySelector('video').currentTime = 30; });
+    await seekTo(page, 30);
     await press(page, 'back'); await settle(200);
     { const s = await peek(page); assert.ok(Math.abs(s.t - 20) < 1.5, 'back 10 s: ' + JSON.stringify(s)); }
   },
   async fwd(page) {
-    await page.evaluate(() => { document.querySelector('video').currentTime = 20; });
+    await seekTo(page, 20);
     await press(page, 'fwd'); await settle(200);
     { const s = await peek(page); assert.ok(Math.abs(s.t - 30) < 1.5, 'forward 10 s: ' + JSON.stringify(s)); }
   },
@@ -119,10 +123,11 @@ const CHECKS = {
     assert.ok(Math.abs(s.t - s.d / 2) < 1.5, 'the middle of the bar: ' + JSON.stringify(s));
   },
   async prev(page) {
-    await page.evaluate(() => { document.querySelector('video').currentTime = 25; });
+    await seekTo(page, 25);
     await press(page, 'prev'); await settle(200);
     assert.ok((await peek(page)).t < 1.5, 'once: back to the start');
-    await press(page, 'prev');                                          // twice quickly: the previous video
+    await settle(500);                                                  // so the next two count as a new double press
+    await page.evaluate(() => { const a = window.__xrvp.vrActive(); a.press('prev'); a.press('prev'); });   // twice quickly: the previous video
     await settle(100);
     assert.equal((await calls(page, 'previous')).length, 1);
   },

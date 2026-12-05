@@ -103,6 +103,11 @@ Then a quick check by hand:
 Do this for anything that touches `page/` or `app/browser.js`, and before every release:
 [docs/HEADSET-CHECKLIST.md](docs/HEADSET-CHECKLIST.md).
 
+Start with the automatic part. With SteamVR running, the headset awake and Framecast (or Framecast Beta)
+open, run `node scripts/headset-check.js --beta`. It casts two YouTube videos (flat and 360°) to the
+headset, presses the player's buttons, reads the logs, and writes PASS or FAIL for each to
+`headset-check.log` beside `launcher.log`. Then go through the checklist for what only your eyes can judge.
+
 ### On GitHub
 
 Every push to `main` and every pull request runs **Checks** on a clean Windows PC
