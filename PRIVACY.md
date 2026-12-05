@@ -2,7 +2,7 @@
 
 *Framecast (formerly XR Video Player) and the Framecast Chrome extension. Last updated: 5 December 2026.*
 
-**In short: what you watch stays on your PC. Only two things leave it, both anonymous and with no account: a like you give a video, to count it in Most liked, and (unless you turn it off) a daily count of how many videos you started in VR. Nothing is sold or shared.**
+**In short: what you watch stays on your PC. Only two things leave it, both anonymous, with no account, and each with an off switch in Settings: a like you give a video, to count it in Most liked, and a daily count of how many videos you started in VR. Nothing is sold or shared.**
 
 ## The Chrome extension
 
@@ -30,7 +30,7 @@ When you like a video (👍 in the player), the app sends the anonymous like cou
 - the video's web address, its title, and a short key that identifies the video
 - a random ID made by the app when it was installed, so each install can like a video only once. It isn't linked to you, your PC, or any account.
 
-The counter keeps each video's address, title and number of likes, and which random IDs liked it. Like any web service, it sees your internet address; it uses it only to limit how many likes one place can send in an hour, as a salted one-way hash that is deleted after at most two hours. Liking an adult (18+) site is never sent. The counter's list of most-liked videos is public: it is the Most liked list in the app. Un-liking a video takes your like back. If a like can't be sent (no internet, or the counter is busy), it waits on your PC (`likes-pending.json`) and is sent later.
+The counter keeps each video's address, title and number of likes, and which random IDs liked it. Like any web service, it sees your internet address; it uses it only to limit how many likes one place can send in an hour, as a salted one-way hash that is deleted after at most two hours. Liking an adult (18+) site is never sent. The counter's list of most-liked videos is public: it is the Most liked list in the app. Un-liking a video takes your like back. If a like can't be sent (no internet, or the counter is busy), it waits on your PC (`likes-pending.json`) and is sent later. To keep your likes on your PC only, turn off App home → Settings → **Share my likes**; that also deletes any likes still waiting to be sent.
 
 ### Usage counts (Help improve Framecast)
 
@@ -48,7 +48,7 @@ Marking a site as 18+ is kept on your PC. If a site labels itself as adult (the 
 
 ### Error reports (only if you send one)
 
-When something goes wrong, the app keeps a short record of the error on your PC (`errors.jsonl` in the folder above): what failed, where in the app's code, and the versions of the app, Chrome, Node.js and Windows. Web addresses are cut down to the site name, and your Windows user folder and name are removed. The newest 200 are kept.
+When something goes wrong, the app keeps a short record of the error on your PC (`errors.jsonl` in the folder above): what failed, where in the app's code, and the versions of the app, Chrome, Node.js and Windows. Web addresses are cut down to the site name, and your Windows user folder and name are removed. The newest 200 are kept. Turn it off with App home → Settings → **Error log** → Off, which also deletes the log; **Open folder** next to it shows the file.
 
 Nothing is sent automatically. If you click **Report it** or **Report a problem**, the app opens a GitHub issue form in your own Chrome with that record filled in. You can read and change all of it, and it is only sent if you press Submit on GitHub, under your GitHub account and GitHub's privacy policy. A submitted issue is public.
 

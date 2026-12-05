@@ -1550,33 +1550,20 @@ $('#sim').onchange = () => { st.vrOn = false; hsUI(); };
 
 // Settings page
 function settingsPage(){
+  // The same rows as the app's Settings (app/start.html), each with one short line.
   const sw = (k, on) => `<button class="vc setbtn" data-set="${k}" style="gap:8px">${on ? 'On' : 'Off'}<span class="sw${on ? ' on' : ''}"></span></button>`;
   const row = (t, d, c) => `<div class="setrow"><div class="sl"><b>${t}</b><div class="muted">${d}</div></div>${c}</div>`;
-  const card = (h, rows) => `<div class="glass" style="border-radius:24px;padding:6px 22px;flex:none"><div class="muted" style="font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;padding-top:12px">${h}</div>${rows}</div>`;
-  const ch = store.get('xrvp-channel') || 'normal';
-  return `<h2 class="ph">Settings</h2><div style="display:grid;grid-template-columns:1fr 1fr;gap:18px;align-items:start;overflow:auto">
-    <div style="display:flex;flex-direction:column;gap:18px">
-      ${card('Video', row('Picture format', 'How a new video starts', `<select class="dark" id="set-fmt"><option value="auto">Detect it for me</option><option value="ask">Always ask me first</option><option value="flat">Always a flat screen</option></select>`)
-        + row('Go straight to VR', 'When you pick a video in Framecast (Most liked, Favourites, History), skip its page and start it in the headset. Off: the page opens first with the Play in VR bar, handy for sign-ins and ads.', sw('direct', direct())))}
-      ${card('Controllers', row('Shortcut labels on buttons', 'Small A / B / X / Y tags in the headset', sw('chips', store.get('xrvp-chips') !== 'off'))
-        + row('Pin on controllers', 'Button prompts attached to your controllers in VR, showing what each button does right now (they change when you pause, open More, an ad plays…). Hold grip for the second set.', sw('pin', pinned()))
-        + row('Left-handed', 'Swaps the two sticks and the View / Menu buttons', sw('lefty', lefty()))
-        + row('First-time walkthrough', 'The 3-step intro in the headset', `<button class="vc setbtn" id="set-walk">Show again</button>`))}
-    </div>
-    <div style="display:flex;flex-direction:column;gap:18px">
-      ${card('Appearance', row('Theme', 'Match Windows follows your Windows light or dark setting. The headset follows it too.', `<div class="seg">${Object.entries(THEMES).map(([k,v])=>`<button data-theme="${k}" class="${(store.get('xrvp-theme')||'system')===k?'on':''}">${v}</button>`).join('')}</div>`))}
-      ${card('Updates', row('Update channel', ch === 'beta' ? 'Beta: new things first, may have bugs' : 'Normal: tested releases', `<div class="seg"><button data-chan="normal" class="${ch === 'normal' ? 'on' : ''}">Normal</button><button data-chan="beta" class="${ch === 'beta' ? 'on' : ''}">Beta</button></div>`))}
-      ${card('Content', row('Adult (18+) sites', adultOn() ? 'On. Adult sites can open in VR and appear only in their own 18+ tab under Sites, never on Home or in Most liked.' : 'Off. Framecast won’t open sites on its adult list and hides them from Sites, search and Most liked.', sw('adult', adultOn()))
-        + (adultOn() ? row('Lock adult sites with a PIN', !pinSet() ? 'Hide them until a 4-digit PIN is entered. Handy on a shared PC.' : st.unlocked ? 'Unlocked until you close Framecast.' : 'Locked. Adult sites stay hidden until you enter your PIN.',
-            `<div style="display:flex;gap:8px;align-items:center">${pinSet() ? (st.unlocked ? '<button class="vc setbtn" id="set-lock">Lock now</button>' : '<button class="vc setbtn" id="set-unlock">Unlock</button>') : ''}${sw('adultpin', pinSet())}</div>`) : '')
-        + row('Spotted automatically', 'Framecast pre-marks a site as 18+ when the site labels itself adult (the RTA label or an adult rating tag on the page) or is on a public list of adult sites. These follow the same rules: never on Home, only in the 18+ tab.', '<span class="muted" style="font-size:13px;white-space:nowrap">Always on</span>')
-        + row('Sites you marked 18+', marked().length ? marked().join(' · ') : 'None yet. Use “Mark this site as 18+” on any site’s page.', marked().length ? `<button class="vc setbtn" id="set-unmark">Clear</button>` : ''))}
-      ${card('Privacy', row('Help improve Framecast', 'Send anonymous counts once a day: how many videos you cast, in which formats, and which version you have. Never what you watch. <u id="set-usagewhat" style="cursor:pointer">What’s sent</u>', sw('usage', usageOn()))
-        + row('Share my likes anonymously', 'Counts your likes in Most liked. Sends only the video link and title with a random install number, never who you are.', sw('sharelikes', shareLikes()))
-        + row('Keep an error log', 'Stays on this PC. Nothing is sent unless you press Report a problem.', sw('log', store.get('xrvp-log') !== 'off'))
-        + row('Error log', 'See what was recorded', `<button class="vc setbtn" id="set-logs">Open folder</button>`))}
-      ${card('About', row('Framecast 1.4.0', 'Windows · works with Chrome and Microsoft Edge', `<button class="vc setbtn" id="set-uninst" style="background:#B42318">Uninstall</button>`))}
-    </div></div>`; }
+  return `<h2 class="ph">Settings</h2><div style="overflow:auto"><div class="glass" style="border-radius:24px;padding:6px 22px;max-width:760px">
+    ${row('Theme', 'Light, dark, or the same as Windows.', `<div class="seg">${Object.entries(THEMES).map(([k,v])=>`<button data-theme="${k}" class="${(store.get('xrvp-theme')||'system')===k?'on':''}">${v}</button>`).join('')}</div>`)}
+    ${row('Updates', 'Looks for a new version twice a day.', '<span class="muted" style="font-size:13px;white-space:nowrap">On</span>')}
+    ${row('Go straight to VR', 'Pick a video and it opens in your headset right away.', sw('direct', direct()))}
+    ${row('Help improve Framecast', 'Sends anonymous counts once a day, never what you watch. <u id="set-usagewhat" style="cursor:pointer">What’s sent</u>', sw('usage', usageOn()))}
+    ${row('Share my likes', 'Your likes count in Most liked. No one sees it was you.', sw('sharelikes', shareLikes()))}
+    ${row('Error log', 'Notes problems on this PC. Sent only if you report one.', `<div style="display:flex;gap:8px;align-items:center"><button class="vc setbtn" id="set-logs">Open folder</button>${sw('log', store.get('xrvp-log') !== 'off')}</div>`)}
+    ${row('Adult sites (18+)', 'Only ever shown in their own 18+ group under Sites.', sw('adult', adultOn()))}
+    ${adultOn() ? row('PIN for adult sites', pinSet() ? (st.unlocked ? 'Unlocked until you close Framecast.' : 'Locked until you enter your PIN.') : 'Hide them behind a 4-digit PIN.',
+        `<div style="display:flex;gap:8px;align-items:center">${pinSet() ? (st.unlocked ? '<button class="vc setbtn" id="set-lock">Lock now</button>' : '<button class="vc setbtn" id="set-unlock">Unlock</button>') : ''}${sw('adultpin', pinSet())}</div>`) : ''}
+  </div></div>`; }
 
 function wireExtras(){
   $$('[data-fav]').forEach(h => h.onclick = e => { e.stopPropagation(); saveFav(h.dataset.fav, renderHome); });

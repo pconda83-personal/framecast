@@ -72,6 +72,11 @@ const BUTTONS = {
   straightoff:   { first: ['setsetting', { name: 'straight', value: false }] },
   usageon:       { first: ['setsetting', { name: 'usage', value: true }] },
   usageoff:      { first: ['setsetting', { name: 'usage', value: false }] },
+  likeson:       { first: ['setsetting', { name: 'sharelikes', value: true }] },
+  likesoff:      { first: ['setsetting', { name: 'sharelikes', value: false }] },
+  logon:         { first: ['setsetting', { name: 'errorlog', value: true }] },
+  logoff:        { first: ['setsetting', { name: 'errorlog', value: false }] },
+  openlogs:      { first: ['openlogs', null] },
   adultoff:      { first: ['setadult', { on: false }] },
   removepin:     { first: ['setpin', ''] },
   // No app call: these change the page itself (checked by what they show)

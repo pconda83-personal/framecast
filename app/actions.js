@@ -58,7 +58,9 @@ function makeAppAction({ browser, exe, goHome, openPage, starting = () => null }
     if (action === 'clearhistory') { library.clearHistory(); return 'ok'; }
     if (action === 'settings') return library.settings();
     if (action === 'setsetting') {
-      if (arg && arg.name === 'usage' && !arg.value) require('fs').rmSync(usage.FILE, { force: true });   // turned off: forget the counts
+      // Turned off: forget what was kept for it (the day's counts, likes waiting to be sent, the error log).
+      const forget = { usage: usage.FILE, sharelikes: likes.PENDING, errorlog: errors.FILE }[arg && arg.name];
+      if (forget && !arg.value) require('fs').rmSync(forget, { force: true });
       return library.setSetting(arg);
     }
     // Go straight to VR: open a page and start VR there without waiting on its Play in VR button.
@@ -102,6 +104,13 @@ function makeAppAction({ browser, exe, goHome, openPage, starting = () => null }
       startChrome([ext ? `${ext}/back.html?why=${why}&ref=${currentRef()}#${encodeURIComponent(url)}` : url]);   // ref: same click in the extension's log
       log('back to normal Chrome (' + why + '):', new URL(url).hostname);
       try { await goHome(); } catch (e) { log('home failed:', e.message); }
+      return 'ok';
+    }
+
+    // Settings → Error log → Open folder: the log, selected in File Explorer (or its folder, if it's empty).
+    if (action === 'openlogs') {
+      const fs = require('fs');
+      spawn('explorer.exe', fs.existsSync(errors.FILE) ? ['/select,', errors.FILE] : [path.dirname(errors.FILE)], { detached: true, stdio: 'ignore' }).unref();
       return 'ok';
     }
 

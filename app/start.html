@@ -238,15 +238,19 @@
 
   <section id="settings" hidden>
     <h1>Settings</h1>
-    <div class="card glass"><b>Theme</b><span class="muted">Match Windows follows your Windows light or dark setting.</span>
+    <div class="card glass"><b>Theme</b><span class="muted">Light, dark, or the same as Windows.</span>
       <div class="seg" id="theme" style="margin-top:10px"><button type="button" class="alt" data-theme="system">Match Windows</button><button type="button" class="alt" data-theme="light">Light</button><button type="button" class="alt" data-theme="dark">Dark</button></div></div>
-    <div class="card glass"><b>Updates</b><span class="muted" id="updateline">Checks GitHub for a newer version at most twice a day. Nothing about you or what you watch is sent.</span>
+    <div class="card glass"><b>Updates</b><span class="muted" id="updateline">Looks for a new version twice a day.</span>
       <div id="updatebox" style="margin-top:10px"></div></div>
-    <div class="card glass"><b>Go straight to VR</b><span class="muted">On: picking a video starts VR right away. Off: its page opens first, with the Play in VR bar.</span>
+    <div class="card glass"><b>Go straight to VR</b><span class="muted">Pick a video and it opens in your headset right away.</span>
       <div class="seg" style="margin-top:10px"><button type="button" class="alt" id="straightoff">Off</button><button type="button" class="alt" id="straighton">On</button></div></div>
-    <div class="card glass"><b>Help improve Framecast</b><span class="muted">Sends anonymous counts once a day: how many videos you start in VR, in which formats, and which version you have. Never what you watch. <a href="https://github.com/pconda83-personal/framecast/blob/main/PRIVACY.md#usage-counts-help-improve-framecast" id="usagewhat">What&rsquo;s sent</a></span>
+    <div class="card glass"><b>Help improve Framecast</b><span class="muted">Sends anonymous counts once a day, never what you watch. <a href="https://github.com/pconda83-personal/framecast/blob/main/PRIVACY.md#usage-counts-help-improve-framecast" id="usagewhat">What&rsquo;s sent</a></span>
       <div class="seg" style="margin-top:10px"><button type="button" class="alt" id="usageoff">Off</button><button type="button" class="alt" id="usageon">On</button></div></div>
-    <div class="card glass"><b>Adult sites (18+)</b><span class="muted">Off: adult sites are hidden everywhere. On: they appear only in an 18+ group under Sites, never on Home or in Top picks.</span>
+    <div class="card glass"><b>Share my likes</b><span class="muted">Your likes count in Most liked. No one sees it was you.</span>
+      <div class="seg" style="margin-top:10px"><button type="button" class="alt" id="likesoff">Off</button><button type="button" class="alt" id="likeson">On</button></div></div>
+    <div class="card glass"><b>Error log</b><span class="muted">Notes problems on this PC. Sent only if you report one.</span>
+      <div style="margin-top:10px"><span class="seg"><button type="button" class="alt" id="logoff">Off</button><button type="button" class="alt" id="logon">On</button></span> <button type="button" class="alt" id="openlogs">Open folder</button></div></div>
+    <div class="card glass"><b>Adult sites (18+)</b><span class="muted">Only ever shown in their own 18+ group under Sites.</span>
       <div class="seg" style="margin-top:10px"><button type="button" class="alt" id="adultoff">Off</button><button type="button" class="alt" id="adulton">On</button></div>
       <div id="pinrow" hidden style="margin-top:12px"><span class="muted" id="pinline"></span>
         <div style="margin-top:8px"><button type="button" id="setpin"></button> <button type="button" class="alt" id="removepin">Remove PIN</button></div></div></div>
@@ -307,7 +311,7 @@
   // (app/library.js), shared with the player's ♡; opened on its own, this page keeps them itself.
   let favList = [];
   const isFav = url => favList.some(f => videoKey(f.url) === videoKey(url));   // any link to the same video (video-key.js)
-  let historyList = [], mostLiked = [], recentlyLiked = [], prefs = { straight: false, usage: true };   // prefs: the app's settings (app/library.js)
+  let historyList = [], mostLiked = [], recentlyLiked = [], prefs = { straight: false, usage: true, sharelikes: true, errorlog: true };   // prefs: the app's settings (app/library.js)
   async function loadFavs() {
     if (app) { const h = await app('history'); historyList = Array.isArray(h) ? h : []; }
     if (app) { const m = await app('mostliked'); mostLiked = Array.isArray(m) ? m : []; }   // anonymous likes (app/likes.js); [] while offline
@@ -488,17 +492,24 @@
   }
   loadAdult().then(askPin);
 
-  // Settings: Go straight to VR (Off / On), and clearing History.
+  // Settings: the Off / On switches, and clearing History.
   async function loadPrefs(change) {
     const got = app && await app(change ? 'setsetting' : 'settings', change);
     if (got && 'straight' in got) prefs = got;
     $('straightoff').classList.toggle('on', !prefs.straight); $('straighton').classList.toggle('on', prefs.straight);
-    $('usageoff').classList.toggle('on', prefs.usage === false); $('usageon').classList.toggle('on', prefs.usage !== false);
+    for (const [name, id] of [['usage', 'usage'], ['sharelikes', 'likes'], ['errorlog', 'log']]) {
+      $(id + 'off').classList.toggle('on', prefs[name] === false); $(id + 'on').classList.toggle('on', prefs[name] !== false);
+    }
   }
   $('straighton').addEventListener('click', () => loadPrefs({ name: 'straight', value: true }));
   $('straightoff').addEventListener('click', () => loadPrefs({ name: 'straight', value: false }));
   $('usageon').addEventListener('click', () => loadPrefs({ name: 'usage', value: true }));
   $('usageoff').addEventListener('click', () => loadPrefs({ name: 'usage', value: false }));
+  $('likeson').addEventListener('click', () => loadPrefs({ name: 'sharelikes', value: true }));
+  $('likesoff').addEventListener('click', () => loadPrefs({ name: 'sharelikes', value: false }));
+  $('logon').addEventListener('click', () => loadPrefs({ name: 'errorlog', value: true }));
+  $('logoff').addEventListener('click', () => loadPrefs({ name: 'errorlog', value: false }));
+  $('openlogs').addEventListener('click', () => app && app('openlogs'));
   // What's sent: the privacy page opens in your own Chrome, not over App home
   $('usagewhat').addEventListener('click', e => { if (app) { e.preventDefault(); app('openinchrome', e.currentTarget.href); } });
   $('clearhistory').addEventListener('click', () => app && app('clearhistory').then(loadFavs));

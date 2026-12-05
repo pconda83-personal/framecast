@@ -43,6 +43,7 @@ function fingerprint(where, message, stack) {
 // Keep one failure. where: which part (launcher, setup, page, VR session, native helper…).
 function record(where, err) {
   try {
+    if (require('./library').settings().errorlog === false) return null;   // Settings → Error log is off
     const e = err instanceof Error ? err : { message: (err && err.message) || String(err), stack: err && err.stack, name: err && err.name };
     const entry = {
       time: new Date().toISOString(), where: scrub(where, 80), name: scrub(e.name || 'Error', 80),

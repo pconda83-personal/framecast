@@ -46,7 +46,7 @@ async function sendPending() {
 
 // Sends one like (on) or un-like; if it doesn't get through it waits and is sent again later.
 async function send({ name, url }, on) {
-  if (!LIKES_URL) return;
+  if (!LIKES_URL || !library.settings().sharelikes) return;   // Settings → Share my likes is off: likes stay on this PC
   try { if (adultHost(url)) return; } catch { return; }
   await sendPending();
   const like = { key: videoKey(url), url, title: name, on };
