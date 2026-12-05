@@ -151,6 +151,7 @@ flowchart LR
 | `page/videos.js` | Finding the video on the page; a site's own VR button |
 | `page/math.js` | 3D math and pointing at panels |
 | `page/renderer.js` | WebGL: the video as a screen or a 180°/360° sphere |
+| `page/controllers.js` | Your controllers, drawn in VR as simple shaded models |
 | `page/vr-menu.js` | The menu (with the Framecast logo), the format list, the help card and the labels pinned on the controllers |
 | `page/vr-log.js` | The VR player's log: start, visibility, timing each second, video stalls, a summary at the end. See `docs/VR-LOG.md` |
 | `page/ads.js` | Skips a YouTube ad as soon as YouTube shows its Skip button (the app presses it: the `skipad` action) |

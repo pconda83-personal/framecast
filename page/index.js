@@ -19,6 +19,7 @@ const FILES = [
   'videos.js',     // finding the video on the page; a site's own VR button
   'math.js',       // 3D math helpers, panel hit-testing
   'renderer.js',   // WebGL: the video as a screen or a 180/360 sphere
+  'controllers.js', // your controllers, drawn in VR
   'vr-menu.js',    // in-VR menu and help card
   'captions.js',   // subtitles in VR
   'quality.js',    // asks YouTube for the best quality VR shows smoothly

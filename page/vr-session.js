@@ -465,6 +465,12 @@
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
       const p = pose.transform.position;
       const pins = pinned ? labelQuads(frame, p) : [];
+      // Your controllers (page/controllers.js), always; not in Passthrough, where you see the real ones.
+      const hands = [];
+      if (!view.see) for (const src of session.inputSources) {
+        const hp = src.targetRaySpace && frame.getPose(src.targetRaySpace, ref);
+        if (hp) hands.push(...controllerModels(hp.transform.matrix));
+      }
       const words = !view.see && captions.update(now);   // subtitles on screen right now
       const wordsAt = words && captionMatrix(mode, screen, view, [p.x, p.y, p.z], r.screenAspect(mode, video.videoWidth, video.videoHeight));
       r.begin();
@@ -485,6 +491,7 @@
             r.drawQuad(pv, panelMatrix(pp, 0.03, 0.03, off), tipTex);
           }
         }
+        for (const h of hands) r.drawSolid(pv, h.m, h.color);
         for (const q of pins) r.drawQuad(pv, q.m, q.tex);
       }
       r.end();

@@ -72,6 +72,16 @@
       return mesh(pos, uv, idx);
     }
     const sph = { 180: sphere(180), 360: sphere(360) };
+    // A unit cube (-0.5..0.5), face by face, so each face can get its own shade (page/controllers.js).
+    // Faces in order: top, bottom, back (+z), front (-z), right, left.
+    const CUBE_FACES = [
+      [[-1, 1, 1], [1, 1, 1], [1, 1, -1], [-1, 1, -1]], [[-1, -1, -1], [1, -1, -1], [1, -1, 1], [-1, -1, 1]],
+      [[-1, -1, 1], [1, -1, 1], [1, 1, 1], [-1, 1, 1]], [[1, -1, -1], [-1, -1, -1], [-1, 1, -1], [1, 1, -1]],
+      [[1, -1, 1], [1, -1, -1], [1, 1, -1], [1, 1, 1]], [[-1, -1, -1], [-1, -1, 1], [-1, 1, 1], [-1, 1, -1]],
+    ];
+    const FACE_SHADE = [1.25, 0.55, 0.95, 0.85, 0.75, 0.75];   // light from above, a little from you
+    const cube = mesh(CUBE_FACES.flat(2).map(c => c / 2), CUBE_FACES.flatMap(() => [0, 0, 1, 0, 1, 1, 0, 1]),
+      CUBE_FACES.flatMap((f, i) => [0, 1, 2, 0, 2, 3].map(k => i * 4 + k)));
 
     const aniso = gl.getExtension('EXT_texture_filter_anisotropic');
     function makeTex(mips) {
@@ -151,7 +161,20 @@
       }
     }
     const drawQuad = (pv, model, tex, color) => draw(pv, model, quad, null, tex, color);
+    // A solid shaded box (a controller part). Depth testing is on just for these, so a box's near
+    // faces hide its far ones; nothing else writes depth, so they draw over the rest.
+    function drawSolid(pv, model, color) {
+      gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL);
+      gl.uniformMatrix4fv(loc.uMVP, false, mul(pv, model));
+      gl.uniform1f(loc.uUseTex, 0);
+      gl.bindVertexArray(cube.vao);
+      FACE_SHADE.forEach((s, i) => {
+        gl.uniform4fv(loc.uColor, [Math.min(1, color[0] * s), Math.min(1, color[1] * s), Math.min(1, color[2] * s), color[3]]);
+        gl.drawElements(gl.TRIANGLES, 6, gl.UNSIGNED_SHORT, i * 12);
+      });
+      gl.disable(gl.DEPTH_TEST);
+    }
     const end = () => gl.bindVertexArray(null);
-    return { makeTex, upload, videoTex, begin, drawVideo, drawQuad, screenAspect, end };
+    return { makeTex, upload, videoTex, begin, drawVideo, drawQuad, drawSolid, screenAspect, end };
   }
 

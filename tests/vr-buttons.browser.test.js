@@ -46,7 +46,10 @@ test.after(async () => { if (browser) await browser.close(); if (server) server.
 function fakeXR() {
   const I = new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]);
   const head = { position: { x: 0, y: 1.6, z: 0 }, orientation: { x: 0, y: 0, z: 0, w: 1 }, matrix: I, inverse: { matrix: I } };
-  const frame = { getViewerPose: () => ({ transform: head, views: [{ eye: 'left', projectionMatrix: I, transform: head }] }), getPose: () => null };
+  // A controller, when a test adds one to session.inputSources, is held just in front of the head.
+  const hand = { position: { x: 0.2, y: 1.3, z: -0.4 }, orientation: { x: 0, y: 0, z: 0, w: 1 }, matrix: new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0.2, 1.3, -0.4, 1]) };
+  const frame = { getViewerPose: () => ({ transform: head, views: [{ eye: 'left', projectionMatrix: I, transform: head }] }),
+    getPose: space => (space && space.hand ? { transform: hand } : null) };
   class Session extends EventTarget {
     // A see-through (AR) session blends with your room; a plain VR one is opaque, like the real headset.
     constructor(mode) { super(); Object.assign(this, { visibilityState: 'visible', environmentBlendMode: mode === 'immersive-ar' ? 'alpha-blend' : 'opaque', inputSources: [], renderState: {}, ended: false }); }
@@ -247,6 +250,25 @@ test("recovery: the site's player dying opens the page again at the same moment;
       may(200000, '/b')];                                     // a different video
   });
   assert.deepEqual(answers, [true, true, true, true, true, false, true]);
+  await page.close();
+});
+
+test('your controllers are drawn in VR all the time, and not in Passthrough', { skip }, async () => {
+  const page = await startVR();
+  const drawn = () => page.evaluate(() => new Promise(r => {
+    // Count the controller boxes drawn over a few frames (drawSolid's six faces per box).
+    const gl2 = WebGL2RenderingContext.prototype, orig = gl2.drawElements;
+    let faces = 0;
+    gl2.drawElements = function (mode, count, type, offset) { if (count === 6 && offset % 12 === 0 && this.isEnabled(this.DEPTH_TEST)) faces++; return orig.apply(this, arguments); };
+    setTimeout(() => { gl2.drawElements = orig; r(faces); }, 300);
+  }));
+  assert.equal(await drawn(), 0, 'no controller, nothing drawn');
+  await page.evaluate(() => { window.__session.inputSources.push({ handedness: 'right', targetRaySpace: { hand: true }, gripSpace: { hand: true } }); });
+  const parts = await page.evaluate(() => window.__xrvp.CONTROLLER_PARTS.length);   // body, handle, thumbstick, trigger
+  assert.ok(await drawn() >= 6 * parts, 'the controller is drawn');
+  await press(page, 'see');
+  assert.equal(await drawn(), 0, 'in Passthrough you see the real ones');
+  await press(page, 'see');
   await page.close();
 });
 
