@@ -9,7 +9,8 @@ It is plain Manifest V3 JavaScript: no build step, no libraries.
 click ─► background.js puts card.js on the page
            │
            ├─ a video ──────────► card: format + "Cast in 4…" ─► Cast ─► app: Starting VR… ─► VR
-           │                                     └─ wrench ─► app: the page, to adjust first
+           │                    (Change format ► "Open in app first": Cast opens the page in the app
+           │                     instead, to adjust before VR; remembered for next time)
            ├─ something to do here ► card: what to do (robot check, sign in, age check, protected video)
            ├─ no video ─────────► the page opens in the app (it can often find the video there)
            └─ not a web page ───► App home

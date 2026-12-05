@@ -2,7 +2,8 @@
 // into the page when you click the extension, so the card floats over the page as see-through glass
 // with rounded corners (a Chrome popup can't be see-through). It asks background.js about the page, then:
 //   - a video: shows the format it will open as and casts it after 4 seconds ("Cast in 4…"), unless you
-//     change something first. The wrench opens it in the app instead, to adjust before VR.
+//     change something first. Under Change format you can also choose to open videos in the app first,
+//     to adjust before VR (remembered for next time).
 //   - something to do here first (a robot check, sign-in, age check, or a protected video): says what.
 //   - no video: opens the page in the app, which can often find it. Not a web page: opens App home.
 // Click the button again, press Esc or click away to close it.
@@ -11,6 +12,13 @@
   if (old) return old.remove();   // a second click closes the card
 
   const COUNTDOWN_MS = 4000;
+  // How Cast opens a video (chosen under Change format, remembered in chrome.storage.local 'castWay'):
+  //   vr:  straight into VR      app: the website in the Framecast app first, to adjust before VR
+  const WAYS = [
+    { id: 'vr',  label: 'Play in VR',        cast: 'Cast',        title: 'Play it in your headset right away' },
+    { id: 'app', label: 'Open in app first', cast: 'Open in app', title: 'Open the website in the Framecast app, to adjust before VR' },
+  ];
+  const WRENCH = '<svg class="i" viewBox="0 0 24 24"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94z"/></svg>';
   // Format names and pictures come from look.js (put in the page just before this file, and shared
   // with the app). Here: 'auto' (no guess), and why each format was picked, from the title or the picture.
   const AUTO = { id: 'auto', short: 'Auto', label: 'Framecast looks at the picture' };
@@ -67,8 +75,6 @@
       <div class="bar" id="bar"><div id="count"></div></div>
       <div class="row">
         <button class="pill" id="change">Change format</button>
-        <button class="pill sq" id="tune" title="Open it in the Framecast app to adjust before VR" aria-label="Adjust in the app">
-          <svg class="i" viewBox="0 0 24 24"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94z"/></svg></button>
         <button class="btn" id="send"><!-- the Framecast logo (extension/logo.svg), in white --><svg class="logo" viewBox="150 150 1445 810" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="70" stroke-linecap="round" d="M846 642C930 610 960 690 1010 780C1035 820 1050 824 1080 824H1310Q1474 824 1474 660V370Q1474 201 1310 201H434Q270 201 270 370V660Q270 710 292 742M354 653A205 205 0 0 1 559 858M354 528A330 330 0 0 1 684 858M354 403A455 455 0 0 1 809 858"/><path fill="currentColor" d="M477 843A95 95 0 1 1 287 843A95 95 0 1 1 477 843ZM226 373H270V660H226A58 58 0 0 1 168 602V431A58 58 0 0 1 226 373ZM1474 373H1518A58 58 0 0 1 1576 431V602A58 58 0 0 1 1518 660H1474Z"/></svg><span id="castlabel">Cast</span></button>
       </div>
       <div id="picks" hidden></div>
@@ -80,7 +86,8 @@
   root.querySelector('link').addEventListener('error', show);   // still usable without its look
   document.documentElement.appendChild(host);
 
-  let mode = 'auto', auto = true, by = 'title', timer, tick;
+  let mode = 'auto', auto = true, by = 'title', way = 'vr', timer, tick;
+  const castLabel = () => WAYS.find(w => w.id === way).cast;
   // background.js answers for this tab. Every message carries this click's reference (logs).
   // If background.js doesn't answer (the extension was updated or reloaded while this page was open,
   // or something hung), the card says so instead of spinning forever. Callers stop on FAILED.
@@ -118,9 +125,9 @@
     $('why').replaceChildren(Object.assign(document.createElement('b'), { textContent: auto ? 'Auto: ' : 'Your choice: ' }),
       !auto ? 'remembered for this video next time' : by === 'picture' && mode !== 'auto' ? WHY[mode][1] : WHY[mode][0]);
   }
-  // Cast: hands the video to the app, which starts VR straight away. The wrench (tune) opens it in
-  // the app instead, to adjust before VR. The card goes once Chrome has passed it on.
-  async function send(tune = false, why = '') {
+  // Cast: hands the video to the app, which starts VR straight away; or, with "Open in app first"
+  // (tune), opens the website in the app to adjust before VR. The card goes once Chrome has passed it on.
+  async function send(tune = way === 'app', why = '') {
     busy(tune ? 'Opening in Framecast' : 'Casting to your headset', why || `As ${formatOf(mode).short} · pausing the video here…`);
     // The format shown is the one it opens in. picked: you chose it (remembered for next time);
     // otherwise it's our guess, used this once.
@@ -138,35 +145,46 @@
     $('busy').hidden = true; $('notice').hidden = false;
   }
   // The countdown stops as soon as you point at the card (you're reading it).
-  function stopCountdown() { clearTimeout(timer); clearInterval(tick); $('bar').hidden = true; $('castlabel').textContent = 'Cast'; }
+  function stopCountdown() { clearTimeout(timer); clearInterval(tick); $('bar').hidden = true; $('castlabel').textContent = castLabel(); }
   // The bar empties and the button counts down (Cast in 4, 3, 2, 1), then it casts.
   function startCountdown() {
     let left = COUNTDOWN_MS / 1000;
-    const show = () => { $('castlabel').textContent = `Cast in ${left}`; };
+    const show = () => { $('castlabel').textContent = `${castLabel()} in ${left}`; };
     show();
     tick = setInterval(() => { left--; if (left > 0) show(); }, 1000);
     timer = setTimeout(() => { clearInterval(tick); send(); }, COUNTDOWN_MS);
     requestAnimationFrame(() => requestAnimationFrame(() => { $('count').style.width = '0'; }));
   }
 
-  // Change format: every format as a button; picking one shows it (the countdown stays stopped).
+  // Change format: every format as a button, then how Cast opens it (Play in VR / Open in app first).
+  // Picking a format shows it and closes the list; picking a way is remembered. The countdown stays stopped.
   function togglePicks() {
     stopCountdown();
     const box = $('picks');
     box.hidden = !box.hidden;
     $('change').textContent = box.hidden ? 'Change format' : 'Close';
-    box.replaceChildren(...ALL.map(({ id, short }) => {
-      const b = Object.assign(document.createElement('button'), { className: id === mode ? 'on' : '' });
-      b.innerHTML = formatPicture(id, 30);
-      b.append(short);
-      b.addEventListener('click', () => { mode = id; auto = false; showFormat(); togglePicks(); });
+    drawPicks();
+  }
+  function drawPicks() {
+    const button = (on, html, text, pick) => {
+      const b = Object.assign(document.createElement('button'), { className: on ? 'on' : '' });
+      b.innerHTML = html; b.append(text);
+      b.addEventListener('click', pick);
       return b;
-    }));
+    };
+    $('picks').replaceChildren(
+      ...ALL.map(({ id, short }) => button(id === mode, formatPicture(id, 30), short,
+        () => { mode = id; auto = false; showFormat(); togglePicks(); })),
+      Object.assign(document.createElement('div'), { className: 'sub', textContent: 'When you Cast' }),
+      ...WAYS.map(w => Object.assign(button(w.id === way, w.id === 'app' ? WRENCH : '', w.label, () => {
+        way = w.id; chrome.storage.local.set({ castWay: way });
+        $('castlabel').textContent = castLabel();
+        drawPicks();   // shows the new choice marked
+      }), { id: 'way-' + w.id, title: w.title })));
   }
 
   $('home').addEventListener('click', () => openHome('Opening Framecast home'));
   $('send').addEventListener('click', () => send());
-  $('tune').addEventListener('click', () => send(true));
   $('change').addEventListener('click', togglePicks);
   $('gotit').addEventListener('click', () => close());
   root.querySelector('.card').addEventListener('mouseenter', stopCountdown);
@@ -178,6 +196,7 @@
     // No video found: the page opens in the app, which can often find it (a player from another site, say).
     if (!found || !found.video) return location.protocol.startsWith('http') ? send(true, 'No video found here, so you can pick one in the app.')
       : openHome('Opening Framecast home');
+    way = (await chrome.storage.local.get('castWay')).castWay === 'app' ? 'app' : 'vr';   // your last choice
     mode = formatOf(found.video.mode).id;
     by = found.video.by;
     showFormat();

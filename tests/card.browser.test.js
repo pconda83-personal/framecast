@@ -28,19 +28,21 @@ test.before(async () => {
 });
 test.after(async () => { if (browser) await browser.close(); if (server) server.close(); });
 
-// Opens a page and clicks the extension: `find` is background.js's answer to the card's first question.
-async function openCard(find) {
+// Opens a page and clicks the extension: `find` is background.js's answer to the card's first question;
+// `stored` is what chrome.storage.local already holds (the remembered Cast choice).
+async function openCard(find, stored = {}) {
   const page = await browser.newPage();
   page.on('pageerror', e => { throw e; });
   await page.goto(base + '/watch');
-  await page.evaluate(answer => {
+  await page.evaluate((answer, stored) => {
     window.sent = [];   // every message the card sends, in order
-    window.chrome = { runtime: { getURL: p => '/' + p, sendMessage: async m => {
+    window.stored = stored;
+    window.chrome = { storage: { local: { get: async k => ({ [k]: window.stored[k] }), set: async o => Object.assign(window.stored, o) } }, runtime: { getURL: p => '/' + p, sendMessage: async m => {
       window.sent.push(m);
       if (answer === 'no answer') throw new Error('Extension context invalidated.');   // as after an update
       return m.type === 'find' ? answer : null;
     } } };
-  }, find);
+  }, find, stored);
   await page.addScriptTag({ path: LOOK });
   await page.addScriptTag({ path: CARD });
   await page.waitForFunction(() => document.querySelector('[data-framecast-card]'));
@@ -78,17 +80,28 @@ test('the countdown casts by itself after 4 seconds, in the format shown', { ski
   await page.close();
 });
 
-test('Cast casts straight away; the wrench opens it in the app instead', { skip }, async () => {
-  let page = await openCard(VR180);
+test('Cast casts straight away', { skip }, async () => {
+  const page = await openCard(VR180);
   await page.waitForFunction(() => !document.querySelector('[data-framecast-card]').shadowRoot.getElementById('found').hidden);
   await click(page, 'send');
   assert.deepEqual(await sent(page), [{ type: 'send', mode: '180sbs', picked: false, tune: false }]);
   await page.close();
+});
 
-  page = await openCard(VR180);
+test('Change format → Open in app first: Cast opens the website in the app, and it is remembered', { skip }, async () => {
+  let page = await openCard(VR180);
   await page.waitForFunction(() => !document.querySelector('[data-framecast-card]').shadowRoot.getElementById('found').hidden);
-  await click(page, 'tune');
+  await click(page, 'change');
+  await click(page, 'way-app');
+  assert.equal(await text(page, 'castlabel'), 'Open in app');
+  assert.deepEqual(await page.evaluate(() => window.stored), { castWay: 'app' });
+  await click(page, 'send');
   assert.deepEqual(await sent(page), [{ type: 'send', mode: '180sbs', picked: false, tune: true }]);
+  await page.close();
+
+  page = await openCard(VR180, { castWay: 'app' });   // next time: the countdown opens it in the app
+  await page.waitForFunction(() => !document.querySelector('[data-framecast-card]').shadowRoot.getElementById('found').hidden);
+  assert.match(await text(page, 'castlabel'), /^Open in app in [34]$/);
   await page.close();
 });
 
