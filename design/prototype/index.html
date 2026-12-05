@@ -468,14 +468,11 @@ body.light #vfmtpick{background:rgba(246,247,250,var(--pa,.8));color:#14161C;bor
 .toast .xhome{position:absolute;top:10px;right:10px;width:32px;height:32px;border-radius:10px;border:0;background:rgba(255,255,255,.1);color:inherit;display:flex;align-items:center;justify-content:center;cursor:pointer}
 .toast .xhome:hover{background:rgba(255,255,255,.2)}
 .toast > .xhome + *{margin-right:38px}
-/* install: the four steps, and the two versions to pick from */
+/* install: the four steps */
 #s-install .steps{position:absolute;left:50%;bottom:34px;transform:translateX(-50%);z-index:2;display:flex;gap:8px}
 #s-install .steps span{height:30px;padding:0 14px;border-radius:999px;display:flex;align-items:center;font-size:13px;font-weight:600;background:rgba(255,255,255,.08);color:rgba(255,255,255,.6)}
 #s-install .steps span.on{background:var(--acc);color:#fff}
 #s-install .steps span.done{color:#6EE7B7}
-#s-install .pick{flex:1;text-align:left;border-radius:20px;padding:22px;border:2px solid rgba(255,255,255,.16);background:rgba(255,255,255,.06);color:#fff;display:flex;flex-direction:column;gap:8px}
-#s-install .pick.on{border-color:#8AB4FF;background:rgba(138,180,255,.14)}
-#s-install .tag{align-self:flex-start;font-size:12px;font-weight:700;padding:3px 9px;border-radius:999px;background:rgba(255,255,255,.14)}
 #s-install .tick{display:flex;gap:12px;align-items:center;font-size:16px}
 #s-install .tick b{width:24px;height:24px;flex:none;border-radius:999px;display:flex;align-items:center;justify-content:center;font-size:13px;background:rgba(255,255,255,.12)}
 #s-install .tick.ok b{background:#059669;color:#fff}
@@ -953,10 +950,10 @@ $$('[data-back-tab]').forEach(t=>t.onclick=()=>{ go('chrome'); $(`.ctab[data-ct=
    for testers; it lives beside the normal app with its own data). The extension must match the app,
    so the last step offers the matching one. Real names: app/channel.js, docs/RELEASING.md. */
 const VERSIONS = {
-  production: { name:'Framecast', file:'Framecast-1.1.0-windows.zip', tag:'Recommended', text:'The finished version. Updates when they have been tested by Beta users.' },
-  beta:       { name:'Framecast Beta', file:'Framecast-Beta-1.2.0-beta.1-windows.zip', tag:'Demo · new things first', text:'Try what\u2019s coming next and tell us what you think. May have rough edges. Installs beside the normal app.' },
+  production: { name:'Framecast' },
+  beta:       { name:'Framecast Beta' },
 };
-const INSTALL_STEPS = ['Pick a version', 'Open it', 'It sets itself up', 'Add the Chrome button'];
+const INSTALL_STEPS = ['Download', 'Open it', 'It sets itself up', 'Add the Chrome button'];
 st.channel = 'production';
 function chromeTop(url, tab){
   return `<div style="position:relative;z-index:1;height:38px;background:#C9CDD3;display:flex;align-items:flex-end;gap:2px;padding:0 10px"><button class="ctab on">${tab}</button></div>
@@ -969,17 +966,20 @@ function showInstall(step){
   $('#inststeps').innerHTML = INSTALL_STEPS.map((t,i)=>`<span class="${i===step?'on':i<step?'done':''}">${i<step?'✓ ':''}${i+1}. ${t}</span>`).join('');
   const box = (w, inner) => `<div class="glass" style="position:absolute;left:50%;top:52%;transform:translate(-50%,-50%);width:${w}px;border-radius:30px;padding:38px 42px;display:flex;flex-direction:column;gap:22px">${inner}</div>`;
   let html = '';
-  if(step===0){   // the download page, in your Chrome
-    html = chromeTop('framecast.app/download', 'Download Framecast') + box(820, `
-      <div style="display:flex;align-items:center;gap:18px">${LOGO(64)}<div><h1 style="margin:0;font-size:30px">Get Framecast</h1><p class="muted" style="margin:0;font-size:16px">Free, for Windows 10 and 11 with SteamVR. Which version would you like?</p></div></div>
-      <div style="display:flex;gap:16px">${Object.entries(VERSIONS).map(([k,x])=>`<button class="pick ${k===st.channel?'on':''}" data-pickver="${k}"><span class="tag">${x.tag}</span><b style="font-size:20px">${x.name}</b><span class="muted" style="font-size:14px">${x.text}</span></button>`).join('')}</div>
-      <div style="display:flex;align-items:center;gap:16px"><button class="btn" id="i-dl">Download ${v.name}</button><span class="muted" style="font-size:14px">${v.file} · you can have both, side by side</span></div>`);
+  if(step===0){   // the download page, in your Chrome: one clear download; the Beta (demo) is a quiet link
+    html = chromeTop('framecast.app/download', 'Download Framecast') + box(640, `
+      <div style="display:flex;flex-direction:column;align-items:center;gap:14px;text-align:center">${LOGO(80)}
+        <h1 style="margin:6px 0 0;font-size:32px">Get Framecast</h1>
+        <p class="muted" style="margin:0;font-size:16px">Free, for Windows 10 and 11 with SteamVR.</p>
+        <button class="btn" id="i-dl" style="margin-top:8px;height:48px;font-size:16px;padding:0 28px">Download Framecast</button>
+        <p class="muted" style="margin:14px 0 0;font-size:14px">Want to try what's coming next? <u id="i-beta" style="cursor:pointer;color:#fff">Get the Beta (demo)</u></p>
+      </div>`);
   } else if(step===1){   // Windows: unzip, open, and Windows' warning for a new app
     html = chromeTop('framecast.app/download', 'Download Framecast') + `
       <div class="win" id="i-smart"><div style="font-size:26px;margin-bottom:14px">Windows protected your PC</div>
         <div style="font-size:15px;line-height:1.5">Microsoft Defender SmartScreen prevented an unrecognized app from starting.<br><br>App: <b>${beta?'Framecast Beta.exe':'Framecast.exe'}</b><br>Publisher: Unknown publisher</div>
         <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:22px"><button class="btn" id="i-run">Run anyway</button><button class="btn" id="i-dont">Don't run</button></div></div>
-      <div class="hint" style="left:440px;top:120px;max-width:560px;white-space:normal">Unzip ${v.file} anywhere, open ${beta?'Framecast Beta.exe':'Framecast.exe'}. Windows warns about new apps until enough people use it (or it's signed): More info → Run anyway</div>`;
+      <div class="hint" style="left:440px;top:120px;max-width:560px;white-space:normal">Unzip the download anywhere, open ${beta?'Framecast Beta.exe':'Framecast.exe'}. Windows warns about new apps until enough people use it (or it's signed): More info → Run anyway</div>`;
   } else if(step===2){   // first run: the app sets itself up (app/setup.js), nothing to answer
     const items = ['The Chrome button can start the app', 'framecast:// links open it', 'Start menu and desktop shortcuts', 'Listed in Installed apps, to remove it again'];
     html = `<div class="cbar" style="color:#111;position:relative;z-index:1"><div class="curl">${v.name}</div></div>` + box(620, `
@@ -995,8 +995,9 @@ function showInstall(step){
   }
   $('#inst').innerHTML = html;
   if(step===0){
-    $$('[data-pickver]').forEach(b=>b.onclick=()=>{ st.channel=b.dataset.pickver; showInstall(0); });
-    $('#i-dl').onclick=()=>{ $('#i-dl').textContent='Downloading…'; setTimeout(()=>showInstall(1), 900); };
+    const get = (channel, label) => { st.channel = channel; label.textContent = 'Downloading…'; setTimeout(()=>showInstall(1), 900); };
+    $('#i-dl').onclick = () => get('production', $('#i-dl'));
+    $('#i-beta').onclick = () => get('beta', $('#i-beta'));
   }
   if(step===1){ $('#i-run').onclick=()=>showInstall(2); $('#i-dont').onclick=()=>showInstall(0); }
   if(step===2){   // the ticks appear one by one, then Next
