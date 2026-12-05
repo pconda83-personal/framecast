@@ -1,0 +1,128 @@
+// Every button on App home (app/start.html), clicked in a hidden Chrome. A pretend app records what each
+// button asks it to do (window.__xrvpApp), so the test checks the right action is called. A last check
+// fails if a button is added to App home without a line here, so every new button gets a test.
+// (That each action is written to launcher.log is checked in tests/actions-log.test.js.)
+// Skipped if Chrome isn't installed.
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('fs');
+const path = require('path');
+const { pathToFileURL } = require('url');
+const { findBrowser } = require('../app/paths');
+
+const exe = findBrowser();
+let puppeteer = null;
+try { puppeteer = require('puppeteer-core'); } catch {}
+const skip = !exe || !puppeteer ? 'needs Chrome (or Edge) and npm install' : false;
+if (skip && process.env.CI) throw new Error('App home button tests: ' + skip);
+
+const START = path.join(__dirname, '..', 'app', 'start.html');
+const HOME = pathToFileURL(START).href;
+let browser;
+test.before(async () => { if (!skip) browser = await puppeteer.launch({ executablePath: exe, headless: true, args: ['--no-first-run'] }); });
+test.after(async () => { if (browser) await browser.close(); });
+
+// The pretend app: records every call, and answers like the real one (app/actions.js) so the page
+// shows everything: a newer version, an error to report, adult sites on with a PIN (or off: adultOff).
+function pretendApp({ adultOff = false } = {}) {
+  window.calls = [];
+  const answers = {
+    settings: { straight: false }, adult: adultOff ? { on: false, hasPin: false, sites: [] } : { on: true, hasPin: true, sites: [] },
+    update: { current: '1.1.0', channel: 'beta', checks: true, enabled: true, latest: { version: '1.2.0', url: 'https://github.com/o/r/releases/tag/v1.2.0', beta: false } },
+    errors: [{ fp: 'f1', where: 'page', message: 'something broke', count: 1, last: '' }],
+    extsetup: 'C:\\Framecast\\extension', copyreport: 'ok', favs: [], history: [], mostliked: [], recentliked: [], thumbs: {},
+  };
+  window.__xrvpApp = async (action, arg) => {
+    window.calls.push([action, arg === undefined ? null : arg]);
+    if (action === 'setsetting') return { straight: arg.value };
+    return action in answers ? answers[action] : 'ok';
+  };
+  window.__xrvpClipboard = async () => 'https://example.com/watch?v=1';
+}
+async function openHome(query = '', options = {}) {
+  const page = await browser.newPage();
+  page.on('pageerror', e => { throw e; });
+  await page.evaluateOnNewDocument(pretendApp, options);
+  await page.goto(HOME + query);
+  await page.waitForFunction(() => window.calls.some(c => c[0] === 'errors'));   // the page has asked for everything
+  await new Promise(r => setTimeout(r, 300));
+  return page;
+}
+const callsAfter = async (page, click) => {
+  const before = await page.evaluate(() => window.calls.length);
+  await click();
+  await new Promise(r => setTimeout(r, 150));
+  return page.evaluate(n => window.calls.slice(n), before);
+};
+const clickId = (page, id) => page.evaluate(i => document.getElementById(i).click(), id);
+const clickDialog = (page, label) => page.evaluate(l => [...document.querySelectorAll('#dlgacts button')].find(b => b.textContent === l).click(), label);
+
+// Each button: what to do, and what the app should be asked. (calls: [action, arg] in order)
+const BUTTONS = {
+  updatego:      { calls: [['openupdate', null]] },
+  updateskip:    { calls: [['update', null], ['skipupdate', '1.2.0']] },
+  report:        { calls: [['report', 'f1']] },
+  copyreport:    { calls: [['copyreport', 'f1']] },
+  dismiss:       { calls: [['dismiss', 'f1']] },
+  reportproblem: { calls: [['report', null]] },
+  donate:        { calls: [['openinchrome', 'https://github.com/sponsors/pconda83-personal']] },
+  extsetup:      { calls: [['extsetup', null]] },
+  clearhistory:  { first: ['clearhistory', null] },
+  straighton:    { first: ['setsetting', { name: 'straight', value: true }] },
+  straightoff:   { first: ['setsetting', { name: 'straight', value: false }] },
+  adultoff:      { first: ['setadult', { on: false }] },
+  removepin:     { first: ['setpin', ''] },
+  // No app call: these change the page itself (checked by what they show)
+  extopen:   { shows: () => !document.getElementById('extsteps').hidden },
+  exthide:   { shows: () => document.getElementById('ext').hidden && localStorage.getItem('xrvp-hide-ext') === '1' },
+  paste:     { shows: () => location.href === 'https://example.com/watch?v=1', navigates: true },
+  // With a dialog first: Cancel asks nothing; the confirm button asks the app
+  adulton:   { dialog: 'I am 18 or older, turn on', first: ['setadult', { on: true, agreed: true }], options: { adultOff: true } },
+  setpin:    { dialog: 'Save PIN', pin: '1234', first: ['setpin', '1234'] },
+  // Only on a link from outside (?confirm=…): checked in their own test below
+  confirmok: { own: true }, confirmno: { own: true },
+};
+
+test('every App home button asks the app for the right thing', { skip }, async t => {
+  for (const [id, want] of Object.entries(BUTTONS)) {
+    if (want.own || want.navigates) continue;
+    await t.test(id, async () => {
+      const page = await openHome('', want.options);
+      const calls = await callsAfter(page, async () => {
+        await clickId(page, id);
+        if (want.dialog) {
+          if (want.pin) await page.type('#dlgbody input', want.pin);
+          await clickDialog(page, want.dialog);
+        }
+      });
+      if (want.calls) assert.deepEqual(calls, want.calls);
+      if (want.first) assert.deepEqual(calls[0], want.first);
+      if (want.shows) assert.equal(await page.evaluate(want.shows), true);
+      await page.close();
+    });
+  }
+});
+
+test('Paste opens the link that was copied', { skip }, async () => {
+  const page = await openHome();
+  await Promise.all([page.waitForNavigation({ timeout: 5000 }).catch(() => {}), clickId(page, 'paste')]);
+  assert.equal(page.url(), 'https://example.com/watch?v=1');
+  await page.close();
+});
+
+test('a link from outside: Open goes there, Cancel stays home', { skip }, async () => {
+  let page = await openHome('?confirm=' + encodeURIComponent('https://example.com/v') + '&kind=page');
+  await Promise.all([page.waitForNavigation({ timeout: 5000 }).catch(() => {}), clickId(page, 'confirmok')]);
+  assert.equal(page.url(), 'https://example.com/v');
+  await page.close();
+  page = await openHome('?confirm=' + encodeURIComponent('https://example.com/v') + '&kind=page');
+  await Promise.all([page.waitForNavigation({ timeout: 5000 }).catch(() => {}), clickId(page, 'confirmno')]);
+  assert.equal(new URL(page.url()).search, '', 'back to plain App home');
+  await page.close();
+});
+
+test('every button on App home has a line in this test', () => {
+  const ids = [...fs.readFileSync(START, 'utf8').matchAll(/<button[^>]*\bid="([^"]+)"/g)].map(m => m[1]);
+  const missing = ids.filter(id => !(id in BUTTONS));
+  assert.deepEqual(missing, [], 'add these buttons to BUTTONS above');
+});

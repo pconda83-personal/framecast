@@ -1,0 +1,40 @@
+// Every app action a button calls (app/actions.js) is written to launcher.log, so when a button
+// "does nothing" the log shows whether the app was asked at all. Runs the real actions with a pretend
+// browser, in a temporary data folder; only actions that open nothing on this PC are called.
+const os = require('os');
+const fs = require('fs');
+const path = require('path');
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'xrvp-actions-'));
+process.env.LOCALAPPDATA = tmp;
+process.env.XRVP_LOG = path.join(tmp, 'test.log');
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+global.fetch = async () => { throw new Error('offline in tests'); };   // likes and update checks stay on this PC
+const { makeAppAction } = require('../app/actions');
+
+const browser = { pages: async () => [] };
+const act = makeAppAction({ browser, exe: 'not-started', goHome: async () => {}, openPage: async () => {} });
+const logText = () => fs.readFileSync(process.env.XRVP_LOG, 'utf8');
+
+// The buttons' actions (App home, the page panel, the VR menu), with an argument that keeps them on this PC.
+const ACTIONS = [
+  ['settings'], ['setsetting', { name: 'straight', value: true }], ['favs'], ['history'], ['clearhistory'],
+  ['adult'], ['setadult', { on: false }], ['setpin', ''], ['mostliked'], ['recentliked'],
+  ['errors'], ['copyreport', 'none'], ['dismiss', 'none'], ['update'], ['skipupdate', '9.9.9'], ['updates', 'off'],
+  ['openinchrome', 'javascript:alert(1)'], ['backtochrome', { url: 'not a web address' }],
+];
+
+test('each action a button calls is written to the log', async () => {
+  for (const [action, arg] of ACTIONS) {
+    await act(action, arg).catch(() => {});
+    assert.match(logText(), new RegExp('app button: ' + action + '\\b'), action + ' is logged');
+  }
+});
+
+test('a link that isn\'t a web address is refused, not opened', async () => {
+  assert.equal(await act('openinchrome', 'javascript:alert(1)'), 'bad url');
+  assert.equal(await act('backtochrome', { url: 'file:///C:/x' }), 'bad url');
+});
+
+test.after(() => fs.rmSync(tmp, { recursive: true, force: true }));

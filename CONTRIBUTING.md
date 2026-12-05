@@ -84,6 +84,10 @@ npm run lint
   the extension's button, and follows that click through both logs until the app opens the video (and, with
   "Open in app first", the website). The app runs hidden, on a test port, with a temporary data folder, so a
   Framecast you have open is left alone. If it fails, its message says which step didn't happen.
+- **Every button is tested.** `tests/home-buttons.browser.test.js` (App home), `tests/page.browser.test.js`
+  (the Play in VR panel) and `tests/card.browser.test.js` (the extension's card) click each button and check
+  what it does; `tests/actions-log.test.js` checks each app action is written to `launcher.log`. Add a button
+  without a test and the test run fails, naming it: add a line for it in that file.
 - `npm run lint` checks the code for mistakes (ESLint, `eslint.config.js`). The page script is checked joined
   together, as the app uses it (`scripts/lint-page.js`).
 - Fixed a bug? Add a test that would have caught it, in the `tests/` file for that part.

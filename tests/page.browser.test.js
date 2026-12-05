@@ -407,3 +407,59 @@ test("the extension's format: a guess is used once, a choice is remembered", { s
   assert.deepEqual(result, { guess: '360mono', keptGuess: null, choice: '180sbs', keptChoice: '180sbs' });
   await page.close();
 });
+
+// Every button on the Play in VR panel (page/panel.js), with a pretend app recording what each asks it
+// to do. A last check fails if a button is added to the panel without a line here.
+const PANEL_BUTTONS = {
+  inchrome: { calls: [['openinchrome', 'PAGE']] },
+  apphome:  { calls: [['home', null]] },
+  tochrome: { calls: [['chrome', null]] },
+  quit:     { calls: [['close', null]] },
+  copy:     { clip: 'PAGE' },
+  paste:    { goes: 'https://example.com/pasted' },
+  go:       { page: '/embed', goes: 'https://player.invalid/embed/1' },   // no video of its own: opens the embedded player
+  back:     { goes: 'BACK' },
+  moretoggle: { shows: root => root.querySelector('.more').style.display === '' && root.querySelector('.moretoggle').textContent === 'Less' },
+  helpbtn:  { shows: root => root.querySelector('.helpbox').style.display === '' },
+  x:        { shows: root => root.querySelector('.full').style.display === 'none' && root.querySelector('.mini').style.display === '' },
+};
+
+test('every Play in VR panel button does its job', { skip }, async t => {
+  for (const [name, want] of Object.entries(PANEL_BUTTONS)) {
+    await t.test(name, async () => {
+      const page = await browser.newPage();
+      await page.evaluateOnNewDocument(() => {
+        window.calls = []; window.copied = null;
+        window.__xrvpApp = async (action, arg) => { if (action !== 'starting' && action !== 'font' && action !== 'thumb') window.calls.push([action, arg === undefined ? null : arg]); return null; };
+        window.__xrvpClipboard = async (how, text) => { if (how === 'write') { window.copied = text; return 'ok'; } return 'https://example.com/pasted'; };
+      });
+      await page.evaluateOnNewDocument(pageScript);
+      if (want.goes === 'BACK') await page.goto(base + '/blank');
+      await page.goto(base + (want.page || '/novideo'));
+      await waitPanel(page, () => document.querySelector('[data-xrvp]')?.shadowRoot?.querySelector('.go'));
+      if (want.page === '/embed') await waitPanel(page, () => /embedded/.test(document.querySelector('[data-xrvp]').shadowRoot.querySelector('.go').textContent));
+      const at = page.url();
+      const click = () => page.evaluate(n => document.querySelector('[data-xrvp]').shadowRoot.querySelector('.' + n).click(), name);
+      if (want.goes === 'BACK') {   // back to the page before (it may come from Chrome's memory, not the network)
+        await Promise.all([page.waitForNavigation({ timeout: 5000 }).catch(() => {}), click()]);
+        assert.equal(page.url(), base + '/blank');
+      } else if (want.goes) {   // it navigates there (the address asked for; it needn't load)
+        const [asked] = await Promise.all([page.waitForRequest(r => r.isNavigationRequest() && r.url() === want.goes, { timeout: 5000 }).catch(() => null), click()]);
+        assert.ok(asked, 'went to ' + want.goes);
+      } else {
+        await click(); await new Promise(r => setTimeout(r, 150));
+        const sub = v => v === 'PAGE' ? at : v;
+        if (want.calls) assert.deepEqual(await page.evaluate(() => window.calls), want.calls.map(([a, g]) => [a, sub(g)]));
+        if (want.clip) assert.equal(await page.evaluate(() => window.copied), sub(want.clip));
+        if (want.shows) assert.equal(await page.evaluate(`(${want.shows})(document.querySelector('[data-xrvp]').shadowRoot)`), true);
+      }
+      await page.close();
+    });
+  }
+});
+
+test('every button on the panel has a line in this test', () => {
+  const src = fs.readFileSync(path.join(__dirname, '..', 'page', 'panel.js'), 'utf8');
+  const names = [...src.matchAll(/<button class="([^"]+)"/g)].map(m => m[1].split(' ').at(-1));
+  assert.deepEqual(names.filter(n => !(n in PANEL_BUTTONS)), [], 'add these buttons to PANEL_BUTTONS above');
+});
