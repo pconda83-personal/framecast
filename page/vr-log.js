@@ -1,0 +1,94 @@
+// page/vr-log.js: the VR player's log: what happened in each VR session, for launcher.log.
+// One part of the page script: page/index.js joins the parts, in order, into one function.
+
+  // ---------- VR log ----------
+  // Every line goes through the app (window.__xrvpLog) into launcher.log on this PC, tagged [page].
+  // Only states, sizes and counts are written: never page addresses or video titles.
+  const vlog = (...a) => { try { window.__xrvpLog && window.__xrvpLog(a.join(' ')); } catch {} };
+  // Asks the app to do something (app/actions.js). Never throws: outside the app it answers null.
+  const askApp = (action, arg) => (window.__xrvpApp ? window.__xrvpApp(action, arg) : Promise.resolve(null)).catch(() => null);
+
+  // Follows one VR session and writes, for launcher.log:
+  //   start      how VR started: visibility, passthrough or not, video size
+  //   visibility each change, with the time since start and how long the player was covered
+  //   timing     once a second for the first 30 s: headset frames drawn, late ones (a frame missed),
+  //              the worst gap, and new video frames (for finding flicker and stutter)
+  //   video      stalls, size changes and errors in the first 30 s (errors always)
+  //   SteamVR    if the player is still covered 3 s after a change in the first 15 s, it asks the
+  //              app what SteamVR's own log says (app/steamvr-log.js) and passes the answer to
+  //              onProblem(text), so the player can tell you instead of showing nothing
+  //   end        how long it ran, frames drawn, time covered, and the problem found, if any
+  // The session code calls frame(t) on every headset frame, videoFrame() on each new video frame,
+  // and end() when the session ends.
+  function makeVRLog(session, video, { onProblem = () => {} } = {}) {
+    const t0 = performance.now();
+    const at = () => ((performance.now() - t0) / 1000).toFixed(1) + ' s';
+    const total = { frames: 0, video: 0, covered: 0, coveredSince: 0, problem: '' };
+    const sec = { start: 0, last: 0, at: 0, n: 0, late: 0, worst: 0, video: 0 };
+    const quiet = new AbortController();   // removes the listeners below when the session ends
+    let checkTimer = 0, checked = false;
+
+    vlog('VR session started; visibility', session.visibilityState, 'blend', session.environmentBlendMode || 'opaque',
+      'video', video.videoWidth + 'x' + video.videoHeight);
+
+    // 'visible': you're watching. 'visible-blurred': something of SteamVR's is in front (its menu,
+    // or SteamVR gave the view to another app). 'hidden': the player isn't shown at all.
+    function onVisibility() {
+      const state = session.visibilityState, now = performance.now();
+      if (state === 'visible') {
+        const was = total.coveredSince ? ` (covered ${((now - total.coveredSince) / 1000).toFixed(1)} s)` : '';
+        if (total.coveredSince) total.covered += now - total.coveredSince;
+        total.coveredSince = 0;
+        clearTimeout(checkTimer);
+        vlog('VR visibility -> visible at', at() + was);
+        return;
+      }
+      if (!total.coveredSince) total.coveredSince = now;
+      vlog('VR visibility ->', state, 'at', at());
+      // Still covered 3 s later, early on: ask once what SteamVR's log says.
+      clearTimeout(checkTimer);
+      if (!checked && now - t0 < 15000) checkTimer = setTimeout(askSteamVR, 3000);
+    }
+    async function askSteamVR() {
+      if (session.visibilityState === 'visible' || checked) return;
+      checked = true;
+      const problem = await askApp('vrcheck');
+      vlog('VR still covered after 3 s; SteamVR log says:', problem || 'nothing wrong (probably the SteamVR menu)');
+      if (problem) { total.problem = problem; onProblem(problem); }
+    }
+    session.addEventListener('visibilitychange', onVisibility, { signal: quiet.signal });
+
+    // The video, early on: stalls and size changes (a site switching from an ad to the video, or
+    // to another quality). An error is always written.
+    for (const ev of ['waiting', 'stalled', 'resize', 'playing'])
+      video.addEventListener(ev, () => { if (performance.now() - t0 < 31000) vlog('video', ev, video.videoWidth + 'x' + video.videoHeight, 'at', at()); }, { signal: quiet.signal });
+    video.addEventListener('error', () => vlog('video error', video.error ? video.error.code + ' ' + video.error.message : ''), { signal: quiet.signal });
+
+    return {
+      // A WebGL canvas: write it if the graphics card takes the context away (the screen goes blank).
+      watchGL(canvas) {
+        canvas.addEventListener('webglcontextlost', () => vlog('WebGL context lost at', at()), { signal: quiet.signal });
+      },
+      videoFrame() { total.video++; },
+      // Every headset frame. A gap over 20 ms means at least one frame was missed (90 Hz is 11 ms).
+      frame(t) {
+        total.frames++;
+        if (!sec.start) sec.start = sec.at = t;
+        if (sec.last) { const gap = t - sec.last; sec.n++; if (gap > 20) sec.late++; sec.worst = Math.max(sec.worst, gap); }
+        sec.last = t;
+        if (t - sec.at < 1000 || t - sec.start > 31000) return;
+        vlog(`timing ${Math.round((t - sec.start) / 1000)}s: frames ${sec.n}, late ${sec.late}, worst ${Math.round(sec.worst)} ms,`,
+          `video frames ${total.video - sec.video}, ${session.visibilityState}, video ${video.videoWidth}x${video.videoHeight} ready ${video.readyState}`);
+        Object.assign(sec, { at: t, n: 0, late: 0, worst: 0, video: total.video });
+      },
+      // The session ended: one summary line, then the app adds SteamVR's side (app/steamvr-log.js).
+      end() {
+        quiet.abort();
+        clearTimeout(checkTimer);
+        if (total.coveredSince) total.covered += performance.now() - total.coveredSince;
+        vlog('VR session ended after', at() + ':', 'frames', total.frames, 'video frames', total.video,
+          'covered', (total.covered / 1000).toFixed(1), 's' + (total.problem ? ', problem: ' + total.problem : ''));
+        askApp('vrended');
+      },
+    };
+  }

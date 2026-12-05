@@ -2,7 +2,6 @@
 // One part of the page script: page/index.js joins the parts, in order, into one function.
   // ---------- VR session ----------
   let active = null;
-  const vlog = (...a) => { try { window.__xrvpLog && window.__xrvpLog(a.join(' ')); } catch {} };
   // A failure worth an error report (the app keeps it, private details removed: app/errors.js).
   // Problems that are not bugs (no headset, a site that blocks VR) are marked expected and skipped.
   const vreport = (where, e) => { try { if (e && !e.expected && window.__xrvpError) window.__xrvpError(where, { name: e.name, message: e.message, stack: e.stack }); } catch {} };
@@ -20,6 +19,7 @@
     if (window.__xrvp.session) { try { await window.__xrvp.session.end(); } catch {} window.__xrvp.session = null; }
     // Prefer a see-through (AR) session so Room / Passthrough switch instantly. It draws solid
     // black unless one of them is on, so otherwise it looks the same as a normal VR session.
+    askApp('vrstarting');   // the app notes where SteamVR's log is now, to read what it adds (app/steamvr-log.js)
     let session = null;
     const tryAR = localStorage.getItem('xrvpNoAR') !== '1' && await navigator.xr.isSessionSupported('immersive-ar').catch(() => false);
     if (tryAR) { try { session = await navigator.xr.requestSession('immersive-ar'); } catch (e) { vlog('AR session refused:', e.message); } }
@@ -28,10 +28,17 @@
     if (window.__xrvp.hideStarting) window.__xrvp.hideStarting();   // VR is on: the Starting VR cover can go
     session.addEventListener('end', () => { if (window.__xrvp.session === session) window.__xrvp.session = null; });
     const canSee = session.environmentBlendMode === 'alpha-blend' || session.environmentBlendMode === 'additive';
-    vlog('VR session started; visibility', session.visibilityState, 'blend', session.environmentBlendMode || 'opaque');
+    // This session's log (page/vr-log.js). If SteamVR took the view away from Chrome, a notice in VR
+    // can't be seen: end VR, say what to do on the page, and show the PC desktop in the headset.
+    const vrlog = makeVRLog(session, video, { onProblem: () => {
+      st.error = expected("SteamVR didn't show the video. Restart SteamVR, then press Play in VR again.");
+      session.end().catch(() => {});
+      askApp('dashboard');
+    } });
     let gl, ref, r;
     try {
       const canvas = document.createElement('canvas');
+      vrlog.watchGL(canvas);
       gl = canvas.getContext('webgl2', { xrCompatible: true, antialias: false, alpha: false });
       await gl.makeXRCompatible();
       // Render at the headset's full resolution (Chrome's default is lower).
@@ -90,7 +97,7 @@
     const screen = { dist: 3.5, width: 6.5, y: 0 };   // ~85° wide: fills most of the view
     const view = { zoom: 1, depth: 0, yaw: 0, pitch: 0, rot: 0, room: canSee && localStorage.getItem('xrvpRoom') === '1', see: false };   // 180/360 zoom and turn/tilt, 3D depth, rotation
     const st = {
-      lastTime: -1, uploaded: false, error: null, dashAt: -Infinity, noticeTimer: 0, prev: {}, hits: new Map(),
+      lastTime: -1, uploaded: false, error: null, prev: {}, hits: new Map(),
       menu: null, menuUntil: 0, hover: null, menuDirty: true, lastMenuDraw: 0, cursor: null, rays: [], startedAt: performance.now(),
     };
     const ui = { notice: null };
@@ -102,27 +109,9 @@
     // most videos have 30 frames a second; copying the full picture on every headset frame made VR
     // miss frames (and SteamVR flicker) while the page was busy loading. If the browser never tells
     // us about new frames (frames.seen stays old), it falls back to copying whenever the time moved.
-    const frames = { fresh: true, seen: 0, count: 0 };
-    const onVideoFrame = () => { frames.fresh = true; frames.seen = performance.now(); frames.count++; if (active) video.requestVideoFrameCallback(onVideoFrame); };
+    const frames = { fresh: true, seen: 0 };
+    const onVideoFrame = () => { frames.fresh = true; frames.seen = performance.now(); vrlog.videoFrame(); if (active) video.requestVideoFrameCallback(onVideoFrame); };
 
-    // For finding flicker: for the first 30 seconds, one log line a second with how many headset
-    // frames were drawn, how many came late (over 20 ms apart: at least one frame missed), the worst
-    // gap, how many new video frames arrived, and whether SteamVR covered the player. Plus the video
-    // stalling or changing size. All of it goes to launcher.log on this PC only.
-    const timing = { start: 0, sec: 0, last: 0, n: 0, late: 0, worst: 0, video: 0 };
-    function frameTiming(t) {
-      if (!timing.start) timing.start = timing.sec = t;
-      if (timing.last) { const gap = t - timing.last; timing.n++; if (gap > 20) timing.late++; timing.worst = Math.max(timing.worst, gap); }
-      timing.last = t;
-      if (t - timing.sec < 1000 || t - timing.start > 31000) return;
-      vlog(`timing ${Math.round((t - timing.start) / 1000)}s: frames ${timing.n}, late ${timing.late}, worst ${Math.round(timing.worst)} ms,`,
-        `video frames ${frames.count - timing.video}, ${session.visibilityState}, video ${video.videoWidth}x${video.videoHeight} ready ${video.readyState}`);
-      Object.assign(timing, { sec: t, n: 0, late: 0, worst: 0, video: frames.count });
-    }
-    const quiet = new AbortController();   // removes these when the session ends
-    session.addEventListener('end', () => quiet.abort());
-    for (const ev of ['waiting', 'stalled', 'resize', 'playing'])
-      video.addEventListener(ev, () => { if (performance.now() - st.startedAt < 31000) vlog('video', ev, video.videoWidth + 'x' + video.videoHeight); }, { signal: quiet.signal });
     if (video.requestVideoFrameCallback) video.requestVideoFrameCallback(onVideoFrame);
 
     // This video's web page and title, for Like / Favourite. A video file played on the app's own
@@ -235,33 +224,10 @@
       else showMenu(null);                                 // menu hidden: trigger shows it
     });
     session.addEventListener('squeeze', e => { if (wasDrag(e)) return; st.menu ? (st.menu = null) : showMenu(null); });
-    // Close the SteamVR menu you started from. At most once every 2 seconds: SteamVR covers and
-    // uncovers the video several times while it switches over, and closing it on each of those
-    // made the start flicker. But one close can come too early and the menu stays, so while it
-    // still covers the video in the first 10 seconds, it tries again (every 2 seconds).
-    const closeSteamVRMenu = () => {
-      if (!window.__xrvpApp || performance.now() - st.dashAt < 2000) return;
-      st.dashAt = performance.now();
-      window.__xrvpApp('hidedash').catch(() => {});
-      setTimeout(() => {
-        if (active && session.visibilityState !== 'visible' && performance.now() - st.startedAt < 10000) closeSteamVRMenu();
-      }, 2100);
-    };
-    session.addEventListener('visibilitychange', () => {
-      vlog('VR visibility ->', session.visibilityState);
-      const covered = session.visibilityState !== 'visible';
-      // Only in the first seconds, so opening the menu yourself later still works.
-      if (covered && performance.now() - st.startedAt < 8000) closeSteamVRMenu();
-      // The "SteamVR menu is open" card shows only if the menu stays open for a moment, so the
-      // quick cover/uncover while SteamVR switches over doesn't flash it on and off.
-      clearTimeout(st.noticeTimer);
-      if (!covered) { ui.notice = null; st.menuDirty = true; return; }
-      st.noticeTimer = setTimeout(() => {
-        if (!active || session.visibilityState === 'visible') return;
-        ui.notice = ['The SteamVR menu is open', 'Press the Steam / system button to close it and watch'];
-        st.menuDirty = true;
-      }, 1500);
-    });
+    // Visibility is logged by page/vr-log.js and nothing else is done with it. On Steam Frame the
+    // player is 'visible-blurred' even while you watch (the headset's own system overlay stays on
+    // top), so that state can't mean "the SteamVR menu is open". Treating it so closed the menu over
+    // and over (the picture flickered) and put a "menu is open" card over the video.
 
     function handleDrag(frame) {
       for (const [src, g] of st.grabs) {
@@ -374,14 +340,16 @@
     function onFrame(t, frame) {
       if (!active) return;
       session.requestAnimationFrame(onFrame);
-      frameTiming(t);
+      vrlog.frame(t);
       const pose = frame.getViewerPose(ref);
       if (!pose) return;
       lastHead = pose.transform;
       if (!st.started) {
         st.started = true; st.startedAt = performance.now(); showMenu(pose.transform);
         vlog('first VR frame drawn; inputs', session.inputSources.length);
-        closeSteamVRMenu();
+        // Close the SteamVR menu you started from, once. Never again in this session: each close
+        // makes SteamVR switch the view, and repeating it is what made the start flicker.
+        askApp('hidedash');
       }
 
       const newFrame = frames.fresh || (performance.now() - frames.seen > 250 && video.currentTime !== st.lastTime);
@@ -455,7 +423,7 @@
 
     return new Promise(resolve => {
       session.addEventListener('end', () => {
-        vlog('VR session ended');
+        vrlog.end();
         active = null;
         const lose = gl.getExtension('WEBGL_lose_context');
         if (lose) lose.loseContext();

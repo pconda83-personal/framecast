@@ -1,0 +1,91 @@
+// SteamVR's side of a VR start, copied into the app's log (launcher.log) as [steamvr] lines.
+//
+// When VR shows nothing, the page alone can't say why: it only sees "visible-blurred". SteamVR
+// writes the reason in its own log (vrserver.txt): which app has the view, whether Chrome's VR
+// connection dropped, when the SteamVR menu opened. This file reads only the part SteamVR wrote
+// since VR was started, keeps the few lines that matter, and shortens each one.
+//
+// It only reads a file. It never connects to SteamVR, so it can't change what the headset shows.
+const fs = require('fs');
+const path = require('path');
+const { log } = require('./log');
+
+// vrserver.txt is in Steam's logs folder; SteamVR is at Steam\steamapps\common\SteamVR.
+function findServerLog(vrcmd) {
+  const steamFromVrcmd = vrcmd && path.resolve(path.dirname(vrcmd), '..', '..', '..', '..', '..');
+  for (const steam of [steamFromVrcmd, 'C:\\Program Files (x86)\\Steam'].filter(Boolean)) {
+    const file = path.join(steam, 'logs', 'vrserver.txt');
+    if (fs.existsSync(file)) return file;
+  }
+  return null;
+}
+
+// The lines worth keeping, each turned into a short sentence. Program paths and Chrome's command
+// line (it holds the user's folder name) are left out. Anything else returns null and is skipped.
+const RULES = [
+  [/New Connect message from .*\\(chrome|msedge)\.exe \(VRApplication_(\w+)\)/, m => `${m[1]} connected as ${m[2]}`],
+  [/New Connect message from .*\\vrcmd\.exe .*\(Args: ([^)]*)\)/, m => `vrcmd ${m[1].trim()}`],
+  [/Changing app type for \d+: (\w+): Transition from VRApplication_(\w+) to VRApplication_(\w+)/, m => `${m[1]}: ${m[2]} -> ${m[3]}`],
+  [/Process \d+: (chrome|msedge) disconnected/, m => `${m[1]} disconnected`],
+  [/NoMoreSceneAppTransition because .* (?:exited after|ran for only) ([\d.]+) seconds/, m => `VR app ended after ${Math.round(m[1])} s`],
+  [/received EVTYPE_OPEN_DASHBOARD/, () => 'SteamVR menu opened'],
+  [/received VTE_DASHBOARD_REQUEST_C_TO_S reason=(\w+)/, m => `SteamVR menu asked for by ${m[1]}`],
+];
+function summarize(line) {
+  const time = (line.match(/\d\d:\d\d:\d\d\.\d{3}/) || [''])[0];
+  for (const [re, say] of RULES) {
+    const m = line.match(re);
+    if (m) return `${time} ${say(m)}`.trim();
+  }
+  return null;
+}
+
+// What went wrong, from those lines, or '' if nothing looks wrong. The case seen on Steam Frame:
+// Chrome becomes the VR app, its connection drops at once, and it comes back only as a background
+// "instance". SteamVR then never shows its picture: you see your room and controllers, nothing else.
+function diagnose(lines) {
+  const scene = lines.findIndex(l => /-> OpenXRScene$/.test(l));
+  if (scene < 0) return lines.some(l => / connected as OpenXRInstance$/.test(l)) ? 'Chrome never became the VR app' : '';
+  const after = lines.slice(scene + 1);
+  const dropped = after.findIndex(l => / disconnected$/.test(l));
+  if (dropped < 0) return '';
+  const back = after.slice(dropped + 1).some(l => / connected as OpenXRInstance$/.test(l));
+  const sceneAgain = after.slice(dropped + 1).some(l => /-> OpenXRScene$/.test(l));
+  return back && !sceneAgain ? 'Chrome lost the VR view right after starting (SteamVR needs a restart)' : '';
+}
+
+// Remembers where SteamVR's log ends now (call it just before VR starts), and later reads what was
+// added since then. One start at a time: a new mark() replaces the old one.
+function makeWatcher(file = findServerLog(require('./steamvr').findVrcmd())) {
+  let from = -1;
+  const size = () => { try { return fs.statSync(file).size; } catch { return -1; } };
+  return {
+    mark() { from = file ? size() : -1; },
+    // The kept lines since mark(), and what they say went wrong.
+    read() {
+      if (from < 0) return { lines: [], problem: '' };
+      let text = '';
+      try {
+        const end = size(), fd = fs.openSync(file, 'r');
+        // SteamVR restarted (its log started over): read the new log from the top.
+        const start = end < from ? 0 : from, length = Math.min(end - start, 256 * 1024);
+        const buf = Buffer.alloc(Math.max(0, length));
+        fs.readSync(fd, buf, 0, buf.length, start);
+        fs.closeSync(fd);
+        text = buf.toString('utf8');
+      } catch {}
+      const lines = text.split(/\r?\n/).map(summarize).filter(Boolean);
+      return { lines, problem: diagnose(lines) };
+    },
+    // Writes them into launcher.log, with a heading saying when (e.g. "4 s after VR started").
+    report(when) {
+      if (!file) { log('[steamvr] its log (vrserver.txt) was not found'); return { lines: [], problem: '' }; }
+      const r = this.read();
+      log(`[steamvr] ${when}: ${r.lines.length ? r.lines.length + ' lines' : 'nothing new'}${r.problem ? ' -- ' + r.problem : ''}`);
+      for (const l of r.lines.slice(-40)) log('[steamvr]  ', l);
+      return r;
+    },
+  };
+}
+
+module.exports = { makeWatcher, summarize, diagnose, findServerLog };

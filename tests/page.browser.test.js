@@ -506,3 +506,54 @@ test('every button on the panel has a line in this test', () => {
   const names = [...src.matchAll(/<button class="([^"]+)"/g)].map(m => m[1].split(' ').at(-1));
   assert.deepEqual(names.filter(n => !(n in PANEL_BUTTONS)), [], 'add these buttons to PANEL_BUTTONS above');
 });
+
+test("the VR log: timing each second, visibility, asking SteamVR's log when still covered, and a summary at the end", { skip }, async () => {
+  const page = await open('/blank');
+  const out = await page.evaluate(async () => {
+    const lines = [], asked = [], problems = [];
+    window.__xrvpLog = m => lines.push(m);
+    window.__xrvpApp = async a => { asked.push(a); return a === 'vrcheck' ? 'Chrome lost the VR view right after starting' : 'ok'; };
+    // A pretend VR session and video: only what page/vr-log.js reads.
+    const session = Object.assign(new EventTarget(), { visibilityState: 'visible', environmentBlendMode: 'alpha-blend' });
+    const video = document.createElement('video');
+    const vrlog = window.__xrvp.makeVRLog(session, video, { onProblem: p => problems.push(p) });
+    for (let t = 0; t <= 1100; t += 11) vrlog.frame(t);              // just over a second at 90 Hz
+    vrlog.frame(1150);                                               // one late frame (50 ms gap)
+    vrlog.videoFrame();
+    session.visibilityState = 'visible-blurred'; session.dispatchEvent(new Event('visibilitychange'));
+    await new Promise(r => setTimeout(r, 3300));                     // still covered 3 s later
+    vrlog.end();
+    session.dispatchEvent(new Event('visibilitychange'));            // after the end: not written
+    return { lines, asked, problems };
+  });
+  const all = out.lines.join('\n');
+  assert.match(out.lines[0], /^VR session started; visibility visible blend alpha-blend video 0x0$/);
+  assert.match(all, /timing 1s: frames 9\d, late 0/);
+  assert.match(all, /VR visibility -> visible-blurred at \d/);
+  assert.match(all, /SteamVR log says: Chrome lost the VR view/);
+  assert.deepEqual(out.problems, ['Chrome lost the VR view right after starting']);
+  assert.match(all, /VR session ended after [\d.]+ s: frames 10\d video frames 1 covered 3\.\d s, problem: Chrome lost/);
+  assert.deepEqual(out.asked, ['vrcheck', 'vrended']);
+  assert.equal(out.lines.filter(l => /visibility ->/.test(l)).length, 1);
+  await page.close();
+});
+
+test('the VR log: covered only for a moment is not a problem, and SteamVR is not asked', { skip }, async () => {
+  const page = await open('/blank');
+  const out = await page.evaluate(async () => {
+    const lines = [], asked = [];
+    window.__xrvpLog = m => lines.push(m);
+    window.__xrvpApp = async a => { asked.push(a); return ''; };
+    const session = Object.assign(new EventTarget(), { visibilityState: 'visible' });
+    const vrlog = window.__xrvp.makeVRLog(session, document.createElement('video'));
+    session.visibilityState = 'visible-blurred'; session.dispatchEvent(new Event('visibilitychange'));
+    await new Promise(r => setTimeout(r, 500));
+    session.visibilityState = 'visible'; session.dispatchEvent(new Event('visibilitychange'));
+    await new Promise(r => setTimeout(r, 3000));
+    vrlog.end();
+    return { lines, asked };
+  });
+  assert.match(out.lines.join('\n'), /VR visibility -> visible at [\d.]+ s \(covered 0\.\d s\)/);
+  assert.deepEqual(out.asked, ['vrended']);
+  await page.close();
+});

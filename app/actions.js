@@ -7,6 +7,7 @@ const { log, currentRef } = require('./log');
 const { webUrl } = require('./requests');
 const { clipboard, focusAppWindow, focusOwnChrome } = require('./windows');
 const { openSteamVRDesktop, hideSteamVRMenu } = require('./steamvr');
+const steamvrLog = require('./steamvr-log');
 const errors = require('./errors');
 const updates = require('./updates');
 const library = require('./library');
@@ -22,6 +23,9 @@ const interFont = () => interB64 || (interB64 = require('fs').readFileSync(path.
 
 function makeAppAction({ browser, exe, goHome, openPage, starting = () => null, stopStarting = () => {} }) {
   const startChrome = args => spawn(exe, args, { detached: true, stdio: 'ignore' }).unref();
+  // SteamVR's own log, read around each VR start (app/steamvr-log.js). Made on first use.
+  let vrWatch = null;
+  const watcher = () => vrWatch || (vrWatch = steamvrLog.makeWatcher());
 
   return async (action, arg) => {
     if (action === 'starting') return starting();   // asked by every page as it loads: not logged
@@ -37,7 +41,18 @@ function makeAppAction({ browser, exe, goHome, openPage, starting = () => null, 
       return 'ok';
     }
     if (action === 'thumbs') return thumbs.forUrls(arg);
-    if (action === 'vrstarted') { usage.counted(arg); return 'ok'; }   // a video started in VR, in this format
+    // A VR start, as the page goes through it. Around it the app copies SteamVR's side of the story
+    // into the log, so a VR that shows nothing can be explained afterwards (app/steamvr-log.js).
+    if (action === 'vrstarting') { watcher().mark(); return 'ok'; }   // just before asking for VR
+    if (action === 'vrstarted') {                                     // VR is on, in this format
+      usage.counted(arg);
+      setTimeout(() => watcher().report('4 s after VR started'), 4000);
+      return 'ok';
+    }
+    // The page's VR is still covered a few seconds in: is it the SteamVR menu, or did SteamVR take the
+    // view away from Chrome? Answers what went wrong ('' if SteamVR's log shows nothing wrong).
+    if (action === 'vrcheck') return watcher().report('VR still covered').problem;
+    if (action === 'vrended') { watcher().report('VR ended'); return 'ok'; }
     log('app button:', action);
 
     // App home (from VR: also show the desktop view, so you see the app's window in the headset).

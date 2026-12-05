@@ -20,6 +20,7 @@ const FILES = [
   'math.js',       // 3D math helpers, panel hit-testing
   'renderer.js',   // WebGL: the video as a screen or a 180/360 sphere
   'vr-menu.js',    // in-VR menu and help card
+  'vr-log.js',     // the VR player's log (launcher.log)
   'vr-session.js', // VR session, controllers, frame loop
   'panel.js',      // the page panel and site helpers
   'starting.js',   // the Starting VR cover while the app starts VR for you
