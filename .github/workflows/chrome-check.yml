@@ -12,6 +12,9 @@ on:
   schedule:
     - cron: '0 9 * * *'   # every day, 09:00 UTC
   workflow_dispatch:       # or by hand: Actions → this workflow → Run workflow
+  push:                    # and when this file changes, to check the check itself
+    branches: [main]
+    paths: ['.github/workflows/chrome-check.yml']
 
 permissions:
   contents: read
