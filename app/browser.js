@@ -9,6 +9,12 @@ const { makeAppAction } = require('./actions');
 const { allowVideoReading } = require('./video-access.js');
 const errors = require('./errors');
 const pageScript = require('../page');
+const { VR_SITES } = require('./vr-videos');
+
+// Sites known to have their own VR mode (the home screen's "use the site's own VR button" group).
+// Framecast doesn't start VR by itself there, so the Starting VR cover offers Chrome straight away.
+const OWN_VR = new Set(VR_SITES.filter(g => /own VR/i.test(g.group)).flatMap(g => g.items.map(i => new URL(i[1]).hostname)));
+const ownVR = url => { try { return OWN_VR.has(new URL(url).hostname); } catch { return false; } };
 
 function launchOptions(exe) {
   return ({
@@ -92,7 +98,9 @@ async function run(browser, wanted, exe, welcome) {
   };
   // While the app waits to start VR for a video you sent: its format, for the page's Starting VR cover.
   let starting = null;
-  const appAction = makeAppAction({ browser, exe, goHome, openPage, starting: () => starting });
+  // stopStarting: you chose to open the page in your own Chrome from the Starting VR cover.
+  const stopStarting = () => { autoRun++; starting = null; log('Starting VR: opened in Chrome instead'); };
+  const appAction = makeAppAction({ browser, exe, goHome, openPage, starting: () => starting, stopStarting });
 
   // Every page gets the page script and the app's functions it calls.
   const setup = async page => {
@@ -133,7 +141,7 @@ async function run(browser, wanted, exe, welcome) {
       log('asked before opening a link to', new URL(req.url).hostname);
       return;
     }
-    if (!req.tune) starting = { mode: req.mode || '' };   // the page shows Starting VR… until VR starts (page/starting.js)
+    if (!req.tune) starting = { mode: req.mode || '', ownVR: ownVR(req.url) };   // the page shows Starting VR… until VR starts (page/starting.js)
     if (req.kind === 'video') {
       const q = new URLSearchParams({ video: req.url, t: String(req.t), title: req.title, page: req.page || '', mode: req.mode || '', picked: req.picked ? '1' : '' });
       await page.goto(START + '?' + q.toString());

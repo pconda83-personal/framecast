@@ -2,7 +2,7 @@
 // waits to start VR for a video you sent, so the page loading behind it (and its video stuttering
 // while it buffers) stays out of sight. It goes when VR starts, or when the app stops waiting.
 // One part of the page script: page/index.js joins the parts, in order, into one function.
-  function showStarting({ mode }) {
+  function showStarting({ mode, ownVR }) {
     const m = MODES.find(x => x.id === mode);
     loadInter();
     const cover = document.createElement('div');
@@ -25,6 +25,10 @@
       .fmt { display: flex; align-items: center; gap: 10px; font-weight: 600; padding: 8px 14px; border-radius: 999px; background: rgba(255,255,255,.08); }
       .bar { width: 260px; height: 6px; border-radius: 999px; background: rgba(255,255,255,.12); overflow: hidden; }
       .bar div { width: 0; height: 6px; background: #2563EB; transition: width 12s cubic-bezier(.1,.7,.3,1); }
+      .own { display: none; flex-direction: column; align-items: center; gap: 12px; margin-top: 10px; padding: 18px 24px; max-width: 460px;
+             text-align: center; border-radius: 20px; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.14); }
+      .own.on { display: flex; }
+      .own button { font: inherit; font-weight: 600; color: #fff; background: #2563EB; border: 0; border-radius: 999px; padding: 10px 22px; cursor: pointer; }
     </style>
     <div class="all"><div class="bg"></div><div class="shade"></div>
       <div class="tile"><svg width="72" viewBox="150 150 1445 810"><defs><linearGradient id="c" x1="170" x2="1580" gradientUnits="userSpaceOnUse">
@@ -34,7 +38,24 @@
       <div class="muted">The video opens around you in a moment.</div>
       <div class="fmt">${m ? pic + m.short : 'Finding the format'}</div>
       <div class="bar"><div></div></div>
+      <div class="own"><span>This site has its own VR player. Open it in Chrome, then press its VR button.</span>
+        <button type="button">Open in Chrome</button></div>
     </div>`;
+    // The site's own VR mode: known in advance (ownVR, from the app), or spotted once its player loads.
+    const own = root.querySelector('.own');
+    own.querySelector('button').addEventListener('click', () => {
+      window.__xrvpApp('stopstarting').catch(() => {});
+      window.__xrvpApp('openinchrome', location.href).catch(() => {});
+      if (window.__xrvp.hideStarting) window.__xrvp.hideStarting();
+    });
+    const offer = () => own.classList.add('on');
+    if (ownVR) offer();
+    else {
+      const look = setInterval(() => {
+        if (!cover.isConnected) return clearInterval(look);
+        try { if (document.body && findSiteVRButton()) { offer(); clearInterval(look); } } catch {}
+      }, 1000);
+    }
     // Very early in a page's load there is no document yet to add it to: try again shortly.
     const add = () => document.documentElement ? document.documentElement.appendChild(cover) : setTimeout(add, 10);
     add();

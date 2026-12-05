@@ -385,6 +385,25 @@ test('Starting VR: a cover hides the page while the app starts VR, and goes when
   await page.close();
 });
 
+test('Starting VR: a site with its own VR mode gets Open in Chrome straight away', { skip }, async () => {
+  const page = await browser.newPage();
+  await page.evaluateOnNewDocument(() => {
+    window.__xrvpNoPanel = true; window.calls = [];
+    window.__xrvpApp = async (a, arg) => { if (a === 'starting') return { mode: '', ownVR: true }; window.calls.push([a, arg]); return 'ok'; };
+  });
+  await page.evaluateOnNewDocument(pageScript);
+  await page.goto(base + '/blank');
+  await page.waitForSelector('[data-xrvp-starting]');
+  const shown = await page.$eval('[data-xrvp-starting]', c => getComputedStyle(c.shadowRoot.querySelector('.own')).display);
+  assert.equal(shown, 'flex', 'the Open in Chrome offer shows');
+  await page.$eval('[data-xrvp-starting]', c => c.shadowRoot.querySelector('.own button').click());
+  const calls = await page.evaluate(() => window.calls.filter(c => c[0] !== 'font'));
+  assert.deepEqual(calls.map(c => c[0]), ['stopstarting', 'openinchrome']);
+  assert.match(calls[1][1], /\/blank$/, 'this page opens in your Chrome');
+  assert.equal(await page.$('[data-xrvp-starting]'), null, 'the cover goes');
+  await page.close();
+});
+
 test('Inter: the app hands its font to the page for the VR panels and the Starting VR cover', { skip }, async () => {
   const page = await browser.newPage();
   const font = fs.readFileSync(path.join(__dirname, '..', 'app', 'fonts', 'InterVariable.woff2')).toString('base64');

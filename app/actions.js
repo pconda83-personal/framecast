@@ -20,11 +20,12 @@ const thumbs = require('./thumbs');
 let interB64 = null;
 const interFont = () => interB64 || (interB64 = require('fs').readFileSync(path.join(ROOT, 'app', 'fonts', 'InterVariable.woff2')).toString('base64'));
 
-function makeAppAction({ browser, exe, goHome, openPage, starting = () => null }) {
+function makeAppAction({ browser, exe, goHome, openPage, starting = () => null, stopStarting = () => {} }) {
   const startChrome = args => spawn(exe, args, { detached: true, stdio: 'ignore' }).unref();
 
   return async (action, arg) => {
     if (action === 'starting') return starting();   // asked by every page as it loads: not logged
+    if (action === 'stopstarting') { stopStarting(); return 'ok'; }   // the cover's Open in Chrome
     if (action === 'font') return interFont();       // Inter, for the page script's cover and VR panels
     // Tile pictures (app/thumbs.js): a page asks for its picture to be taken; the home screen reads them.
     if (action === 'thumb') {
