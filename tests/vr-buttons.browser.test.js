@@ -222,7 +222,7 @@ test('steady start: the video waits, paused, until VR runs smoothly, then plays'
   await page.close();
 });
 
-test("recovery: the site's player dying opens the page again at the same moment; a third time in 5 minutes ends VR", { skip }, async () => {
+test("recovery: the site's player dying opens the page again at the same moment; failing again straight away, twice, ends VR", { skip }, async () => {
   const page = await startVR();
   await page.evaluate(() => { const v = document.querySelector('video'); v.currentTime = 12; });
   await settle(1500);
@@ -232,8 +232,14 @@ test("recovery: the site's player dying opens the page again at the same moment;
   assert.equal(arg.url, base + '/watch');
   assert.ok(arg.t >= 11 && arg.t <= 14, 'the moment it stopped, t = ' + arg.t);
   assert.equal(arg.mode, 'flat');
-  // Two restarts already in the last 5 minutes: this time VR ends and says why.
-  const second = await page.evaluate(() => { sessionStorage.setItem('xrvpRecovered', JSON.stringify([Date.now(), Date.now()])); return window.__xrvp.mayRecover(); });
-  assert.equal(second, false);
+  // Restarts each a minute apart (YouTube in the app's Chrome) go on; failing within 20 s of the last
+  // restart, twice in a row, stops. Another video counts on its own.
+  const answers = await page.evaluate(() => {
+    const may = (t, v = '/a') => window.__xrvp.mayRecover(t, v);
+    return [may(1000), may(61000), may(121000), may(181000),   // every minute: always
+      may(190000), may(199000),                               // two quick failures: the second is refused
+      may(200000, '/b')];                                     // a different video
+  });
+  assert.deepEqual(answers, [true, true, true, true, true, false, true]);
   await page.close();
 });

@@ -47,13 +47,23 @@ function makeAppAction({ browser, exe, goHome, openPage, starting = () => null, 
     // Skip ad (page/ads.js saw YouTube's Skip button): press it with a real mouse click, which YouTube
     // accepts (a click from page code it ignores). The app finds the button itself on that page, so a
     // page can't use this to click anything else.
+    // A real click lands on whatever is on top, and the Starting VR cover (page/starting.js) covers the
+    // whole page: it lets clicks through for that moment. Then it checks the button really went away.
     if (action === 'skipad') {
       const url = webUrl(arg);
       const page = url && (await browser.pages()).find(p => p.url() === url);
       const button = page && await page.$(SKIP_AD);
       if (!button || !(await button.evaluate(b => !!b.offsetParent))) return 'no button';   // none, or not shown yet
-      try { await button.click(); log('ad skipped on', url); return 'skipped'; }
-      catch (e) { log('ad skip failed:', e.message); return 'failed'; }
+      const coverClicks = on => page.evaluate(on => { const c = document.querySelector('[data-xrvp-starting]'); if (c) c.style.pointerEvents = on ? '' : 'none'; }, on);
+      try {
+        await coverClicks(false);
+        await button.click();
+        await new Promise(r => setTimeout(r, 500));
+        const gone = await page.evaluate(sel => { const b = document.querySelector(sel); return !b || !b.offsetParent; }, SKIP_AD);
+        log(gone ? 'ad skipped on' : 'ad Skip pressed but the ad is still there on', new URL(url).hostname);
+        return gone ? 'skipped' : 'not skipped';
+      } catch (e) { log('ad skip failed:', e.message); return 'failed'; }
+      finally { await coverClicks(true).catch(() => {}); }
     }
     // A VR start, as the page goes through it. Around it the app copies SteamVR's side of the story
     // into the log, so a VR that shows nothing can be explained afterwards (app/steamvr-log.js).

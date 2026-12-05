@@ -42,10 +42,14 @@
   const VR_WORDS = /\b(vr|webxr|cardboard|immersive)\b|enter.?vr|vr.?mode|vrmode|vrbutton|vr.?button/i;
   // Only a control in the video player counts: one on the video itself, never a link to another page.
   // (A recommended video titled "… VR180 …" isn't a VR button: taking it for one stopped YouTube
-  // videos from starting in VR.) Players drawn without a <video> (360° photo viewers) skip the overlap check.
+  // videos from starting in VR.) "On the video" means on the player around it, since many players put
+  // their buttons in a bar just below the picture. Players drawn without a <video> (360° photo viewers),
+  // or whose video has no size yet, skip the check.
   function findSiteVRButton() {
-    const main = pickVideo(), mv = main && main.getBoundingClientRect();
-    const onVideo = r => !mv || (r.left < mv.right && r.right > mv.left && r.top < mv.bottom && r.bottom > mv.top);
+    const main = pickVideo();
+    const player = main && (main.closest('[class*="player" i], [id*="player" i]') || main.parentElement || main);
+    const mv = player && player.getBoundingClientRect(), sized = mv && mv.width > 0 && mv.height > 0;
+    const onVideo = r => !sized || (r.left < mv.right && r.right > mv.left && r.top < mv.bottom && r.bottom > mv.top);
     const docs = [document];
     document.querySelectorAll('iframe, frame').forEach(f => { try { if (f.contentDocument) docs.push(f.contentDocument); } catch {} });
     for (const doc of docs) {

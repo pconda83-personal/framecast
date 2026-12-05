@@ -22,12 +22,16 @@ const PAGES = {
   // Like YouTube: a player, and a recommended video whose title says VR (not a VR button).
   '/vrlink': '<body><div style="position:relative;width:640px;height:360px"><video style="width:640px;height:360px"></video></div>' +
     '<a href="/watch?v=2" title="Alps 8K VR180" style="display:block;width:168px;height:94px">Alps 8K VR180</a></body>',
+  // A player whose VR button is in its control bar, just below the picture.
+  '/vrbar': '<body><div class="video-player" style="width:640px"><video style="display:block;width:640px;height:360px"></video>' +
+    '<div style="height:40px"><button aria-label="Enter VR" style="width:40px;height:30px">VR</button></div></div></body>',
   // A player with its own VR button on the video.
   '/vrbutton': '<body><div style="position:relative;width:640px;height:360px"><video style="width:640px;height:360px"></video>' +
     '<button aria-label="Enter VR" style="position:absolute;right:8px;bottom:8px;width:40px;height:30px">VR</button></div></body>',
-  // Like YouTube during an ad: its Skip button, hidden until the countdown ends. A click counts only if real.
+  // Like YouTube during an ad: its Skip button, hidden until the countdown ends. Only a real click
+  // skips the ad (the button goes away); a click from page code is ignored.
   '/ytad': '<body><div class="html5-video-player"><video></video>' +
-    '<button class="ytp-skip-ad-button" style="display:none" onclick="window.skipped = event.isTrusted ? &quot;real&quot; : &quot;from code&quot;">Skip</button></div></body>',
+    '<button class="ytp-skip-ad-button" style="display:none" onclick="window.skipped = event.isTrusted ? &quot;real&quot; : &quot;from code&quot;; if (event.isTrusted) this.style.display = &quot;none&quot;">Skip</button></div></body>',
   // Like YouTube with subtitles: its caption lines and CC button (pressing it flips aria-pressed).
   '/subs': '<body><div id="movie_player"><video></video>' +
     '<div class="ytp-caption-window-container"><div class="caption-visual-line"><span>Hello there</span></div>' +
@@ -399,8 +403,8 @@ test('Starting VR: a cover hides the page while the app starts VR, and goes when
   await page.close();
 });
 
-test('a site VR button: one on the video counts, a link to a video titled VR180 does not', { skip }, async () => {
-  for (const [path, want] of [['/vrlink', 'none'], ['/vrbutton', 'flex']]) {
+test('a site VR button: one on the video or its control bar counts, a link to a video titled VR180 does not', { skip }, async () => {
+  for (const [path, want] of [['/vrlink', 'none'], ['/vrbutton', 'flex'], ['/vrbar', 'flex']]) {
     const page = await browser.newPage();
     await page.evaluateOnNewDocument(() => { window.__xrvpNoPanel = true; window.__xrvpApp = async a => (a === 'starting' ? { mode: '', ownVR: false } : 'ok'); });
     await page.evaluateOnNewDocument(pageScript);
@@ -591,8 +595,19 @@ test("ads: the app presses YouTube's Skip with a real click, and does nothing wi
   await page.goto(base + '/ytad');
   assert.equal(await act('skipad', base + '/ytad'), 'no button');  // hidden: nothing to press
   await page.evaluate(() => { document.querySelector('.ytp-skip-ad-button').style.display = ''; });
+  // The Starting VR cover lies over the whole page (as on the headset test, 2026-12-05): the click
+  // must still reach the button, and the cover must take clicks again afterwards.
+  await page.evaluate(() => {
+    const c = Object.assign(document.createElement('div'), { style: 'position:fixed;inset:0;z-index:2147483647;background:#000' });
+    c.setAttribute('data-xrvp-starting', '');
+    document.body.append(c);
+  });
   assert.equal(await act('skipad', base + '/ytad'), 'skipped');
   assert.equal(await page.evaluate(() => window.skipped), 'real');
+  assert.equal(await page.evaluate(() => document.querySelector('[data-xrvp-starting]').style.pointerEvents), '', 'the cover is back as it was');
+  // A press that doesn't make the ad go away is reported as such, not as skipped.
+  await page.evaluate(() => { const b = document.querySelector('.ytp-skip-ad-button'); b.onclick = null; b.style.display = ''; });
+  assert.equal(await act('skipad', base + '/ytad'), 'not skipped');
   assert.equal(await act('skipad', base + '/blank'), 'no button');  // a page that isn't open
   await page.close();
 });

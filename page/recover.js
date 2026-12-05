@@ -8,8 +8,9 @@
   //
   // watchPlayer() notices that (checked once a second) and calls onDead(seconds), with the moment to
   // go back to. The session then asks the app to open the page again at that moment and start VR
-  // there (the 'reopen' action). At most twice in 5 minutes for one page, so a video that keeps
-  // failing stops with a message instead of starting over and over.
+  // there (the 'reopen' action). In the app's Chrome YouTube does this every minute or so, so there is
+  // no limit on how often; only a video that fails again within 20 s of a restart, twice in a row,
+  // stops with a message instead of starting over and over.
 
   // YouTube's error screen, when it shows.
   const siteError = () => {
@@ -17,14 +18,18 @@
     return e && e.offsetParent ? (e.innerText || '').split('\n')[0].trim() : '';
   };
 
-  // The player is dead when the site shows its error, or the video has had nothing loaded for 3 s in
-  // a row (it had a picture before). seconds: the last moment that played (YouTube remembers it too).
+  // The player is dead when the site shows its error, or the video has had nothing loaded and isn't
+  // loading anything, for 3 s in a row. (While a video loads, networkState is LOADING: a site switching
+  // to the next video, or Framecast reloading it in readable mode, isn't a dead player.)
+  // seconds: the last moment that played (YouTube remembers it too).
   function watchPlayer(video, signal, onDead) {
     let lastGood = video.currentTime || 0, emptyFor = 0, done = false;
     const timer = setInterval(() => {
       if (done) return;
+      const idle = video.networkState === video.NETWORK_EMPTY || video.networkState === video.NETWORK_NO_SOURCE;
       if (video.readyState >= 2 && video.currentTime > 0) { lastGood = video.currentTime; emptyFor = 0; }
-      else if (video.readyState === 0) emptyFor++;
+      else if (video.readyState === 0 && idle) emptyFor++;
+      else emptyFor = 0;
       const error = siteError();
       if (!error && emptyFor < 3) return;
       done = true;
@@ -35,11 +40,12 @@
     signal.addEventListener('abort', () => clearInterval(timer));
   }
 
-  // May this page be started again now? Counts the restarts of the last 5 minutes, per page, in
-  // sessionStorage (it survives the reload). Two are allowed.
-  function mayRecover(now = Date.now()) {
-    const key = 'xrvpRecovered', recent = JSON.parse(sessionStorage.getItem(key) || '[]').filter(t => now - t < 5 * 60000);
-    if (recent.length >= 2) return false;
-    sessionStorage.setItem(key, JSON.stringify([...recent, now]));
+  // May this video be started again now? No, if the last two restarts each failed again within 20 s
+  // (it isn't going to play). Kept per video address in sessionStorage, which survives the reload.
+  function mayRecover(now = Date.now(), video = location.pathname + location.search) {
+    const key = 'xrvpRecovered:' + video, last = JSON.parse(sessionStorage.getItem(key) || '{"at":0,"quick":0}');
+    const quick = last.at && now - last.at < 20000 ? last.quick + 1 : 0;   // failed again soon after the last restart
+    if (quick >= 2) return false;
+    sessionStorage.setItem(key, JSON.stringify({ at: now, quick }));
     return true;
   }

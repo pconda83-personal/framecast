@@ -35,7 +35,9 @@
     // Close the SteamVR menu first (you usually start from its desktop view), and only then start VR,
     // so SteamVR switches the view once. Closing it after VR started made it switch twice, the menu
     // and the video taking turns for the first second (the start flicker). Never closed again after.
-    await askApp('hidedash');
+    // At most 0.7 s: Chrome only starts VR within a few seconds of your click, and a busy SteamVR can
+    // keep vrcmd waiting much longer. VR starts anyway; the menu just may stay open.
+    await Promise.race([askApp('hidedash'), new Promise(r => setTimeout(r, 700))]);
     let session = null;
     const tryAR = localStorage.getItem('xrvpNoAR') !== '1' && await navigator.xr.isSessionSupported('immersive-ar').catch(() => false);
     if (tryAR) { try { session = await navigator.xr.requestSession('immersive-ar'); } catch (e) { vlog('AR session refused:', e.message); } }
@@ -85,7 +87,8 @@
     session.addEventListener('end', () => sessionDone.abort());
     quality = keepBestQuality(video, sessionDone.signal);
     // The site's player died (page/recover.js): open the page again at the same moment and start VR
-    // there. After two tries in 5 minutes, or on a page that can't be opened again, end VR and say why.
+    // there. If it keeps failing straight away (page/recover.js), or on a page that can't be opened
+    // again, end VR and say why.
     watchPlayer(video, sessionDone.signal, (at, why) => {
       vlog('site player stopped at', at.toFixed(1), 's:', why);
       if (!/^https?:$/.test(location.protocol) || !mayRecover()) {
