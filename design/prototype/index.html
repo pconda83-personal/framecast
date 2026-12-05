@@ -474,12 +474,11 @@ body.light #vfmtpick{background:rgba(246,247,250,var(--pa,.8));color:#14161C;bor
 <div id="pbar">
   <b>Prototype</b>
   <span class="muted">Start from:</span>
-  <button data-go="welcome">Just installed</button>
   <button data-go="chrome" class="on">Your Chrome</button>
   <button data-go="home">App home</button>
   <button data-go="vr">In the headset</button>
   <span class="sp"></span>
-  <label>Simulate <select id="sim"><option value="">nothing going wrong</option><option value="ad">an ad before the video</option><option value="fail">the video fails in VR</option><option value="off">the headset is off your head</option><option value="steamvr">SteamVR not running</option><option value="notrun">the app isn't running</option></select></label>
+  <label>Simulate <select id="sim"><option value="">nothing going wrong</option><option value="ad">an ad before the video</option><option value="fail">the video fails in VR</option><option value="off">the headset is off your head</option><option value="steamvr">SteamVR not running</option><option value="notrun">the app isn't running</option><option value="hasapp">you got the app first (welcome page)</option></select></label>
   <label>Theme <select id="theme"><option value="system">Match Windows</option><option value="light">Light</option><option value="dark">Dark</option></select></label>
   <label><input type="checkbox" id="hints" checked> Show hints</label>
 </div>
@@ -487,7 +486,7 @@ body.light #vfmtpick{background:rgba(246,247,250,var(--pa,.8));color:#14161C;bor
 
 <!-- 1. the user's own Chrome -->
 <section class="screen show" id="s-chrome" style="background:#F3F4F6;color:#111">
-  <div style="height:38px;background:#C9CDD3;display:flex;align-items:flex-end;gap:2px;padding:0 10px"><button class="ctab on" data-ct="video">ExampleTube · Iceland &amp; Beyond</button><button class="ctab" data-ct="news">Daily News · no video</button></div>
+  <div style="height:38px;background:#C9CDD3;display:flex;align-items:flex-end;gap:2px;padding:0 10px"><button class="ctab on" data-ct="video">ExampleTube · Iceland &amp; Beyond</button><button class="ctab" data-ct="news">Daily News · no video</button><button class="ctab" data-go-tab="welcome">Welcome to Framecast</button></div>
   <div class="cbar">
     <div class="curl" id="curl1">exampletube.com/watch?v=iceland</div>
     <button class="xicon" id="ext" aria-label="Framecast extension"><svg class="i" viewBox="0 0 24 24" style="color:#fff;width:20px;height:20px"><path d="M3 9a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2h-4l-3-3-3 3H5a2 2 0 0 1-2-2z"/></svg><span class="badge" id="badge"></span></button>
@@ -523,11 +522,14 @@ body.light #vfmtpick{background:rgba(246,247,250,var(--pa,.8));color:#14161C;bor
   </div>
 </section>
 
-<!-- 1c. extension: just installed (the welcome page opens once, on first install; extension/welcome.html) -->
+<!-- 1c. your Chrome, right after adding the extension: its welcome page opens in a new tab, once (extension/welcome.html).
+     Step 1 is ticked when the app is already running (Simulate: "you got the app first"). -->
 <section class="screen" id="s-welcome" style="background:#202124"><div class="bg a"></div><div class="bg b" style="opacity:0"></div><div class="bgshade"></div>
-  <div class="cbar" style="color:#111;position:relative;z-index:1"><div class="curl">Welcome to Framecast</div></div>
+  <div style="position:relative;z-index:1;height:38px;background:#C9CDD3;display:flex;align-items:flex-end;gap:2px;padding:0 10px"><button class="ctab" data-back-tab="video">ExampleTube · Iceland &amp; Beyond</button><button class="ctab" data-back-tab="news">Daily News · no video</button><button class="ctab on">Welcome to Framecast</button></div>
+  <div class="cbar" style="color:#111;position:relative;z-index:1"><div class="curl">chrome-extension://framecast/welcome.html</div><span class="xicon" aria-hidden="true"><svg class="i" viewBox="0 0 24 24" style="color:#fff;width:20px;height:20px"><path d="M3 9a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2h-4l-3-3-3 3H5a2 2 0 0 1-2-2z"/></svg></span></div>
+  <div class="hint" id="h-welcome" style="left:720px;top:8px">Opens by itself, once, right after you add the extension</div>
   <div class="glass" style="position:absolute;left:50%;top:50%;transform:translate(-50%,-46%);width:720px;border-radius:30px;padding:40px 44px;display:flex;flex-direction:column;gap:26px">
-    <div style="display:flex;align-items:center;gap:20px"><div style="width:72px;height:72px;flex:none;border-radius:22px;background:linear-gradient(160deg,#3B82F6,#1E40AF);display:flex;align-items:center;justify-content:center"><svg class="i" viewBox="0 0 24 24" style="width:40px;height:40px;color:#fff"><path d="M3 9a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2h-4l-3-3-3 3H5a2 2 0 0 1-2-2z"/></svg></div><div><h1 style="margin:0;font-size:32px">Welcome to Framecast</h1><p class="muted" style="margin:0;font-size:17px">Watch any web video in VR, in one click.</p></div></div>
+    <div style="display:flex;align-items:center;gap:20px"><div style="width:72px;height:72px;flex:none;border-radius:22px;background:linear-gradient(160deg,#3B82F6,#1E40AF);display:flex;align-items:center;justify-content:center"><svg class="i" viewBox="0 0 24 24" style="width:40px;height:40px;color:#fff"><path d="M3 9a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2h-4l-3-3-3 3H5a2 2 0 0 1-2-2z"/></svg></div><div><h1 style="margin:0;font-size:32px">Welcome to Framecast</h1><p class="muted" style="margin:0;font-size:17px">You’ve added the Framecast button to Chrome. Here’s how to watch any web video in VR.</p></div></div>
     <div style="display:flex;gap:16px;align-items:flex-start"><span style="flex:none;width:32px;height:32px;border-radius:999px;background:var(--acc);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700">1</span><div><div style="font-size:19px;font-weight:700;margin:3px 0 6px">Get the Framecast app</div><div id="w-ok" style="display:none;color:#6EE7B7;font-weight:600">✓ Framecast is running on this PC</div><div id="w-get"><p class="muted" style="margin:0;font-size:17px">The button sends videos to the free Framecast app, which plays them in SteamVR. Windows 10 or 11.</p><button class="btn" id="w-download" style="margin-top:12px;height:44px;font-size:16px;padding:0 22px">Download Framecast</button><p class="muted" style="margin:10px 0 0;font-size:14px">Unzip it anywhere and open <b style="color:#fff">Framecast.exe</b> once: it sets itself up, no installer needed.</p></div></div></div>
     <div style="display:flex;gap:16px;align-items:flex-start"><span style="flex:none;width:32px;height:32px;border-radius:999px;background:var(--acc);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700">2</span><div><div style="font-size:19px;font-weight:700;margin:3px 0 6px">Pin the button</div><p class="muted" style="margin:0;font-size:17px">Click the puzzle piece next to the address bar, then the pin beside <b style="color:#fff">Framecast</b>.</p></div></div>
     <div style="display:flex;gap:16px;align-items:flex-start"><span style="flex:none;width:32px;height:32px;border-radius:999px;background:var(--acc);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700">3</span><div><div style="font-size:19px;font-weight:700;margin:3px 0 6px">Play a video and click the button</div><p class="muted" style="margin:0;font-size:17px">Framecast shows the format it found, then casts it to your headset after 4 seconds. Point at the card to stop it, or change the format first.</p></div></div>
@@ -859,8 +861,8 @@ $('#hints').onchange=hints;
 
 function go(s){
   st.screen=s; if(s!=='vr' && typeof ctrlsUI==='function') $('#ctrls').style.display='none'; $$('.screen').forEach(x=>x.classList.toggle('show',x.id==='s-'+s));
-  $$('#pbar [data-go]').forEach(b=>b.classList.toggle('on',b.dataset.go===s || (s==='page'&&b.dataset.go==='home')));
-  if(s==='vr'){ enterVR(); if(typeof pinned==='function' && pinned()) setTimeout(lockNote, 600); } if(s==='home') renderHome(); if(s==='chrome') resetChrome(); if(s==='welcome') welcomeApp(false);
+  $$('#pbar [data-go]').forEach(b=>b.classList.toggle('on',b.dataset.go===s || (s==='page'&&b.dataset.go==='home') || (s==='welcome'&&b.dataset.go==='chrome')));
+  if(s==='vr'){ enterVR(); if(typeof pinned==='function' && pinned()) setTimeout(lockNote, 600); } if(s==='home') renderHome(); if(s==='chrome') resetChrome(); if(s==='welcome') welcomeApp(sim('hasapp'));
   hints();
 }
 $$('#pbar [data-go]').forEach(b=>b.onclick=()=>{ if(b.dataset.go==='vr') st.from='app'; go(b.dataset.go); });
@@ -896,7 +898,7 @@ function send(){
     startVR();
   },1000);
 }
-$$('.ctab').forEach(t=>t.onclick=()=>{ st.ctab=t.dataset.ct; $$('.ctab').forEach(x=>x.classList.toggle('on',x===t));
+$$('.ctab[data-ct]').forEach(t=>t.onclick=()=>{ st.ctab=t.dataset.ct; $$('#s-chrome .ctab').forEach(x=>x.classList.toggle('on',x===t));
   $('#ct-news').style.display = st.ctab==='news'?'block':'none'; $('#ct-video').style.display = st.ctab==='news'?'none':'block';
   $('#curl1').textContent = st.ctab==='news' ? 'dailynews.example/museum-space-wing' : 'exampletube.com/watch?v=iceland'; resetChrome(); });
 // No video on this page: the button simply opens the app home.
@@ -917,9 +919,14 @@ $('#ext').onclick=()=>{
 };
 $('#startapp').onclick=startVR;
 // Welcome page: "Download" stands in for getting and starting the app (step 1 then shows it running);
-// opening the page shows step 1 as not done yet. Over the soft colour field, like the app's pages.
+// opening it shows step 1 not done yet, unless Simulate says you got the app first (then it's running).
+// Over the soft colour field, like the extension's real page.
 function welcomeApp(running){ setBg(['#1E3A8A','#0F766E']); $('#w-ok').style.display = running ? 'block' : 'none'; $('#w-get').style.display = running ? 'none' : 'block'; }
 $('#w-download').onclick=()=>setTimeout(()=>welcomeApp(true), 900);
+$('#sim').addEventListener('change', ()=>{ if(st.screen==='welcome') welcomeApp(sim('hasapp')); });
+// It's a tab in your Chrome: the Welcome tab opens it, and the other tabs go back to their pages.
+$$('[data-go-tab]').forEach(t=>t.onclick=()=>go('welcome'));
+$$('[data-back-tab]').forEach(t=>t.onclick=()=>{ go('chrome'); $(`.ctab[data-ct="${t.dataset.backTab}"]`).click(); });
 function startVR(){
   if(sim('steamvr') && !st.vrOn){
     modal(`<div style="display:flex;gap:12px"><div style="width:40px;height:40px;border-radius:12px;background:rgba(245,158,11,.22);color:#FCD34D;display:flex;align-items:center;justify-content:center;font-weight:800;flex:none">!</div><div><b style="font-size:20px">Your headset isn't ready</b><div class="muted" style="font-size:14px;margin-top:4px">SteamVR isn't running, so there's nowhere to show the video yet. Turn on your headset, then start SteamVR.</div></div></div><div style="display:flex;gap:10px;justify-content:flex-end"><button class="pill" id="m-no" style="color:#fff">Not now</button><button class="btn" id="m-start">Start SteamVR</button></div>`);
