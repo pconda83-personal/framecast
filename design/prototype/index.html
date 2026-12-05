@@ -972,7 +972,7 @@ function showInstall(step){
   if(step===0){   // the download page, in your Chrome
     html = chromeTop('framecast.app/download', 'Download Framecast') + box(820, `
       <div style="display:flex;align-items:center;gap:18px">${LOGO(64)}<div><h1 style="margin:0;font-size:30px">Get Framecast</h1><p class="muted" style="margin:0;font-size:16px">Free, for Windows 10 and 11 with SteamVR. Which version would you like?</p></div></div>
-      <div style="display:flex;gap:16px">${Object.entries(VERSIONS).map(([k,x])=>`<button class="pick ${k===st.channel?'on':''}" data-chan="${k}"><span class="tag">${x.tag}</span><b style="font-size:20px">${x.name}</b><span class="muted" style="font-size:14px">${x.text}</span></button>`).join('')}</div>
+      <div style="display:flex;gap:16px">${Object.entries(VERSIONS).map(([k,x])=>`<button class="pick ${k===st.channel?'on':''}" data-pickver="${k}"><span class="tag">${x.tag}</span><b style="font-size:20px">${x.name}</b><span class="muted" style="font-size:14px">${x.text}</span></button>`).join('')}</div>
       <div style="display:flex;align-items:center;gap:16px"><button class="btn" id="i-dl">Download ${v.name}</button><span class="muted" style="font-size:14px">${v.file} · you can have both, side by side</span></div>`);
   } else if(step===1){   // Windows: unzip, open, and Windows' warning for a new app
     html = chromeTop('framecast.app/download', 'Download Framecast') + `
@@ -986,6 +986,7 @@ function showInstall(step){
       <div style="display:flex;align-items:center;gap:18px">${LOGO(64)}<div><h1 style="margin:0;font-size:28px">Setting up ${v.name}</h1><p class="muted" style="margin:0;font-size:15px">Only for your Windows account. No installer, no admin password.</p></div></div>
       <div id="i-ticks" style="display:flex;flex-direction:column;gap:12px">${items.map(t=>`<div class="tick"><b>✓</b>${t}</div>`).join('')}</div>
       ${beta?'<p class="muted" style="margin:0;font-size:14px">Beta keeps its own history and favourites, apart from the normal app.</p>':''}
+      <p class="muted" style="margin:0;font-size:14px">Framecast sends anonymous usage counts to help improve it. You can turn this off in Settings.</p>
       <div><button class="btn" id="i-next" style="visibility:hidden">Next: add the Chrome button</button></div>`);
   } else {   // the Chrome Web Store: the button that matches the app
     html = chromeTop('chromewebstore.google.com/detail/' + (beta?'framecast-beta':'framecast'), 'Chrome Web Store') + box(760, `
@@ -994,7 +995,7 @@ function showInstall(step){
   }
   $('#inst').innerHTML = html;
   if(step===0){
-    $$('[data-chan]').forEach(b=>b.onclick=()=>{ st.channel=b.dataset.chan; showInstall(0); });
+    $$('[data-pickver]').forEach(b=>b.onclick=()=>{ st.channel=b.dataset.pickver; showInstall(0); });
     $('#i-dl').onclick=()=>{ $('#i-dl').textContent='Downloading…'; setTimeout(()=>showInstall(1), 900); };
   }
   if(step===1){ $('#i-run').onclick=()=>showInstall(2); $('#i-dont').onclick=()=>showInstall(0); }
@@ -1463,6 +1464,7 @@ $('#v-fav').onclick = () => { const k = vrFavKey(); toggleFav(k); vrUI(); vrToas
 // Likes count right away and anonymously: the app sends the video's link and title with a random
 // install number (never who you are), so each install counts once per video. No accounts.
 const shareLikes = () => store.get('xrvp-sharelikes') !== 'off';
+const usageOn = () => store.get('xrvp-usage') !== 'off';   // anonymous daily counts: on unless turned off
 function toggleLike(){ const ti = TOP.findIndex(v => v[0] === st.title), had = st.likes.has(st.title);
   if (had) st.likes.delete(st.title); else st.likes.set(st.title, 'sent');
   if (ti >= 0 && shareLikes()) LIKES[ti] += had ? -1 : 1;
@@ -1568,7 +1570,8 @@ function settingsPage(){
             `<div style="display:flex;gap:8px;align-items:center">${pinSet() ? (st.unlocked ? '<button class="vc setbtn" id="set-lock">Lock now</button>' : '<button class="vc setbtn" id="set-unlock">Unlock</button>') : ''}${sw('adultpin', pinSet())}</div>`) : '')
         + row('Spotted automatically', 'Framecast pre-marks a site as 18+ when the site labels itself adult (the RTA label or an adult rating tag on the page) or is on a public list of adult sites. These follow the same rules: never on Home, only in the 18+ tab.', '<span class="muted" style="font-size:13px;white-space:nowrap">Always on</span>')
         + row('Sites you marked 18+', marked().length ? marked().join(' · ') : 'None yet. Use “Mark this site as 18+” on any site’s page.', marked().length ? `<button class="vc setbtn" id="set-unmark">Clear</button>` : ''))}
-      ${card('Privacy', row('Share my likes anonymously', 'Counts your likes in Most liked. Sends only the video link and title with a random install number, never who you are.', sw('sharelikes', shareLikes()))
+      ${card('Privacy', row('Help improve Framecast', 'Send anonymous counts once a day: how many videos you cast, in which formats, and which version you have. Never what you watch. <u id="set-usagewhat" style="cursor:pointer">What’s sent</u>', sw('usage', usageOn()))
+        + row('Share my likes anonymously', 'Counts your likes in Most liked. Sends only the video link and title with a random install number, never who you are.', sw('sharelikes', shareLikes()))
         + row('Keep an error log', 'Stays on this PC. Nothing is sent unless you press Report a problem.', sw('log', store.get('xrvp-log') !== 'off'))
         + row('Error log', 'See what was recorded', `<button class="vc setbtn" id="set-logs">Open folder</button>`))}
       ${card('About', row('Framecast 1.4.0', 'Windows · works with Chrome and Microsoft Edge', `<button class="vc setbtn" id="set-uninst" style="background:#B42318">Uninstall</button>`))}
@@ -1588,6 +1591,7 @@ function wireExtras(){
     else if (k === 'adultpin') { if (pinSet()) { askPin(() => { store.set('xrvp-adultpin', ''); st.unlocked = false; renderHome(); }); } else setPin(); return; }
     else if (k === 'direct') { store.set('xrvp-direct', direct() ? 'off' : 'on'); }
     else if (k === 'sharelikes') { store.set('xrvp-sharelikes', shareLikes() ? 'off' : 'on'); }
+    else if (k === 'usage') { store.set('xrvp-usage', usageOn() ? 'off' : 'on'); }
     else store.set('xrvp-log', store.get('xrvp-log') === 'off' ? 'on' : 'off');
     renderHome(); });
   { const u = $('#set-unmark'); if (u) u.onclick = () => { store.set('xrvp-marked', '[]'); renderHome(); }; }
@@ -1595,6 +1599,8 @@ function wireExtras(){
   { const l = $('#set-lock'); if (l) l.onclick = () => { st.unlocked = false; renderHome(); }; }
   $$('[data-theme]').forEach(b => b.onclick = () => { store.set('xrvp-theme', b.dataset.theme); themeUI(); renderHome(); });
   $$('[data-chan]').forEach(b => b.onclick = () => { store.set('xrvp-channel', b.dataset.chan); renderHome(); });
+  // What the daily note holds, in full (PRIVACY.md says the same)
+  const uw = $('#set-usagewhat'); if (uw) uw.onclick = () => { modal(`<b style="font-size:20px">What’s sent once a day</b><div class="muted" style="font-size:14px;line-height:1.6">A random install number (not linked to you or this PC) · the app version, and Normal or Beta · how many videos you cast that day, and in which formats (flat, 3D, 180°, 360°) · the extension version.<br><br><b style="color:#fff">Never:</b> what you watch, video links or titles, sites, your name, account or internet history.</div><div style="display:flex;justify-content:flex-end"><button class="btn" id="m-ok">OK</button></div>`); $('#m-ok').onclick = closeModal; };
   const w = $('#set-walk'); if (w) w.onclick = () => { store.set('xrvp-walk', ''); w.textContent = '✓ Next time in VR'; };
   const lg = $('#set-logs'); if (lg) lg.onclick = () => { modal(`<b style="font-size:20px">Error log</b><div class="muted" style="font-size:14px">Opens <b style="color:#fff">%LOCALAPPDATA%\\Framecast\\errors.jsonl</b> in File Explorer. It's a plain text file you can read.</div><div style="display:flex;justify-content:flex-end"><button class="btn" id="m-ok">OK</button></div>`); $('#m-ok').onclick = closeModal; };
   const un = $('#set-uninst'); if (un) un.onclick = () => {
