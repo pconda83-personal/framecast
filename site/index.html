@@ -243,11 +243,16 @@ footer a { color: var(--t2); text-decoration: none; }
 .ctrls dd { margin: 0; color: var(--t2, #cfd3dc); }
 .ctrl-card { margin-top: 40px; padding: 24px; }
 .ctrl-pic { width: 100%; height: auto; display: block; }
-.ctrl-pic .b { fill: #1d212b; stroke: rgba(255,255,255,.38); stroke-width: 2; } .ctrl-pic .dim { opacity: .5; }
-.ctrl-pic .ln { stroke: rgba(140,180,255,.6); stroke-width: 1.5; fill: none; } .ctrl-pic .dot { fill: var(--acc-h); }
-.ctrl-pic .key { fill: var(--acc); } .ctrl-pic .kt { fill: #fff; font: 700 16px Inter, system-ui, sans-serif; text-anchor: middle; }
-.ctrl-pic .t1 { fill: var(--t1); font: 500 18px Inter, system-ui, sans-serif; } .ctrl-pic .t2 { fill: rgba(236,239,245,.55); font: 400 15px Inter, system-ui, sans-serif; }
-.ctrl-pic .hd { fill: var(--t3); font: 600 15px Inter, system-ui, sans-serif; text-anchor: middle; letter-spacing: .04em; }
+.ctrl-pic .well { fill: #0d0f14; stroke: rgba(255,255,255,.12); stroke-width: 2; }
+.ctrl-pic .cap { stroke: rgba(255,255,255,.25); stroke-width: 1.5; } .ctrl-pic .dim { opacity: .6; }
+.ctrl-pic .bring { fill: none; stroke: var(--acc); stroke-width: 5; }
+.ctrl-pic .badge { fill: var(--acc); stroke: rgba(255,255,255,.5); stroke-width: 1.5; }
+.ctrl-pic .bt { fill: #fff; font: 800 20px Inter, system-ui, sans-serif; text-anchor: middle; }
+.ctrl-pic .sm { font-size: 16px; } .ctrl-pic .xs { font-size: 11px; } .ctrl-pic .xs2 { font-size: 13px; letter-spacing: .06em; }
+.ctrl-pic .ln { stroke: rgba(140,180,255,.7); stroke-width: 1.5; fill: none; } .ctrl-pic .dot2 { fill: var(--acc-h); }
+.ctrl-pic .tt { fill: var(--t1); font: 600 20px Inter, system-ui, sans-serif; }
+.ctrl-pic .t2 { fill: rgba(236,239,245,.55); font: 400 17px Inter, system-ui, sans-serif; }
+.ctrl-pic .hd { fill: var(--t3); font: 600 14px Inter, system-ui, sans-serif; text-anchor: middle; letter-spacing: .12em; }
 .ctrls { display: none; }   /* the lists: on phones, where the picture would be too small */
 @media (max-width: 760px) { .ctrl-card { display: none; } .ctrls { display: grid; grid-template-columns: 1fr; } }
 </style>
@@ -389,75 +394,69 @@ footer a { color: var(--t2); text-decoration: none; }
     <h2 class="reveal d1">Made around its controllers.</h2>
     <p class="lead reveal d2">Framecast uses every button on the Steam Frame controllers, and its passthrough to show your room. Other headsets have about half as many controls, so Framecast is for Steam Frame only.</p>
     <!-- Quick reference: the controls in docs/CONTROLS.md . The picture is our own drawing
-         (made by a script from the button positions in SteamVR's layout files), not Valve's artwork. -->
+         (made by scripts/site-controllers/: the outline and button spots come from SteamVR's layout files), not Valve's artwork. -->
 
-    <div class="glass ctrl-card reveal d3"><svg viewBox="0 0 1400 560" role="img" aria-labelledby="ctrl-t" class="ctrl-pic">
-<title id="ctrl-t">The Steam Frame controllers from above, with what each button does in Framecast</title>
-<g class="ctl"><ellipse cx="586" cy="133" rx="104" ry="90" fill="none" stroke="rgba(255,255,255,.32)" stroke-width="6"/><rect x="505" y="191" width="110" height="290" rx="49" fill="none" stroke="rgba(255,255,255,.32)" stroke-width="6"/><ellipse cx="586" cy="133" rx="104" ry="90" fill="#12141b"/><rect x="505" y="191" width="110" height="290" rx="49" fill="#12141b"/>
-<circle cx="632" cy="150" r="32" class="b"/><circle cx="632" cy="150" r="19" class="b"/>
-<circle cx="574" cy="188" r="12" class="b dim"/>
-<path d="M542 109h18v15h15v18h-15v15h-18v-15h-15v-18h15z" class="b"/>
-<rect x="589" y="104" width="18" height="12" rx="6" class="b"/>
-</g>
-<path d="M598 40 L375 50" class="ln"/><circle cx="598" cy="40" r="3.5" class="dot"/>
-<rect x="255" y="34" width="120" height="32" rx="16" class="key"/><text x="315" y="56" class="kt">Trigger</text>
-<text x="243" y="56" text-anchor="end" class="t1">Point and click</text>
-<text x="243" y="80" text-anchor="end" class="t2">underneath</text>
-<path d="M551 133 L375 133" class="ln"/><circle cx="551" cy="133" r="3.5" class="dot"/>
-<rect x="283" y="117" width="92" height="32" rx="16" class="key"/><text x="329" y="139" class="kt">D-pad</text>
-<text x="271" y="139" text-anchor="end" class="t1">← start again (twice: previous)</text>
-<text x="271" y="163" text-anchor="end" class="t2">→ next video · ↑↓ format</text>
-<path d="M598 110 L375 195" class="ln"/><circle cx="598" cy="110" r="3.5" class="dot"/>
-<rect x="341" y="179" width="34" height="32" rx="16" class="key"/><text x="358" y="201" class="kt">⧉</text>
-<text x="329" y="201" text-anchor="end" class="t1">Controls help</text>
-<path d="M632 150 L375 257" class="ln"/><circle cx="632" cy="150" r="3.5" class="dot"/>
-<rect x="283" y="241" width="92" height="32" rx="16" class="key"/><text x="329" y="263" class="kt">Stick</text>
-<text x="271" y="263" text-anchor="end" class="t1">←→ rotate 90°</text>
-<text x="271" y="287" text-anchor="end" class="t2">↑↓ bigger / smaller · click: reset</text>
-<path d="M615 266 L375 319" class="ln"/><circle cx="615" cy="266" r="3.5" class="dot"/>
-<rect x="297" y="303" width="78" height="32" rx="16" class="key"/><text x="336" y="325" class="kt">Grip</text>
-<text x="285" y="325" text-anchor="end" class="t1">Hold and move:</text>
-<text x="285" y="349" text-anchor="end" class="t2">look around</text>
-<text x="560" y="552" class="hd">Left</text>
-<g class="ctl"><ellipse cx="874" cy="133" rx="104" ry="90" fill="none" stroke="rgba(255,255,255,.32)" stroke-width="6"/><rect x="845" y="191" width="110" height="290" rx="49" fill="none" stroke="rgba(255,255,255,.32)" stroke-width="6"/><ellipse cx="874" cy="133" rx="104" ry="90" fill="#12141b"/><rect x="845" y="191" width="110" height="290" rx="49" fill="#12141b"/>
-<circle cx="828" cy="150" r="32" class="b"/><circle cx="828" cy="150" r="19" class="b"/>
-<circle cx="886" cy="188" r="12" class="b dim"/>
-<circle cx="912" cy="150" r="13" class="b"/>
-<circle cx="935" cy="127" r="13" class="b"/>
-<circle cx="883" cy="133" r="13" class="b"/>
-<circle cx="906" cy="110" r="13" class="b"/>
-<rect x="853" y="104" width="18" height="12" rx="6" class="b"/>
-</g>
-<path d="M862 40 L1085 50" class="ln"/><circle cx="862" cy="40" r="3.5" class="dot"/>
-<rect x="1085" y="34" width="120" height="32" rx="16" class="key"/><text x="1145" y="56" class="kt">Trigger</text>
-<text x="1217" y="56" text-anchor="start" class="t1">Point and click</text>
-<text x="1217" y="80" text-anchor="start" class="t2">underneath</text>
-<path d="M906 110 L1085 112" class="ln"/><circle cx="906" cy="110" r="3.5" class="dot"/>
-<rect x="1085" y="96" width="34" height="32" rx="16" class="key"/><text x="1102" y="118" class="kt">Y</text>
-<text x="1131" y="118" text-anchor="start" class="t1">♡ Favourite</text>
-<path d="M935 127 L1085 174" class="ln"/><circle cx="935" cy="127" r="3.5" class="dot"/>
-<rect x="1085" y="158" width="34" height="32" rx="16" class="key"/><text x="1102" y="180" class="kt">B</text>
-<text x="1131" y="180" text-anchor="start" class="t1">Show / hide menu</text>
-<text x="1131" y="204" text-anchor="start" class="t2">hold: leave VR</text>
-<path d="M862 110 L1085 236" class="ln"/><circle cx="862" cy="110" r="3.5" class="dot"/>
-<rect x="1085" y="220" width="34" height="32" rx="16" class="key"/><text x="1102" y="242" class="kt">☰</text>
-<text x="1131" y="242" text-anchor="start" class="t1">Show / hide menu</text>
-<text x="1131" y="266" text-anchor="start" class="t2">hold: leave VR</text>
-<path d="M912 150 L1085 298" class="ln"/><circle cx="912" cy="150" r="3.5" class="dot"/>
-<rect x="1085" y="282" width="34" height="32" rx="16" class="key"/><text x="1102" y="304" class="kt">A</text>
-<text x="1131" y="304" text-anchor="start" class="t1">Play / pause</text>
-<path d="M883 133 L1085 360" class="ln"/><circle cx="883" cy="133" r="3.5" class="dot"/>
-<rect x="1085" y="344" width="34" height="32" rx="16" class="key"/><text x="1102" y="366" class="kt">X</text>
-<text x="1131" y="366" text-anchor="start" class="t1">👍 Like</text>
-<path d="M828 150 L1085 422" class="ln"/><circle cx="828" cy="150" r="3.5" class="dot"/>
-<rect x="1085" y="406" width="92" height="32" rx="16" class="key"/><text x="1131" y="428" class="kt">Stick</text>
-<text x="1189" y="428" text-anchor="start" class="t1">←→ back / forward 10 s</text>
-<text x="1189" y="452" text-anchor="start" class="t2">↑↓ volume · click: reset view</text>
-<path d="M845 266 L1085 484" class="ln"/><circle cx="845" cy="266" r="3.5" class="dot"/>
-<rect x="1085" y="468" width="78" height="32" rx="16" class="key"/><text x="1124" y="490" class="kt">Grip</text>
-<text x="1175" y="490" text-anchor="start" class="t1">Hold and move:</text>
-<text x="1175" y="514" text-anchor="start" class="t2">look around</text>
-<text x="900" y="552" class="hd">Right · runs the player</text>
+    <div class="glass ctrl-card reveal d3"><svg viewBox="0 0 1600 565" role="img" aria-labelledby="ctrl-t" class="ctrl-pic">
+<title id="ctrl-t">Both Steam Frame controllers from above, with what each button does in Framecast</title>
+<defs><linearGradient id="cb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a2e38"/><stop offset=".55" stop-color="#191c23"/><stop offset="1" stop-color="#191c23" stop-opacity="0"/></linearGradient><linearGradient id="cs" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="rgba(255,255,255,.35)"/><stop offset=".6" stop-color="rgba(255,255,255,.18)"/><stop offset="1" stop-color="rgba(255,255,255,0)"/></linearGradient><radialGradient id="bt" cx=".4" cy=".35" r=".7"><stop offset="0" stop-color="#3a3f4b"/><stop offset="1" stop-color="#14161c"/></radialGradient></defs>
+<path d="M1007.9 65.1 L1048.9 65.1 L1051.1 67.3 L1077.0 69.4 L1109.4 80.2 L1141.8 97.5 L1174.2 127.7 L1185.0 142.9 L1195.8 166.6 L1204.5 201.2 L1202.3 242.2 L1198.0 259.5 L1189.3 276.8 L1178.5 309.2 L1174.2 341.6 L1172.1 343.7 L1172.1 358.9 L1169.9 361.0 L1169.9 378.3 L1167.7 380.5 L1165.6 443.1 L1163.4 445.3 L1165.6 626.7 L1163.4 628.9 L1161.3 685.0 L1159.1 687.2 L1154.8 723.9 L1146.1 754.1 L1137.5 773.6 L1126.7 790.9 L1115.9 801.7 L1094.3 812.5 L1066.2 812.5 L1057.6 810.3 L1038.1 799.5 L1027.3 788.7 L1014.4 767.1 L1003.6 730.4 L1001.4 702.3 L999.3 700.1 L999.3 680.7 L997.1 678.5 L997.1 652.6 L994.9 650.5 L994.9 620.2 L992.8 618.1 L992.8 585.7 L990.6 583.5 L990.6 551.1 L988.5 548.9 L986.3 503.6 L979.8 499.3 L956.1 497.1 L951.7 490.6 L953.9 488.5 L953.9 464.7 L956.1 462.5 L956.1 425.8 L964.7 412.9 L960.4 408.5 L936.6 404.2 L919.3 397.7 L874.0 371.8 L850.2 348.1 L837.3 328.6 L826.5 302.7 L822.1 285.4 L822.1 274.6 L820.0 272.5 L820.0 233.6 L822.1 231.4 L822.1 218.5 L826.5 201.2 L837.3 173.1 L856.7 142.9 L884.8 114.8 L912.9 95.3 L956.1 75.9 L990.6 67.3 L1005.7 67.3Z" fill="url(#cb)" stroke="url(#cs)" stroke-width="2"/>
+<path d="M1000 73 L1275 25" class="ln"/><circle cx="1275" cy="25" r="3" class="dot2"/>
+<path d="M1081 160 L1275 111" class="ln"/><circle cx="1275" cy="111" r="3" class="dot2"/>
+<path d="M1135 192 L1275 175" class="ln"/><circle cx="1275" cy="175" r="3" class="dot2"/>
+<path d="M1000 160 L1275 239" class="ln"/><circle cx="1275" cy="239" r="3" class="dot2"/>
+<path d="M1038 203 L1275 303" class="ln"/><circle cx="1275" cy="303" r="3" class="dot2"/>
+<path d="M1092 235 L1275 367" class="ln"/><circle cx="1275" cy="367" r="3" class="dot2"/>
+<path d="M935 235 L1275 431" class="ln"/><circle cx="1275" cy="431" r="3" class="dot2"/>
+<path d="M967 451 L1275 495" class="ln"/><circle cx="1275" cy="495" r="3" class="dot2"/>
+<circle cx="935" cy="235" r="65" class="well"/><circle cx="935" cy="235" r="43" fill="url(#bt)" class="cap"/><circle cx="935" cy="235" r="43" class="bring"/>
+<rect x="959" y="61" width="81" height="24" rx="12" class="badge"/><text x="1000" y="78" class="bt xs2">TRIGGER</text>
+<rect x="940" y="439" width="54" height="24" rx="12" class="badge"/><text x="967" y="456" class="bt xs2">GRIP</text>
+<circle cx="1043" cy="305" r="22" fill="url(#bt)" class="cap dim"/>
+<circle cx="1092" cy="235" r="24" class="badge"/><text x="1092" y="242" class="bt">A</text>
+<circle cx="1135" cy="192" r="24" class="badge"/><text x="1135" y="199" class="bt">B</text>
+<circle cx="1038" cy="203" r="24" class="badge"/><text x="1038" y="210" class="bt">X</text>
+<circle cx="1081" cy="160" r="24" class="badge"/><text x="1081" y="167" class="bt">Y</text>
+<rect x="983" y="149" width="34" height="22" rx="11" class="badge"/><text x="1000" y="166" class="bt sm">☰</text>
+<text x="1291" y="32" text-anchor="start" class="tt">Point and click</text>
+<text x="1291" y="56" text-anchor="start" class="t2">trigger, underneath</text>
+<text x="1291" y="118" text-anchor="start" class="tt">♡ Favourite</text>
+<text x="1291" y="182" text-anchor="start" class="tt">Show / hide menu</text>
+<text x="1291" y="206" text-anchor="start" class="t2">hold: leave VR</text>
+<text x="1291" y="246" text-anchor="start" class="tt">Show / hide menu</text>
+<text x="1291" y="270" text-anchor="start" class="t2">hold: leave VR</text>
+<text x="1291" y="310" text-anchor="start" class="tt">👍 Like</text>
+<text x="1291" y="374" text-anchor="start" class="tt">Play / pause</text>
+<text x="1291" y="438" text-anchor="start" class="tt">Skip 10 s ←→ · volume ↑↓</text>
+<text x="1291" y="462" text-anchor="start" class="t2">click: reset view</text>
+<text x="1291" y="502" text-anchor="start" class="tt">Hold to look around</text>
+<text x="1291" y="526" text-anchor="start" class="t2">grip</text>
+<text x="1016" y="551" class="hd">RIGHT · RUNS THE PLAYER</text>
+<path d="M551.1 65.1 L592.1 65.1 L594.3 67.3 L609.4 67.3 L611.5 69.4 L628.8 71.6 L661.2 82.4 L706.6 108.3 L741.1 140.7 L754.1 158.0 L771.4 194.7 L777.9 218.5 L777.9 233.6 L780.0 235.7 L780.0 270.3 L777.9 272.5 L775.7 294.1 L764.9 324.3 L747.6 350.2 L728.2 369.7 L706.6 384.8 L669.9 402.1 L639.6 408.5 L635.3 412.9 L643.9 428.0 L646.1 494.9 L635.3 499.3 L620.2 499.3 L613.7 503.6 L611.5 512.2 L611.5 544.6 L609.4 546.8 L609.4 579.2 L607.2 581.3 L607.2 613.7 L605.1 615.9 L600.7 698.0 L598.6 700.1 L598.6 715.3 L596.4 717.4 L592.1 747.7 L583.5 771.4 L579.1 775.7 L572.7 788.7 L561.9 799.5 L551.1 806.0 L531.6 812.5 L505.7 812.5 L486.3 803.8 L471.1 788.7 L456.0 760.6 L443.1 715.3 L440.9 689.3 L438.7 687.2 L438.7 669.9 L436.6 667.7 L436.6 637.5 L434.4 635.3 L436.6 451.7 L434.4 449.6 L434.4 408.5 L432.3 406.4 L430.1 361.0 L427.9 358.9 L427.9 345.9 L425.8 343.7 L425.8 330.8 L423.6 328.6 L421.5 311.3 L402.0 259.5 L395.5 231.4 L395.5 199.0 L397.7 196.9 L399.9 177.4 L408.5 155.8 L423.6 129.9 L449.5 104.0 L484.1 82.4 L523.0 69.4 L548.9 67.3Z" fill="url(#cb)" stroke="url(#cs)" stroke-width="2"/>
+<path d="M600 73 L325 73" class="ln"/><circle cx="325" cy="73" r="3" class="dot2"/>
+<path d="M600 160 L325 160" class="ln"/><circle cx="325" cy="160" r="3" class="dot2"/>
+<path d="M514 203 L325 224" class="ln"/><circle cx="325" cy="224" r="3" class="dot2"/>
+<path d="M665 235 L325 288" class="ln"/><circle cx="325" cy="288" r="3" class="dot2"/>
+<path d="M633 451 L325 451" class="ln"/><circle cx="325" cy="451" r="3" class="dot2"/>
+<circle cx="665" cy="235" r="65" class="well"/><circle cx="665" cy="235" r="43" fill="url(#bt)" class="cap"/><circle cx="665" cy="235" r="43" class="bring"/>
+<rect x="560" y="61" width="81" height="24" rx="12" class="badge"/><text x="600" y="78" class="bt xs2">TRIGGER</text>
+<rect x="606" y="439" width="54" height="24" rx="12" class="badge"/><text x="633" y="456" class="bt xs2">GRIP</text>
+<circle cx="557" cy="305" r="22" fill="url(#bt)" class="cap dim"/>
+<rect x="583" y="149" width="34" height="22" rx="11" class="badge"/><text x="600" y="166" class="bt sm">⧉</text>
+<path d="M501 160h26v30h30v26h-30v30h-26v-30h-30v-26h30z" class="badge"/>
+<text x="514" y="176" class="bt xs">▲</text>
+<text x="514" y="236" class="bt xs">▼</text>
+<text x="485" y="208" class="bt xs">◀</text>
+<text x="543" y="208" class="bt xs">▶</text>
+<text x="309" y="80" text-anchor="end" class="tt">Point and click</text>
+<text x="309" y="104" text-anchor="end" class="t2">trigger, underneath</text>
+<text x="309" y="167" text-anchor="end" class="tt">Controls help</text>
+<text x="309" y="231" text-anchor="end" class="tt">← start again (twice: previous)</text>
+<text x="309" y="255" text-anchor="end" class="t2">→ next video · ↑↓ format</text>
+<text x="309" y="295" text-anchor="end" class="tt">Rotate 90° ←→ · size ↑↓</text>
+<text x="309" y="319" text-anchor="end" class="t2">click: reset view</text>
+<text x="309" y="458" text-anchor="end" class="tt">Hold to look around</text>
+<text x="309" y="482" text-anchor="end" class="t2">grip</text>
+<text x="584" y="551" class="hd">LEFT</text>
 </svg></div>
     <div class="ctrls reveal d3" id="controls">
       <div class="glass"><h3>Right controller</h3><p class="sub">Runs the player</p><dl>

@@ -111,23 +111,29 @@ test('every App home button asks the app for the right thing', { skip }, async t
   }
 });
 
+// Wait until the page's address passes ok (a slow build machine can take a while to navigate).
+async function urlWhen(page, ok, ms = 20000) {
+  for (const end = Date.now() + ms; Date.now() < end && !ok(page.url());) await new Promise(r => setTimeout(r, 100));
+  return page.url();
+}
+
 test('Paste puts the copied link in the box; Cast opens it', { skip }, async () => {
   const page = await openHome();
   await clickId(page, 'paste');
   assert.ok(page.url().startsWith('file:'), 'Paste alone opens nothing');
-  await Promise.all([page.waitForNavigation({ timeout: 5000 }).catch(() => {}), page.evaluate(() => document.querySelector('#f .btn:not(.alt)').click())]);
-  assert.equal(page.url(), 'https://example.com/watch?v=1');
+  await page.evaluate(() => document.querySelector('#f .btn:not(.alt)').click());
+  assert.equal(await urlWhen(page, u => u.startsWith('http')), 'https://example.com/watch?v=1');
   await page.close();
 });
 
 test('a link from outside: Open goes there, Cancel stays home', { skip }, async () => {
   let page = await openHome('?confirm=' + encodeURIComponent('https://example.com/v') + '&kind=page');
-  await Promise.all([page.waitForNavigation({ timeout: 5000 }).catch(() => {}), clickId(page, 'confirmok')]);
-  assert.equal(page.url(), 'https://example.com/v');
+  await clickId(page, 'confirmok');
+  assert.equal(await urlWhen(page, u => u.startsWith('http')), 'https://example.com/v');
   await page.close();
   page = await openHome('?confirm=' + encodeURIComponent('https://example.com/v') + '&kind=page');
-  await Promise.all([page.waitForNavigation({ timeout: 5000 }).catch(() => {}), clickId(page, 'confirmno')]);
-  assert.equal(new URL(page.url()).search, '', 'back to plain App home');
+  await clickId(page, 'confirmno');
+  assert.equal(new URL(await urlWhen(page, u => !u.includes('?'))).search, '', 'back to plain App home');
   await page.close();
 });
 
