@@ -237,11 +237,15 @@
     session.addEventListener('squeeze', e => { if (wasDrag(e)) return; st.menu ? (st.menu = null) : showMenu(null); });
     // Close the SteamVR menu you started from. At most once every 2 seconds: SteamVR covers and
     // uncovers the video several times while it switches over, and closing it on each of those
-    // made the start flicker.
+    // made the start flicker. But one close can come too early and the menu stays, so while it
+    // still covers the video in the first 10 seconds, it tries again (every 2 seconds).
     const closeSteamVRMenu = () => {
       if (!window.__xrvpApp || performance.now() - st.dashAt < 2000) return;
       st.dashAt = performance.now();
       window.__xrvpApp('hidedash').catch(() => {});
+      setTimeout(() => {
+        if (active && session.visibilityState !== 'visible' && performance.now() - st.startedAt < 10000) closeSteamVRMenu();
+      }, 2100);
     };
     session.addEventListener('visibilitychange', () => {
       vlog('VR visibility ->', session.visibilityState);

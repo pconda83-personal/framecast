@@ -40,7 +40,12 @@
   }
   // A VR / goggles button in the site's own video player (it starts the site's own VR mode).
   const VR_WORDS = /\b(vr|webxr|cardboard|immersive)\b|enter.?vr|vr.?mode|vrmode|vrbutton|vr.?button/i;
+  // Only a control in the video player counts: one on the video itself, never a link to another page.
+  // (A recommended video titled "… VR180 …" isn't a VR button: taking it for one stopped YouTube
+  // videos from starting in VR.) Players drawn without a <video> (360° photo viewers) skip the overlap check.
   function findSiteVRButton() {
+    const main = pickVideo(), mv = main && main.getBoundingClientRect();
+    const onVideo = r => !mv || (r.left < mv.right && r.right > mv.left && r.top < mv.bottom && r.bottom > mv.top);
     const docs = [document];
     document.querySelectorAll('iframe, frame').forEach(f => { try { if (f.contentDocument) docs.push(f.contentDocument); } catch {} });
     for (const doc of docs) {
@@ -53,6 +58,9 @@
         if (!VR_WORDS.test(text)) continue;
         const r = el.getBoundingClientRect();
         if (r.width < 8 || r.height < 8 || r.width > 220 || r.height > 120) continue;   // must be a visible, button-sized thing
+        const href = el.tagName === 'A' ? (el.getAttribute('href') || '') : '';
+        if (href && !/^(#|javascript:)/i.test(href)) continue;   // a link to another page
+        if (doc === document && !onVideo(r)) continue;          // not on the video
         return el;
       }
     }

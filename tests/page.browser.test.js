@@ -19,6 +19,12 @@ let browser, server, base;
 // Little pages served from this PC; the app folder too, for start.html.
 const PAGES = {
   '/blank': '<title>Test</title><body></body>',
+  // Like YouTube: a player, and a recommended video whose title says VR (not a VR button).
+  '/vrlink': '<body><div style="position:relative;width:640px;height:360px"><video style="width:640px;height:360px"></video></div>' +
+    '<a href="/watch?v=2" title="Alps 8K VR180" style="display:block;width:168px;height:94px">Alps 8K VR180</a></body>',
+  // A player with its own VR button on the video.
+  '/vrbutton': '<body><div style="position:relative;width:640px;height:360px"><video style="width:640px;height:360px"></video>' +
+    '<button aria-label="Enter VR" style="position:absolute;right:8px;bottom:8px;width:40px;height:30px">VR</button></div></body>',
   '/novideo': '<title>Hello</title><body><p>Nothing to watch here.</p></body>',
   '/embed': '<title>Blog</title><body><iframe src="https://player.invalid/embed/1" width="640" height="360" allow="autoplay; fullscreen"></iframe></body>',
   '/robot': '<title>Just a moment...</title><body>Checking your browser</body>',
@@ -383,6 +389,20 @@ test('Starting VR: a cover hides the page while the app starts VR, and goes when
   await page.evaluate(() => window.__xrvp.hideStarting());
   assert.equal(await page.$('[data-xrvp-starting]'), null);
   await page.close();
+});
+
+test('a site VR button: one on the video counts, a link to a video titled VR180 does not', { skip }, async () => {
+  for (const [path, want] of [['/vrlink', 'none'], ['/vrbutton', 'flex']]) {
+    const page = await browser.newPage();
+    await page.evaluateOnNewDocument(() => { window.__xrvpNoPanel = true; window.__xrvpApp = async a => (a === 'starting' ? { mode: '', ownVR: false } : 'ok'); });
+    await page.evaluateOnNewDocument(pageScript);
+    await page.goto(base + path);
+    await page.waitForSelector('[data-xrvp-starting]');
+    await new Promise(r => setTimeout(r, 1600));   // the cover looks once a second
+    const shown = await page.$eval('[data-xrvp-starting]', c => getComputedStyle(c.shadowRoot.querySelector('.own')).display);
+    assert.equal(shown, want, path);
+    await page.close();
+  }
 });
 
 test('Starting VR: a site with its own VR mode gets Open in Chrome straight away', { skip }, async () => {

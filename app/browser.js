@@ -165,7 +165,8 @@ async function run(browser, wanted, exe, welcome) {
     while (run === autoRun && Date.now() < until) {
       await new Promise(r => setTimeout(r, 250));   // check often: VR starts the moment the video is ready
       if (run !== autoRun) return;
-      const ready = await page.evaluate(() => !!(window.__xrvp && window.__xrvp.autoReady && window.__xrvp.autoReady())).catch(() => false);
+      const ready = await page.evaluate(() => window.__xrvp && (window.__xrvp.session ? 'in vr' : !!(window.__xrvp.autoReady && window.__xrvp.autoReady()))).catch(() => false);
+      if (ready === 'in vr') { starting = null; log('auto VR: VR is already on'); return; }   // started another way (Go straight to VR, you)
       if (ready) {
         const ok = await page.evaluate(() => window.__xrvp.autoGo()).catch(e => { log('auto VR failed:', e.message); return false; });
         log(ok ? 'started VR automatically' : 'auto VR: not ready after all');
