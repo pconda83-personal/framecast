@@ -34,8 +34,16 @@ jobs:
       - name: Code checks
         run: npm run lint
 
+      # Each test has 2 minutes (package.json), so a stuck one fails by name instead of using up the run.
       - name: Tests
-        run: npm test
+        shell: bash
+        run: npm test 2>&1 | tee test-output.txt
+
+      # Failing tests as error notes on the run's summary page, readable without opening the log.
+      - name: List the failing tests
+        if: failure()
+        shell: bash
+        run: grep -E '^\s*not ok|^\s*error:' test-output.txt | head -40 | sed 's/^ */::error title=Failing test::/' || true
 
       - name: Build the release ZIPs (normal app and Beta)
         env:
