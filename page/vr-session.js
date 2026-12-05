@@ -102,8 +102,27 @@
     // most videos have 30 frames a second; copying the full picture on every headset frame made VR
     // miss frames (and SteamVR flicker) while the page was busy loading. If the browser never tells
     // us about new frames (frames.seen stays old), it falls back to copying whenever the time moved.
-    const frames = { fresh: true, seen: 0 };
-    const onVideoFrame = () => { frames.fresh = true; frames.seen = performance.now(); if (active) video.requestVideoFrameCallback(onVideoFrame); };
+    const frames = { fresh: true, seen: 0, count: 0 };
+    const onVideoFrame = () => { frames.fresh = true; frames.seen = performance.now(); frames.count++; if (active) video.requestVideoFrameCallback(onVideoFrame); };
+
+    // For finding flicker: for the first 30 seconds, one log line a second with how many headset
+    // frames were drawn, how many came late (over 20 ms apart: at least one frame missed), the worst
+    // gap, how many new video frames arrived, and whether SteamVR covered the player. Plus the video
+    // stalling or changing size. All of it goes to launcher.log on this PC only.
+    const timing = { start: 0, sec: 0, last: 0, n: 0, late: 0, worst: 0, video: 0 };
+    function frameTiming(t) {
+      if (!timing.start) timing.start = timing.sec = t;
+      if (timing.last) { const gap = t - timing.last; timing.n++; if (gap > 20) timing.late++; timing.worst = Math.max(timing.worst, gap); }
+      timing.last = t;
+      if (t - timing.sec < 1000 || t - timing.start > 31000) return;
+      vlog(`timing ${Math.round((t - timing.start) / 1000)}s: frames ${timing.n}, late ${timing.late}, worst ${Math.round(timing.worst)} ms,`,
+        `video frames ${frames.count - timing.video}, ${session.visibilityState}, video ${video.videoWidth}x${video.videoHeight} ready ${video.readyState}`);
+      Object.assign(timing, { sec: t, n: 0, late: 0, worst: 0, video: frames.count });
+    }
+    const quiet = new AbortController();   // removes these when the session ends
+    session.addEventListener('end', () => quiet.abort());
+    for (const ev of ['waiting', 'stalled', 'resize', 'playing'])
+      video.addEventListener(ev, () => { if (performance.now() - st.startedAt < 31000) vlog('video', ev, video.videoWidth + 'x' + video.videoHeight); }, { signal: quiet.signal });
     if (video.requestVideoFrameCallback) video.requestVideoFrameCallback(onVideoFrame);
 
     // This video's web page and title, for Like / Favourite. A video file played on the app's own
@@ -351,6 +370,7 @@
     function onFrame(t, frame) {
       if (!active) return;
       session.requestAnimationFrame(onFrame);
+      frameTiming(t);
       const pose = frame.getViewerPose(ref);
       if (!pose) return;
       lastHead = pose.transform;
