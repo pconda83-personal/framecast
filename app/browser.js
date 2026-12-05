@@ -23,6 +23,13 @@ function launchOptions(exe) {
       '--hide-crash-restore-bubble',
       '--start-maximized',
       '--autoplay-policy=no-user-gesture-required',
+      // Keep drawing the window and playing at full speed even when Chrome thinks something covers it
+      // (SteamVR's desktop view, the headset taking over). Without these the window could open blank
+      // until you moved it, and the video could slow down while you watch in VR.
+      '--disable-features=CalculateNativeWinOcclusion',
+      '--disable-backgrounding-occluded-windows',
+      '--disable-renderer-backgrounding',
+      '--disable-background-timer-throttling',
       // Browser security stays on. Reading the picture of a video from another site (needed for VR)
       // is allowed narrowly instead: see allowVideoReading().
       // An app window: no tabs or address bar, just Framecast (dark until the first page loads).
