@@ -103,7 +103,7 @@ Where things are:
 
 ## Support Framecast
 
-Framecast is free. If you enjoy it, you can support it on [GitHub Sponsors](https://github.com/sponsors/pconda83-personal), or with **♥ Donate now** on the app's About & donate page.
+Framecast is a personal project, vibe coded with an AI coding assistant and tested in a real headset. It's free, and you never have to pay. If you'd like more features sooner, a sponsorship on [GitHub Sponsors](https://github.com/sponsors/pconda83-personal) (or **♥ Donate now** on the app's About & donate page) is appreciated and goes into building them.
 
 ## License
 
