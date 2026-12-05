@@ -8,6 +8,9 @@ const http = require('http');
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'xrvp-test-'));
 process.env.LOCALAPPDATA = tmp;
 process.env.XRVP_LOG = path.join(tmp, 'test.log');
+// The extension port: one of this test's own (normally 47810), so a Framecast running on this PC
+// doesn't make the extension-port checks skip.
+process.env.XRVP_PORT = '47895';
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -41,6 +44,8 @@ test('a second launch hands its link to the running app, and the ports check who
   const extFree = await portFree(EXT_PORT);
   const got = [];
   const server = listen(r => got.push(r));
+  // Always close both servers, even when a check fails: an open server keeps this file running forever.
+  t.after(async () => { await close(server); if (server.extension.listening) await close(server.extension); });
   await until(() => fs.existsSync(path.join(tmp, 'Framecast', 'instance.json')));
 
   assert.equal(await handOver({ url: 'https://example.com/v', t: 3 }), true);
@@ -62,9 +67,10 @@ test('a second launch hands its link to the running app, and the ports check who
     await until(() => got.length > 1);
     assert.equal(got[1].url, 'https://ok.com/v');
 
-    // /ping says it's Framecast and which message version it speaks (the extension compares it)
+    // /ping says it's Framecast, which message version it speaks (the extension compares it) and
+    // whether a newer app is out (none known in this test)
     const ping = await get(EXT_PORT, '/ping', 'chrome-extension://' + extensionId());
-    assert.deepEqual({ ...JSON.parse(ping.body), version: 'x' }, { app: 'framecast', version: 'x', protocol: PROTOCOL });
+    assert.deepEqual({ ...JSON.parse(ping.body), version: 'x' }, { app: 'framecast', version: 'x', protocol: PROTOCOL, update: null });
     // That request had no version (an older extension): the log says to update the older one
     assert.match(logText(), /extension and app versions differ: extension old/);
     // The extension that talked is remembered, also on disk (for after a restart)
@@ -72,8 +78,6 @@ test('a second launch hands its link to the running app, and the ports check who
     assert.equal(JSON.parse(fs.readFileSync(path.join(tmp, 'Framecast', 'extension.json'), 'utf8')).origin, 'chrome-extension://' + extensionId());
     assert.match(logText(), /pages go back to extension/);
   }
-  await close(server);
-  if (server.extension.listening) await close(server.extension);
 });
 
 test('only our own extensions are remembered for sending pages back', () => {
