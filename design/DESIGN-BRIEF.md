@@ -10,8 +10,8 @@ that draw them. `store/` has the Chrome Web Store images.
 
 ## What the product is
 
-A free Windows app that plays web videos in a VR headset (Steam Frame, Valve Index, Quest through
-SteamVR). People watch 180°/360° VR videos, 3D movies and normal videos on a big virtual screen.
+A free Windows app that plays web videos in a Steam Frame headset (through
+SteamVR; Steam Frame only, as it uses all of its controller buttons). People watch 180°/360° VR videos, 3D movies and normal videos on a big virtual screen.
 
 How people use it:
 1. In their normal Chrome they play a video and click the **extension** button → the video opens in the

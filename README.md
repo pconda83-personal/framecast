@@ -4,7 +4,7 @@
 
 <p align="center"><b>Watch any web video in your VR headset.</b><br>
 Play a video in Chrome, click one button, and it's around you in SteamVR: flat, 3D, 180° or 360°.<br>
-Free and open source, for Windows and any SteamVR headset (Steam Frame, Valve Index, Quest with Link, and others).</p>
+Free and open source, for Windows and Steam Frame. Built around its controllers and passthrough, so it's for Steam Frame only.</p>
 
 <p align="center"><a href="../../releases"><b>⬇ Download Framecast</b></a> · <a href="#install-about-5-minutes">How to install</a> · <a href="#questions">Questions</a></p>
 

@@ -37,7 +37,7 @@ In the headset
 • See your real room around the video (passthrough), resize the screen, adjust 3D depth, rotate sideways videos
 • A home page full of VR video sites, 360° tours and 3D trailers
 
-Works with Steam Frame, Valve Index, Quest (Link / Air Link / Virtual Desktop) and other SteamVR headsets.
+Built for Steam Frame (it uses all of its controller buttons and its passthrough); other headsets aren't supported.
 DRM-protected services such as Netflix and Disney+ can't be shown in VR.
 
 Privacy: nothing is collected. The extension only passes the page and video you click on to the app on your own PC.

@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Framecast: any web video, in your VR headset</title>
-<meta name="description" content="Play a video in Chrome, click Framecast, and watch it in your SteamVR headset. Flat, 3D, 180° and 360°. Free for Windows.">
+<title>Framecast: any web video, in your Steam Frame</title>
+<meta name="description" content="Built for Steam Frame. Play a video in Chrome, click Framecast, and watch it in your headset. Flat, 3D, 180° and 360°. Free for Windows.">
 <link rel="canonical" href="https://pconda83-personal.github.io/framecast/">
 <!-- The card shown when the link is shared (Discord, Slack, Facebook, X…) -->
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://pconda83-personal.github.io/framecast/">
-<meta property="og:title" content="Framecast: any web video, in your VR headset">
-<meta property="og:description" content="Play a video in Chrome, click Framecast, and watch it in your SteamVR headset. Free for Windows.">
+<meta property="og:title" content="Framecast: any web video, in your Steam Frame">
+<meta property="og:description" content="Built for Steam Frame. Play a video in Chrome, click Framecast, and watch it in your headset. Free for Windows.">
 <meta property="og:image" content="https://pconda83-personal.github.io/framecast/img/vr-menu.png">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="img/icon.png">
@@ -169,6 +169,7 @@ section { padding: 120px 0; position: relative; }
 /* 6. headsets, 7. privacy, 8. open source */
 .chips { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; margin-top: 40px; }
 .chip { padding: 12px 20px; border-radius: 99px; background: var(--s2); border: 1px solid var(--line2); font-weight: 600; }
+.chip-main { background: var(--grad, linear-gradient(90deg, #22d3ee, #6366f1, #d946ef)); border-color: transparent; color: #fff; }
 .split { display: grid; grid-template-columns: 1fr 1fr; gap: 60px; align-items: center; }
 .list { list-style: none; padding: 0; margin: 26px 0 0; display: grid; gap: 14px; }
 .list li { display: flex; gap: 12px; color: var(--t2); }
@@ -247,7 +248,7 @@ footer a { color: var(--t2); text-decoration: none; }
 <section class="hero">
   <div class="wrap grid2">
     <div>
-      <p class="eyebrow reveal">For SteamVR on Windows</p>
+      <p class="eyebrow reveal">Built for Steam Frame · on Windows</p>
       <h1 class="reveal d1">Any web video.<br><span class="grad">In your headset.</span></h1>
       <p class="lead reveal d2">Play a video in Chrome, click the Framecast button, and it opens around you in VR, right where you left off. Flat, 3D, 180° or 360°.</p>
       <div class="cta reveal d3">
@@ -351,10 +352,10 @@ footer a { color: var(--t2); text-decoration: none; }
 <!-- 6. headsets -->
 <section>
   <div class="wrap center">
-    <p class="eyebrow reveal">Works with</p>
-    <h2 class="reveal d1">Your SteamVR headset.</h2>
-    <p class="lead reveal d2">If it runs SteamVR on a Windows PC, Framecast plays on it.</p>
-    <div class="chips reveal d3"><span class="chip">Steam Frame</span><span class="chip">Valve Index</span><span class="chip">Quest with Link, Air Link or Virtual Desktop</span><span class="chip">Other SteamVR headsets</span></div>
+    <p class="eyebrow reveal">Built for Steam Frame</p>
+    <h2 class="reveal d1">Made around its controllers.</h2>
+    <p class="lead reveal d2">Framecast uses every button on the Steam Frame controllers, and its passthrough to show your room. Other headsets have about half as many controls, so Framecast is for Steam Frame only.</p>
+    <div class="chips reveal d3"><span class="chip chip-main">★ Steam Frame</span><span class="chip">Windows 10 or 11 PC</span><span class="chip">SteamVR</span><span class="chip">Chrome or Edge</span></div>
   </div>
 </section>
 
@@ -395,8 +396,9 @@ footer a { color: var(--t2); text-decoration: none; }
   <div class="wrap" style="max-width:860px">
     <div class="center"><p class="eyebrow reveal">Questions</p><h2 class="reveal d1">Good to know</h2></div>
     <div class="reveal d2" style="margin-top:40px">
-      <details><summary>What do I need?</summary><p>A Windows 10 or 11 PC with SteamVR and a headset, and Google Chrome or Microsoft Edge. Framecast is two parts: the free app for your PC and a button for Chrome.</p></details>
+      <details><summary>What do I need?</summary><p>A Steam Frame, a Windows 10 or 11 PC with SteamVR, and Google Chrome or Microsoft Edge. Framecast is two parts: the free app for your PC and a button for Chrome.</p></details>
       <details><summary>How do I install it?</summary><p>Download it, unzip it anywhere and open Framecast.exe once: it sets itself up for your Windows account, no installer or admin password. Then add the Chrome button. Windows may warn about a new app the first time: choose More info, then Run anyway.</p></details>
+      <details><summary>Does it work with other headsets?</summary><p>No. Framecast is built around the Steam Frame's controllers and passthrough; other headsets have about half as many controls, so many of its features wouldn't work.</p></details>
       <details><summary>Which sites work?</summary><p>Most sites with a normal video player, including YouTube and VR video sites. If a site needs you to sign in or prove you're not a robot, Framecast sends you back to your own Chrome to do that first.</p></details>
       <details><summary>Does it download videos?</summary><p>No. Framecast opens the site's own page in its own window and shows it in VR. It doesn't host, copy or download anything.</p></details>
       <details><summary>Is it really free?</summary><p>Yes, with no ads and no account. You can sponsor it on GitHub if you'd like to support it.</p></details>
@@ -438,7 +440,7 @@ footer a { color: var(--t2); text-decoration: none; }
     <a href="https://github.com/pconda83-personal/framecast/blob/main/PRIVACY.md">Privacy</a>
     <a href="https://github.com/sponsors/pconda83-personal">Sponsor</a>
     <a href="#contact">Contact</a>
-    <span style="margin-left:auto">Framecast only links to videos. Site names belong to their owners.</span>
+    <span style="margin-left:auto">Framecast only links to videos. Site names belong to their owners. Steam Frame and SteamVR are trademarks of Valve; Framecast isn't made or endorsed by Valve.</span>
   </div>
 </footer>
 
