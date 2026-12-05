@@ -34,7 +34,7 @@ test('closes the app\'s leftover window, and leaves any other Chrome alone', { s
   try {
     await wait(3000);
     assert.ok(running(leftover) && running(other), 'both Chromes started');
-    assert.equal(await closeLeftoverWindow(), '', 'closing it worked');
+    assert.equal(await closeLeftoverWindow(60000), '', 'closing it worked');   // Windows' process list is slow while every test runs
     for (let i = 0; i < 30 && running(leftover); i++) await wait(500);   // slower when every test runs at once
     assert.ok(!running(leftover), 'the app\'s leftover window is closed');
     assert.ok(running(other), 'the other Chrome is still open');

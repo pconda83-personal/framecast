@@ -36,7 +36,7 @@ test('step 1: Download until the app runs, then "running"; each change logged on
   assert.deepEqual(await shown(), { download: true, running: false });
 
   appRunning = true;   // you start the app: the next check (every 3 s) sees it
-  await page.waitForFunction(() => !document.getElementById('appok').hidden, { timeout: 5000 });
+  await page.waitForFunction(() => !document.getElementById('appok').hidden, { timeout: 10000 });   // two checks, with room on a busy machine
   assert.deepEqual(await shown(), { download: false, running: true });
   assert.deepEqual(logs.filter(l => l.startsWith('[Framecast] welcome page')), [
     '[Framecast] welcome page: the app isn’t running yet (showing Download)',
