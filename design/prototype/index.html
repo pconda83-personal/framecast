@@ -175,8 +175,8 @@ body{-webkit-font-smoothing:antialiased;font-feature-settings:"cv11","ss01"}
 .search input{flex:1;background:transparent;border:0;outline:0;color:var(--t1);font:inherit;font-size:14px}
 .search input::placeholder{color:var(--t3)}
 .search kbd{font:600 11px Inter,sans-serif;color:var(--t3);border:1px solid var(--line2);border-radius:6px;padding:3px 6px}
-#s-home .btn,#s-page .btn,#scrim .btn,#s-notrun .btn{height:40px;padding:0 18px;border-radius:10px;background:var(--acc);font-size:14px;font-weight:600;box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 1px 2px rgba(0,0,0,.3);gap:8px;transition:background .15s}
-#s-home .btn:hover,#s-page .btn:hover,#scrim .btn:hover,#s-notrun .btn:hover{background:var(--acc-h)}
+#s-home .btn,#s-page .btn,#scrim .btn,#s-notrun .btn,#s-welcome .btn{height:40px;padding:0 18px;border-radius:10px;background:var(--acc);font-size:14px;font-weight:600;box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 1px 2px rgba(0,0,0,.3);gap:8px;transition:background .15s}
+#s-home .btn:hover,#s-page .btn:hover,#scrim .btn:hover,#s-notrun .btn:hover,#s-welcome .btn:hover{background:var(--acc-h)}
 .search .btn{height:32px!important;padding:0 14px!important;font-size:13px!important;border-radius:8px!important}
 #s-home .pill,#s-page .pill,#scrim .pill{height:40px;border-radius:10px;background:var(--s2);border:1px solid var(--line2);font-size:14px}
 #s-home .btn.lg{height:48px;padding:0 24px;font-size:15px;border-radius:12px}
@@ -474,6 +474,7 @@ body.light #vfmtpick{background:rgba(246,247,250,var(--pa,.8));color:#14161C;bor
 <div id="pbar">
   <b>Prototype</b>
   <span class="muted">Start from:</span>
+  <button data-go="welcome">Just installed</button>
   <button data-go="chrome" class="on">Your Chrome</button>
   <button data-go="home">App home</button>
   <button data-go="vr">In the headset</button>
@@ -519,6 +520,18 @@ body.light #vfmtpick{background:rgba(246,247,250,var(--pa,.8));color:#14161C;bor
     <p class="muted" style="margin:0;font-size:17px">Start it and we'll send <b style="color:#fff">Iceland &amp; Beyond</b> to your headset straight away.</p>
     <button class="btn" id="startapp" style="height:56px;font-size:18px;padding:0 32px">▶ Start Framecast</button>
     <div class="muted" style="font-size:14px">Don't have the app? <span style="color:#fff;font-weight:600;text-decoration:underline">Download it (free, Windows)</span></div>
+  </div>
+</section>
+
+<!-- 1c. extension: just installed (the welcome page opens once, on first install; extension/welcome.html) -->
+<section class="screen" id="s-welcome" style="background:#202124"><div class="bg a"></div><div class="bg b" style="opacity:0"></div><div class="bgshade"></div>
+  <div class="cbar" style="color:#111;position:relative;z-index:1"><div class="curl">Welcome to Framecast</div></div>
+  <div class="glass" style="position:absolute;left:50%;top:50%;transform:translate(-50%,-46%);width:720px;border-radius:30px;padding:40px 44px;display:flex;flex-direction:column;gap:26px">
+    <div style="display:flex;align-items:center;gap:20px"><div style="width:72px;height:72px;flex:none;border-radius:22px;background:linear-gradient(160deg,#3B82F6,#1E40AF);display:flex;align-items:center;justify-content:center"><svg class="i" viewBox="0 0 24 24" style="width:40px;height:40px;color:#fff"><path d="M3 9a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2h-4l-3-3-3 3H5a2 2 0 0 1-2-2z"/></svg></div><div><h1 style="margin:0;font-size:32px">Welcome to Framecast</h1><p class="muted" style="margin:0;font-size:17px">Watch any web video in VR, in one click.</p></div></div>
+    <div style="display:flex;gap:16px;align-items:flex-start"><span style="flex:none;width:32px;height:32px;border-radius:999px;background:var(--acc);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700">1</span><div><div style="font-size:19px;font-weight:700;margin:3px 0 6px">Get the Framecast app</div><div id="w-ok" style="display:none;color:#6EE7B7;font-weight:600">✓ Framecast is running on this PC</div><div id="w-get"><p class="muted" style="margin:0;font-size:17px">The button sends videos to the free Framecast app, which plays them in SteamVR. Windows 10 or 11.</p><button class="btn" id="w-download" style="margin-top:12px;height:44px;font-size:16px;padding:0 22px">Download Framecast</button><p class="muted" style="margin:10px 0 0;font-size:14px">Unzip it anywhere and open <b style="color:#fff">Framecast.exe</b> once: it sets itself up, no installer needed.</p></div></div></div>
+    <div style="display:flex;gap:16px;align-items:flex-start"><span style="flex:none;width:32px;height:32px;border-radius:999px;background:var(--acc);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700">2</span><div><div style="font-size:19px;font-weight:700;margin:3px 0 6px">Pin the button</div><p class="muted" style="margin:0;font-size:17px">Click the puzzle piece next to the address bar, then the pin beside <b style="color:#fff">Framecast</b>.</p></div></div>
+    <div style="display:flex;gap:16px;align-items:flex-start"><span style="flex:none;width:32px;height:32px;border-radius:999px;background:var(--acc);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700">3</span><div><div style="font-size:19px;font-weight:700;margin:3px 0 6px">Play a video and click the button</div><p class="muted" style="margin:0;font-size:17px">Framecast shows the format it found, then casts it to your headset after 4 seconds. Point at the card to stop it, or change the format first.</p></div></div>
+    <p class="muted" style="margin:0;font-size:14px;border-top:1px solid rgba(255,255,255,.18);padding-top:18px"><b style="color:#fff">Framecast only links to videos.</b> It opens the site's own page and shows it in VR; it doesn't host, copy or download anything.</p>
   </div>
 </section>
 
@@ -847,7 +860,7 @@ $('#hints').onchange=hints;
 function go(s){
   st.screen=s; if(s!=='vr' && typeof ctrlsUI==='function') $('#ctrls').style.display='none'; $$('.screen').forEach(x=>x.classList.toggle('show',x.id==='s-'+s));
   $$('#pbar [data-go]').forEach(b=>b.classList.toggle('on',b.dataset.go===s || (s==='page'&&b.dataset.go==='home')));
-  if(s==='vr'){ enterVR(); if(typeof pinned==='function' && pinned()) setTimeout(lockNote, 600); } if(s==='home') renderHome(); if(s==='chrome') resetChrome();
+  if(s==='vr'){ enterVR(); if(typeof pinned==='function' && pinned()) setTimeout(lockNote, 600); } if(s==='home') renderHome(); if(s==='chrome') resetChrome(); if(s==='welcome') welcomeApp(false);
   hints();
 }
 $$('#pbar [data-go]').forEach(b=>b.onclick=()=>{ if(b.dataset.go==='vr') st.from='app'; go(b.dataset.go); });
@@ -903,6 +916,10 @@ $('#ext').onclick=()=>{
   sendCard(pref==='ask');
 };
 $('#startapp').onclick=startVR;
+// Welcome page: "Download" stands in for getting and starting the app (step 1 then shows it running);
+// opening the page shows step 1 as not done yet. Over the soft colour field, like the app's pages.
+function welcomeApp(running){ setBg(['#1E3A8A','#0F766E']); $('#w-ok').style.display = running ? 'block' : 'none'; $('#w-get').style.display = running ? 'none' : 'block'; }
+$('#w-download').onclick=()=>setTimeout(()=>welcomeApp(true), 900);
 function startVR(){
   if(sim('steamvr') && !st.vrOn){
     modal(`<div style="display:flex;gap:12px"><div style="width:40px;height:40px;border-radius:12px;background:rgba(245,158,11,.22);color:#FCD34D;display:flex;align-items:center;justify-content:center;font-weight:800;flex:none">!</div><div><b style="font-size:20px">Your headset isn't ready</b><div class="muted" style="font-size:14px;margin-top:4px">SteamVR isn't running, so there's nowhere to show the video yet. Turn on your headset, then start SteamVR.</div></div></div><div style="display:flex;gap:10px;justify-content:flex-end"><button class="pill" id="m-no" style="color:#fff">Not now</button><button class="btn" id="m-start">Start SteamVR</button></div>`);
