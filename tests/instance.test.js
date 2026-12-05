@@ -11,7 +11,7 @@ process.env.XRVP_LOG = path.join(tmp, 'test.log');
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { handOver, listen, EXT_PORT } = require('../app/instance');
+const { handOver, listen, EXT_PORT, PROTOCOL, extensionOrigin, rememberExtension } = require('../app/instance');
 const { extensionId } = require('../app/setup');
 
 const portFree = port => new Promise(res => {
@@ -25,6 +25,12 @@ const post = (port, pathName, body, origin) => new Promise((res, rej) => {
   req.on('error', rej); req.end(data);
 });
 const close = s => new Promise(r => s.close(() => r()));
+const get = (port, pathName, origin) => new Promise((res, rej) => {
+  http.get({ host: '127.0.0.1', port, path: pathName, headers: { Origin: origin } }, r => {
+    let body = ''; r.on('data', c => { body += c; }); r.on('end', () => res({ status: r.statusCode, body }));
+  }).on('error', rej);
+});
+const logText = () => { try { return fs.readFileSync(process.env.XRVP_LOG, 'utf8'); } catch { return ''; } };
 const until = async check => { for (let i = 0; i < 50 && !check(); i++) await new Promise(r => setTimeout(r, 20)); };
 
 test('with no app running, a second launch has nothing to hand over to', async () => {
@@ -55,9 +61,24 @@ test('a second launch hands its link to the running app, and the ports check who
     assert.equal(await post(EXT_PORT, '/open', { url: 'https://ok.com/v' }, 'chrome-extension://' + extensionId()), 200, 'our extension');
     await until(() => got.length > 1);
     assert.equal(got[1].url, 'https://ok.com/v');
+
+    // /ping says it's Framecast and which message version it speaks (the extension compares it)
+    const ping = await get(EXT_PORT, '/ping', 'chrome-extension://' + extensionId());
+    assert.deepEqual({ ...JSON.parse(ping.body), version: 'x' }, { app: 'framecast', version: 'x', protocol: PROTOCOL });
+    // That request had no version (an older extension): the log says to update the older one
+    assert.match(logText(), /extension and app versions differ: extension old/);
+    // The extension that talked is remembered, also on disk (for after a restart)
+    assert.equal(extensionOrigin(), 'chrome-extension://' + extensionId());
+    assert.equal(JSON.parse(fs.readFileSync(path.join(tmp, 'Framecast', 'extension.json'), 'utf8')).origin, 'chrome-extension://' + extensionId());
+    assert.match(logText(), /pages go back to extension/);
   }
   await close(server);
   if (server.extension.listening) await close(server.extension);
+});
+
+test('only our own extensions are remembered for sending pages back', () => {
+  rememberExtension('chrome-extension://abcdefghijklmnopabcdefghijklmnop');
+  assert.notEqual(extensionOrigin(), 'chrome-extension://abcdefghijklmnopabcdefghijklmnop');
 });
 
 test.after(() => fs.rmSync(tmp, { recursive: true, force: true }));

@@ -184,6 +184,7 @@
       Object.assign(document.createElement('div'), { className: 'sub', textContent: 'When you Cast' }),
       ...WAYS.map(w => Object.assign(button(w.id === way, w.id === 'app' ? WRENCH : '', w.label, () => {
         way = w.id; chrome.storage.local.set({ castWay: way });
+        console.info(`[Framecast] #${ref || '----'} Cast choice: ${w.label} (remembered)`);
         $('castlabel').textContent = castLabel();
         drawPicks();   // shows the new choice marked
       }), { id: 'way-' + w.id, title: w.title })));
@@ -205,7 +206,7 @@
     // Your last Cast choice, and whether you've seen the countdown before (the tip shows only the first time).
     const saved = await chrome.storage.local.get(['castWay', 'seenCountdown']);
     way = saved.castWay === 'app' ? 'app' : 'vr';
-    if (!saved.seenCountdown) { $('tip').hidden = false; chrome.storage.local.set({ seenCountdown: true }); }
+    if (!saved.seenCountdown) { $('tip').hidden = false; chrome.storage.local.set({ seenCountdown: true }); console.info(`[Framecast] #${ref || '----'} first countdown: showing the tip`); }
     mode = formatOf(found.video.mode).id;
     by = found.video.by;
     showFormat();

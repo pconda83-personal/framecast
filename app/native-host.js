@@ -4,6 +4,8 @@
 const { spawn } = require('child_process');
 const path = require('path');
 const { CHANNEL } = require('./channel');
+const { linkFromMessage } = require('./requests');
+const { log } = require('./log');   // launcher.log: never stdout, which is Chrome's channel
 
 function reply(obj) {
   const body = Buffer.from(JSON.stringify(obj), 'utf8');
@@ -19,17 +21,14 @@ process.stdin.on('data', chunk => {
   if (n > 64 * 1024) return reply({ ok: false, error: 'message too large' });
   if (buf.length < 4 + n) return;
   let msg;
-  try { msg = JSON.parse(buf.subarray(4, 4 + n).toString('utf8')); } catch { return reply({ ok: false, error: 'bad message' }); }
-  const q = new URLSearchParams();
-  for (const k of ['kind', 'url', 't', 'title', 'page', 'mode', 'tune', 'picked', 'ref']) {
-    if (msg && msg[k] !== undefined && msg[k] !== null && msg[k] !== '') q.set(k, String(msg[k]).slice(0, 4000));
-  }
+  try { msg = JSON.parse(buf.subarray(4, 4 + n).toString('utf8')) || {}; } catch { return reply({ ok: false, error: 'bad message' }); }
   // Chrome tells this helper which extension called (an argument like chrome-extension://<id>/): the
   // app remembers it, so it can send pages back to that extension's card ("back to your Chrome").
   const caller = process.argv.find(a => a.startsWith('chrome-extension://'));
   if (caller) require('./instance').rememberExtension(caller.replace(/\/$/, ''));
   // The app checks the request again (web addresses only), same as a framecast:// link.
-  const link = CHANNEL.scheme + '://open?' + q.toString();
+  const link = linkFromMessage(msg, CHANNEL.scheme);
+  log('native helper: starting the app with', msg.kind || 'page', msg.url || '', msg.ref ? '#' + msg.ref : '');
   try {
     // Start the app directly with this same Node.js. "--trusted": the request came from our own
     // extension (Chrome only lets the extension IDs in com.framecast.launcher.json run this helper),
@@ -41,6 +40,7 @@ process.stdin.on('data', chunk => {
     child.unref();
     reply({ ok: true });
   } catch (e) {
+    log('native helper: could not start the app:', e.message);
     require('./errors').record('native helper', e);
     reply({ ok: false, error: e.message });
   }

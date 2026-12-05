@@ -70,7 +70,8 @@ let lastExtension = null;
 function rememberExtension(origin) {
   if (!ALLOWED_ORIGINS.has(origin) || origin === lastExtension) return;
   lastExtension = origin;
-  try { fs.mkdirSync(DATA, { recursive: true }); fs.writeFileSync(EXT_FILE, JSON.stringify({ origin })); } catch {}
+  log('pages go back to extension', origin.replace('chrome-extension://', ''));
+  try { fs.mkdirSync(DATA, { recursive: true }); fs.writeFileSync(EXT_FILE, JSON.stringify({ origin })); } catch (e) { log('could not save which extension:', e.message); }
 }
 function extensionOrigin() {
   if (!lastExtension) try { lastExtension = JSON.parse(fs.readFileSync(EXT_FILE, 'utf8')).origin; } catch {}

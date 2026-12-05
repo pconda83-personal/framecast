@@ -1,7 +1,7 @@
 // Checking links passed to the app (app/requests.js): only http/https, values cleaned up.
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { cleanRequest, requestFromArgs, webUrl } = require('../app/requests');
+const { cleanRequest, requestFromArgs, webUrl, linkFromMessage } = require('../app/requests');
 
 const link = params => 'framecast://open?' + new URLSearchParams(params).toString();
 
@@ -69,4 +69,13 @@ test('the wrench asks to open the video in the app without starting VR', () => {
   assert.equal(cleanRequest({ url: 'https://a.com/v', tune: true }).tune, true);
   assert.equal(cleanRequest({ url: 'https://a.com/v', tune: 'true' }).tune, true, 'from a link or the helper');
   assert.equal(cleanRequest({ url: 'https://a.com/v' }).tune, false);
+});
+
+test('the native helper passes on everything the extension sent (format, Open in app first, your choice, ref)', () => {
+  const msg = { kind: 'video', url: 'https://a.com/v.mp4', t: '12.5', title: 'Alps', page: 'https://a.com/watch', mode: '180sbs', tune: true, picked: true, ref: 'k3f9', extra: 'dropped' };
+  const link = linkFromMessage(msg, 'framecast');
+  assert.match(link, /^framecast:\/\/open\?/);
+  assert.equal(new URL(link).searchParams.get('extra'), null, 'only known fields');
+  assert.deepEqual(requestFromArgs([link]),
+    { url: 'https://a.com/v.mp4', t: 12.5, confirm: false, kind: 'video', title: 'Alps', page: 'https://a.com/watch', mode: '180sbs', tune: true, picked: true, ref: 'k3f9' });
 });

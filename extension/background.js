@@ -253,6 +253,7 @@ async function whatIsHere(tab) {
 }
 
 chrome.runtime.onInstalled.addListener(({ reason }) => {
+  log(null, reason === 'install' ? 'installed: opening the welcome page' : 'extension ' + reason, { version: chrome.runtime.getManifest().version });
   if (reason === 'install') chrome.tabs.create({ url: 'welcome.html' });   // first install only, not updates
   chrome.contextMenus.removeAll(() => {
     chrome.contextMenus.create({ id: 'page',  title: 'Open this video in Framecast', contexts: ['page', 'video'] });

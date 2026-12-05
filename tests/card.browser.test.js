@@ -36,8 +36,11 @@ test.after(async () => { if (browser) await browser.close(); if (server) server.
 async function openCard(find, stored = {}, at = '/watch') {
   const page = await browser.newPage();
   page.on('pageerror', e => { throw e; });
+  page.logs = [];   // the card's console lines
+  page.on('console', m => page.logs.push(m.text()));
   await page.goto(base + at);
   await page.evaluate((answer, stored) => {
+    window.framecastRef = 'k3f9';   // background.js sets this click's reference
     window.sent = [];   // every message the card sends, in order
     window.stored = stored;
     window.chrome = { storage: { local: { get: async keys => Object.fromEntries([keys].flat().map(k => [k, window.stored[k]])), set: async o => Object.assign(window.stored, o) } }, runtime: { getURL: p => '/' + p, sendMessage: async m => {
@@ -59,7 +62,8 @@ const inCard = (page, fn, ...args) => page.evaluate((src, ...a) => {
 const click = (page, id) => inCard(page, (root, i) => root.getElementById(i).click(), id);
 const text = (page, id) => inCard(page, (root, i) => root.getElementById(i).textContent.trim(), id);
 const visible = (page, id) => inCard(page, (root, i) => !root.getElementById(i).hidden, id);
-const sent = page => page.evaluate(() => window.sent.filter(m => m.type !== 'find'));
+// What the card asked background.js to do, without the click's reference (checked once, below).
+const sent = page => page.evaluate(() => window.sent.filter(m => m.type !== 'find').map(({ ref, ...m }) => m));
 const isOpen = page => page.evaluate(() => !!document.querySelector('[data-framecast-card]'));
 const wait = ms => new Promise(r => setTimeout(r, ms));
 
@@ -98,6 +102,7 @@ test('Change format → Open in app first: Cast opens the website in the app, an
   await click(page, 'way-app');
   assert.equal(await text(page, 'castlabel'), 'Open in app');
   assert.equal(await page.evaluate(() => window.stored.castWay), 'app');
+  assert.ok(page.logs.some(l => l === '[Framecast] #k3f9 Cast choice: Open in app first (remembered)'), 'logged');
   await click(page, 'send');
   assert.deepEqual(await sent(page), [{ type: 'send', mode: '180sbs', picked: false, tune: true }]);
   await page.close();
@@ -113,6 +118,7 @@ test('the first time, a tip says it casts by itself; never again after', { skip 
   await page.waitForFunction(() => !document.querySelector('[data-framecast-card]').shadowRoot.getElementById('found').hidden);
   assert.equal(await visible(page, 'tip'), true);
   assert.equal(await page.evaluate(() => window.stored.seenCountdown), true, 'remembered');
+  assert.ok(page.logs.some(l => l.includes('#k3f9 first countdown: showing the tip')), 'logged');
   await page.close();
   page = await openCard(VR180, { seenCountdown: true });
   await page.waitForFunction(() => !document.querySelector('[data-framecast-card]').shadowRoot.getElementById('found').hidden);
@@ -147,6 +153,7 @@ test('the home button opens App home', { skip }, async () => {
   const page = await openCard(VR180);
   await click(page, 'home');
   assert.deepEqual(await sent(page), [{ type: 'home' }]);
+  assert.deepEqual(await page.evaluate(() => window.sent.map(m => m.ref)), ['k3f9', 'k3f9'], 'every message carries the click\'s reference (logs)');
   await page.close();
 });
 

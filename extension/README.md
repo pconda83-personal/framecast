@@ -62,7 +62,9 @@ reference shows in both logs:
   was started, or couldn't be.
 - **App:** `launcher.log` in the app folder. Lines start `#k3f9`: the request arriving, the page or
   App home opening, VR starting (or why not), a page sent back to Chrome.
-- **The card itself** writes to the web page's console only if the extension doesn't answer.
+- **The card itself** writes to the web page's console (F12 → Console, lines `[Framecast] #k3f9`): if the
+  extension doesn't answer, when you change the Cast choice, and the first-time countdown tip.
+- **The welcome page** writes to its own console whether it found the app running.
 
 Logs name sites, never the full address of what you watched.
 

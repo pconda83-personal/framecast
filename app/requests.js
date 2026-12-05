@@ -34,6 +34,17 @@ function cleanRequest(r) {
   };
 }
 
+// The native helper's message from the extension, as the framecast:// link it starts the app with
+// (app/native-host.js). Every field the extension sends is passed on; the app checks them again.
+const MESSAGE_FIELDS = ['kind', 'url', 't', 'title', 'page', 'mode', 'tune', 'picked', 'ref'];
+function linkFromMessage(msg, scheme) {
+  const q = new URLSearchParams();
+  for (const k of MESSAGE_FIELDS) {
+    if (msg && msg[k] !== undefined && msg[k] !== null && msg[k] !== '') q.set(k, String(msg[k]).slice(0, 4000));
+  }
+  return scheme + '://open?' + q.toString();
+}
+
 // The first usable link among the command-line arguments.
 function requestFromArgs(argv) {
   for (const raw of argv) {
@@ -48,4 +59,4 @@ function requestFromArgs(argv) {
   return null;
 }
 
-module.exports = { webUrl, cleanRequest, requestFromArgs };
+module.exports = { webUrl, cleanRequest, requestFromArgs, linkFromMessage };
