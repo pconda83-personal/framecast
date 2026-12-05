@@ -688,3 +688,47 @@ test("best quality: YouTube's player is asked for its highest quality, once, and
   assert.deepEqual(out.asked, [['hd2160', 'hd2160'], ['hd2160', 'hd2160'], ['hd2160', 'hd2160']]);   // first, at VR start, after the ad
   await page.close();
 });
+
+// A pretend YouTube player for the next tests: an 8K video, starting at 720p.
+function fakeYouTube8K() {
+  const asked = [];
+  let current = 'hd720';
+  document.body.append(Object.assign(document.createElement('div'), {
+    id: 'movie_player',
+    getAvailableQualityLevels: () => ['highres', 'hd2160', 'hd1440', 'hd1080', 'hd720', 'large', 'auto'],
+    getPlaybackQuality: () => current,
+    setPlaybackQualityRange: (lo, hi) => { asked.push(hi); current = hi; },
+  }));
+  return asked;
+}
+
+test('best quality: 4K at most, because 8K made VR drop frames in the headset', { skip }, async () => {
+  const page = await open('/blank');
+  const asked = await page.evaluate(fakeYouTube8K.toString() + '; const a = fakeYouTube8K(); window.__xrvp.bestQuality(); a');
+  assert.deepEqual(asked, ['hd2160']);
+  await page.close();
+});
+
+test('best quality: when the headset falls behind for 3 s it steps down one quality at a time, never below 720p', { skip }, async () => {
+  const page = await open('/blank');
+  const out = await page.evaluate(fakeYouTube8K.toString() + `; (() => {
+    const asked = fakeYouTube8K(), video = document.createElement('video'), done = new AbortController();
+    Object.defineProperty(video, 'paused', { value: false });
+    const q = window.__xrvp.keepBestQuality(video, done.signal);   // asks for 4K
+    const slow = { frames: 60, late: 30 }, smooth = { frames: 90, late: 0 };
+    let now = 0;
+    const seconds = (s, n) => { for (let i = 0; i < n; i++) q.second(s, now += 1000); };
+    seconds(slow, 2); seconds(smooth, 1); seconds(slow, 2);       // never 3 slow in a row: stays
+    const steady = asked.slice();
+    seconds(slow, 3);                                             // 3 in a row: one step down
+    seconds(slow, 3);                                             // still settling (6 s): no change
+    const afterOne = asked.slice();
+    for (let i = 0; i < 10; i++) seconds(slow, 9);                // keeps falling behind
+    done.abort();
+    return { steady, afterOne, all: asked };
+  })()`);
+  assert.deepEqual(out.steady, ['hd2160'], 'a slow second here and there changes nothing');
+  assert.deepEqual(out.afterOne, ['hd2160', 'hd1440']);
+  assert.deepEqual(out.all, ['hd2160', 'hd1440', 'hd1080', 'hd720'], 'one step at a time, and no lower than 720p');
+  await page.close();
+});

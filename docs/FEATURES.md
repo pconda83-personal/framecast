@@ -35,7 +35,7 @@ headset test, read `launcher.log` with [VR-LOG.md](VR-LOG.md).
 | Every VR button | Play/pause, back and forward 10 s, the timeline, previous, next, like, favourite, format, size, depth, rotate, room, passthrough, speed, subtitles, pin, help, leave | `page/vr-session.js`, `page/vr-menu.js` | `vr-buttons.browser.test.js` presses each one; a new button without a check fails it | ✅ | |
 | Skip ads | A YouTube ad is skipped as soon as YouTube offers Skip | `page/ads.js`, `app/actions.js` (`skipad`) | `page.browser.test.js` | ✅ 2026-12-05 | Ads without a Skip button still play. YouTube only |
 | Subtitles | More → Subtitles shows the site's subtitles under the picture | `page/captions.js` | `page.browser.test.js` | 🔜 | Only when the video has subtitles |
-| Best quality | YouTube plays its highest quality in VR | `page/quality.js` | `page.browser.test.js` | 🔜 | Slow internet may pause to load. YouTube only |
+| Best quality, kept smooth | YouTube plays up to 4K in VR; if the headset falls behind, one step lower at a time (not below 720p) | `page/quality.js` | `page.browser.test.js` | ✅ 2026-12-05 (4K smooth; 8K dropped to 57 frames a second, hence the cap) | Slow internet may pause to load. YouTube only |
 | Recovers when the site's player dies | If YouTube shows "Something went wrong", VR comes back at the same moment by itself | `page/recover.js`, `app/actions.js` (`reopen`) | `vr-buttons.browser.test.js` | 🔜 | Stops after two tries in 5 minutes and says why |
 | Grab the picture, room, passthrough | Drag with your hand; see your room around the screen | `page/vr-session.js` | `vr-buttons.browser.test.js` | ✅ | |
 

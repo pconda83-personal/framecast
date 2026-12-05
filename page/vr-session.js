@@ -46,11 +46,15 @@
     const canSee = session.environmentBlendMode === 'alpha-blend' || session.environmentBlendMode === 'additive';
     // This session's log (page/vr-log.js). If SteamVR took the view away from Chrome, a notice in VR
     // can't be seen: end VR, say what to do on the page, and show the PC desktop in the headset.
-    const vrlog = makeVRLog(session, video, { onProblem: () => {
-      st.error = expected("SteamVR didn't show the video. Restart SteamVR, then press Play in VR again.");
-      session.end().catch(() => {});
-      askApp('dashboard');
-    } });
+    let quality = null;   // set below (keepBestQuality); the log tells it each second how VR is keeping up
+    const vrlog = makeVRLog(session, video, {
+      onProblem: () => {
+        st.error = expected("SteamVR didn't show the video. Restart SteamVR, then press Play in VR again.");
+        session.end().catch(() => {});
+        askApp('dashboard');
+      },
+      onSecond: s => quality && quality.second(s),
+    });
     let gl, ref, r;
     try {
       const canvas = document.createElement('canvas');
@@ -79,7 +83,7 @@
     const captions = makeCaptions(video, r);
     const sessionDone = new AbortController();
     session.addEventListener('end', () => sessionDone.abort());
-    keepBestQuality(video, sessionDone.signal);
+    quality = keepBestQuality(video, sessionDone.signal);
     // The site's player died (page/recover.js): open the page again at the same moment and start VR
     // there. After two tries in 5 minutes, or on a page that can't be opened again, end VR and say why.
     watchPlayer(video, sessionDone.signal, (at, why) => {

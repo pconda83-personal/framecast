@@ -19,8 +19,9 @@
   //              onProblem(text), so the player can tell you instead of showing nothing
   //   end        how long it ran, frames drawn, time covered, and the problem found, if any
   // The session code calls frame(t) on every headset frame, videoFrame() on each new video frame,
-  // and end() when the session ends.
-  function makeVRLog(session, video, { onProblem = () => {} } = {}) {
+  // and end() when the session ends. onSecond({frames, late}) gets each second's headset frames for
+  // the whole session (page/quality.js uses it to keep VR smooth).
+  function makeVRLog(session, video, { onProblem = () => {}, onSecond = () => {} } = {}) {
     const t0 = performance.now();
     const at = () => ((performance.now() - t0) / 1000).toFixed(1) + ' s';
     const total = { frames: 0, video: 0, covered: 0, coveredSince: 0, problem: '' };
@@ -76,9 +77,12 @@
         if (!sec.start) sec.start = sec.at = t;
         if (sec.last) { const gap = t - sec.last; sec.n++; if (gap > 20) sec.late++; sec.worst = Math.max(sec.worst, gap); }
         sec.last = t;
-        if (t - sec.at < 1000 || t - sec.start > 31000) return;
-        vlog(`timing ${Math.round((t - sec.start) / 1000)}s: frames ${sec.n}, late ${sec.late}, worst ${Math.round(sec.worst)} ms,`,
-          `video frames ${total.video - sec.video}, ${session.visibilityState}, video ${video.videoWidth}x${video.videoHeight} ready ${video.readyState}`);
+        if (t - sec.at < 1000) return;
+        if (t - sec.start <= 31000) {
+          vlog(`timing ${Math.round((t - sec.start) / 1000)}s: frames ${sec.n}, late ${sec.late}, worst ${Math.round(sec.worst)} ms,`,
+            `video frames ${total.video - sec.video}, ${session.visibilityState}, video ${video.videoWidth}x${video.videoHeight} ready ${video.readyState}`);
+        }
+        onSecond({ frames: sec.n, late: sec.late });
         Object.assign(sec, { at: t, n: 0, late: 0, worst: 0, video: total.video });
       },
       // The session ended: one summary line, then the app adds SteamVR's side (app/steamvr-log.js).
