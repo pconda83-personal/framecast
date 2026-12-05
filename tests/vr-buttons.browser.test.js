@@ -102,7 +102,8 @@ async function startVR({ room = true, models = null, mode = 'flat', cubeMap = fa
     v.addTextTrack('subtitles', 'English', 'en').mode = 'disabled';   // so Subtitles has something to switch
     window.__vrDone = window.__xrvp.enterVR(v, m);
   }, mode);
-  await page.waitForFunction(() => window.__xrvp.vrActive() && window.__logs.some(l => /VR steady after/.test(l)), { timeout: 10000 });
+  // The build machine's software graphics can take a while for the first VR start: wait for it, up to 30 s.
+  await page.waitForFunction(() => window.__xrvp.vrActive() && window.__logs.some(l => /VR steady after/.test(l)), { timeout: 30000 });
   return page;
 }
 const press = (page, id, frac) => page.evaluate((i, f) => { window.__xrvp.vrActive().press(i, f); }, id, frac);

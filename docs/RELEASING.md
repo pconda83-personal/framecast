@@ -64,6 +64,9 @@ Uninstalling one leaves the other alone. A copy run from source (no `channel.jso
    store extension, waiting.
 5. Optional: upload `Framecast-Beta-extension-…-chrome-web-store.zip` to the "Framecast (Beta)"
    store item (private or unlisted), so testers get the Beta extension from the store.
+5a. **After every build: the after-build check** (`.claude/skills/after-build/`). Claude reviews the
+   code changed since the last tag (clean, readable, organised) and adds tests for anything the tests
+   don't cover yet, then reports what it found.
 6. Testers install the Beta and go through the [headset checklist](HEADSET-CHECKLIST.md). Found a problem?
    Fix it on `main` and tag `v1.2.0-beta.2` (a new commit needs a new beta).
 

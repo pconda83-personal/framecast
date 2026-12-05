@@ -126,8 +126,9 @@ test('Paste puts the copied link in the box; Cast opens it', { skip }, async () 
   await page.close();
 });
 
-test('a link from outside: Open goes there, Cancel stays home', { skip }, async () => {
+test('a link from outside: Cast goes there, Cancel stays home', { skip }, async () => {
   let page = await openHome('?confirm=' + encodeURIComponent('https://example.com/v') + '&kind=page');
+  assert.equal(await page.$eval('#confirmok', b => b.textContent), 'Cast', 'it plays in VR straight away, so it says Cast');
   await clickId(page, 'confirmok');
   assert.equal(await urlWhen(page, u => u.startsWith('http')), 'https://example.com/v');
   await page.close();

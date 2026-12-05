@@ -142,8 +142,8 @@
       <b>A link asked Framecast to open:</b>
       <div id="confirmsite" style="font-size:20px"></div>
       <div id="confirmurl" class="muted" style="word-break:break-all"></div>
-      <p class="muted">Open it only if you just clicked to send it here.</p>
-      <button type="button" id="confirmok">Open</button> <button type="button" id="confirmno" class="alt">Cancel</button>
+      <p class="muted">Cast it only if you just clicked to send it here.</p>
+      <button type="button" id="confirmok">Cast</button> <button type="button" id="confirmno" class="alt">Cancel</button>
     </div>
     <div id="update" class="card glass" style="display:none">
       <b id="updatewhat">Update available</b>
@@ -560,7 +560,8 @@
   $('clearhistory').addEventListener('click', () => app && app('clearhistory').then(loadFavs));
   loadPrefs();
 
-  // A link from outside (framecast://, which any website can try to open): show where it goes, wait for Open.
+  // A link from outside (framecast://, which any website can try to open): show where it goes, wait for Cast
+  // (it opens in the player straight away).
   (() => {
     const url = query.get('confirm');
     if (!url || !/^https?:\/\//i.test(url)) return;
