@@ -1,0 +1,46 @@
+# The daily report: every morning, yesterday's likes and usage counts from the counter (cloud/likes),
+# posted as a comment on the "Daily report" issue (GitHub emails you each one). If likes come close to
+# 300 a day, or the counter used most of its free daily writes, it also opens a "limit-alert" issue.
+# Needs the STATS_KEY secret (the same one the counter has): see cloud/likes/README.md.
+name: Daily report
+
+on:
+  schedule:
+    - cron: '0 8 * * *'   # every day, 08:00 UTC
+  workflow_dispatch:       # or by hand: Actions → this workflow → Run workflow
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      STATS_KEY: ${{ secrets.STATS_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Read yesterday's numbers
+        id: stats
+        run: |
+          if [ -z "$STATS_KEY" ]; then echo "::warning::No STATS_KEY secret yet: see cloud/likes/README.md"; echo "skip=1" >> "$GITHUB_OUTPUT"; exit 0; fi
+          curl -sf -H "Authorization: Bearer $STATS_KEY" https://framecast-likes.pconda83.workers.dev/stats -o stats.json
+          node scripts/daily-report.js stats.json
+
+      - name: Post the report
+        if: steps.stats.outputs.skip != '1'
+        run: |
+          gh label create daily-report --color 0E8A16 --description "The daily usage and likes report" 2>/dev/null || true
+          n=$(gh issue list --label daily-report --state open --json number --jq '.[0].number')
+          if [ -z "$n" ]; then n=$(gh issue create --title "Daily report" --label daily-report --body "One comment a day with yesterday's likes and usage counts (.github/workflows/daily-report.yml)." | grep -o '[0-9]*$'); fi
+          gh issue comment "$n" --body-file report.md
+
+      - name: Raise the limit alert
+        if: steps.stats.outputs.skip != '1' && hashFiles('alert.md') != ''
+        run: |
+          gh label create limit-alert --color D93F0B --description "Close to the like counter's limit" 2>/dev/null || true
+          n=$(gh issue list --label limit-alert --state open --json number --jq '.[0].number')
+          if [ -n "$n" ]; then gh issue comment "$n" --body-file alert.md
+          else gh issue create --title "Like counter: close to the limit" --label limit-alert --body-file alert.md; fi
