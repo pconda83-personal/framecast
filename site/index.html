@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Framecast: any web video, in your VR headset</title>
+<meta name="description" content="Play a video in Chrome, click Framecast, and watch it in your SteamVR headset. Flat, 3D, 180° and 360°. Free for Windows.">
+<link rel="icon" href="img/icon.png">
+<!-- Framecast's homepage: one long page that tells the whole story as you scroll. Plain HTML, CSS and a
+     little JavaScript, nothing loaded from other sites. The look follows the app (design/prototype). -->
+<style>
+@font-face { font-family: Inter; src: url(fonts/InterVariable.woff2) format('woff2'); font-weight: 100 900; font-display: swap; }
+:root {
+  --ink: #07080C; --t1: #F4F5F7; --t2: rgba(236,239,245,.68); --t3: rgba(236,239,245,.45);
+  --s1: rgba(255,255,255,.04); --s2: rgba(255,255,255,.07); --line: rgba(255,255,255,.09); --line2: rgba(255,255,255,.16);
+  --acc: #3E7BFA; --acc-h: #5A8FFF; --cyan: #22D3EE; --violet: #A855F7;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; background: var(--ink); color: var(--t1); font: 17px/1.6 Inter, system-ui, sans-serif; -webkit-font-smoothing: antialiased; overflow-x: hidden; }
+a { color: inherit; }
+h1, h2, h3 { line-height: 1.1; letter-spacing: -.02em; margin: 0; }
+h2 { font-size: clamp(32px, 5vw, 56px); font-weight: 750; }
+p { margin: 0; }
+.muted { color: var(--t2); }
+.wrap { width: min(1160px, 100% - 40px); margin: 0 auto; }
+.grad { background: linear-gradient(90deg, var(--cyan), var(--acc) 50%, var(--violet)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+
+/* the soft colour field behind everything, drifting slowly (like the app's background) */
+.field { position: fixed; inset: -20%; z-index: -1; pointer-events: none;
+  background: radial-gradient(40% 35% at 20% 20%, rgba(30,58,138,.55), transparent 70%),
+              radial-gradient(35% 30% at 80% 30%, rgba(15,118,110,.45), transparent 70%),
+              radial-gradient(40% 40% at 50% 90%, rgba(88,28,135,.35), transparent 70%);
+  animation: drift 30s ease-in-out infinite alternate; }
+@keyframes drift { to { transform: translate(4%, -3%) scale(1.08); } }
+
+/* top bar, and how far down the page you are */
+.bar { position: fixed; top: 0; left: 0; right: 0; z-index: 10; backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+  background: rgba(7,8,12,.55); border-bottom: 1px solid var(--line); }
+.bar .wrap { display: flex; align-items: center; gap: 28px; height: 64px; }
+.brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 18px; text-decoration: none; }
+.brand img { height: 26px; }
+.links { display: flex; gap: 22px; margin-left: auto; font-size: 15px; }
+.links a { text-decoration: none; color: var(--t2); }
+.links a:hover { color: var(--t1); }
+#progress { position: absolute; left: 0; bottom: -1px; height: 2px; width: 0; background: linear-gradient(90deg, var(--cyan), var(--acc), var(--violet)); }
+
+/* buttons */
+.btn { display: inline-flex; align-items: center; gap: 10px; height: 52px; padding: 0 26px; border-radius: 14px; background: var(--acc);
+  color: #fff; font-weight: 650; font-size: 16px; text-decoration: none; box-shadow: inset 0 1px 0 rgba(255,255,255,.2), 0 10px 30px rgba(62,123,250,.35); transition: background .2s, transform .2s; }
+.btn:hover { background: var(--acc-h); transform: translateY(-1px); }
+.btn.small { height: 40px; padding: 0 16px; font-size: 14px; border-radius: 10px; box-shadow: none; }
+.btn.ghost { background: var(--s2); border: 1px solid var(--line2); box-shadow: none; }
+.quiet { font-size: 14px; color: var(--t3); }
+.quiet a { color: var(--t2); }
+
+/* glass panels, like the app */
+.glass { background: linear-gradient(135deg, rgba(255,255,255,.09), rgba(255,255,255,.03)); border: 1px solid var(--line2); border-radius: 24px;
+  backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px); box-shadow: inset 1px 1px 0 rgba(255,255,255,.12), 0 20px 60px rgba(0,0,0,.35); }
+
+section { padding: 120px 0; position: relative; }
+.eyebrow { font-size: 13px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--cyan); margin-bottom: 14px; }
+.lead { font-size: clamp(18px, 2vw, 21px); color: var(--t2); max-width: 640px; margin-top: 18px; }
+.center { text-align: center; }
+.center .lead { margin-left: auto; margin-right: auto; }
+
+/* things fade and rise in as they scroll into view */
+.reveal { opacity: 0; transform: translateY(40px); transition: opacity .9s ease, transform .9s cubic-bezier(.2,.7,.2,1); }
+.reveal.in { opacity: 1; transform: none; }
+.reveal.d1 { transition-delay: .1s; } .reveal.d2 { transition-delay: .2s; } .reveal.d3 { transition-delay: .3s; }
+
+/* 1. hero */
+.hero { min-height: 100vh; display: flex; align-items: center; padding-top: 100px; }
+.hero h1 { font-size: clamp(44px, 8vw, 96px); font-weight: 800; letter-spacing: -.035em; }
+.hero .cta { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; margin-top: 36px; }
+.hero .logo { width: min(360px, 70vw); filter: drop-shadow(0 0 60px rgba(62,123,250,.45)); animation: float 6s ease-in-out infinite; }
+@keyframes float { 50% { transform: translateY(-14px); } }
+.hero .grid2 { display: grid; grid-template-columns: 1.2fr 1fr; gap: 40px; align-items: center; }
+.scrollcue { position: absolute; left: 50%; bottom: 28px; transform: translateX(-50%); color: var(--t3); font-size: 13px; text-align: center; }
+.scrollcue span { display: block; width: 22px; height: 36px; margin: 8px auto 0; border: 2px solid var(--t3); border-radius: 12px; position: relative; }
+.scrollcue span::after { content: ''; position: absolute; left: 50%; top: 6px; width: 4px; height: 8px; margin-left: -2px; border-radius: 2px; background: var(--t2); animation: wheel 1.6s infinite; }
+@keyframes wheel { to { transform: translateY(12px); opacity: 0; } }
+
+/* 2. how it works: the picture stays put while the three steps scroll past */
+.story { display: grid; grid-template-columns: 1fr 1fr; gap: 60px; }
+.story .sticky { position: sticky; top: 120px; height: 520px; }
+.step { min-height: 70vh; display: flex; flex-direction: column; justify-content: center; opacity: .35; transition: opacity .5s; }
+.step.on { opacity: 1; }
+.step b { font-size: 15px; color: var(--cyan); }
+.step h3 { font-size: clamp(28px, 3.5vw, 40px); margin: 8px 0 14px; }
+.scene { position: absolute; inset: 0; opacity: 0; transform: scale(.96); transition: opacity .6s, transform .6s; display: flex; align-items: center; justify-content: center; }
+.scene.on { opacity: 1; transform: none; }
+/* a little Chrome window */
+.chrome { width: 100%; border-radius: 16px; overflow: hidden; background: #E9EBEF; color: #111; box-shadow: 0 30px 80px rgba(0,0,0,.5); }
+.chrome .tabs { height: 34px; background: #CDD1D7; display: flex; align-items: flex-end; padding: 0 10px; }
+.chrome .tab { background: #E9EBEF; border-radius: 9px 9px 0 0; padding: 6px 14px; font-size: 12px; }
+.chrome .addr { display: flex; align-items: center; gap: 10px; padding: 8px 10px; }
+.chrome .url { flex: 1; background: #fff; border-radius: 99px; padding: 5px 14px; font-size: 13px; color: #555; }
+.chrome .ext { width: 30px; height: 30px; border-radius: 8px; display: grid; place-items: center; background: #fff; position: relative; }
+.chrome .ext img { width: 20px; }
+.chrome .ext.pulse::after { content: ''; position: absolute; inset: -6px; border-radius: 12px; border: 2px solid var(--acc); animation: ping 1.4s infinite; }
+@keyframes ping { to { transform: scale(1.4); opacity: 0; } }
+.chrome .video { margin: 0 14px 14px; aspect-ratio: 16/9; border-radius: 10px; position: relative; overflow: hidden;
+  background: linear-gradient(135deg, #1E3A8A, #0F766E); display: grid; place-items: center; color: #fff; font-weight: 700; font-size: 20px; }
+.chrome .video::before { content: ''; position: absolute; inset: 0; background: radial-gradient(60% 50% at 30% 30%, rgba(255,255,255,.25), transparent); }
+/* the glass card the extension shows */
+.card { position: absolute; right: 22px; top: 86px; width: 250px; padding: 16px; border-radius: 18px; color: #fff; font-size: 13px;
+  background: rgba(20,16,44,.55); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); border: 1px solid rgba(255,255,255,.3); box-shadow: 0 20px 50px rgba(0,0,0,.45); }
+.card .fmt { font-size: 18px; font-weight: 700; margin: 4px 0 10px; }
+.card .count { height: 4px; border-radius: 4px; background: rgba(255,255,255,.18); overflow: hidden; }
+.card .count i { display: block; height: 100%; width: 100%; background: var(--acc); }
+.scene.on .card .count i { animation: countdown 4s linear infinite; }
+@keyframes countdown { from { width: 100%; } to { width: 0; } }
+/* in the headset */
+.headset { width: 100%; height: 100%; border-radius: 28px; overflow: hidden; position: relative; perspective: 900px;
+  background: radial-gradient(120% 100% at 50% 0%, #1E3A8A, #050608 70%); box-shadow: 0 30px 80px rgba(0,0,0,.5); }
+.headset .dome { position: absolute; left: 50%; top: 46%; width: 130%; aspect-ratio: 2/1; transform: translate(-50%,-50%) rotateX(8deg);
+  border-radius: 50% 50% 8% 8% / 100% 100% 8% 8%; background: linear-gradient(180deg, #38BDF8, #0F766E 60%, #134E4A); opacity: .9;
+  animation: look 12s ease-in-out infinite alternate; }
+@keyframes look { to { transform: translate(-46%,-50%) rotateX(8deg) rotateY(-10deg); } }
+.headset .menu { position: absolute; left: 50%; bottom: 26px; transform: translateX(-50%); width: 78%; padding: 12px 16px; border-radius: 18px;
+  background: rgba(10,11,15,.7); border: 1px solid var(--line2); display: flex; align-items: center; gap: 12px; font-size: 13px; }
+.headset .menu img { height: 22px; }
+.headset .menu .track { flex: 1; height: 4px; border-radius: 4px; background: rgba(255,255,255,.2); position: relative; }
+.headset .menu .track::before { content: ''; position: absolute; inset: 0 55% 0 0; background: #fff; border-radius: 4px; }
+.beam { position: absolute; bottom: -10px; width: 4px; height: 62%; transform-origin: bottom; border-radius: 4px;
+  background: linear-gradient(to top, rgba(255,255,255,0), rgba(255,255,255,.85)); filter: drop-shadow(0 0 6px rgba(138,180,255,.8)); }
+.beam::after { content: ''; position: absolute; top: -8px; left: 50%; width: 16px; height: 16px; margin-left: -8px; border-radius: 50%;
+  background: radial-gradient(circle, #fff 30%, rgba(138,180,255,.6) 50%, transparent 70%); }
+.beam.l { left: 30%; transform: rotate(14deg); } .beam.r { right: 30%; transform: rotate(-12deg); background: linear-gradient(to top, rgba(138,180,255,0), rgba(138,180,255,.9)); }
+
+/* 3. formats */
+.formats { display: grid; grid-template-columns: repeat(5, 1fr); gap: 16px; margin-top: 56px; }
+.fmtcard { padding: 26px 18px; text-align: center; transition: transform .3s, border-color .3s; }
+.fmtcard:hover { transform: translateY(-6px); border-color: rgba(138,180,255,.6); }
+.fmtcard svg { width: 84px; height: 56px; margin-bottom: 14px; }
+.fmtcard b { display: block; font-size: 17px; }
+.fmtcard span { font-size: 13px; color: var(--t3); }
+
+/* 4. made for the headset */
+.shot { border-radius: 24px; overflow: hidden; border: 1px solid var(--line2); box-shadow: 0 40px 100px rgba(0,0,0,.55); }
+.shot img { display: block; width: 100%; }
+.features { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; margin-top: 56px; }
+.feature { padding: 26px; }
+.feature .ic { width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; font-size: 22px; margin-bottom: 14px;
+  background: linear-gradient(135deg, rgba(34,211,238,.25), rgba(62,123,250,.25)); }
+.feature h3 { font-size: 19px; margin-bottom: 8px; }
+.feature p { font-size: 15px; color: var(--t2); }
+
+/* 5. the endless rows of places to watch */
+.marquee { overflow: hidden; margin-top: 50px; mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent); -webkit-mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent); }
+.marquee .row { display: flex; gap: 16px; width: max-content; animation: slide 50s linear infinite; padding: 8px 0; }
+.marquee .row.rev { animation-direction: reverse; animation-duration: 60s; }
+.marquee:hover .row { animation-play-state: paused; }
+@keyframes slide { to { transform: translateX(-50%); } }
+.place { width: 230px; height: 130px; border-radius: 18px; padding: 16px; display: flex; flex-direction: column; justify-content: flex-end; flex: none;
+  font-weight: 650; position: relative; overflow: hidden; }
+.place small { font-weight: 500; color: rgba(255,255,255,.75); font-size: 12px; }
+.place::before { content: attr(data-l); position: absolute; top: 10px; left: 16px; font-size: 38px; font-weight: 800; opacity: .35; }
+
+/* 6. headsets, 7. privacy, 8. open source */
+.chips { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; margin-top: 40px; }
+.chip { padding: 12px 20px; border-radius: 99px; background: var(--s2); border: 1px solid var(--line2); font-weight: 600; }
+.split { display: grid; grid-template-columns: 1fr 1fr; gap: 60px; align-items: center; }
+.list { list-style: none; padding: 0; margin: 26px 0 0; display: grid; gap: 14px; }
+.list li { display: flex; gap: 12px; color: var(--t2); }
+.list li::before { content: '✓'; flex: none; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font-size: 13px; font-weight: 800; background: rgba(48,209,88,.18); color: #30D158; }
+.lock { aspect-ratio: 1; max-width: 380px; margin: auto; display: grid; place-items: center; border-radius: 50%;
+  background: radial-gradient(circle, rgba(62,123,250,.35), transparent 65%); font-size: 120px; }
+
+/* 9. questions */
+details { border-bottom: 1px solid var(--line); padding: 20px 0; }
+summary { cursor: pointer; font-weight: 650; font-size: 18px; list-style: none; display: flex; justify-content: space-between; gap: 20px; }
+summary::after { content: '+'; color: var(--t3); font-size: 24px; line-height: 1; transition: transform .3s; }
+details[open] summary::after { transform: rotate(45deg); }
+details p { color: var(--t2); margin-top: 12px; max-width: 760px; }
+
+/* the end */
+.final { text-align: center; padding: 160px 0; }
+.final h2 { font-size: clamp(40px, 7vw, 84px); }
+footer { border-top: 1px solid var(--line); padding: 40px 0; color: var(--t3); font-size: 14px; }
+footer .wrap { display: flex; gap: 24px; flex-wrap: wrap; align-items: center; }
+footer a { color: var(--t2); text-decoration: none; }
+
+/* key features, right under the top */
+.keys { display: grid; grid-template-columns: repeat(6, 1fr); gap: 14px; }
+.key { padding: 22px 16px; text-align: center; }
+.key .ic { font-size: 28px; }
+.key b { display: block; margin-top: 10px; font-size: 15px; }
+.key span { font-size: 13px; color: var(--t3); }
+.keys + .cta2 { margin-top: 36px; display: flex; justify-content: center; }
+
+/* the download button that stays on screen once you've scrolled past the top */
+#getit { position: fixed; right: 24px; bottom: 24px; z-index: 20; transform: translateY(120px); transition: transform .4s cubic-bezier(.2,.7,.2,1); }
+#getit.show { transform: none; }
+
+/* contact */
+.contact { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; margin-top: 50px; text-align: left; }
+.contact a { text-decoration: none; padding: 26px; display: block; transition: transform .3s, border-color .3s; }
+.contact a:hover { transform: translateY(-4px); border-color: rgba(138,180,255,.6); }
+.contact .ic { font-size: 26px; }
+.contact h3 { font-size: 19px; margin: 12px 0 6px; }
+.contact p { font-size: 15px; color: var(--t2); }
+
+/* phones */
+@media (max-width: 860px) {
+  .links { display: none; }
+  .hero .grid2, .story, .split { grid-template-columns: 1fr; }
+  .hero .logo { order: -1; width: 220px; }
+  .story .sticky { position: relative; top: 0; height: 340px; }
+  .step { min-height: auto; padding: 30px 0; opacity: 1; }
+  .formats { grid-template-columns: repeat(2, 1fr); }
+  .features, .contact { grid-template-columns: 1fr; }
+  .keys { grid-template-columns: repeat(2, 1fr); }
+  #getit { left: 20px; right: 20px; justify-content: center; }
+  section { padding: 80px 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+  .reveal { opacity: 1; transform: none; }
+}
+</style>
+</head>
+<body>
+<div class="field"></div>
+
+<header class="bar">
+  <div class="wrap">
+    <a class="brand" href="#top"><img src="logo.svg" alt="">Framecast</a>
+    <nav class="links"><a href="#features">Features</a><a href="#how">How it works</a><a href="#headset">In the headset</a><a href="#faq">Questions</a><a href="#contact">Contact</a></nav>
+    <a class="btn small" href="https://github.com/pconda83-personal/framecast/releases/latest">Download</a>
+  </div>
+  <div id="progress"></div>
+</header>
+
+<main id="top">
+
+<!-- 1. hero -->
+<section class="hero">
+  <div class="wrap grid2">
+    <div>
+      <p class="eyebrow reveal">For SteamVR on Windows</p>
+      <h1 class="reveal d1">Any web video.<br><span class="grad">In your headset.</span></h1>
+      <p class="lead reveal d2">Play a video in Chrome, click the Framecast button, and it opens around you in VR, right where you left off. Flat, 3D, 180° or 360°.</p>
+      <div class="cta reveal d3">
+        <a class="btn" href="https://github.com/pconda83-personal/framecast/releases/latest">Download Framecast</a>
+        <span class="quiet">Free · Windows 10 and 11<br>Want what's next? <a href="https://github.com/pconda83-personal/framecast/releases">Get the Beta (demo)</a></span>
+      </div>
+    </div>
+    <img class="logo reveal d2" src="logo.svg" alt="The Framecast logo: a VR headset with a casting signal">
+  </div>
+  <div class="scrollcue">Scroll<span></span></div>
+</section>
+
+<!-- key features -->
+<section id="features" style="padding-top:40px">
+  <div class="wrap">
+    <div class="keys">
+      <div class="glass key reveal"><div class="ic">⚡</div><b>One click</b><span>From Chrome to VR in about 4 seconds</span></div>
+      <div class="glass key reveal d1"><div class="ic">🎯</div><b>Same moment</b><span>Picks up right where you were</span></div>
+      <div class="glass key reveal d2"><div class="ic">🧭</div><b>Every format</b><span>Flat, 3D, 180° and 360°, found for you</span></div>
+      <div class="glass key reveal"><div class="ic">✋</div><b>Grab the picture</b><span>Drag it with your hand to look around</span></div>
+      <div class="glass key reveal d1"><div class="ic">🏠</div><b>See your room</b><span>Passthrough around the screen</span></div>
+      <div class="glass key reveal d2"><div class="ic">🔒</div><b>Free and private</b><span>No account, no ads, open source</span></div>
+    </div>
+    <div class="cta2 reveal d3"><a class="btn" href="https://github.com/pconda83-personal/framecast/releases/latest">Download Framecast, free</a></div>
+  </div>
+</section>
+
+<!-- 2. how it works -->
+<section id="how">
+  <div class="wrap">
+    <div class="center"><p class="eyebrow reveal">How it works</p><h2 class="reveal d1">Three steps. About four seconds.</h2></div>
+    <div class="story" style="margin-top:60px">
+      <div>
+        <div class="step" data-scene="0"><b>Step 1</b><h3>Play any video in Chrome</h3><p class="muted">YouTube, VR video sites, 360° tours, a news clip. Watch the way you always do, in your normal Chrome.</p></div>
+        <div class="step" data-scene="1"><b>Step 2</b><h3>Click the Framecast button</h3><p class="muted">A glass card shows what it found and the format it will play as. It casts by itself after four seconds, or point at the card to change the format first.</p></div>
+        <div class="step" data-scene="2"><b>Step 3</b><h3>It's all around you</h3><p class="muted">Put on your headset. The video picks up at the same moment, as a giant screen or a full sphere, with a menu you point at with your controllers.</p></div>
+      </div>
+      <div class="sticky">
+        <div class="scene on" data-scene="0">
+          <div class="chrome"><div class="tabs"><span class="tab">Mountain Hike · VR180</span></div>
+            <div class="addr"><span class="url">a video site · /watch?v=hike</span><span class="ext"><img src="img/icon.png" alt=""></span></div>
+            <div class="video">▶ Mountain Hike (VR180)</div></div>
+        </div>
+        <div class="scene" data-scene="1">
+          <div class="chrome" style="position:relative"><div class="tabs"><span class="tab">Mountain Hike · VR180</span></div>
+            <div class="addr"><span class="url">a video site · /watch?v=hike</span><span class="ext pulse"><img src="img/icon.png" alt=""></span></div>
+            <div class="video">▶ Mountain Hike (VR180)</div>
+            <div class="card"><div style="opacity:.7">Opening in your headset as</div><div class="fmt">180° 3D</div>
+              <div style="font-size:12px;opacity:.8;margin-bottom:10px">Auto: the left and right halves match</div><div class="count"><i></i></div></div></div>
+        </div>
+        <div class="scene" data-scene="2">
+          <div class="headset"><div class="dome"></div><div class="beam l"></div><div class="beam r"></div>
+            <div class="menu"><img src="logo.svg" alt=""><b>Mountain Hike</b><span class="track"></span><span class="muted">180° 3D</span></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 3. formats -->
+<section id="formats">
+  <div class="wrap center">
+    <p class="eyebrow reveal">Every format</p>
+    <h2 class="reveal d1">It works out the format.<br><span class="grad">You just watch.</span></h2>
+    <p class="lead reveal d2">Framecast looks at the picture itself (two matching halves mean 3D; edges that join up mean 360°) and the words in the title. Pick another format any time; it remembers.</p>
+    <div class="formats">
+      <div class="glass fmtcard reveal"><svg viewBox="0 0 84 56"><rect x="6" y="10" width="72" height="36" rx="5" fill="none" stroke="#8AB4FF" stroke-width="3"/></svg><b>Flat</b><span>Any normal video, on a giant screen</span></div>
+      <div class="glass fmtcard reveal d1"><svg viewBox="0 0 84 56"><rect x="4" y="12" width="36" height="32" rx="4" fill="none" stroke="#22D3EE" stroke-width="3"/><rect x="44" y="12" width="36" height="32" rx="4" fill="none" stroke="#22D3EE" stroke-width="3"/></svg><b>3D side by side</b><span>Real depth, one picture per eye</span></div>
+      <div class="glass fmtcard reveal d2"><svg viewBox="0 0 84 56"><rect x="14" y="4" width="56" height="22" rx="4" fill="none" stroke="#22D3EE" stroke-width="3"/><rect x="14" y="30" width="56" height="22" rx="4" fill="none" stroke="#22D3EE" stroke-width="3"/></svg><b>3D top / bottom</b><span>The other common 3D layout</span></div>
+      <div class="glass fmtcard reveal d3"><svg viewBox="0 0 84 56"><path d="M10 46 A32 32 0 0 1 74 46" fill="none" stroke="#A855F7" stroke-width="3"/><circle cx="42" cy="46" r="3" fill="#A855F7"/></svg><b>180°</b><span>Half a sphere in front of you, 2D or 3D</span></div>
+      <div class="glass fmtcard reveal d3"><svg viewBox="0 0 84 56"><circle cx="42" cy="28" r="22" fill="none" stroke="#A855F7" stroke-width="3"/><ellipse cx="42" cy="28" rx="22" ry="8" fill="none" stroke="#A855F7" stroke-width="2" opacity=".6"/></svg><b>360°</b><span>Look all the way around, 2D or 3D</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- 4. made for the headset -->
+<section id="headset">
+  <div class="wrap">
+    <div class="center"><p class="eyebrow reveal">Made for the headset</p><h2 class="reveal d1">A player you point at,<br>not a desktop you squint at.</h2></div>
+    <div class="shot reveal d2" style="margin-top:56px"><img src="img/vr-menu.png" alt="Framecast's menu in the headset: size, depth, room, passthrough, format, speed, and the play bar"></div>
+    <div class="features">
+      <div class="glass feature reveal"><div class="ic">✋</div><h3>Grab and drag</h3><p>Hold the grip and move the picture with your hand to look around a 180° or 360° video.</p></div>
+      <div class="glass feature reveal d1"><div class="ic">🏠</div><h3>See your room</h3><p>Passthrough shows your real room around the screen, so you can find your drink without taking the headset off.</p></div>
+      <div class="glass feature reveal d2"><div class="ic">🎚️</div><h3>Size, depth, rotate</h3><p>Make the screen huge, tune the 3D depth until it feels right, and turn videos that were filmed sideways.</p></div>
+      <div class="glass feature reveal"><div class="ic">🔦</div><h3>Point with a beam</h3><p>A soft beam from each controller shows exactly what you're pointing at, and turns blue over a button.</p></div>
+      <div class="glass feature reveal d1"><div class="ic">🏷️</div><h3>Labels on your controllers</h3><p>Pin small labels to your controllers that say what each button does right now.</p></div>
+      <div class="glass feature reveal d2"><div class="ic">👍</div><h3>Likes and favourites</h3><p>Like a video and it helps others find it in Most liked. Favourites and History stay on your PC.</p></div>
+    </div>
+    <div class="center reveal" style="margin-top:44px"><a class="btn" href="https://github.com/pconda83-personal/framecast/releases/latest">Download Framecast</a></div>
+  </div>
+</section>
+
+<!-- 5. places to watch: endless rows -->
+<section id="places">
+  <div class="wrap center"><p class="eyebrow reveal">Somewhere to start</p><h2 class="reveal d1">A home screen full of<br><span class="grad">places to watch.</span></h2>
+    <p class="lead reveal d2">VR video libraries, 360° tours and 3D channels, ready to open. Or paste any link.</p></div>
+  <div class="marquee"><div class="row" id="row1"></div></div>
+  <div class="marquee" style="margin-top:0"><div class="row rev" id="row2"></div></div>
+</section>
+
+<!-- 6. headsets -->
+<section>
+  <div class="wrap center">
+    <p class="eyebrow reveal">Works with</p>
+    <h2 class="reveal d1">Your SteamVR headset.</h2>
+    <p class="lead reveal d2">If it runs SteamVR on a Windows PC, Framecast plays on it.</p>
+    <div class="chips reveal d3"><span class="chip">Steam Frame</span><span class="chip">Valve Index</span><span class="chip">Quest with Link, Air Link or Virtual Desktop</span><span class="chip">Other SteamVR headsets</span></div>
+  </div>
+</section>
+
+<!-- 7. privacy -->
+<section id="privacy">
+  <div class="wrap split">
+    <div>
+      <p class="eyebrow reveal">Private by design</p>
+      <h2 class="reveal d1">What you watch stays on your PC.</h2>
+      <ul class="list reveal d2">
+        <li>No account, no sign-in, nothing to sell.</li>
+        <li>The button only reads the tab you click it on, and only when you click.</li>
+        <li>Your history, favourites and settings live on your PC.</li>
+        <li>Likes are anonymous. Usage counts are anonymous too, and you can turn them off.</li>
+        <li>Framecast only links to videos: it opens the site's own page and never copies or downloads anything.</li>
+      </ul>
+      <p class="reveal d3" style="margin-top:22px"><a href="https://github.com/pconda83-personal/framecast/blob/main/PRIVACY.md">Read the privacy policy</a></p>
+    </div>
+    <div class="lock reveal d2" aria-hidden="true">🔒</div>
+  </div>
+</section>
+
+<!-- 8. free and open -->
+<section>
+  <div class="wrap center">
+    <p class="eyebrow reveal">Free and open source</p>
+    <h2 class="reveal d1">Made by one person,<br>tested in the headset.</h2>
+    <p class="lead reveal d2">Framecast is free, with every line of code on GitHub. Each update is tried on a real headset before it ships. If it makes your evenings better, you can help keep it going.</p>
+    <div class="reveal d3" style="display:flex;gap:14px;justify-content:center;flex-wrap:wrap;margin-top:32px">
+      <a class="btn ghost" href="https://github.com/sponsors/pconda83-personal">♥ Sponsor</a>
+      <a class="btn ghost" href="https://github.com/pconda83-personal/framecast">See the code</a>
+    </div>
+  </div>
+</section>
+
+<!-- 9. questions -->
+<section id="faq">
+  <div class="wrap" style="max-width:860px">
+    <div class="center"><p class="eyebrow reveal">Questions</p><h2 class="reveal d1">Good to know</h2></div>
+    <div class="reveal d2" style="margin-top:40px">
+      <details><summary>What do I need?</summary><p>A Windows 10 or 11 PC with SteamVR and a headset, and Google Chrome or Microsoft Edge. Framecast is two parts: the free app for your PC and a button for Chrome.</p></details>
+      <details><summary>How do I install it?</summary><p>Download it, unzip it anywhere and open Framecast.exe once: it sets itself up for your Windows account, no installer or admin password. Then add the Chrome button. Windows may warn about a new app the first time: choose More info, then Run anyway.</p></details>
+      <details><summary>Which sites work?</summary><p>Most sites with a normal video player, including YouTube and VR video sites. If a site needs you to sign in or prove you're not a robot, Framecast sends you back to your own Chrome to do that first.</p></details>
+      <details><summary>Does it download videos?</summary><p>No. Framecast opens the site's own page in its own window and shows it in VR. It doesn't host, copy or download anything.</p></details>
+      <details><summary>Is it really free?</summary><p>Yes, with no ads and no account. You can sponsor it on GitHub if you'd like to support it.</p></details>
+      <details><summary>What's the Beta?</summary><p>A preview of the next version for people who like trying new things first and saying what they think. It installs beside the normal app with its own history and settings.</p></details>
+    </div>
+  </div>
+</section>
+
+<!-- contact: on GitHub, where the owner gets an email for each new post -->
+<section id="contact">
+  <div class="wrap center">
+    <p class="eyebrow reveal">Get in touch</p>
+    <h2 class="reveal d1">Questions, ideas, problems?</h2>
+    <p class="lead reveal d2">Everything goes through GitHub, so you get an answer in public and others with the same question find it too. A free GitHub account is all you need.</p>
+    <div class="contact">
+      <a class="glass reveal" href="https://github.com/pconda83-personal/framecast/discussions/new?category=q-a"><div class="ic">💬</div><h3>Ask a question</h3><p>Not sure how something works, or which headset setting to use? Ask here.</p></a>
+      <a class="glass reveal d1" href="https://github.com/pconda83-personal/framecast/discussions/new?category=ideas"><div class="ic">💡</div><h3>Suggest an idea</h3><p>A feature you'd love, or a site that should be on the home screen.</p></a>
+      <a class="glass reveal d2" href="https://github.com/pconda83-personal/framecast/issues/new/choose"><div class="ic">🐞</div><h3>Report a problem</h3><p>Something broke? The app's Report it button fills this in for you.</p></a>
+    </div>
+  </div>
+</section>
+
+<!-- the end -->
+<section class="final">
+  <div class="wrap">
+    <img src="logo.svg" alt="" class="reveal" style="width:120px;margin-bottom:30px">
+    <h2 class="reveal d1">Your next video<br><span class="grad">is all around you.</span></h2>
+    <div class="reveal d2" style="margin-top:36px"><a class="btn" href="https://github.com/pconda83-personal/framecast/releases/latest">Download Framecast</a></div>
+    <p class="quiet reveal d3" style="margin-top:16px">Free · Windows 10 and 11 · SteamVR</p>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <a class="brand" href="#top"><img src="logo.svg" alt="">Framecast</a>
+    <a href="https://github.com/pconda83-personal/framecast">GitHub</a>
+    <a href="https://github.com/pconda83-personal/framecast/blob/main/PRIVACY.md">Privacy</a>
+    <a href="https://github.com/sponsors/pconda83-personal">Sponsor</a>
+    <a href="#contact">Contact</a>
+    <span style="margin-left:auto">Framecast only links to videos. Site names belong to their owners.</span>
+  </div>
+</footer>
+
+<a class="btn" id="getit" href="https://github.com/pconda83-personal/framecast/releases/latest">⬇ Download Framecast</a>
+
+<script>
+// Fade things in as they scroll into view.
+const seen = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); seen.unobserve(e.target); } }), { threshold: .15 });
+document.querySelectorAll('.reveal').forEach(el => seen.observe(el));
+
+// How it works: the step in the middle of the screen picks the picture beside it.
+const scenes = document.querySelectorAll('.scene'), steps = document.querySelectorAll('.step');
+const middle = new IntersectionObserver(es => es.forEach(e => {
+  if (!e.isIntersecting) return;
+  steps.forEach(s => s.classList.toggle('on', s === e.target));
+  scenes.forEach(s => s.classList.toggle('on', s.dataset.scene === e.target.dataset.scene));
+}), { rootMargin: '-45% 0px -45% 0px' });
+steps.forEach(s => middle.observe(s));
+
+// How far down the page you are (the line under the top bar), and the Download button that stays on
+// screen after the top section, except at the very end where the big one is.
+const bar = document.getElementById('progress'), getit = document.getElementById('getit');
+addEventListener('scroll', () => {
+  const end = document.documentElement.scrollHeight - innerHeight;
+  bar.style.width = (scrollY / end * 100) + '%';
+  getit.classList.toggle('show', scrollY > innerHeight * 0.8 && scrollY < end - innerHeight * 0.9);
+}, { passive: true });
+
+// Places to watch: two rows that keep sliding. Each row is drawn twice, so it loops without a seam.
+const PLACES = [
+  ['DeoVR', 'VR video library'], ['YouTube VR', '180° and 360° channels'], ['AirPano', '8K aerial 360°'], ['360Cities', '360° photos'],
+  ['Kuula', '360° tours'], ['GoXR', 'web VR directory'], ['Escape VR', '8K VR180 travel'], ['afarTV', 'live VR180 nature'],
+  ['Hugh Hou', '180° and 360° showcases'], ['Your own links', 'paste any video'],
+];
+const COLORS = [['#0E7490', '#0F766E'], ['#7E22CE', '#BE185D'], ['#1E3A8A', '#6D28D9'], ['#BE123C', '#1E3A8A'], ['#B45309', '#0E7490'], ['#0F766E', '#B45309']];
+const tile = ([name, what], i) => { const [a, b] = COLORS[i % COLORS.length];
+  return `<div class="place" data-l="${name[0]}" style="background:linear-gradient(135deg,${a},${b})">${name}<small>${what}</small></div>`; };
+const fill = (id, list) => { const html = list.map(tile).join(''); document.getElementById(id).innerHTML = html + html; };
+fill('row1', PLACES);
+fill('row2', [...PLACES].reverse());
+</script>
+</body>
+</html>
