@@ -1,0 +1,234 @@
+// The VR player with a pretend headset, in a real (hidden) Chrome: every button in the VR menu and
+// its sheets is pressed on a real playing video, and what it changed is checked. Also the steady
+// start (the video waits until VR runs smoothly) and the recovery when the site's player dies.
+//
+// The pretend headset (fakeXR below) gives the player what a headset would: a session that draws a
+// frame every 11 ms (90 Hz), a head position, and passthrough. The player code runs unchanged.
+// Skipped if Chrome isn't installed.
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('fs');
+const path = require('path');
+const http = require('http');
+const { findBrowser } = require('../app/paths');
+const pageScript = require('../page')();
+
+const exe = findBrowser();
+let puppeteer = null;
+try { puppeteer = require('puppeteer-core'); } catch {}
+const skip = !exe || !puppeteer ? 'needs Chrome (or Edge) and npm install' : false;
+if (skip && process.env.CI) throw new Error('VR button tests: ' + skip);
+
+const VIDEO = fs.readFileSync(path.join(__dirname, 'fixtures', 'flat-62s.webm'));
+let browser, server, base;
+test.before(async () => {
+  if (skip) return;
+  server = http.createServer((req, res) => {
+    // The video, with byte ranges like a real video host, so Chrome can jump to any moment.
+    if (req.url.startsWith('/v.webm')) {
+      const m = /bytes=(\d+)-(\d*)/.exec(req.headers.range || '');
+      if (!m) { res.writeHead(200, { 'Content-Type': 'video/webm', 'Content-Length': VIDEO.length, 'Accept-Ranges': 'bytes' }); return res.end(VIDEO); }
+      const from = Number(m[1]), to = m[2] ? Number(m[2]) : VIDEO.length - 1;
+      res.writeHead(206, { 'Content-Type': 'video/webm', 'Content-Range': `bytes ${from}-${to}/${VIDEO.length}`, 'Content-Length': to - from + 1, 'Accept-Ranges': 'bytes' });
+      return res.end(VIDEO.subarray(from, to + 1));
+    }
+    res.writeHead(200, { 'Content-Type': 'text/html' });
+    res.end('<title>Test video</title><body><video src="/v.webm" muted loop playsinline style="width:640px;height:360px"></video></body>');
+  });
+  await new Promise(r => server.listen(0, '127.0.0.1', r));
+  base = 'http://127.0.0.1:' + server.address().port;
+  browser = await puppeteer.launch({ executablePath: exe, headless: true,
+    args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--no-first-run', '--autoplay-policy=no-user-gesture-required'] });
+});
+test.after(async () => { if (browser) await browser.close(); if (server) server.close(); });
+
+// The pretend headset, and a pretend app that records what the player asks it (window.__calls).
+function fakeXR() {
+  const I = new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]);
+  const head = { position: { x: 0, y: 1.6, z: 0 }, orientation: { x: 0, y: 0, z: 0, w: 1 }, matrix: I, inverse: { matrix: I } };
+  const frame = { getViewerPose: () => ({ transform: head, views: [{ eye: 'left', projectionMatrix: I, transform: head }] }), getPose: () => null };
+  class Session extends EventTarget {
+    constructor() { super(); Object.assign(this, { visibilityState: 'visible', environmentBlendMode: 'alpha-blend', inputSources: [], renderState: {}, ended: false }); }
+    updateRenderState(s) { Object.assign(this.renderState, s); }
+    async requestReferenceSpace() { return {}; }
+    requestAnimationFrame(cb) { if (!this.ended) setTimeout(() => cb(performance.now(), frame), 11); return 1; }
+    async end() { if (!this.ended) { this.ended = true; this.dispatchEvent(new Event('end')); } }
+  }
+  window.XRWebGLLayer = class {
+    constructor() { Object.assign(this, { framebuffer: null, framebufferWidth: 64, framebufferHeight: 64 }); }
+    getViewport() { return { x: 0, y: 0, width: 64, height: 64 }; }
+    static getNativeFramebufferScaleFactor() { return 1; }
+  };
+  WebGL2RenderingContext.prototype.makeXRCompatible = async () => {};
+  Object.defineProperty(navigator, 'xr', { value: { isSessionSupported: async () => true, requestSession: async () => (window.__session = new Session()) } });
+  window.__xrvpNoPanel = true;
+  window.__calls = []; window.__logs = [];
+  window.__xrvpLog = m => window.__logs.push(m);
+  window.__xrvpApp = async (a, arg) => {
+    window.__calls.push([a, arg]);
+    return { saved: { like: false, fav: false }, like: true, fav: true, next: 'ok', previous: 'none', vrcheck: '' }[a] ?? 'ok';
+  };
+}
+
+// A page with the pretend headset and the page script, its video playing, and VR started.
+async function startVR() {
+  const page = await browser.newPage();
+  page.on('pageerror', e => { throw e; });
+  await page.evaluateOnNewDocument(fakeXR);
+  await page.evaluateOnNewDocument(pageScript);
+  await page.goto(base + '/watch');
+  await page.waitForFunction(() => document.querySelector('video').readyState >= 2);
+  await page.evaluate(() => {
+    const v = document.querySelector('video');
+    v.addTextTrack('subtitles', 'English', 'en').mode = 'disabled';   // so Subtitles has something to switch
+    window.__vrDone = window.__xrvp.enterVR(v, 'flat');
+  });
+  await page.waitForFunction(() => window.__xrvp.vrActive() && window.__logs.some(l => /VR steady after/.test(l)), { timeout: 10000 });
+  return page;
+}
+const press = (page, id, frac) => page.evaluate((i, f) => { window.__xrvp.vrActive().press(i, f); }, id, frac);
+const peek = page => page.evaluate(() => {
+  const v = document.querySelector('video');
+  return { ...window.__xrvp.vrActive().peek(), paused: v.paused, t: v.currentTime, d: v.duration, rate: v.playbackRate };
+});
+const calls = (page, name) => page.evaluate(n => window.__calls.filter(c => c[0] === n), name);
+const settle = ms => new Promise(r => setTimeout(r, ms));
+
+// What each button must do. Each check gets the page; every button in the menu must have one here.
+const CHECKS = {
+  async play(page) {
+    const before = (await peek(page)).paused;
+    await press(page, 'play'); await settle(200);
+    assert.equal((await peek(page)).paused, !before, 'Play flips playing and paused');
+    await press(page, 'play'); await settle(200);
+    assert.equal((await peek(page)).paused, before);
+  },
+  async back(page) {
+    await page.evaluate(() => { document.querySelector('video').currentTime = 30; });
+    await press(page, 'back'); await settle(200);
+    { const s = await peek(page); assert.ok(Math.abs(s.t - 20) < 1.5, 'back 10 s: ' + JSON.stringify(s)); }
+  },
+  async fwd(page) {
+    await page.evaluate(() => { document.querySelector('video').currentTime = 20; });
+    await press(page, 'fwd'); await settle(200);
+    { const s = await peek(page); assert.ok(Math.abs(s.t - 30) < 1.5, 'forward 10 s: ' + JSON.stringify(s)); }
+  },
+  async bar(page) {
+    await press(page, 'bar', 0.5); await settle(200);
+    const s = await peek(page);
+    assert.ok(Math.abs(s.t - s.d / 2) < 1.5, 'the middle of the bar: ' + JSON.stringify(s));
+  },
+  async prev(page) {
+    await page.evaluate(() => { document.querySelector('video').currentTime = 25; });
+    await press(page, 'prev'); await settle(200);
+    assert.ok((await peek(page)).t < 1.5, 'once: back to the start');
+    await press(page, 'prev');                                          // twice quickly: the previous video
+    await settle(100);
+    assert.equal((await calls(page, 'previous')).length, 1);
+  },
+  async next(page) {
+    await press(page, 'next'); await settle(100);
+    assert.equal((await calls(page, 'next')).length, 1, 'asks the app for the next video');
+  },
+  async like(page) {
+    await press(page, 'like'); await settle(100);
+    assert.equal((await calls(page, 'like')).at(-1)[1].name, 'Test video');
+  },
+  async fav(page) {
+    await press(page, 'fav'); await settle(100);
+    assert.equal((await calls(page, 'fav')).length, 1);
+  },
+  async mode(page) {
+    const before = (await peek(page)).mode;
+    await press(page, 'mode');
+    assert.notEqual((await peek(page)).mode, before, 'tap: the next format');
+    await press(page, 'fmt:flat');
+  },
+  async more(page) { await press(page, 'more'); assert.equal((await peek(page)).sheet, 'more'); await press(page, 'more'); assert.equal((await peek(page)).sheet, null); },
+  async leave(page) { await press(page, 'leave'); assert.equal((await peek(page)).sheet, 'leave'); },
+  async stay(page) { await press(page, 'leave'); await press(page, 'stay'); assert.equal((await peek(page)).sheet, null); },
+  async formats(page) { await press(page, 'formats'); assert.equal((await peek(page)).sheet, 'formats'); await press(page, 'formats'); },
+  async small(page) { const w = (await peek(page)).width; await press(page, 'small'); assert.ok((await peek(page)).width < w); },
+  async big(page) { const w = (await peek(page)).width; await press(page, 'big'); assert.ok((await peek(page)).width > w); },
+  async dless(page) { await press(page, 'fmt:sbs3d'); await press(page, 'dless'); assert.ok((await peek(page)).depth < 0); await press(page, 'dmore'); await press(page, 'fmt:flat'); },
+  async dmore(page) { await press(page, 'fmt:sbs3d'); await press(page, 'dmore'); assert.ok((await peek(page)).depth > 0); await press(page, 'dless'); await press(page, 'fmt:flat'); },
+  async rotate(page) { const r = (await peek(page)).rot; await press(page, 'rotate'); assert.equal((await peek(page)).rot, (r + 1) % 4); },
+  async room(page) { const r = (await peek(page)).room; await press(page, 'room'); assert.equal((await peek(page)).room, !r); await press(page, 'room'); },
+  async see(page) { await press(page, 'see'); assert.equal((await peek(page)).see, true); await press(page, 'see'); assert.equal((await peek(page)).see, false); },
+  async slower(page) { await press(page, 'slower'); assert.equal((await peek(page)).rate, 0.75); await press(page, 'faster'); },
+  async faster(page) { await press(page, 'faster'); assert.equal((await peek(page)).rate, 1.25); await press(page, 'slower'); },
+  async subs(page) { await press(page, 'subs'); assert.equal((await peek(page)).subs, true); await press(page, 'subs'); assert.equal((await peek(page)).subs, false); },
+  async pin(page) { const p = (await peek(page)).pinned; await press(page, 'pin'); assert.equal((await peek(page)).pinned, !p); await press(page, 'pin'); },
+  async help(page) { await press(page, 'help'); assert.equal((await peek(page)).help, true); },
+  async helpclose(page) { await press(page, 'help'); await press(page, 'helpclose'); assert.equal((await peek(page)).help, false); },
+  // Every format in the list: picking it sets it and closes the list.
+  async formatList(page, ids) {
+    for (const id of ids) {
+      await press(page, 'formats'); await press(page, id);
+      const s = await peek(page);
+      assert.equal(s.mode, id.slice(4)); assert.equal(s.sheet, null);
+    }
+    await press(page, 'fmt:flat');
+  },
+};
+// These two end VR, so they are checked last, each in its own session.
+const LEAVING = {
+  apphome: ['home', 'fromvr'],
+  chrome: ['chrome', undefined],
+};
+
+// Every id you can press in VR: the bar, each sheet, and the help card.
+async function allButtons(page) {
+  return page.evaluate(() => {
+    const X = window.__xrvp;
+    const ids = [...X.BUTTONS.map(b => b.id), ...Object.keys(X.SHEETS).flatMap(k => X.sheetItems(k).map(b => b.id)), 'pin', 'helpclose', 'bar'];
+    return [...new Set(ids)];
+  });
+}
+
+test('every VR button does its job on a playing video', { skip }, async t => {
+  const page = await startVR();
+  const ids = await allButtons(page);
+  const formats = ids.filter(id => id.startsWith('fmt:'));
+  const missing = ids.filter(id => !id.startsWith('fmt:') && !CHECKS[id] && !LEAVING[id]);
+  assert.deepEqual(missing, [], 'every button needs a check in this test');
+  for (const id of ids.filter(id => CHECKS[id])) await t.test(id, () => CHECKS[id](page));   // one line each in the report
+  await t.test('every format in the list', () => CHECKS.formatList(page, formats));
+  await page.close();
+});
+
+for (const [id, [call, arg]] of Object.entries(LEAVING)) {
+  test(`VR button ${id}: VR ends and the app is asked to go there`, { skip }, async () => {
+    const page = await startVR();
+    await press(page, id);
+    await page.waitForFunction(() => window.__session.ended);
+    const c = await calls(page, call);
+    assert.equal(c.length, 1);
+    assert.equal(c[0][1] ?? undefined, arg);   // "no value" comes back from the page as null
+    await page.close();
+  });
+}
+
+test('steady start: the video waits, paused, until VR runs smoothly, then plays', { skip }, async () => {
+  const page = await startVR();
+  const out = await page.evaluate(() => ({ steady: window.__logs.find(l => /VR steady after/.test(l)), playing: !document.querySelector('video').paused }));
+  assert.match(out.steady, /VR steady after \d+ ms: playing/);
+  assert.equal(out.playing, true);
+  await page.close();
+});
+
+test("recovery: the site's player dying opens the page again at the same moment; a third time in 5 minutes ends VR", { skip }, async () => {
+  const page = await startVR();
+  await page.evaluate(() => { const v = document.querySelector('video'); v.currentTime = 12; });
+  await settle(1500);
+  await page.evaluate(() => { const v = document.querySelector('video'); v.removeAttribute('src'); v.load(); });   // the player empties
+  await page.waitForFunction(() => window.__calls.some(c => c[0] === 'reopen'), { timeout: 8000 });
+  const [[, arg]] = await calls(page, 'reopen');
+  assert.equal(arg.url, base + '/watch');
+  assert.ok(arg.t >= 11 && arg.t <= 14, 'the moment it stopped, t = ' + arg.t);
+  assert.equal(arg.mode, 'flat');
+  // Two restarts already in the last 5 minutes: this time VR ends and says why.
+  const second = await page.evaluate(() => { sessionStorage.setItem('xrvpRecovered', JSON.stringify([Date.now(), Date.now()])); return window.__xrvp.mayRecover(); });
+  assert.equal(second, false);
+  await page.close();
+});
