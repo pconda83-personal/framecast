@@ -112,7 +112,10 @@ async function checkVideo(home, url, log) {
   const newer = !/older version/.test(buttons);   // Beta 23 and later hold the video until VR is steady
   if (newer && !/VR steady after/.test(text)) problems.push('no "VR steady" line in launcher.log');
   const timing = [...text.matchAll(/timing (\d+)s: frames (\d+), late (\d+)/g)].map(m => ({ s: +m[1], frames: +m[2], late: +m[3] }));
-  const rough = timing.filter(x => x.s > 2 && x.frames < 80);
+  if (timing.length > 5 && timing.filter(x => x.frames < 30).length > timing.length / 2) {
+    problems.push('the headset was asleep (SteamVR drew under 30 frames a second): wear it, or turn its sleep off, and run again');
+  }
+  const rough = timing.filter(x => x.s > 2 && x.frames >= 30 && x.frames < 80);
   if (rough.length > 2) problems.push(`frames dropped in ${rough.length} seconds (under 80 a second)`);
   const steamvr = (text.match(/\[steamvr\] .* -- (.+)/) || [])[1];
   if (steamvr) problems.push('SteamVR: ' + steamvr);

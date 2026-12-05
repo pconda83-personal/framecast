@@ -50,6 +50,9 @@
     return {
       second({ frames, late }, now = performance.now()) {
         if (signal.aborted || video.paused || now < waitUntil) return;
+        // Under 30 frames a second isn't the video being too heavy: SteamVR draws a few a second while
+        // the headset is asleep or off your head (seen in a headset test, 2026-12-05). Leave quality alone.
+        if (frames < 30) { slowSeconds = 0; return; }
         slowSeconds = frames && late / frames > 0.15 ? slowSeconds + 1 : 0;   // over 15% of frames late
         if (slowSeconds < 3) return;
         slowSeconds = 0;

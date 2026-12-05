@@ -13,7 +13,7 @@ One page for product owners and developers. For each feature, the table gives:
 - 🔜 built and tested automatically, still to try in the headset
 - — not needed
 
-Before a release, run the headset check (below), then go through [HEADSET-CHECKLIST.md](HEADSET-CHECKLIST.md). To find out what went wrong in a
+Before a release, run the headset check (below), then [MANUAL-TEST.md](MANUAL-TEST.md) in the headset, with a video for each kind of picture. To find out what went wrong in a
 headset test, read `launcher.log` with [VR-LOG.md](VR-LOG.md).
 
 ## Getting a video into the headset

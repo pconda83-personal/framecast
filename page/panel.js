@@ -293,14 +293,27 @@
 
     // When a video is sent from the extension, the app asks: is the main video ready? then: start VR.
     const autoSince = Date.now();
+    // Why VR can't start by itself yet ('' = it can). Each new reason is logged once, so launcher.log
+    // shows what a page waited for (an ad, a small picture, a site error...).
+    let lastWhy = null;
+    const autoWhy = () => {
+      const v = chosen, err = siteError();
+      if (err) return 'the site shows an error: ' + err;
+      if (!v) return 'no main video yet';
+      if (active) return 'already in VR';
+      if (go.disabled) return 'Play in VR is unavailable';
+      if (v.readyState < 2) return 'the video is loading';
+      if (v.videoHeight < 480) return `the picture is small (${v.videoHeight}p)`;
+      if (v.mediaKeys) return 'the video is protected (DRM)';                  // it goes back to Chrome instead
+      if (findSiteVRButton()) return 'the site has its own VR button';         // let the user choose
+      if (isFinite(v.duration) && v.duration < 90) return 'a short video (probably an ad)';
+      if (!pictureLayout(v).sure && Date.now() - autoSince <= 8000) return 'working out the format';
+      return '';
+    };
     window.__xrvp.autoReady = () => {
-      const v = chosen;
-      if (!v || active || go.disabled || v.readyState < 2 || v.videoHeight < 480) return false;
-      if (v.mediaKeys) return false;                             // protected: it goes back to Chrome instead
-      if (findSiteVRButton()) return false;                     // site's own VR mode: let the user choose
-      if (isFinite(v.duration) && v.duration < 90) return false; // probably an ad or preview
-      const P = pictureLayout(v);
-      return P.sure || Date.now() - autoSince > 8000;            // give the format check a moment
+      const why = autoWhy();
+      if (why !== lastWhy) { lastWhy = why; if (why) vlog('auto VR waiting:', why); }
+      return !why;
     };
     window.__xrvp.autoGo = () => { if (window.__xrvp.autoReady()) { vlog('starting VR automatically'); go.click(); return true; } return false; };
 

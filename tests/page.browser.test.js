@@ -734,6 +734,7 @@ test('best quality: when the headset falls behind for 3 s it steps down one qual
     let now = 0;
     const seconds = (s, n) => { for (let i = 0; i < n; i++) q.second(s, now += 1000); };
     seconds(slow, 2); seconds(smooth, 1); seconds(slow, 2);       // never 3 slow in a row: stays
+    seconds({ frames: 8, late: 4 }, 10);                          // headset asleep: not the video's fault
     const steady = asked.slice();
     seconds(slow, 3);                                             // 3 in a row: one step down
     seconds(slow, 3);                                             // still settling (6 s): no change
