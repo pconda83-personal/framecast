@@ -57,7 +57,12 @@ jobs:
         run: |
           npm ci --no-audit --no-fund
           npm run lint
-          npm test
+          npm test 2>&1 | tee test-output.txt
+
+      # Failing tests as error notes on the run's summary page, readable without opening the log.
+      - name: List the failing tests
+        if: failure() && env.KIND == 'beta'
+        run: grep -E '^\s*not ok|^\s*error:' test-output.txt | head -40 | sed 's/^ */::error title=Failing test::/' || true
 
       - name: Build the Beta and the normal app from this commit
         if: env.KIND == 'beta'

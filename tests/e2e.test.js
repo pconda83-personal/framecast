@@ -24,6 +24,8 @@ const { spawn, execFileSync } = require('child_process');
 const { findBrowser } = require('../app/paths');
 
 const ROOT = path.join(__dirname, '..');
+// How long a step may take: GitHub's Windows machines are much slower than a PC, especially the first time.
+const SLOW = 45000;
 const PORT = 47899;   // the test's own port (normally 47810: app/channel.js, extension/channel.js)
 const exe = findBrowser();
 let puppeteer = null;
@@ -124,11 +126,11 @@ const card = (page, fn) => page.evaluate(new Function('return (' + fn + ')(docum
 test('the button → the card → countdown → the app opens the video (followed in both logs)', async t => {
   if (skip) return t.skip(skip);
   const { page, ref } = await pressButton();
-  await page.waitForFunction(() => !document.querySelector('[data-framecast-card]').shadowRoot.getElementById('found').hidden, { timeout: 15000 });
+  await page.waitForFunction(() => !document.querySelector('[data-framecast-card]').shadowRoot.getElementById('found').hidden, { timeout: SLOW });
   assert.ok(await card(page, root => root.getElementById('fmt').textContent), 'the card shows a format');
 
   // Nobody touches the card: it casts by itself after 4 seconds.
-  await until(() => new RegExp('#' + ref + ' opened video').test(appLog()), 'the app to open the video', 15000);
+  await until(() => new RegExp('#' + ref + ' opened video').test(appLog()), 'the app to open the video', SLOW);
   const ours = extLog.filter(l => l.includes('#' + ref)).join('\n');
   assert.match(ours, /button clicked: showing the card/);
   assert.match(ours, /card shows/);
@@ -142,10 +144,10 @@ test('Open in app first: the app opens the website to adjust, without VR', async
   if (skip) return t.skip(skip);
   await worker.evaluate(() => chrome.storage.local.set({ castWay: 'app', seenCountdown: true }));
   const { page, ref } = await pressButton();
-  await page.waitForFunction(() => !document.querySelector('[data-framecast-card]').shadowRoot.getElementById('found').hidden, { timeout: 15000 });
+  await page.waitForFunction(() => !document.querySelector('[data-framecast-card]').shadowRoot.getElementById('found').hidden, { timeout: SLOW });
   assert.match(await card(page, root => root.getElementById('castlabel').textContent), /^Open in app/);
   await card(page, root => root.getElementById('send').click());
-  await until(() => new RegExp('#' + ref + ' opened (video|page) .*\\(to adjust\\)').test(appLog()), 'the app to open it to adjust', 15000);
+  await until(() => new RegExp('#' + ref + ' opened (video|page) .*\\(to adjust\\)').test(appLog()), 'the app to open it to adjust', SLOW);
   assert.match(extLog.filter(l => l.includes('#' + ref)).join('\n'), /sent to the app/);
   await page.close();
 });

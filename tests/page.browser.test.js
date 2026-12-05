@@ -122,7 +122,7 @@ test('format guess from the picture: two matching halves mean 3D', { skip }, asy
 test('pointing at the VR menu finds the right button', { skip }, async () => {
   const page = await open('/blank');
   const got = await page.evaluate(() => {
-    const { menuTarget, sheetTarget, SHEETS, MENU_W, MENU_H, hitPanel } = window.__xrvp;
+    const { menuTarget, sheetTarget, SHEETS, MENU_W, MENU_H, hitPanel, beamMatrix } = window.__xrvp;
     const on = (x, y, W = MENU_W, H = MENU_H) => ({ u: x / W, v: 1 - y / H });   // a point on a panel, in its pixels
     const sheet = (kind, x, y) => sheetTarget(kind, on(x, y, SHEETS[kind].w, SHEETS[kind].h)).id;
     // The bottom row, left to right, through its middle (y 270)
@@ -139,7 +139,10 @@ test('pointing at the VR menu finds the right button', { skip }, async () => {
       ahead: hitPanel(p, [0, 0, 0], [0, 0, -1]),
       upRight: hitPanel(p, [0.5, 0.25, 0], [0, 0, -1]),
       away: hitPanel(p, [0, 0, 0], [0, 0, 1]),
-      beside: hitPanel(p, [3, 0, 0], [0, 0, -1]) };
+      beside: hitPanel(p, [3, 0, 0], [0, 0, -1]),
+      // A pointer beam from a controller at 1 m up, pointing ahead 2 m: where its two ends land
+      beam: (m => [[m[4] * -0.5 + m[12], m[5] * -0.5 + m[13], m[6] * -0.5 + m[14]], [m[4] * 0.5 + m[12], m[5] * 0.5 + m[13], m[6] * 0.5 + m[14]]])(
+        beamMatrix({ o: [0, 1, 0], d: [0, 0, -1], len: 2 }, [0, 1.6, 0.3])) };
   });
   assert.deepEqual(got.row, ['mode', 'prev', 'back', 'play', 'fwd', 'next', 'more', 'leave']);
   assert.deepEqual(got.icons, ['like', 'fav']);
@@ -149,10 +152,11 @@ test('pointing at the VR menu finds the right button', { skip }, async () => {
   assert.equal(got.bar.id, 'bar');
   assert.ok(Math.abs(got.bar.frac - 0.5) < 0.01);
   assert.equal(got.edge, 'panel');
-  assert.deepEqual(got.ahead, { u: 0.5, v: 0.5 });
-  assert.deepEqual(got.upRight, { u: 0.75, v: 0.75 });
+  assert.deepEqual(got.ahead, { u: 0.5, v: 0.5, t: 2 });
+  assert.deepEqual(got.upRight, { u: 0.75, v: 0.75, t: 2 });
   assert.equal(got.away, null);
   assert.equal(got.beside, null);
+  assert.deepEqual(got.beam.map(e => e.map(n => Math.round(n * 1000) / 1000 + 0)), [[0, 1, 0], [0, 1, -2]], 'the beam starts at the controller and ends where it points');
   await page.close();
 });
 

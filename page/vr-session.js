@@ -51,6 +51,29 @@
     menuCanvas.width = MENU_W; menuCanvas.height = MENU_H;
     const mctx = menuCanvas.getContext('2d');
     const menuTex = r.makeTex(false);
+    // The pointer beams, in the app's look: soft white that fades in from the controller and glows at
+    // the tip; the app's blue when it's on a button. Drawn while the menu shows.
+    const beamTex = { idle: r.makeTex(false), hot: r.makeTex(false) }, tipTex = r.makeTex(false);
+    for (const [k, rgb] of [['idle', '255,255,255'], ['hot', '138,180,255']]) {
+      const c = document.createElement('canvas'); c.width = 16; c.height = 256;
+      const g = c.getContext('2d');
+      const along = g.createLinearGradient(0, 256, 0, 0);   // bottom: the controller end, clear; top: the tip
+      along.addColorStop(0, `rgba(${rgb},0)`); along.addColorStop(0.4, `rgba(${rgb},.35)`); along.addColorStop(1, `rgba(${rgb},.9)`);
+      g.fillStyle = along; g.fillRect(0, 0, 16, 256);
+      g.globalCompositeOperation = 'destination-in';        // soft edges across, like a thin glow
+      const across = g.createLinearGradient(0, 0, 16, 0);
+      across.addColorStop(0, 'rgba(0,0,0,0)'); across.addColorStop(0.5, 'rgba(0,0,0,1)'); across.addColorStop(1, 'rgba(0,0,0,0)');
+      g.fillStyle = across; g.fillRect(0, 0, 16, 256);
+      r.upload(beamTex[k], c);
+    }
+    {
+      const c = document.createElement('canvas'); c.width = c.height = 64;
+      const g = c.getContext('2d'), glow = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+      glow.addColorStop(0, 'rgba(255,255,255,1)'); glow.addColorStop(0.28, 'rgba(255,255,255,.95)');
+      glow.addColorStop(0.45, 'rgba(138,180,255,.55)'); glow.addColorStop(1, 'rgba(37,99,235,0)');
+      g.fillStyle = glow; g.fillRect(0, 0, 64, 64);
+      r.upload(tipTex, c);
+    }
     const helpCanvas = document.createElement('canvas');
     helpCanvas.width = HELP_W; helpCanvas.height = HELP_H;
     const helpTex = r.makeTex(false);
@@ -68,7 +91,7 @@
     const view = { zoom: 1, depth: 0, yaw: 0, pitch: 0, rot: 0, room: canSee && localStorage.getItem('xrvpRoom') === '1', see: false };   // 180/360 zoom and turn/tilt, 3D depth, rotation
     const st = {
       lastTime: -1, uploaded: false, error: null, prev: {}, hits: new Map(),
-      menu: null, menuUntil: 0, hover: null, menuDirty: true, lastMenuDraw: 0, cursor: null, startedAt: performance.now(),
+      menu: null, menuUntil: 0, hover: null, menuDirty: true, lastMenuDraw: 0, cursor: null, rays: [], startedAt: performance.now(),
     };
     const ui = { notice: null };
     active = { session, video, auto: true, modeId: () => mode.id, setMode: id => { mode = modeById(id); st.menuDirty = true; } };
@@ -244,6 +267,7 @@
       handleDrag(frame);
       st.pointer = null;
       st.hits = new Map();
+      st.rays = [];   // a beam from each controller, while the menu shows
       for (const src of session.inputSources) {
         // pointing ray -> menu hover
         if (st.menu && src.targetRaySpace) {
@@ -256,11 +280,14 @@
               : st.sheet ? { p: sheetPanel(st.menu, st.sheet), target: uv => sheetTarget(st.sheet, uv) } : null;
             const onTop = top && hitPanel(top.p, o, d);
             const hit = onTop || hitPanel(st.menu, o, d);
+            let ph = null;
             if (hit) {
-              const ph = { src, target: onTop ? top.target(onTop) : menuTarget(hit), uv: hit, panel: onTop ? top.p : st.menu };
+              ph = { src, target: onTop ? top.target(onTop) : menuTarget(hit), uv: hit, panel: onTop ? top.p : st.menu };
               st.hits.set(src, ph);
               if (!st.pointer || src.handedness === 'right') st.pointer = ph;
             }
+            // From just in front of the controller to the panel it's on, or 2.5 m out
+            st.rays.push({ o: add(o, d, 0.03), d, len: hit ? Math.max(0.05, hit.t - 0.03) : 2.5, hot: !!ph && ph.target.id !== 'panel' });
           }
         }
         // any other controller button (A/B/X/Y/stick click/menu) shows the menu
@@ -367,10 +394,11 @@
           r.drawQuad(pv, panelMatrix(st.menu, st.menu.w, st.menu.h, [0, 0, 0.002]), menuTex);
           if (st.help) { const hp = helpPanel(st.menu); r.drawQuad(pv, panelMatrix(hp, hp.w, hp.h, [0, 0, 0.002]), helpTex); }
           else if (st.sheet) { const sp = sheetPanel(st.menu, st.sheet); r.drawQuad(pv, panelMatrix(sp, sp.w, sp.h, [0, 0, 0.002]), sheetTex); }
-          if (st.pointer) {
-            const pp = st.pointer.panel || st.menu;
-            const off = [(st.pointer.uv.u - 0.5) * pp.w, (st.pointer.uv.v - 0.5) * pp.h, 0.006];
-            r.drawQuad(pv, panelMatrix(pp, 0.018, 0.018, off), null, [1, 1, 1, 1]);
+          for (const ray of st.rays) r.drawQuad(pv, beamMatrix(ray, [p.x, p.y, p.z]), ray.hot ? beamTex.hot : beamTex.idle);
+          for (const h of st.hits.values()) {
+            const pp = h.panel || st.menu;
+            const off = [(h.uv.u - 0.5) * pp.w, (h.uv.v - 0.5) * pp.h, 0.006];
+            r.drawQuad(pv, panelMatrix(pp, 0.03, 0.03, off), tipTex);
           }
         }
         for (const q of pins) r.drawQuad(pv, q.m, q.tex);

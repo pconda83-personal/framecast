@@ -20,7 +20,19 @@
     return new Float32Array([p.r[0] * w, p.r[1] * w, p.r[2] * w, 0, p.u[0] * h, p.u[1] * h, p.u[2] * h, 0,
       p.n[0], p.n[1], p.n[2], 0, c[0], c[1], c[2], 1]);
   };
-  // Where a ray hits a panel, as (u, v) in 0..1, or null.
+  const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  // A thin strip from o along the unit direction d, len metres long and width wide, turned to face the
+  // viewer at head (a pointer beam). Its bottom edge is at o, its top edge at the far end.
+  const beamMatrix = ({ o, d, len }, head, width = 0.006) => {
+    const c = add(o, d, len / 2);
+    let x = cross(d, [head[0] - c[0], head[1] - c[1], head[2] - c[2]]);
+    const n = Math.hypot(x[0], x[1], x[2]) || 1;
+    x = x.map(v => v / n);
+    const z = cross(x, d);
+    return new Float32Array([x[0] * width, x[1] * width, x[2] * width, 0, d[0] * len, d[1] * len, d[2] * len, 0,
+      z[0], z[1], z[2], 0, c[0], c[1], c[2], 1]);
+  };
+  // Where a ray hits a panel, as (u, v) in 0..1 and its distance t, or null.
   function hitPanel(p, origin, dir) {
     const dn = dot(dir, p.n);
     if (dn > -1e-4) return null;
@@ -29,6 +41,6 @@
     if (t <= 0) return null;
     const hit = add(d, dir, t);
     const u = dot(hit, p.r) / p.w + 0.5, v = dot(hit, p.u) / p.h + 0.5;
-    return u >= 0 && u <= 1 && v >= 0 && v <= 1 ? { u, v } : null;
+    return u >= 0 && u <= 1 && v >= 0 && v <= 1 ? { u, v, t } : null;
   }
 
