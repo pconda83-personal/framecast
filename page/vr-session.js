@@ -62,6 +62,12 @@
     menuCanvas.width = MENU_W; menuCanvas.height = MENU_H;
     const mctx = menuCanvas.getContext('2d');
     const menuTex = r.makeTex(false);
+    // Subtitles under the picture (page/captions.js), and YouTube's best quality while in VR
+    // (page/quality.js). Both stop when the session ends.
+    const captions = makeCaptions(video, r);
+    const sessionDone = new AbortController();
+    session.addEventListener('end', () => sessionDone.abort());
+    keepBestQuality(video, sessionDone.signal);
     // The pointer beams, in the app's look: soft white that fades in from the controller and glows at
     // the tip; the app's blue when it's on a button. Drawn while the menu shows.
     const beamTex = { idle: r.makeTex(false), hot: r.makeTex(false) }, tipTex = r.makeTex(false);
@@ -173,6 +179,7 @@
       else if (id === 'apphome') { session.end(); if (window.__xrvpApp) window.__xrvpApp('home', 'fromvr'); return; }
       else if (id === 'help') { st.help = true; st.sheet = null; }
       else if (id === 'rotate') view.rot = (view.rot + 1) % 4;
+      else if (id === 'subs') captions.toggle();             // the site's own subtitles switch
       else if (id === 'slower' || id === 'faster') video.playbackRate = Math.min(2, Math.max(0.5, video.playbackRate + (id === 'faster' ? 0.25 : -0.25)));
       else if (id === 'helpclose') st.help = false;
       else if (id === 'pin') { pinned = !pinned; localStorage.setItem('xrvpPinLabels', pinned ? '1' : '0'); drawHelpCard(); }
@@ -378,6 +385,7 @@
       if (st.menu && (st.menuDirty || now - st.lastMenuDraw > 500)) {
         const s = {
           notice: ui.notice, paused: video.paused, modeLabel: mode.short, hover: st.hover, sphere: mode.kind === 'sphere', stereo: !!mode.stereo, zoom: view.zoom, depth: view.depth, yaw: view.yaw, rot: view.rot, kind: mode.kind, canSee, room: view.room, see: view.see,
+          subs: captions.on(), subsOff: !captions.available(),
           modeId: mode.id, saved: st.saved, flash: st.flash, title: pageTitle, rate: video.playbackRate, pinned, size: screen.width / 6.5,
           time: video.currentTime, duration: video.duration,
           fraction: isFinite(video.duration) && video.duration > 0 ? video.currentTime / video.duration : 0,
@@ -399,12 +407,15 @@
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
       const p = pose.transform.position;
       const pins = pinned ? labelQuads(frame, p) : [];
+      const words = !view.see && captions.update(now);   // subtitles on screen right now
+      const wordsAt = words && captionMatrix(mode, screen, view, [p.x, p.y, p.z], r.screenAspect(mode, video.videoWidth, video.videoHeight));
       r.begin();
       for (const v of pose.views) {
         const vp = layer.getViewport(v);
         gl.viewport(vp.x, vp.y, vp.width, vp.height);
         const pv = mul(v.projectionMatrix, v.transform.inverse.matrix);
         if (!view.see) r.drawVideo(pv, v.eye === 'right' ? 1 : 0, mode, video.videoWidth, video.videoHeight, screen, [p.x, p.y, p.z], view);
+        if (words) r.drawQuad(pv, wordsAt, captions.tex);
         if (st.menu) {
           r.drawQuad(pv, panelMatrix(st.menu, st.menu.w, st.menu.h, [0, 0, 0.002]), menuTex);
           if (st.help) { const hp = helpPanel(st.menu); r.drawQuad(pv, panelMatrix(hp, hp.w, hp.h, [0, 0, 0.002]), helpTex); }

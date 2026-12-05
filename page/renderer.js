@@ -152,6 +152,6 @@
     }
     const drawQuad = (pv, model, tex, color) => draw(pv, model, quad, null, tex, color);
     const end = () => gl.bindVertexArray(null);
-    return { makeTex, upload, videoTex, begin, drawVideo, drawQuad, end };
+    return { makeTex, upload, videoTex, begin, drawVideo, drawQuad, screenAspect, end };
   }
 

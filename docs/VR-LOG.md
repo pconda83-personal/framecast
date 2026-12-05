@@ -55,6 +55,11 @@ There are two kinds of VR lines:
 - **`ad: Skip pressed, skipped`** (page) and **`ad skipped on www.youtube.com`** (app): YouTube showed
   its Skip button, and the app pressed it (`page/ads.js`, the `skipad` action in `app/actions.js`).
   `no button` means it was gone before the app got there. Ads without a Skip button still play.
+- **`quality: asked YouTube for hd2160`**: at VR start, and again after an ad or for the next video,
+  the player asked YouTube for its best quality (`page/quality.js`). No line means it was already the
+  best, or the site isn't YouTube.
+- **Subtitles** (`page/captions.js`) write nothing: they follow the site's own CC switch, and More →
+  Subtitles in VR flips that switch.
 - **`SteamVR menu opened`**: the Steam button, or the app's "back to the desktop", opened the menu.
 
 ## When something goes wrong

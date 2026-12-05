@@ -28,6 +28,11 @@ const PAGES = {
   // Like YouTube during an ad: its Skip button, hidden until the countdown ends. A click counts only if real.
   '/ytad': '<body><div class="html5-video-player"><video></video>' +
     '<button class="ytp-skip-ad-button" style="display:none" onclick="window.skipped = event.isTrusted ? &quot;real&quot; : &quot;from code&quot;">Skip</button></div></body>',
+  // Like YouTube with subtitles: its caption lines and CC button (pressing it flips aria-pressed).
+  '/subs': '<body><div id="movie_player"><video></video>' +
+    '<div class="ytp-caption-window-container"><div class="caption-visual-line"><span>Hello there</span></div>' +
+    '<div class="caption-visual-line"><span> General Kenobi </span></div></div>' +
+    '<button class="ytp-subtitles-button" aria-pressed="false" onclick="this.setAttribute(&quot;aria-pressed&quot;, this.getAttribute(&quot;aria-pressed&quot;) === &quot;true&quot; ? &quot;false&quot; : &quot;true&quot;)">CC</button></div></body>',
   '/novideo': '<title>Hello</title><body><p>Nothing to watch here.</p></body>',
   '/embed': '<title>Blog</title><body><iframe src="https://player.invalid/embed/1" width="640" height="360" allow="autoplay; fullscreen"></iframe></body>',
   '/robot': '<title>Just a moment...</title><body>Checking your browser</body>',
@@ -595,4 +600,91 @@ test("ads: the app presses YouTube's Skip with a real click, and does nothing wi
 test('ads: the page and the app look for the same Skip button names', () => {
   const page = fs.readFileSync(path.join(__dirname, '..', 'page', 'ads.js'), 'utf8');
   assert.ok(page.includes(`const SKIP_AD = '${require('../app/actions').SKIP_AD}';`));
+});
+
+test('subtitles: YouTube caption lines are read, its CC button is the switch, and the strip redraws only on a change', { skip }, async () => {
+  const page = await open('/subs');
+  const out = await page.evaluate(() => {
+    const X = window.__xrvp, video = document.querySelector('video');
+    let uploads = 0;
+    const r = { makeTex: () => ({}), upload: () => { uploads++; } };   // a pretend renderer: counts redraws
+    const c = X.makeCaptions(video, r);
+    const result = { text: X.captionText(video), available: c.available(), before: c.on() };
+    c.toggle();
+    result.after = c.on();
+    result.words = c.update(1000); result.first = uploads;
+    c.update(1300); result.same = uploads;                               // same words: no redraw
+    document.querySelector('.caption-window-container, .ytp-caption-window-container').innerHTML = '';
+    result.cleared = c.update(1600); result.gone = uploads;              // words gone: one redraw (empty strip)
+    return result;
+  });
+  assert.equal(out.text, 'Hello there\nGeneral Kenobi');
+  assert.equal(out.available, true);
+  assert.equal(out.before, false);
+  assert.equal(out.after, true);
+  assert.equal(out.words, true);
+  assert.deepEqual([out.first, out.same, out.gone], [1, 1, 2]);
+  assert.equal(out.cleared, false);
+  await page.close();
+});
+
+test("subtitles: on other sites the video's own subtitle track is the switch; none means none", { skip }, async () => {
+  const page = await open('/blank');
+  const out = await page.evaluate(() => {
+    const X = window.__xrvp, r = { makeTex: () => ({}), upload: () => {} };
+    const plain = document.createElement('video');
+    const none = X.makeCaptions(plain, r).available();
+    const video = document.createElement('video');
+    const track = video.addTextTrack('subtitles', 'English', 'en');
+    track.mode = 'disabled';
+    const c = X.makeCaptions(video, r);
+    const result = { none, available: c.available(), before: c.on() };
+    c.toggle(); result.on = c.on(); result.mode = track.mode;
+    c.toggle(); result.off = c.on();
+    return result;
+  });
+  assert.deepEqual(out, { none: false, available: true, before: false, on: true, mode: 'showing', off: false });
+  await page.close();
+});
+
+test('subtitles: on a flat screen the strip sits across the bottom of the picture, in front of it', { skip }, async () => {
+  const page = await open('/blank');
+  const m = await page.evaluate(() => [...window.__xrvp.captionMatrix({ kind: 'screen' }, { dist: 3.5, width: 6.4, y: 0 }, { yaw: 0, pitch: 0 }, [0, 0, 0], 16 / 9)]);
+  const height = 6.4 / (16 / 9), bottom = -height / 2;
+  assert.ok(m[13] > bottom && m[13] < bottom + height * 0.25, 'low on the picture, y = ' + m[13]);
+  assert.ok(Math.abs(m[14] - (-3.5 + 0.01)) < 1e-6, 'just in front of the picture');
+  assert.ok(Math.abs(m[0] - 6.4 * 0.8) < 1e-6, '80% of the picture wide');
+  await page.close();
+});
+
+test("best quality: YouTube's player is asked for its highest quality, once, and again when the video plays", { skip }, async () => {
+  const page = await open('/blank');
+  const out = await page.evaluate(() => {
+    const X = window.__xrvp, asked = [];
+    const result = { noPlayer: X.bestQuality() };
+    // A pretend YouTube player with the functions its settings menu uses.
+    let current = 'hd720';
+    const p = Object.assign(document.createElement('div'), {
+      id: 'movie_player',
+      getAvailableQualityLevels: () => ['hd2160', 'hd1440', 'hd1080', 'hd720', 'auto'],
+      getPlaybackQuality: () => current,
+      setPlaybackQualityRange: (lo, hi) => { asked.push([lo, hi]); current = hi; },
+    });
+    document.body.append(p);
+    result.first = X.bestQuality();
+    result.again = X.bestQuality();                            // already the best: nothing to do
+    current = 'hd720';                                         // the next video starts lower
+    const video = document.createElement('video'), done = new AbortController();
+    X.keepBestQuality(video, done.signal);                     // asks at once
+    current = 'hd720';                                         // YouTube chose again (after an ad)
+    video.dispatchEvent(new Event('playing'));                 // asks again
+    done.abort(); current = 'hd720';
+    video.dispatchEvent(new Event('playing'));                 // after the session: not asked
+    return { ...result, asked };
+  });
+  assert.equal(out.noPlayer, '');
+  assert.equal(out.first, 'hd2160');
+  assert.equal(out.again, '');
+  assert.deepEqual(out.asked, [['hd2160', 'hd2160'], ['hd2160', 'hd2160'], ['hd2160', 'hd2160']]);   // first, at VR start, after the ad
+  await page.close();
 });

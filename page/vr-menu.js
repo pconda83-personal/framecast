@@ -202,6 +202,7 @@
       row('see', 'Passthrough', s => onOff(s.see), cx(1), 210, COL, { on: s => s.see, off: s => !s.canSee }),
       row('formats', 'Format', s => s.modeLabel, cx(2), 90, COL),
       stepper('slower', 'faster', 'Speed', s => `${s.rate || 1}×`, cx(2), 210, COL),
+      row('subs', 'Subtitles', s => (s.subsOff ? 'None' : onOff(s.subs)), cx(2), 330, COL, { on: s => s.subs, off: s => s.subsOff }),
       row('pin', 'Pin on controllers', s => onOff(s.pinned), cx(0), 490, COL, { on: s => s.pinned }),
       row('help', 'Controls', () => '?', cx(1), 490, COL),
     ] },
