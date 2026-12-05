@@ -24,6 +24,7 @@ headset test, read `launcher.log` with [VR-LOG.md](VR-LOG.md).
 | Is Framecast installed? | Without the app, the extension says "Get the Framecast app first" and links to it | `extension/background.js`, `extension/launch.js` | — (checked by hand, 2026-12-05) | — | |
 | Go straight to VR | Picking a video starts VR by itself (on by default) | `app/browser.js` (`autoStartVR`) | `e2e.test.js` | ✅ | Sites with their own VR player: you're offered Open in Chrome |
 | Format found for you | Flat, 3D, 180° and 360° are worked out from the picture | `page/formats.js`, `extension/look.js` | `page.browser.test.js` | ✅ | Unusual layouts: pick it in the Format list |
+| YouTube's own format and cube map | On YouTube, the format comes from YouTube's player (360°, 3D 360°, VR180); its cube-map 360° videos (MESH) are drawn on a cube, with no lines at the seams | `page/formats.js` (`youTubeFormat`), `page/renderer.js` (`cubeMap`) | `page.browser.test.js`, `vr-buttons.browser.test.js` | 🔜 | YouTube's VR180 layout not yet checked in the headset; 3D cube maps not handled |
 | Waits for SteamVR | If SteamVR is still starting, Play in VR waits up to 4 s, then explains what to do | `page/vr-session.js` (`waitForHeadset`) | — | 🔜 | Can't wait longer: Chrome only starts VR within a few seconds of a click |
 
 ## Watching
@@ -33,6 +34,7 @@ headset test, read `launcher.log` with [VR-LOG.md](VR-LOG.md).
 | Steady start | The picture appears once VR is smooth, then the video plays, with no flicker | `page/steady.js` | `vr-buttons.browser.test.js` | 🔜 | |
 | SteamVR menu closed for you | The SteamVR menu you started from closes once, just before VR starts | `page/vr-session.js`, `app/steamvr.js` | `steamvr-log.test.js` | ✅ 2026-12-05 | |
 | Every VR button | Play/pause, back and forward 10 s, the timeline, previous, next, like, favourite, format, size, depth, rotate, room, passthrough, speed, subtitles, pin, help, leave | `page/vr-session.js`, `page/vr-menu.js` | `vr-buttons.browser.test.js` presses each one; a new button without a check fails it | ✅ | |
+| Hide the menu | The eye button hides the menu, paused too, to look around; the trigger brings it back. Format taps go through every format | `page/vr-menu.js`, `page/vr-session.js` | `vr-buttons.browser.test.js` | 🔜 | |
 | Skip ads | A YouTube ad is skipped as soon as YouTube offers Skip | `page/ads.js`, `app/actions.js` (`skipad`) | `page.browser.test.js` | ✅ 2026-12-05 | Ads without a Skip button still play. YouTube only |
 | Subtitles | More → Subtitles shows the site's subtitles under the picture | `page/captions.js` | `page.browser.test.js` | 🔜 | Only when the video has subtitles |
 | Best quality, kept smooth | YouTube plays its best, 8K included, in VR; if the headset falls behind, one step lower at a time (not below 720p) | `page/quality.js` | `page.browser.test.js` | ✅ 2026-12-05 (4K smooth; 8K dropped to 57 frames a second on one test: the step-down handles that) | Slow internet may pause to load. YouTube only |
@@ -45,6 +47,7 @@ headset test, read `launcher.log` with [VR-LOG.md](VR-LOG.md).
 | Feature | What you see | Code | Automated test | Headset | Can't do |
 |---|---|---|---|---|---|
 | App home, Favourites, History, likes | Lists on the app's home page | `app/start.html`, `app/library.js` | `home-buttons.browser.test.js`, `library.test.js` | — | |
+| Like from App home | 👍 on video tiles, beside the heart: the same Like as in VR. Paste puts a link in the box; Cast opens it and starts VR by itself (Go straight to VR) | `app/start.html` | `home-buttons.browser.test.js` | — | Not on site tiles |
 | Most liked | Anonymous like counts from everyone | `app/likes.js`, `cloud/likes` | `likes.test.js` | — | Off with Settings → Share my likes |
 | Adult sites | Hidden every time the app starts; On always needs your 4-digit PIN (chosen with the 18+ agreement the first time); never on the home screen | `app/start.html`, `app/library.js` | `page.browser.test.js` | — | |
 | Updates | "Update available" on App home | `app/updates.js` | `updates.test.js` | — | |

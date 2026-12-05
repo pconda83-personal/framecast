@@ -144,6 +144,14 @@
     let mode = modeById(modeId);
     const screen = { dist: 3.5, width: 6.5, y: 0 };   // ~85° wide: fills most of the view
     const view = { zoom: 1, depth: 0, yaw: 0, pitch: 0, rot: 0, room: canSee && localStorage.getItem('xrvpRoom') === '1', see: canSee && seeNow };   // 180/360 zoom and turn/tilt, 3D depth, rotation
+    // YouTube's cube-map 360° videos (page/formats.js youTubeFormat): asked again for each new video.
+    const checkCube = () => {
+      const cube = youTubeFormat().cube;
+      if (cube !== !!view.cube) vlog(cube ? 'picture: YouTube cube map (360°)' : 'picture: panorama');
+      view.cube = cube;
+    };
+    checkCube();
+    video.addEventListener('loadeddata', checkCube, { signal: sessionDone.signal });
     const st = {
       lastTime: -1, uploaded: false, error: null, prev: {}, hits: new Map(),
       menu: null, menuUntil: 0, hover: null, menuDirty: true, lastMenuDraw: 0, cursor: null, rays: [], startedAt: performance.now(),
@@ -215,7 +223,10 @@
         window.__xrvp.onModeChange && window.__xrvp.onModeChange(mode.id);
       }
       else if (id === 'mode') {
-        const order = formatOrder(video, mode.id);
+        // The order is worked out once, at the first press, and kept: worked out again each time, it
+        // starts from the format you're on, so presses only went back and forth between two formats.
+        st.formatCycle = st.formatCycle || formatOrder(video, mode.id);
+        const order = st.formatCycle;
         mode = modeById(order[(order.indexOf(mode.id) + 1) % order.length]);
         rememberMode(mode.id); active.auto = false;
         window.__xrvp.onModeChange && window.__xrvp.onModeChange(mode.id);
@@ -224,6 +235,7 @@
       else if (id === 'big') { if (mode.kind === 'sphere') view.zoom = Math.min(2.5, view.zoom * 1.1); else screen.width = Math.min(40, screen.width * 1.15); }
       else if (id === 'dless' && mode.stereo) view.depth = Math.max(-0.06, view.depth - 0.004);
       else if (id === 'dmore' && mode.stereo) view.depth = Math.min(0.06, view.depth + 0.004);
+      else if (id === 'hide') { st.menu = null; st.sheet = null; st.help = false; return; }   // until the trigger opens it again
       else if (id === 'more' || id === 'leave' || id === 'formats') st.sheet = st.sheet === id ? null : id;   // open / close a sheet
       else if (id === 'stay') st.sheet = null;
       else if (id === 'chrome') { session.end(); if (window.__xrvpApp) window.__xrvpApp('chrome'); return; }
@@ -250,7 +262,7 @@
     };
     // For tests (tests/vr-buttons.browser.test.js): press a button by its id, and read what it changed.
     active.press = doAction;
-    active.peek = () => ({ mode: mode.id, sheet: st.sheet, help: st.help, pinned, zoom: view.zoom, depth: view.depth,
+    active.peek = () => ({ mode: mode.id, menu: !!st.menu, sheet: st.sheet, help: st.help, pinned, zoom: view.zoom, depth: view.depth,
       rot: view.rot, room: view.room, see: view.see, width: screen.width, subs: captions.on() });
 
     // Place the menu in front of where the user is looking, below eye level.

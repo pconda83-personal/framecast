@@ -826,3 +826,24 @@ test('best quality: a quality stepped down to is where the next VR start begins 
   assert.deepEqual(asked, ['hd1440']);
   await page.close();
 });
+
+// YouTube's player says how a video is laid out (seen 2026-12-05): MESH for its cube-map 360° videos
+// (AirPano) and for VR180 (marked partialSpherical), EQUIRECTANGULAR_THREED_TOP_BOTTOM for 360° 3D.
+test('YouTube says the format: cube-map 360° is 360° 2D on a cube, VR180 is 180° 3D, 3D 360° is top/bottom', { skip }, async () => {
+  const page = await open('/blank');
+  const got = await page.evaluate(() => {
+    const { youTubeFormat, guessMode } = window.__xrvp, video = document.createElement('video');
+    const player = document.createElement('div'); player.id = 'movie_player'; document.body.append(player);
+    const as = (projectionType, vrConfig) => { player.getPlayerResponse = () => ({ streamingData: { adaptiveFormats: [{ projectionType: 'RECTANGULAR' }, { projectionType }] }, playerConfig: vrConfig ? { vrConfig } : {} });
+      return { ...youTubeFormat(), guess: guessMode(video) }; };
+    localStorage.setItem('xrvpModeSite', '360tb');   // a format picked before, while it looked wrong
+    return { cube: as('MESH'), vr180: as('MESH', { partialSpherical: true }), tb: as('EQUIRECTANGULAR_THREED_TOP_BOTTOM'),
+      pano: as('EQUIRECTANGULAR'), normal: as('RECTANGULAR') };
+  });
+  assert.deepEqual(got.cube, { mode: '360mono', cube: true, guess: '360mono' });
+  assert.deepEqual(got.vr180, { mode: '180sbs', cube: false, guess: '180sbs' });
+  assert.deepEqual(got.tb, { mode: '360tb', cube: false, guess: '360tb' });
+  assert.deepEqual(got.pano, { mode: '360mono', cube: false, guess: '360mono' });
+  assert.equal(got.normal.mode, null, 'a normal video: YouTube says nothing, the usual guessing decides');
+  await page.close();
+});

@@ -24,13 +24,13 @@ test.after(async () => { if (browser) await browser.close(); });
 
 // The pretend app: records every call, and answers like the real one (app/actions.js) so the page
 // shows everything: a newer version, an error to report, adult sites on with a PIN (or off: adultOff).
-function pretendApp({ adultOff = false } = {}) {
+function pretendApp({ adultOff = false, history = [], straight = false } = {}) {
   window.calls = [];
   const answers = {
-    settings: { straight: false }, adult: adultOff ? { on: false, hasPin: false, sites: [] } : { on: true, hasPin: true, sites: [] },
+    settings: { straight }, adult: adultOff ? { on: false, hasPin: false, sites: [] } : { on: true, hasPin: true, sites: [] },
     update: { current: '1.1.0', channel: 'beta', checks: true, enabled: true, latest: { version: '1.2.0', url: 'https://github.com/o/r/releases/tag/v1.2.0', beta: false } },
     errors: [{ fp: 'f1', where: 'page', message: 'something broke', count: 1, last: '' }],
-    extsetup: 'C:\\Framecast\\extension', copyreport: 'ok', favs: [], history: [], mostliked: [], recentliked: [], thumbs: {},
+    extsetup: 'C:\\Framecast\\extension', copyreport: 'ok', favs: [], history, likes: [], mostliked: [], recentliked: [], thumbs: {},
   };
   window.__xrvpApp = async (action, arg) => {
     window.calls.push([action, arg === undefined ? null : arg]);
@@ -83,7 +83,7 @@ const BUTTONS = {
   // No app call: these change the page itself (checked by what they show)
   extopen:   { shows: () => !document.getElementById('extsteps').hidden },
   exthide:   { shows: () => document.getElementById('ext').hidden && localStorage.getItem('xrvp-hide-ext') === '1' },
-  paste:     { shows: () => location.href === 'https://example.com/watch?v=1', navigates: true },
+  paste:     { shows: () => document.getElementById('url').value === 'https://example.com/watch?v=1' },
   // With a dialog first: Cancel asks nothing; the confirm button asks the app
   adulton:   { dialog: 'I am 18 or older, turn on', pin: '1234', first: ['setadult', { on: true, agreed: true, pin: '1234' }], options: { adultOff: true } },
   setpin:    { dialog: 'Save PIN', pin: '1234', first: ['setpin', '1234'] },
@@ -111,9 +111,11 @@ test('every App home button asks the app for the right thing', { skip }, async t
   }
 });
 
-test('Paste opens the link that was copied', { skip }, async () => {
+test('Paste puts the copied link in the box; Cast opens it', { skip }, async () => {
   const page = await openHome();
-  await Promise.all([page.waitForNavigation({ timeout: 5000 }).catch(() => {}), clickId(page, 'paste')]);
+  await clickId(page, 'paste');
+  assert.ok(page.url().startsWith('file:'), 'Paste alone opens nothing');
+  await Promise.all([page.waitForNavigation({ timeout: 5000 }).catch(() => {}), page.evaluate(() => document.querySelector('#f .btn:not(.alt)').click())]);
   assert.equal(page.url(), 'https://example.com/watch?v=1');
   await page.close();
 });
@@ -133,4 +135,25 @@ test('every button on App home has a line in this test', () => {
   const ids = [...fs.readFileSync(START, 'utf8').matchAll(/<button[^>]*\bid="([^"]+)"/g)].map(m => m[1]);
   const missing = ids.filter(id => !(id in BUTTONS));
   assert.deepEqual(missing, [], 'add these buttons to BUTTONS above');
+});
+
+test('a video tile has Like (👍) beside the heart, the same Like as in VR; a site tile has none', { skip }, async () => {
+  const page = await openHome('', { history: [{ name: 'Beach 360', url: 'https://www.youtube.com/watch?v=ioVU8ZIrVl4' }] });
+  const video = await page.evaluate(() => !!document.querySelector('#homecont .likebtn'));
+  const site = await page.evaluate(() => !!document.querySelector('#homesites .likebtn'));
+  assert.ok(video, 'Continue watching: the video has 👍');
+  assert.equal(site, false, 'Sites: no 👍');
+  const calls = await callsAfter(page, () => page.evaluate(() => document.querySelector('#homecont .likebtn').click()));
+  assert.deepEqual(calls[0], ['like', { name: 'Beach 360', url: 'https://www.youtube.com/watch?v=ioVU8ZIrVl4' }]);
+  assert.ok(!calls.some(c => c[0] === 'play'), 'liking does not open the video');
+  await page.close();
+});
+
+test('with Go straight to VR on, Cast starts the video in VR: no Play in VR to press', { skip }, async () => {
+  const page = await openHome('', { straight: true });
+  await clickId(page, 'paste');
+  const calls = await callsAfter(page, () => page.evaluate(() => document.querySelector('#f .btn:not(.alt)').click()));
+  assert.deepEqual(calls.find(c => c[0] === 'play'), ['play', 'https://example.com/watch?v=1']);
+  assert.ok(page.url().startsWith('file:'), 'the app opens it, not this page');
+  await page.close();
 });

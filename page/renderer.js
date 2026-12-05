@@ -72,6 +72,47 @@
       return mesh(pos, uv, idx);
     }
     const sph = { 180: sphere(180), 360: sphere(360) };
+
+    // YouTube's cube map ("equi-angular cubemap", which YouTube calls MESH): many YouTube 360° videos
+    // arrive not as one long panorama but as the six sides of a cube packed in a 3×2 grid. The top row
+    // is left, front, right (upright); the bottom row is down, back, up, each turned a quarter.
+    // Each side is spaced evenly by angle (not by distance on the cube), so the picture is sharp
+    // everywhere. This builds a cube around you whose sides take their part of the picture.
+    // Each side: which way it faces (dir), its right and up directions, its cell in the grid (col, row
+    // from the top), and how many quarter turns its picture is turned there.
+    const CUBE_SIDES = [
+      { dir: [-1, 0, 0], right: [0, 0, -1], up: [0, 1, 0], col: 0, row: 0, turns: 0 },   // left
+      { dir: [0, 0, -1], right: [1, 0, 0], up: [0, 1, 0], col: 1, row: 0, turns: 0 },    // front
+      { dir: [1, 0, 0], right: [0, 0, 1], up: [0, 1, 0], col: 2, row: 0, turns: 0 },     // right
+      { dir: [0, -1, 0], right: [1, 0, 0], up: [0, 0, -1], col: 0, row: 1, turns: 3 },   // down
+      { dir: [0, 0, 1], right: [-1, 0, 0], up: [0, 1, 0], col: 1, row: 1, turns: 1 },    // back
+      { dir: [0, 1, 0], right: [1, 0, 0], up: [0, 0, 1], col: 2, row: 1, turns: 3 },     // up
+    ];
+    const CUBE_INSET = 0.995;   // each side reads just inside its cell, so the next cell's edge can't bleed in as a line
+    function cubeMap(r = 20, n = 24) {
+      const pos = [], uv = [], idx = [];
+      CUBE_SIDES.forEach((s, f) => {
+        for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) {
+          // Evenly spaced angles across the side (-45°..45°); the point on the cube is tan(angle).
+          const ga = -1 + 2 * i / n, gb = -1 + 2 * j / n;
+          const a = Math.tan(ga * Math.PI / 4), b = Math.tan(gb * Math.PI / 4);
+          const p = [0, 1, 2].map(k => s.dir[k] + a * s.right[k] + b * s.up[k]);
+          const len = Math.hypot(...p);
+          pos.push(...p.map(c => c * r / len));
+          // Where in the cell: turned by the side's quarter turns (clockwise as you look at the grid).
+          let [x, y] = [ga * CUBE_INSET, gb * CUBE_INSET];
+          for (let t = 0; t < s.turns; t++) [x, y] = [y, -x];
+          uv.push((s.col + (x + 1) / 2) / 3, (1 - s.row + (y + 1) / 2) / 2);   // the picture is flipped: the top row is v 0.5..1
+        }
+        const base = f * (n + 1) * (n + 1);
+        for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+          const a = base + j * (n + 1) + i, b = a + n + 1;
+          idx.push(a, b, a + 1, a + 1, b, b + 1);
+        }
+      });
+      return mesh(pos, uv, idx);
+    }
+    const cubeSph = cubeMap();
     // A unit cube (-0.5..0.5), face by face, so each face can get its own shade (page/controllers.js).
     // Faces in order: top, bottom, back (+z), front (-z), right, left.
     const CUBE_FACES = [
@@ -152,7 +193,8 @@
       const rotX = new Float32Array([1, 0, 0, 0, 0, cp, sp, 0, 0, -sp, cp, 0, 0, 0, 0, 1]);
       if (mode.kind === 'sphere') {
         const model = mul(trs(headPos[0], headPos[1], headPos[2]), mul(rotY, mul(rotX, rollZ(view.rot))));
-        draw(pv, model, sph[mode.fov], eyeUV(mode.stereo, eye), videoTex, null, [view.zoom, shift]);
+        const m = view.cube && mode.fov === 360 ? cubeSph : sph[mode.fov];   // YouTube's cube map, or a panorama
+        draw(pv, model, m, eyeUV(mode.stereo, eye), videoTex, null, [view.zoom, shift]);
       } else {
         const ar = screenAspect(mode, vw, vh);
         // A flat screen swings around you the same way (picture still faces you).

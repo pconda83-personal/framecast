@@ -5,7 +5,8 @@
   const modeById = id => MODES.find(m => m.id === id) || MODES[0];
 
   // ---------- working out the format ----------
-  // 1) A format picked in the extension's card, or one you picked for this page before, wins.
+  // 0) On YouTube, what its player says the video is (youTubeFormat), when it says.
+  // 1) A format picked in the extension's card, or one you picked for this page before.
   // 2) The picture itself: a 3D video has two nearly identical halves (left/right or top/bottom),
   //    and a 360° picture's left and right edges join up.
   // 3) Words in the title/address (360, 180, SBS, TB, VR...) and the picture's shape.
@@ -74,7 +75,30 @@
     const wr = k => L[k].length ? avg(L[k]) > 0.5 : false;
     return { layout, sure: n >= 2, sbs, tb, wrap: { mono: wr('wrapMono'), sbs: wr('wrapSbs'), tb: wr('wrapTb') } };
   }
+  // What YouTube's own player says about the video, so nothing has to be guessed:
+  //   { mode: a format id or null, cube: true for YouTube's cube map (page/renderer.js) }
+  // Each stream has a projectionType: RECTANGULAR (a normal video), EQUIRECTANGULAR (a 360°
+  // panorama; _THREED_TOP_BOTTOM for 3D) or MESH (YouTube's cube map for 360°; also used for VR180,
+  // which YouTube marks as only part of a sphere: playerConfig.vrConfig.partialSpherical).
+  // Not YouTube, or nothing known: { mode: null, cube: false }.
+  function youTubeFormat() {
+    const p = document.getElementById('movie_player');
+    let r = null;
+    try { r = p && typeof p.getPlayerResponse === 'function' ? p.getPlayerResponse() : null; } catch {}
+    const kinds = ((r && r.streamingData && r.streamingData.adaptiveFormats) || []).map(f => f.projectionType);
+    const partial = !!(r && r.playerConfig && r.playerConfig.vrConfig && r.playerConfig.vrConfig.partialSpherical);
+    if (kinds.includes('MESH')) return partial ? { mode: '180sbs', cube: false } : { mode: '360mono', cube: true };
+    if (kinds.includes('EQUIRECTANGULAR_THREED_TOP_BOTTOM')) return { mode: '360tb', cube: false };
+    if (kinds.includes('EQUIRECTANGULAR_THREED_LEFT_RIGHT')) return { mode: '360sbs', cube: false };
+    if (kinds.includes('EQUIRECTANGULAR')) return { mode: '360mono', cube: false };
+    return { mode: null, cube: false };
+  }
+
   function guessMode(video) {
+    // YouTube saying the video is 360° or 180° wins, even over a format picked before: on these
+    // videos a different pick only ever came from trying to fix a picture that looked wrong.
+    const yt = youTubeFormat().mode;
+    if (yt) return yt;
     const mem = rememberedMode();
     if (mem && MODES.some(m => m.id === mem)) return mem;
     if (MODES.some(m => m.id === window.__xrvpGuessMode)) return window.__xrvpGuessMode;   // what the card showed

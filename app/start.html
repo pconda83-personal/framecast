@@ -75,6 +75,8 @@
            background: rgba(0,0,0,.5); color: #fff; font-size: 16px; opacity: .85; transition: opacity .15s; }   /* always shown: Favourites */
   .tile:hover .heart, .heart.on { opacity: 1; }
   .heart.on { color: #FF5C6C; }
+  .likebtn { right: 46px; }          /* 👍 beside the heart, on video tiles (not sites) */
+  .likebtn.on { color: #7FA6FF; }
   /* The browser-button banner: one line, with Add to Chrome and ✕ */
   .banner { display: flex; align-items: center; gap: 14px; padding: 12px 14px 12px 16px; }
   .banner .ic { width: 34px; height: 34px; border-radius: 10px; background: rgba(62,123,250,.2); color: var(--acc); display: flex; align-items: center; justify-content: center; flex: none; }
@@ -127,8 +129,8 @@
     <form id="f" class="glass">
       <svg class="i" viewBox="0 0 24 24"><path d="M17 11a6 6 0 1 1-12 0a6 6 0 1 1 12 0M15.5 15.5 20 20"/></svg>
       <input id="url" type="text" placeholder="Paste a video link or type a site, e.g. youtube.com" autofocus>
-      <button type="button" id="paste" class="btn alt" title="Open the link you copied on this PC">Paste</button>
-      <button class="btn">Open</button>
+      <button type="button" id="paste" class="btn alt" title="Put the link you copied on this PC in the box">Paste</button>
+      <button class="btn" title="Open it and play it in VR">Cast</button>
     </form>
     <p id="pmsg" class="pmsg"></p>
 
@@ -293,12 +295,15 @@
   dark.addEventListener('change', applyTheme);
   applyTheme();
 
-  // Opening an address typed or pasted at the top.
+  // Cast: opening an address typed or pasted at the top. With Go straight to VR on (the default), the app
+  // opens it and starts VR by itself, as a tile does: no Play in VR to press. (A site's home page has
+  // no video to start, so it just opens.)
   const open = u => {
     u = (u || '').trim();
     if (!u) return;
     if (!/^[a-z]+:\/\//i.test(u)) u = 'https://' + u;
-    location.href = u;
+    if (app && prefs.straight) app('play', u);
+    else location.href = u;
   };
   $('f').addEventListener('submit', e => { e.preventDefault(); open($('url').value); });
   $('paste').addEventListener('click', async () => {
@@ -307,14 +312,16 @@
     else { try { text = await navigator.clipboard.readText(); } catch { /* no clipboard access */ } }
     const link = (text.match(/https?:\/\/\S+/i) || [text.trim()])[0];
     if (!link || /\s/.test(link)) { $('pmsg').textContent = 'The clipboard has no link. Copy a web address first (right-click a link → Copy link address).'; return; }
-    $('url').value = link;
-    open(link);
+    $('url').value = link;   // just fills the box: Cast opens it
+    $('pmsg').textContent = '';
+    $('url').focus();
   });
 
   // Favourites: sites and videos you hearted, as [{ name, url }]. In the app they live in its library
   // (app/library.js), shared with the player's ♡; opened on its own, this page keeps them itself.
-  let favList = [];
+  let favList = [], likeList = [];
   const isFav = url => favList.some(f => videoKey(f.url) === videoKey(url));   // any link to the same video (video-key.js)
+  const isLiked = url => likeList.some(f => videoKey(f.url) === videoKey(url));
   let historyList = [], mostLiked = [], recentlyLiked = [], prefs = { straight: true, usage: true, sharelikes: true, errorlog: true };   // prefs: the app's settings (app/library.js)
   async function loadFavs() {
     if (app) { const h = await app('history'); historyList = Array.isArray(h) ? h : []; }
@@ -328,6 +335,8 @@
     }
     favList = app ? await app('favs') : JSON.parse(localStorage.getItem('xrvp-favs') || '[]');
     if (!Array.isArray(favList)) favList = [];   // a pretend app in the tests answers 'ok' to everything
+    likeList = app ? await app('likes') : [];
+    if (!Array.isArray(likeList)) likeList = [];
     renderAll();
   }
   async function toggleFav(name, url, sure = false) {
@@ -386,6 +395,15 @@
     heart.title = isFav(url) ? 'Remove from Favourites' : 'Save to Favourites';
     heart.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); toggleFav(name, url); });
     a.append(thumb, title, sub, heart);
+    // Like (👍) on a video, the same as Like in VR: counted in Most liked when Share my likes is on.
+    // Not on a site (the Sites list, or one you marked 18+): only videos are liked.
+    const isSite = mark || (typeof VR_SITES !== 'undefined' && VR_SITES.some(g => g.items.some(([, s]) => s === url)));
+    if (app && !isSite) {
+      const like = Object.assign(document.createElement('button'), { className: 'heart likebtn' + (isLiked(url) ? ' on' : ''), textContent: '👍',
+        title: isLiked(url) ? 'Liked: tap to take back' : 'Like' });
+      like.addEventListener('click', async e => { e.preventDefault(); e.stopPropagation(); await app('like', { name, url }); loadFavs(); });
+      a.append(like);
+    }
     if (mark && app) {
       const m = Object.assign(document.createElement('button'), { className: 'mark', textContent: mark === 'mark' ? '18+' : 'Not 18+',
         title: mark === 'mark' ? 'Mark as 18+' : 'Not an adult site: show it in Sites again' });

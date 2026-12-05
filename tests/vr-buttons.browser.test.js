@@ -80,20 +80,25 @@ function fakeXR() {
 // A page with the pretend headset and the page script, its video playing, and VR started.
 // room: Room was left on last time, so VR starts see-through (the button checks need that);
 // otherwise VR starts plain.
-async function startVR({ room = true, models = null } = {}) {
+async function startVR({ room = true, models = null, mode = 'flat', cubeMap = false } = {}) {
   const page = await browser.newPage();
   page.on('pageerror', e => { throw e; });
   await page.evaluateOnNewDocument(fakeXR);
   if (models) await page.evaluateOnNewDocument(m => { window.__models = m; }, models);
+  if (cubeMap) await page.evaluateOnNewDocument(() => addEventListener('DOMContentLoaded', () => {   // YouTube's player, with a cube-map video
+    const p = Object.assign(document.createElement('div'), { id: 'movie_player' });
+    p.getPlayerResponse = () => ({ streamingData: { adaptiveFormats: [{ projectionType: 'MESH' }] } });
+    document.body.append(p);
+  }));
   await page.evaluateOnNewDocument(r => { localStorage.setItem('xrvpRoom', r ? '1' : '0'); }, room);
   await page.evaluateOnNewDocument(pageScript);
   await page.goto(base + '/watch');
   await page.waitForFunction(() => document.querySelector('video').readyState >= 2);
-  await page.evaluate(() => {
+  await page.evaluate(m => {
     const v = document.querySelector('video');
     v.addTextTrack('subtitles', 'English', 'en').mode = 'disabled';   // so Subtitles has something to switch
-    window.__vrDone = window.__xrvp.enterVR(v, 'flat');
-  });
+    window.__vrDone = window.__xrvp.enterVR(v, m);
+  }, mode);
   await page.waitForFunction(() => window.__xrvp.vrActive() && window.__logs.some(l => /VR steady after/.test(l)), { timeout: 10000 });
   return page;
 }
@@ -150,14 +155,28 @@ const CHECKS = {
     await press(page, 'like'); await settle(100);
     assert.equal((await calls(page, 'like')).at(-1)[1].name, 'Test video');
   },
+  async hide(page) {
+    await press(page, 'more');                                          // the menu is open (with a sheet)
+    await page.evaluate(() => document.querySelector('video').pause());
+    await press(page, 'hide');
+    const p = await peek(page);
+    assert.equal(p.menu, false, 'the menu is gone, even paused');
+    assert.equal(p.sheet, null);
+    await settle(300);
+    assert.equal((await peek(page)).menu, false, 'and stays gone');
+    await page.evaluate(() => document.querySelector('video').play());
+  },
   async fav(page) {
     await press(page, 'fav'); await settle(100);
     assert.equal((await calls(page, 'fav')).length, 1);
   },
   async mode(page) {
-    const before = (await peek(page)).mode;
-    await press(page, 'mode');
-    assert.notEqual((await peek(page)).mode, before, 'tap: the next format');
+    // Tapping again and again goes through every format, then back to the first (not just two).
+    const seen = [(await peek(page)).mode];
+    const count = await page.evaluate(() => window.__xrvp.MODES.length);
+    for (let i = 0; i < count; i++) { await press(page, 'mode'); seen.push((await peek(page)).mode); }
+    assert.equal(new Set(seen).size, count, 'every format once: ' + seen.join(' '));
+    assert.equal(seen.at(-1), seen[0], 'and round to the start');
     await press(page, 'fmt:flat');
   },
   async more(page) { await press(page, 'more'); assert.equal((await peek(page)).sheet, 'more'); await press(page, 'more'); assert.equal((await peek(page)).sheet, null); },
@@ -310,6 +329,20 @@ test('a model that fails to load leaves the simple shapes (VR keeps working)', {
   }));
   assert.ok(boxes > 0, 'the shapes are drawn');
   assert.ok(await page.evaluate(() => window.__logs.some(l => /controller model failed right/.test(l))), 'and the log says why');
+  await page.close();
+});
+
+test('a YouTube cube-map 360° video is drawn on a cube (and says so in the log)', { skip }, async () => {
+  const page = await startVR({ mode: '360mono', cubeMap: true });
+  const drawn = await page.evaluate(() => new Promise(r => {
+    // The cube: 6 sides of 24×24 squares, 2 triangles each, 3 corners: 20736. The panorama sphere is 128×64×6 = 49152.
+    const gl2 = WebGL2RenderingContext.prototype, orig = gl2.drawElements, counts = new Set();
+    gl2.drawElements = function (mode, count) { counts.add(count); return orig.apply(this, arguments); };
+    setTimeout(() => { gl2.drawElements = orig; r([...counts]); }, 300);
+  }));
+  assert.ok(drawn.includes(6 * 24 * 24 * 6), 'the cube: ' + drawn);
+  assert.ok(!drawn.includes(128 * 64 * 6), 'not the panorama sphere');
+  assert.ok(await page.evaluate(() => window.__logs.some(l => /YouTube cube map/.test(l))));
   await page.close();
 });
 

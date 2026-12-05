@@ -58,6 +58,8 @@ There are two kinds of VR lines:
 - **`quality: asked YouTube for highres`** (8K; or `hd2160` for 4K, the video's best): at VR start, and again after an ad or for the next video,
   the player asked YouTube for its best quality (`page/quality.js`). No line means it was already the
   best, or the site isn't YouTube.
+- **`picture: YouTube cube map (360°)`**: YouTube sends this 360° video as the six sides of a cube
+  (its MESH format), so VR draws it on a cube (`page/renderer.js`).
 - **`quality: stepped down from highres to hd2160 because …`**: the video wasn't playing smoothly, so
   it asked for one quality lower. The reason is one of: `VR was falling behind` (the headset missed
   frames), `the PC was dropping video frames` (it can't decode that quality fast enough), or `the video

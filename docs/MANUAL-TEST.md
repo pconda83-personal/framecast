@@ -23,7 +23,7 @@ Send a video with the Framecast button in Chrome (the card counts down, then the
 |---|---|---|---|
 | 1 | Flat (normal video) | [Big Buck Bunny](https://www.youtube.com/watch?v=aqz-KE-bpKQ) | A big flat screen in front of you |
 | 2 | 360° | [360° test video](https://www.youtube.com/watch?v=vpMNkolKO40) | The picture all around you; turn your head |
-| 3 | 360° (aerial) | [AirPano: Caribbean](https://www.youtube.com/watch?v=CIn-TjElcGw) | All around you, sharp horizon |
+| 3 | 360° (aerial, YouTube cube map) | [AirPano: Caribbean](https://www.youtube.com/watch?v=CIn-TjElcGw) | All around you, sharp horizon, no lines at the seams; log says `picture: YouTube cube map (360°)` |
 | 4 | 360° 3D | [A Relaxing Day at the Beach](https://www.youtube.com/watch?v=ioVU8ZIrVl4) | All around you, with depth (close things look close) |
 | 5 | 180° 3D (VR180) | [Iceland & Beyond: VR180 Showreel](https://www.youtube.com/watch?v=4SuahQ5YRhg) | Half a sphere in front, strong depth, black behind you |
 | 6 | 3D movie (side by side) | [3DMTrailers](https://www.youtube.com/channel/UCmox2bgR173KUmeh_iYjTRg/videos), any trailer | A flat screen with depth; if you see two pictures side by side, Format → 3D SBS |
