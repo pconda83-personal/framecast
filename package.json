@@ -9,7 +9,7 @@
   "scripts": {
     "start": "node launcher.js",
     "build": "node scripts/build-release.js",
-    "test": "node --test --test-timeout=120000 --test-force-exit tests/",
+    "test": "node --test --test-timeout=300000 --test-force-exit tests/",
     "lint": "eslint . && node scripts/lint-page.js"
   },
   "dependencies": {

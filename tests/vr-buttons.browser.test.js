@@ -233,7 +233,7 @@ test('steady start: the video waits, paused, until VR runs smoothly, then plays'
 
 test("recovery: the site's player dying opens the page again at the same moment; failing again straight away, twice, ends VR", { skip }, async () => {
   const page = await startVR();
-  await page.evaluate(() => { const v = document.querySelector('video'); v.currentTime = 12; });
+  await seekTo(page, 12);   // waits until it's there (a slow machine took a while)
   await settle(1500);
   await page.evaluate(() => { const v = document.querySelector('video'); v.removeAttribute('src'); v.load(); });   // the player empties
   await page.waitForFunction(() => window.__calls.some(c => c[0] === 'reopen'), { timeout: 8000 });
