@@ -1,0 +1,77 @@
+# The daily check on the newest Chrome. Framecast drives whatever Chrome people have, and Chrome updates
+# itself every few weeks, so a Chrome update could break it overnight. Every morning this runs every test
+# (the end-to-end one included) on the newest Chrome, and on Chrome Beta, which becomes the normal Chrome
+# about four weeks later: an early warning.
+#
+# You don't have to look: if a test fails, it opens a GitHub issue labelled "chrome-check" saying which
+# Chrome broke it and linking the run (GitHub emails you about new issues). If it fails again, it adds a
+# comment to that issue instead of opening another. Once the tests pass again, it closes the issue itself.
+name: Daily check on the newest Chrome
+
+on:
+  schedule:
+    - cron: '0 9 * * *'   # every day, 09:00 UTC
+  workflow_dispatch:       # or by hand: Actions → this workflow → Run workflow
+
+permissions:
+  contents: read
+  issues: write   # to open, comment on and close its issue
+
+jobs:
+  chrome:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        chrome: [stable, beta]
+    defaults:
+      run:
+        shell: bash
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TITLE: 'Daily check: tests fail on Chrome ${{ matrix.chrome }}'
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install
+        run: npm ci --no-audit --no-fund
+
+      # Chrome for Testing: Google's own builds of each Chrome version, made for automated tests.
+      - name: Get the newest Chrome ${{ matrix.chrome }}
+        run: |
+          line=$(npx --yes @puppeteer/browsers install chrome@${{ matrix.chrome }} --path "$RUNNER_TEMP/chrome" | tail -1)
+          echo "XRVP_CHROME=${line#* }" >> "$GITHUB_ENV"   # the tests and the app use this Chrome (app/paths.js)
+          echo "CHROME_VERSION=${line%% *}" >> "$GITHUB_ENV"
+          echo "Testing on $line"
+
+      - name: All tests on ${{ env.CHROME_VERSION }}
+        id: tests
+        run: npm test 2>&1 | tee test-output.txt
+
+      # Something broke: say so in an issue (one per Chrome channel), with the failing tests.
+      - name: Open or update the issue
+        if: failure() && steps.tests.outcome == 'failure'
+        run: |
+          gh label create chrome-check --color D93F0B --description "The daily check on the newest Chrome" 2>/dev/null || true
+          body="Tests failed on **${CHROME_VERSION}**: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+
+          Failing tests:
+          \`\`\`
+          $(grep -E '^\s*not ok' test-output.txt | head -30)
+          \`\`\`"
+          open=$(gh issue list --label chrome-check --state open --search "in:title \"$TITLE\"" --json number --jq '.[0].number')
+          if [ -n "$open" ]; then gh issue comment "$open" --body "Still failing. $body"
+          else gh issue create --title "$TITLE" --label chrome-check --body "$body"; fi
+
+      # Passing again: close the issue, if there is one.
+      - name: Close the issue
+        if: success()
+        run: |
+          open=$(gh issue list --label chrome-check --state open --search "in:title \"$TITLE\"" --json number --jq '.[0].number')
+          if [ -n "$open" ]; then gh issue close "$open" --comment "Passing again on ${CHROME_VERSION}."; fi
