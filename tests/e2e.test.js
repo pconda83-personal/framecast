@@ -45,7 +45,7 @@ if (skip && process.env.CI && process.platform === 'win32') throw new Error('End
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'xrvp-e2e-'));
 const APP_LOG = path.join(tmp, 'app.log');
 const appLog = () => { try { return fs.readFileSync(APP_LOG, 'utf8'); } catch { return ''; } };
-let server, base, app, browser, worker;
+let server, base, app, browser, extId;
 const extLog = [];   // the extension's service-worker console ([Framecast] #ref …)
 
 test.before(async () => {
@@ -88,11 +88,26 @@ test.before(async () => {
 
   browser = await puppeteer.launch({ executablePath: exe, headless: true, enableExtensions: true,
     args: ['--no-first-run', '--autoplay-policy=no-user-gesture-required'] });
-  const id = await browser.installExtension(ext);
-  const target = await browser.waitForTarget(t => t.type() === 'service_worker' && t.url().startsWith('chrome-extension://' + id));
-  worker = await target.worker();
-  worker.on('console', m => extLog.push(m.text()));
+  extId = await browser.installExtension(ext);
+  await extension(() => true);   // its service worker is up and listened to
 });
+
+// Runs fn(arg) in the extension's service worker. Chrome can stop and restart that worker at any
+// time (it did on GitHub's slower machines, leaving an old handle without the chrome.* functions),
+// so this finds the live one each time, waits until it's ready, and listens to each one's console.
+const listened = new WeakSet();
+async function extension(fn, arg) {
+  for (let i = 0; i < 40; i++) {
+    const target = browser.targets().find(t => t.type() === 'service_worker' && t.url().startsWith('chrome-extension://' + extId));
+    const worker = target && await target.worker().catch(() => null);
+    if (worker && await worker.evaluate(() => typeof chrome !== 'undefined' && !!chrome.tabs).catch(() => false)) {
+      if (!listened.has(worker)) { listened.add(worker); worker.on('console', m => extLog.push(m.text())); }
+      return worker.evaluate(fn, arg);
+    }
+    await wait(250);
+  }
+  throw new Error("the extension's service worker isn't running");
+}
 
 test.after(async () => {
   if (browser) await browser.close().catch(() => {});
@@ -110,7 +125,7 @@ async function pressButton() {
   await page.goto(url);
   await page.bringToFront();   // Chrome holds back video in background tabs (the welcome page opened on install)
   await page.waitForFunction(() => document.getElementById('v').readyState >= 1 && document.getElementById('v').duration > 60);
-  await worker.evaluate(async u => {
+  await extension(async u => {
     const [tab] = await chrome.tabs.query({ url: u });
     clickButton(tab);   // eslint-disable-line no-undef -- background.js: the button's own function
   }, url);
@@ -142,7 +157,7 @@ test('the button → the card → countdown → the app opens the video (followe
 
 test('Open in app first: the app opens the website to adjust, without VR', async t => {
   if (skip) return t.skip(skip);
-  await worker.evaluate(() => chrome.storage.local.set({ castWay: 'app', seenCountdown: true }));
+  await extension(() => chrome.storage.local.set({ castWay: 'app', seenCountdown: true }));
   const { page, ref } = await pressButton();
   await page.waitForFunction(() => !document.querySelector('[data-framecast-card]').shadowRoot.getElementById('found').hidden, { timeout: SLOW });
   assert.match(await card(page, root => root.getElementById('castlabel').textContent), /^Open in app/);
