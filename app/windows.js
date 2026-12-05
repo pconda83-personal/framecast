@@ -30,4 +30,16 @@ function focusOwnChrome() {
     { windowsHide: true, timeout: 8000 }, err => resolve(err ? (err.code ?? 1) : 0)));
 }
 
-module.exports = { clipboard, focusAppWindow, focusOwnChrome };
+// Close the app's own Chrome window left open by an app that stopped (it crashed or was ended), so a
+// new start can use the profile again. Only Chrome/Edge started with our profile folder is closed;
+// your normal Chrome is never touched. The folder goes in through an environment variable, not the command.
+// Resolves '' when done, or what went wrong.
+function closeLeftoverWindow() {
+  const ps = "Get-CimInstance Win32_Process -Filter \"Name='chrome.exe' OR Name='msedge.exe'\" | " +
+    "Where-Object { $_.CommandLine -like ('*--user-data-dir=' + $env:XRVP_PROFILE + '*') } | " +
+    'ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }';
+  return new Promise(resolve => execFile('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', ps],
+    { windowsHide: true, timeout: 30000, env: { ...process.env, XRVP_PROFILE: PROFILE } }, err => resolve(err ? (err.killed ? 'timed out' : err.message) : '')));
+}
+
+module.exports = { clipboard, focusAppWindow, focusOwnChrome, closeLeftoverWindow };

@@ -4,7 +4,7 @@ const puppeteer = require('puppeteer-core');
 const { CHANNEL, PROFILE, START } = require('./paths');
 const { log, forRequest } = require('./log');
 const { handOver, listen, forgetInstance } = require('./instance');
-const { clipboard, focusAppWindow } = require('./windows');
+const { clipboard, focusAppWindow, closeLeftoverWindow } = require('./windows');
 const { makeAppAction } = require('./actions');
 const { allowVideoReading } = require('./video-access.js');
 const errors = require('./errors');
@@ -31,19 +31,27 @@ function launchOptions(exe) {
   });
 }
 
-// Starts the app's browser. If it's already open but slow to answer, hands the request over instead.
+// "The profile is in use": what Chrome (older puppeteer) or puppeteer (newer) says when the app's own
+// Chrome window is already open.
+const profileBusy = e => /existing browser session|browser is already running/i.test(String(e && e.message));
+
+// Starts the app's browser. If its window is already open: a running app that is slow to answer gets
+// the request handed over; a window left behind by an app that stopped is closed, and Chrome started again.
 async function launch(exe, wanted) {
-  return puppeteer.launch(launchOptions(exe)).catch(async e => {
-    if (/existing browser session/i.test(String(e && e.message))) {
-      for (let i = 0; i < 6; i++) {
-        await new Promise(r => setTimeout(r, 1000));
-        if (await handOver(wanted)) { log('handed to running app (retry):', wanted ? wanted.url : '(start page)'); process.exit(0); }
-      }
-      log('the app window is open but not responding; close it and try again');
-      process.exit(1);
+  try {
+    return await puppeteer.launch(launchOptions(exe));
+  } catch (e) {
+    if (!profileBusy(e)) throw e;
+    for (let i = 0; i < 6; i++) {
+      await new Promise(r => setTimeout(r, 1000));
+      if (await handOver(wanted)) { log('handed to running app (retry):', wanted ? wanted.url : '(start page)'); process.exit(0); }
     }
-    throw e;
-  });
+    log('the app window was left open by an app that stopped: closing it and starting again');
+    const problem = await closeLeftoverWindow();
+    if (problem) log('closing the leftover window failed:', problem);
+    await new Promise(r => setTimeout(r, 1500));   // Chrome lets go of the profile
+    return puppeteer.launch(launchOptions(exe));
+  }
 }
 
 // Runs the app in the launched browser. welcome: 'first' (the start page shows how to add the extension),
@@ -181,4 +189,4 @@ async function run(browser, wanted, exe, welcome) {
   });
 }
 
-module.exports = { launch, run, launchOptions };
+module.exports = { launch, run, launchOptions, profileBusy };

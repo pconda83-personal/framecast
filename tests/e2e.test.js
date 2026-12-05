@@ -71,7 +71,9 @@ test.before(async () => {
     cwd: ROOT, stdio: 'ignore', windowsHide: true,
     env: { ...process.env, LOCALAPPDATA: tmp, XRVP_LOG: APP_LOG, XRVP_TEST: '1', XRVP_PORT: String(PORT) },
   });
-  await until(() => /opened start page/.test(appLog()), 'the app to start');
+  // Up to a minute: slow when every test file runs at once, each with its own Chrome.
+  await until(() => /opened start page/.test(appLog()), 'the app to start', 60000)
+    .catch(e => { e.message += '; its log:\n' + appLog(); throw e; });
 
   // A copy of the extension that talks to the test's port and may read this test's pages (see the top).
   const ext = path.join(tmp, 'extension');

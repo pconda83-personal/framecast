@@ -1,0 +1,47 @@
+// The app's own Chrome window left open by an app that stopped (GitHub error report #1: "The browser is
+// already running for …\profile"). The app must recognise that message and close only that window, never
+// another Chrome. Starts two real hidden Chromes: one on the app's profile, one on another.
+// Windows only; skipped if Chrome isn't installed.
+const os = require('os');
+const fs = require('fs');
+const path = require('path');
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'xrvp-leftover-'));
+process.env.LOCALAPPDATA = tmp;   // the app's profile folder goes in here (app/paths.js)
+process.env.XRVP_LOG = path.join(tmp, 'test.log');
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { spawn } = require('child_process');
+const { findBrowser, PROFILE } = require('../app/paths');
+const { profileBusy } = require('../app/browser');
+const { closeLeftoverWindow } = require('../app/windows');
+
+const exe = findBrowser();
+const skip = process.platform !== 'win32' ? 'Windows only' : !exe ? 'needs Chrome (or Edge)' : false;
+const wait = ms => new Promise(r => setTimeout(r, ms));
+const startChrome = dir => spawn(exe, ['--headless=new', '--no-first-run', '--user-data-dir=' + dir, 'about:blank'], { stdio: 'ignore' });
+const running = child => child.exitCode === null && child.signalCode === null;
+
+test('both wordings of "the profile is in use" are recognised', () => {
+  assert.ok(profileBusy(new Error('The browser is already running for C:\\x\\profile. Use a different `userDataDir`')));
+  assert.ok(profileBusy(new Error('Opening in existing browser session.')));
+  assert.ok(!profileBusy(new Error('Failed to launch the browser process!')));
+});
+
+test('closes the app\'s leftover window, and leaves any other Chrome alone', { skip }, async () => {
+  const leftover = startChrome(PROFILE);
+  const other = startChrome(path.join(tmp, 'someone-elses-profile'));
+  try {
+    await wait(3000);
+    assert.ok(running(leftover) && running(other), 'both Chromes started');
+    assert.equal(await closeLeftoverWindow(), '', 'closing it worked');
+    for (let i = 0; i < 30 && running(leftover); i++) await wait(500);   // slower when every test runs at once
+    assert.ok(!running(leftover), 'the app\'s leftover window is closed');
+    assert.ok(running(other), 'the other Chrome is still open');
+  } finally {
+    for (const c of [leftover, other]) if (running(c)) c.kill();
+    await wait(1000);
+  }
+});
+
+test.after(() => fs.rmSync(tmp, { recursive: true, force: true, maxRetries: 5, retryDelay: 300 }));
