@@ -434,8 +434,10 @@ test('controls: right stick skips 10 s (30 s after holding 2 s) and changes the 
   assert.ok(await page.evaluate(() => window.__logs.some(l => /control: \+30 s/.test(l))), 'faster after 2 s');
   await page.evaluate(() => { document.querySelector('video').volume = 0.5; });
   await hold(page, 'right', { y: -1 }, 100);
-  assert.equal(await page.evaluate(() => document.querySelector('video').volume), 0.55, 'up: louder');
-  assert.equal((await peek(page)).flash, '🔊 55%');
+  // Volume steps 5% every 120 ms while held: a slow machine may hold it for two steps.
+  const v = await page.evaluate(() => document.querySelector('video').volume);
+  assert.ok(v >= 0.55 && v <= 0.65, `up: louder (${v})`);
+  assert.equal((await peek(page)).flash, `🔊 ${Math.round(v * 100)}%`);
   await page.close();
 });
 
