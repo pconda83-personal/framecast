@@ -15,6 +15,9 @@ const likes = require('./likes');
 const usage = require('./usage');
 const thumbs = require('./thumbs');
 
+// YouTube's Skip ad button (the same names as SKIP_AD in page/ads.js).
+const SKIP_AD = '.ytp-skip-ad-button, .ytp-ad-skip-button, .ytp-ad-skip-button-modern';
+
 // browser: the app's puppeteer browser; exe: Chrome's path; goHome(): opens the app home in the app's tab;
 // openPage(url): opens a web page in the app's tab and starts VR there.
 // Inter, the app's font (app/fonts, SIL Open Font License), as base64 for the page script. Read once.
@@ -41,6 +44,17 @@ function makeAppAction({ browser, exe, goHome, openPage, starting = () => null, 
       return 'ok';
     }
     if (action === 'thumbs') return thumbs.forUrls(arg);
+    // Skip ad (page/ads.js saw YouTube's Skip button): press it with a real mouse click, which YouTube
+    // accepts (a click from page code it ignores). The app finds the button itself on that page, so a
+    // page can't use this to click anything else.
+    if (action === 'skipad') {
+      const url = webUrl(arg);
+      const page = url && (await browser.pages()).find(p => p.url() === url);
+      const button = page && await page.$(SKIP_AD);
+      if (!button || !(await button.evaluate(b => !!b.offsetParent))) return 'no button';   // none, or not shown yet
+      try { await button.click(); log('ad skipped on', url); return 'skipped'; }
+      catch (e) { log('ad skip failed:', e.message); return 'failed'; }
+    }
     // A VR start, as the page goes through it. Around it the app copies SteamVR's side of the story
     // into the log, so a VR that shows nothing can be explained afterwards (app/steamvr-log.js).
     if (action === 'vrstarting') { watcher().mark(); return 'ok'; }   // just before asking for VR
@@ -178,4 +192,4 @@ function makeAppAction({ browser, exe, goHome, openPage, starting = () => null, 
   };
 }
 
-module.exports = { makeAppAction };
+module.exports = { makeAppAction, SKIP_AD };

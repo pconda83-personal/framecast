@@ -25,6 +25,9 @@ const PAGES = {
   // A player with its own VR button on the video.
   '/vrbutton': '<body><div style="position:relative;width:640px;height:360px"><video style="width:640px;height:360px"></video>' +
     '<button aria-label="Enter VR" style="position:absolute;right:8px;bottom:8px;width:40px;height:30px">VR</button></div></body>',
+  // Like YouTube during an ad: its Skip button, hidden until the countdown ends. A click counts only if real.
+  '/ytad': '<body><div class="html5-video-player"><video></video>' +
+    '<button class="ytp-skip-ad-button" style="display:none" onclick="window.skipped = event.isTrusted ? &quot;real&quot; : &quot;from code&quot;">Skip</button></div></body>',
   '/novideo': '<title>Hello</title><body><p>Nothing to watch here.</p></body>',
   '/embed': '<title>Blog</title><body><iframe src="https://player.invalid/embed/1" width="640" height="360" allow="autoplay; fullscreen"></iframe></body>',
   '/robot': '<title>Just a moment...</title><body>Checking your browser</body>',
@@ -556,4 +559,40 @@ test('the VR log: covered only for a moment is not a problem, and SteamVR is not
   assert.match(out.lines.join('\n'), /VR visibility -> visible at [\d.]+ s \(covered 0\.\d s\)/);
   assert.deepEqual(out.asked, ['vrended']);
   await page.close();
+});
+
+test('ads: the page asks the app to press Skip only once YouTube shows the Skip button', { skip }, async () => {
+  const page = await open('/ytad');
+  const asked = await page.evaluate(async () => {
+    const calls = [];
+    window.__xrvpApp = async (a, arg) => { calls.push([a, arg]); return 'skipped'; };
+    await new Promise(r => setTimeout(r, 1200));                   // hidden: nothing asked
+    const before = calls.length;
+    document.querySelector('.ytp-skip-ad-button').style.display = '';
+    await new Promise(r => setTimeout(r, 1200));                   // shown: asked once (then waits 1.5 s)
+    return { before, calls };
+  });
+  assert.equal(asked.before, 0);
+  assert.equal(asked.calls.filter(c => c[0] === 'skipad').length, 1);
+  assert.equal(asked.calls[0][1], base + '/ytad');
+  await page.close();
+});
+
+test("ads: the app presses YouTube's Skip with a real click, and does nothing without one", { skip }, async () => {
+  process.env.XRVP_LOG = path.join(require('os').tmpdir(), 'xrvp-ads-test.log');   // not the app's own log
+  const { makeAppAction } = require('../app/actions');
+  const act = makeAppAction({ browser, exe: 'not-started', goHome: async () => {}, openPage: async () => {} });
+  const page = await browser.newPage();                            // no page script: only the app clicks
+  await page.goto(base + '/ytad');
+  assert.equal(await act('skipad', base + '/ytad'), 'no button');  // hidden: nothing to press
+  await page.evaluate(() => { document.querySelector('.ytp-skip-ad-button').style.display = ''; });
+  assert.equal(await act('skipad', base + '/ytad'), 'skipped');
+  assert.equal(await page.evaluate(() => window.skipped), 'real');
+  assert.equal(await act('skipad', base + '/blank'), 'no button');  // a page that isn't open
+  await page.close();
+});
+
+test('ads: the page and the app look for the same Skip button names', () => {
+  const page = fs.readFileSync(path.join(__dirname, '..', 'page', 'ads.js'), 'utf8');
+  assert.ok(page.includes(`const SKIP_AD = '${require('../app/actions').SKIP_AD}';`));
 });

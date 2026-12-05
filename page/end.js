@@ -2,4 +2,5 @@
 // One part of the page script: page/index.js joins the parts, in order, into one function.
   Object.assign(window.__xrvp, { loadInter, MODES, guessMode, createRenderer, mul, trs, hitPanel, panelMatrix, beamMatrix, drawMenu, menuTarget, MENU_W, MENU_H, drawHelp, helpPanel, helpTarget, drawSheet, sheetTarget, SHEETS, drawLabel, LABEL_W, LABEL_H, controllerLines, HELP_W, HELP_H, HELP_ROWS, lookAtFrame, sampleLooks, pictureLayout, formatOrder, makeReadable, makeVRLog });
   if (!window.__xrvpNoPanel) buildPanel();
+  skipAds();
 })();

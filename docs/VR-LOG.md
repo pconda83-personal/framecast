@@ -52,6 +52,9 @@ There are two kinds of VR lines:
 - **`vrcmd --hidedashboard`**: the app closed the SteamVR menu you started from. This happens once
   per start, just *before* VR starts, so SteamVR switches the view only once. Closing it after VR
   had started, or more than once, made the start flicker.
+- **`ad: Skip pressed, skipped`** (page) and **`ad skipped on www.youtube.com`** (app): YouTube showed
+  its Skip button, and the app pressed it (`page/ads.js`, the `skipad` action in `app/actions.js`).
+  `no button` means it was gone before the app got there. Ads without a Skip button still play.
 - **`SteamVR menu opened`**: the Steam button, or the app's "back to the desktop", opened the menu.
 
 ## When something goes wrong
