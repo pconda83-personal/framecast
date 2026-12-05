@@ -109,6 +109,7 @@
     // The pointer beams, in the app's look: soft white that fades in from the controller and glows at
     // the tip; the app's blue when it's on a button. Drawn while the menu shows.
     const beamTex = { idle: r.makeTex(false), hot: r.makeTex(false) }, tipTex = r.makeTex(false);
+    const LINE_COLOR = [0.54, 0.7, 1, 0.85];   // the lines from the labels to their buttons
     for (const [k, rgb] of [['idle', '255,255,255'], ['hot', '138,180,255']]) {
       const c = document.createElement('canvas'); c.width = 16; c.height = 256;
       const g = c.getContext('2d');
@@ -132,14 +133,17 @@
     const helpCanvas = document.createElement('canvas');
     helpCanvas.width = HELP_W; helpCanvas.height = HELP_H;
     const helpTex = r.makeTex(false);
-    let pinned = localStorage.getItem('xrvpPinLabels') === '1';   // Help → Pin on controllers, remembered
+    let pinned = localStorage.getItem('xrvpPinLabels') === '1';   // labels on the controllers always (not just with the menu), remembered
     const drawHelpCard = () => { drawHelp(helpCanvas.getContext('2d'), pinned); r.upload(helpTex, helpCanvas); };
     drawHelpCard();
-    loadInter().then(() => { drawHelpCard(); labels.forEach(l => { l.text = ''; }); st.menuDirty = true; });   // redraw in Inter once it's here
+    loadInter().then(() => { drawHelpCard(); callouts.clear(); st.menuDirty = true; });   // redraw in Inter once it's here
     // The sheet open above the bar (More, Leave or Formats), or none; drawn with the bar.
     const sheetCanvas = document.createElement('canvas');
     const sheetTex = r.makeTex(false);
-    const labels = new Map();   // controller -> { canvas, tex, text }: its pinned label
+    const callouts = new Map();   // 'right A' -> texture: the label beside that button (page/controls.js)
+    const toastCanvas = document.createElement('canvas');
+    toastCanvas.width = TOAST_W; toastCanvas.height = TOAST_H;
+    const toastTex = r.makeTex(false);
 
     let mode = modeById(modeId);
     const screen = { dist: 3.5, width: 6.5, y: 0 };   // ~85° wide: fills most of the view
@@ -155,6 +159,9 @@
     const st = {
       lastTime: -1, uploaded: false, error: null, prev: {}, hits: new Map(),
       menu: null, menuUntil: 0, hover: null, menuDirty: true, lastMenuDraw: 0, cursor: null, rays: [], startedAt: performance.now(),
+      holds: {},   // B / ☰ held down: { at, warned, fired } (hold = Leave VR)
+      sticks: {},  // each stick direction's repeat state (page/controls.js stickRepeat)
+      toast: null, // the press message while the menu is hidden: { words, until, at }
     };
     const ui = { notice: null };
     active = { session, video, auto: true, modeId: () => mode.id, setMode: id => { mode = modeById(id); st.menuDirty = true; } };
@@ -182,6 +189,12 @@
     const pageUrl = location.protocol === 'file:' ? q.get('page') || q.get('video') : location.href;
     const pageTitle = (q.get('title') || document.title || '').trim();
     const app = window.__xrvpApp;
+    // Rotation is remembered per video (a phone video filmed sideways stays fixed next time).
+    const rotKey = pageUrl ? 'xrvpRot:' + pageUrl : null;
+    if (rotKey) view.rot = (Number(localStorage.getItem(rotKey)) || 0) % 4;
+    const saveRot = () => { if (rotKey) view.rot ? localStorage.setItem(rotKey, String(view.rot)) : localStorage.removeItem(rotKey); };
+    // The Frame buttons Chrome doesn't pass on (X, Y, ☰, ⧉, D-pad) come from the app's helper while VR is on.
+    if (app) { app('buttons', 'on').catch(() => {}); session.addEventListener('end', () => app('buttons', 'off').catch(() => {})); }
     // The real Steam Frame controllers (page/controllers.js), once loaded; simple shapes until then.
     const controllers = {};
     if (app) for (const hand of ['left', 'right']) {
@@ -193,10 +206,20 @@
     // A short message in the menu's top line for two seconds ("No next video").
     // open: also open the menu to show it (for news you didn't ask for, like a quality step down).
     const flash = (text, ms = 2000, open = false) => { st.flash = text; st.flashUntil = performance.now() + ms; st.flashOpen = open; st.menuDirty = true; };
+    // What a controller press did ("⏸ Paused", "+10 s"): in the menu's top line, and on its own
+    // message in front of you while the menu is hidden. Logged, so a headset test shows each press.
+    const say = words => {
+      flash(words, 1500);
+      vlog('control:', words);
+      if (st.toast && st.toast.words === words) { st.toast.until = performance.now() + 1500; return; }
+      drawToast(toastCanvas.getContext('2d'), words); r.upload(toastTex, toastCanvas);
+      st.toast = { words, until: performance.now() + 1500, at: st.toast && st.toast.at };   // keeps its place while presses follow
+    };
     // Next on a site without an "up next" list: press the site's own Next button, if it has one.
     const siteNext = () => { const b = document.querySelector('.ytp-next-button, [aria-label="Next"], [aria-label="Next video"]'); if (b) b.click(); return !!b; };
 
-    const doAction = (id, frac) => {
+    // quiet: pressed on a controller (not pointed at in the menu): don't open the menu for it.
+    const doAction = (id, frac, quiet = false) => {
       const d = video.duration;
       if (id === 'play') video.paused ? video.play().catch(() => {}) : video.pause();
       else if (id === 'back' || id === 'fwd') {
@@ -207,29 +230,35 @@
       else if (id === 'prev') {                                // twice within 0.4 s: previous video
         const twice = performance.now() - (st.lastPrev || 0) < 400;
         st.lastPrev = performance.now();
-        if (twice && app) app('previous').then(r => r === 'none' && flash('No previous video'));
-        else video.currentTime = 0;
+        if (twice && app) app('previous').then(r => r === 'none' && say('No previous video'));
+        else { video.currentTime = 0; if (quiet) say('⏮ From the start · again: previous video'); }
       }
       else if (id === 'next') {
-        const done = r => r === 'ok' || siteNext() || flash('No next video');
+        const done = r => r === 'ok' || siteNext() || say('No next video');
+        if (quiet) say('⏭ Next video');
         app ? app('next').then(done) : done('none');
       }
       else if ((id === 'like' || id === 'fav') && app && st.saved) {
-        app(id, { name: pageTitle, url: pageUrl }).then(on => { st.saved = { ...st.saved, [id]: on }; st.menuDirty = true; });
+        app(id, { name: pageTitle, url: pageUrl }).then(on => {
+          st.saved = { ...st.saved, [id]: on }; st.menuDirty = true;
+          if (quiet) say(id === 'like' ? (on ? '👍 Liked' : 'Like removed') : (on ? '♡ Saved to Favourites' : 'Removed from Favourites'));
+        });
       }
+      else if (id === 'like' || id === 'fav') say("This video can't be saved");
       else if (id.startsWith('fmt:')) {                        // picked from the format list
         mode = modeById(id.slice(4)); st.sheet = null;
         rememberMode(mode.id); active.auto = false;
         window.__xrvp.onModeChange && window.__xrvp.onModeChange(mode.id);
       }
-      else if (id === 'mode') {
+      else if (id === 'mode' || id === 'modeprev') {   // next / previous format
         // The order is worked out once, at the first press, and kept: worked out again each time, it
         // starts from the format you're on, so presses only went back and forth between two formats.
         st.formatCycle = st.formatCycle || formatOrder(video, mode.id);
-        const order = st.formatCycle;
-        mode = modeById(order[(order.indexOf(mode.id) + 1) % order.length]);
+        const order = st.formatCycle, step = id === 'mode' ? 1 : order.length - 1;
+        mode = modeById(order[(order.indexOf(mode.id) + step) % order.length]);
         rememberMode(mode.id); active.auto = false;
         window.__xrvp.onModeChange && window.__xrvp.onModeChange(mode.id);
+        if (quiet) say(mode.short);
       }
       else if (id === 'small') { if (mode.kind === 'sphere') view.zoom = Math.max(0.4, view.zoom / 1.1); else screen.width = Math.max(1, screen.width / 1.15); }
       else if (id === 'big') { if (mode.kind === 'sphere') view.zoom = Math.min(2.5, view.zoom * 1.1); else screen.width = Math.min(40, screen.width * 1.15); }
@@ -240,8 +269,16 @@
       else if (id === 'stay') st.sheet = null;
       else if (id === 'chrome') { session.end(); if (window.__xrvpApp) window.__xrvpApp('chrome'); return; }
       else if (id === 'apphome') { session.end(); if (window.__xrvpApp) window.__xrvpApp('home', 'fromvr'); return; }
-      else if (id === 'help') { st.help = true; st.sheet = null; }
-      else if (id === 'rotate') view.rot = (view.rot + 1) % 4;
+      else if (id === 'help') { st.help = !(quiet && st.help); st.sheet = null; }   // ⧉ again closes it
+      else if (id === 'rotate' || id === 'rotr' || id === 'rotl') {   // a quarter turn; rotl: the other way
+        view.rot = (view.rot + (id === 'rotl' ? 3 : 1)) % 4; saveRot();
+        if (quiet) say(view.rot ? `${id === 'rotl' ? '↺' : '↻'} Rotated ${view.rot * 90}°` : 'Not rotated');
+      }
+      else if (id === 'reset') {   // face front, normal size and tilt (rotation stays: it fixes the video)
+        Object.assign(view, { yaw: 0, pitch: 0, zoom: 1 }); screen.width = 6.5;
+        if (quiet) say('Reset view');
+      }
+      else if (id === 'leavehold') st.sheet = 'leave';   // held B / ☰: the Leave VR menu (✕ toggles it, above)
       else if (id === 'subs') captions.toggle();             // the site's own subtitles switch
       else if (id === 'slower' || id === 'faster') video.playbackRate = Math.min(2, Math.max(0.5, video.playbackRate + (id === 'faster' ? 0.25 : -0.25)));
       else if (id === 'helpclose') st.help = false;
@@ -258,12 +295,12 @@
         return;
       }
       st.menuDirty = true;
-      showMenu(null);
+      if (!quiet || id === 'help' || id === 'leavehold') showMenu(null);
     };
     // For tests (tests/vr-buttons.browser.test.js): press a button by its id, and read what it changed.
     active.press = doAction;
     active.peek = () => ({ mode: mode.id, menu: !!st.menu, sheet: st.sheet, help: st.help, pinned, zoom: view.zoom, depth: view.depth,
-      rot: view.rot, room: view.room, see: view.see, width: screen.width, subs: captions.on() });
+      rot: view.rot, room: view.room, see: view.see, width: screen.width, subs: captions.on(), toast: st.toast && st.toast.words, flash: st.flash });
 
     // Place the menu in front of where the user is looking, below eye level.
     let lastHead = null;
@@ -310,7 +347,6 @@
       else if (st.menu && !hit) st.menu = null;            // click away again: hide the menu
       else showMenu(null);                                 // menu hidden: trigger shows it
     });
-    session.addEventListener('squeeze', e => { if (wasDrag(e)) return; st.menu ? (st.menu = null) : showMenu(null); });
     // Visibility is logged by page/vr-log.js and nothing else is done with it. Closing the SteamVR
     // menu whenever the player was covered made SteamVR switch the view over and over (the picture
     // flickered). If you open the menu yourself, SteamVR shows it; no card of ours is needed.
@@ -337,27 +373,112 @@
     const GRAB_GAIN = 1;     // 1:1: the picture stays under your hand, like really grabbing it
 
     // Which stick job a controller has (see the joystick roles in handleInput).
-    const roleOf = src => src.handedness === 'left' ? 'zoom' : (src.handedness === 'right' && session.inputSources.length > 1) ? 'move' : 'both';
-
-    // The pinned labels: a card just above each controller, turned toward you, redrawn when its text
-    // changes. Returns what to draw: [{ m: model matrix, tex }].
-    function labelQuads(frame, head) {
-      const quads = [];
+    // The labels beside each button (page/controls.js): a column beside each controller (right of the
+    // right one, left of the left one), a line from each label to its button. While the menu is open,
+    // or always (the switch on the help card). Only on the real controller models, which know where
+    // their buttons are. Returns what to draw: { quads: [{ m, tex }], lines: [{ m }] }.
+    const LABEL_W_M = 0.2, LABEL_ROW_M = 0.03, LABEL_GAP_M = 0.05;   // label width, row spacing, gap from the controller
+    function calloutQuads(frame, head) {
+      const quads = [], lines = [];
       for (const src of session.inputSources) {
-        const pose = src.gripSpace && frame.getPose(src.gripSpace, ref);
+        const hand = src.handedness === 'left' ? 'left' : 'right', real = controllers[hand];
+        const pose = real && real.parts && src.targetRaySpace && frame.getPose(src.targetRaySpace, ref);
         if (!pose) continue;
-        const lines = controllerLines(roleOf(src), { menu: !!st.menu, picking: st.sheet === 'formats', sphere: mode.kind === 'sphere', dragging: wasDrag({ inputSource: src }) });
-        let l = labels.get(src);
-        if (!l) { l = { canvas: document.createElement('canvas'), tex: r.makeTex(false), text: '' }; l.canvas.width = LABEL_W; l.canvas.height = LABEL_H; labels.set(src, l); }
-        const text = JSON.stringify(lines);
-        if (text !== l.text) { drawLabel(l.canvas.getContext('2d'), lines); r.upload(l.tex, l.canvas); l.text = text; }
-        const p = pose.transform.position, c = [p.x, p.y + 0.09, p.z];
-        let nx = head.x - c[0], nz = head.z - c[2];
-        const len = Math.hypot(nx, nz) || 1; nx /= len; nz /= len;
-        const panel = { c, r: [nz, 0, -nx], u: [0, 1, 0], n: [nx, 0, nz] };
-        quads.push({ m: panelMatrix(panel, 0.17, 0.17 * LABEL_H / LABEL_W), tex: l.tex });
+        const model = mul(pose.transform.matrix, real.fromAim);
+        const at = p => [0, 1, 2].map(i => model[i] * p[0] + model[4 + i] * p[1] + model[8 + i] * p[2] + model[12 + i]);
+        const items = CONTROLS[hand].filter(c => real.parts[c.part]);
+        if (!items.length) continue;
+        const points = items.map(c => at(real.parts[c.part]));
+        const mid = [0, 1, 2].map(i => points.reduce((t, p) => t + p[i], 0) / points.length);
+        // The labels face your eyes (you look down at your hands): toYou from the controller to your
+        // head, right and up across it.
+        const nrm = v => { const l = Math.hypot(...v) || 1; return v.map(x => x / l); };
+        const toYou = nrm([head.x - mid[0], head.y - mid[1], head.z - mid[2]]);
+        const right = nrm(cross([0, 1, 0], toYou)), up = cross(toYou, right);
+        const side = hand === 'right' ? 1 : -1;
+        items.forEach((c, i) => {
+          const k = ((items.length - 1) / 2 - i) * LABEL_ROW_M;
+          const edge = [0, 1, 2].map(j => mid[j] + right[j] * side * LABEL_GAP_M + up[j] * k);   // where the line meets the label
+          const key = hand + ' ' + c.key;
+          let tex = callouts.get(key);
+          if (!tex) {
+            const cv = document.createElement('canvas'); cv.width = CALLOUT_W; cv.height = CALLOUT_H;
+            drawCallout(cv.getContext('2d'), c.key, c.does, side < 0);
+            tex = r.makeTex(false); r.upload(tex, cv); callouts.set(key, tex);
+          }
+          const w = LABEL_W_M, h = w * CALLOUT_H / CALLOUT_W;
+          const centre = [0, 1, 2].map(j => edge[j] + right[j] * side * w / 2);
+          quads.push({ m: panelMatrix({ c: centre, r: right, u: up, n: toYou }, w, h), tex });
+          // The line from the button to the label: a thin strip facing you.
+          const p = points[i], d = nrm([edge[0] - p[0], edge[1] - p[1], edge[2] - p[2]]), dl = Math.hypot(...[0, 1, 2].map(j => edge[j] - p[j]));
+          const across = nrm(cross(toYou, d)), n = cross(d, across);
+          lines.push({ m: panelMatrix({ c: [0, 1, 2].map(j => (p[j] + edge[j]) / 2), r: d, u: across, n }, dl, 0.0015) });
+        });
       }
-      return quads;
+      return { quads, lines };
+    }
+
+    // B and ☰: a short press shows / hides the menu; held, a message warns, then the Leave VR menu opens.
+    function holdButton(name, down, now) {
+      const h = st.holds[name];
+      if (down && !h) st.holds[name] = { at: now, warned: false, fired: false };
+      if (!down && h) {
+        delete st.holds[name];
+        if (!h.fired) { vlog('control:', name, 'menu'); if (st.menu) { st.menu = null; st.sheet = null; st.help = false; } else showMenu(null); }
+      }
+    }
+    function checkHolds(now) {
+      for (const [name, h] of Object.entries(st.holds)) {
+        if (!h.warned && now - h.at > 300) { h.warned = true; say('Keep holding to leave VR…'); }
+        if (!h.fired && now - h.at >= HOLD_MS) { h.fired = true; vlog('control:', name, 'held: leave'); doAction('leavehold', undefined, true); }
+      }
+    }
+    // The extra buttons, from the app's helper (app/buttons.js): action name, pressed or let go.
+    window.__xrvp.onButton = (action, down) => {
+      if (!active) return;
+      const id = HELPER_ACTIONS[action];
+      if (!id) return vlog('control: unknown button action', action);
+      if (id === 'menuhold') return holdButton('☰', down, performance.now());
+      if (down) { vlog('control:', action); doAction(id, undefined, true); }
+    };
+
+    // The Chrome buttons and sticks (page/controls.js): right A, B, stick; either stick click; left stick.
+    function handleGamepad(src, now) {
+      const gp = src.gamepad;
+      const hand = src.handedness === 'left' ? 'left' : 'right';
+      const down = i => !!(gp.buttons[i] && gp.buttons[i].pressed);
+      const edge = (k, v) => { const was = st.prev[k]; st.prev[k] = v; return v && !was; };
+      if (hand === 'right') {
+        if (edge('A', down(PAD.A))) { doAction('play', undefined, true); say(video.paused ? '⏸ Paused' : '▶ Playing'); }
+        holdButton('B', down(PAD.B), now);
+      }
+      if (edge(hand + ' click', down(PAD.STICK))) doAction('reset', undefined, true);
+      const x = gp.axes.length >= 4 ? gp.axes[2] : (gp.axes[0] || 0);
+      const y = gp.axes.length >= 4 ? gp.axes[3] : (gp.axes[1] || 0);
+      const dirX = x > STICK_ON ? 1 : x < -STICK_ON ? -1 : 0, dirY = y < -STICK_ON ? 1 : y > STICK_ON ? -1 : 0;   // up = +1
+      const repeat = (k, dir, every) => { const s = stickRepeat(dir, st.sticks[k], now, every); st.sticks[k] = s.state; return s.fire; };
+      if (hand === 'right') {
+        if (repeat('skip', dirX)) {                                // back / forward, faster the longer you hold
+          const step = skipStep(st.sticks.skip, now) * dirX, d = video.duration;
+          const t = video.currentTime + step;
+          video.currentTime = Math.max(0, isFinite(d) ? Math.min(d - 0.5, t) : t);
+          say(`${step > 0 ? '+' : '−'}${Math.abs(step)} s`);
+        }
+        if (repeat('volume', dirY, [VOLUME_EVERY, VOLUME_EVERY])) {
+          video.muted = false;
+          video.volume = Math.min(1, Math.max(0, Math.round((video.volume + dirY * VOLUME_STEP) * 100) / 100));
+          say(`🔊 ${Math.round(video.volume * 100)}%`);
+        }
+      } else {
+        if (repeat('rotate', dirX, [Infinity, Infinity])) doAction(dirX > 0 ? 'rotr' : 'rotl', undefined, true);   // once per push
+        if (Math.abs(y) > 0.3) {                                    // bigger / smaller, smoothly
+          if (mode.kind === 'screen') screen.width = Math.min(40, Math.max(1, screen.width * (1 - y * 0.015)));
+          else view.zoom = Math.min(2.5, Math.max(0.4, view.zoom * (1 - y * 0.01)));
+          const size = Math.round((mode.kind === 'screen' ? screen.width / 6.5 : view.zoom) * 100);
+          if (now - (st.lastSize || 0) > 150) { st.lastSize = now; say(`Size ${size}%`); }
+          st.menuDirty = true;
+        }
+      }
     }
 
     function handleInput(frame) {
@@ -387,37 +508,9 @@
             st.rays.push({ o: add(o, d, 0.03), d, len: hit ? Math.max(0.05, hit.t - 0.03) : 2.5, hot: !!ph && ph.target.id !== 'panel' });
           }
         }
-        // any other controller button (A/B/X/Y/stick click/menu) shows the menu
-        const gp = src.gamepad;
-        if (!gp) continue;
-        const h = src.handedness || 'x';
-        // Joystick roles. Left stick: zoom (up/down) and skip (left/right).
-        // Right stick: move the view (turn left/right, tilt up/down); click it to face the front again.
-        // With only one controller, that stick turns (left/right) and zooms (up/down).
-        const role = roleOf(src);
-        const sphere = mode.kind === 'sphere';
-        gp.buttons.forEach((b, i) => {
-          const key = h + i, was = st.prev[key];
-          st.prev[key] = b.pressed;
-          if (!b.pressed || was) return;
-          if (i === 3 && role !== 'zoom' && (sphere || view.yaw || view.pitch)) { view.yaw = 0; view.pitch = 0; st.menuDirty = true; }   // stick click: face front
-          else if (i >= 3) showMenu(null);
-        });
-        const x = gp.axes.length >= 4 ? gp.axes[2] : (gp.axes[0] || 0);
-        const y = gp.axes.length >= 4 ? gp.axes[3] : (gp.axes[1] || 0);
-        const edge = (k, v) => { const was = st.prev[k]; st.prev[k] = v; return v && !was; };
-        const turns = sphere && role !== 'zoom';
-        if (edge(h + 'R', x > 0.7)) { if (turns) { view.yaw += Math.PI / 6; st.menuDirty = true; } else doAction('fwd'); }
-        if (edge(h + 'L', x < -0.7)) { if (turns) { view.yaw -= Math.PI / 6; st.menuDirty = true; } else doAction('back'); }
-        if (Math.abs(y) > 0.3) {
-          if (role === 'move' && sphere) view.pitch = Math.max(-1.05, Math.min(1.05, view.pitch + y * 0.02));   // stick up (y < 0): look up
-          else if (role !== 'move' || !sphere) {
-            if (mode.kind === 'screen') screen.width = Math.min(40, Math.max(1, screen.width * (1 - y * 0.015)));
-            else view.zoom = Math.min(2.5, Math.max(0.4, view.zoom * (1 - y * 0.01)));
-          }
-          st.menuDirty = true;
-        }
+        if (src.gamepad) handleGamepad(src, performance.now());
       }
+      checkHolds(performance.now());
       const hover = st.pointer ? st.pointer.target.id : null;
       if (hover !== st.hover) { st.hover = hover; st.menuDirty = true; }
       if (st.pointer) st.menuUntil = performance.now() + 6000;
@@ -433,6 +526,11 @@
       if (!st.started) {
         st.started = true; st.startedAt = performance.now(); showMenu(pose.transform);
         vlog('first VR frame drawn; inputs', session.inputSources.length);
+        // The first time: the main buttons, in the menu's top line (the labels show with the menu).
+        if (localStorage.getItem('xrvpControlsTip') !== '1') {
+          localStorage.setItem('xrvpControlsTip', '1');
+          flash('A play/pause · B menu · X like · Y favourite · ⧉ all the controls', 8000);
+        }
       }
 
       const showVideo = steady(t);   // false for the first moments, while VR settles
@@ -456,6 +554,13 @@
       const now = performance.now();
       if (st.hold && !st.hold.opened && now - st.hold.at > 500) { st.hold.opened = true; st.sheet = 'formats'; st.menuDirty = true; showMenu(null); }
       if (st.flash && now > st.flashUntil) { st.flash = null; st.menuDirty = true; }
+      if (st.toast && (now > st.toast.until || st.menu)) st.toast = null;   // with the menu open, its top line says it
+      if (st.toast && !st.toast.at) {   // placed once, in front of you, a little below eye level
+        const m = pose.transform.matrix, hp = pose.transform.position;
+        let fx = -m[8], fz = -m[10]; const fl = Math.hypot(fx, fz) || 1; fx /= fl; fz /= fl;
+        const w = 0.5;
+        st.toast.at = panelMatrix({ c: [hp.x + fx * 1.4, hp.y - 0.22, hp.z + fz * 1.4], r: [-fz, 0, fx], u: [0, 1, 0], n: [-fx, 0, -fz] }, w, w * TOAST_H / TOAST_W);
+      }
       if (ui.notice && !st.menu) showMenu(pose.transform);
       if (st.flashOpen) { st.flashOpen = false; if (!st.menu) showMenu(pose.transform); }
       if (st.menu && !ui.notice && !st.hover && !st.help && !st.sheet && !video.paused && now > st.menuUntil) st.menu = null;
@@ -484,7 +589,7 @@
       gl.clearColor(0, 0, 0, canSee && (view.room || view.see) ? 0 : 1);   // alpha 0 = your room shows through
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
       const p = pose.transform.position;
-      const pins = pinned ? labelQuads(frame, p) : [];
+      const labels = (pinned || st.menu) ? calloutQuads(frame, p) : { quads: [], lines: [] };
       // Your controllers (page/controllers.js), always; not in Passthrough, where you see the real ones.
       const hands = [];
       if (!view.see) for (const src of session.inputSources) {
@@ -515,7 +620,9 @@
         }
         const eye = [v.transform.position.x, v.transform.position.y, v.transform.position.z];
         for (const h of hands) h.real ? r.drawModel(pv, h.m, h.real.mesh, h.real.tex, eye) : r.drawSolid(pv, h.m, h.color);
-        for (const q of pins) r.drawQuad(pv, q.m, q.tex);
+        for (const q of labels.lines) r.drawQuad(pv, q.m, null, LINE_COLOR);
+        for (const q of labels.quads) r.drawQuad(pv, q.m, q.tex);
+        if (st.toast) r.drawQuad(pv, st.toast.at, toastTex);
       }
       r.end();
     }

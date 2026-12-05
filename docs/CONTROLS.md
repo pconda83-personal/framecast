@@ -1,0 +1,105 @@
+# VR controls (agreed 2026-12-05, built in Beta 38)
+
+Framecast ships these default controls. Anyone can change them in
+**SteamVR → Settings → Controllers → Manage Controller Bindings → Framecast** (X, Y, Menu, View, D-pad:
+read by the app's helper, `app/buttons.js`) and **→ Google Chrome** (A, B, sticks, trigger, grip: Chrome passes those to the page).
+
+## Rules
+
+1. **The right hand alone runs the player.** Most people are right-handed; the left hand only adds extras.
+2. **One job per control, always.** A control never changes meaning with the video type (flat, 3D, 180°, 360°).
+3. **Every Chrome slot has a job,** including the ones the Steam Frame leaves empty by default. If you rebind a button in SteamVR, it just works.
+4. **You can always see what a button does:** labels on the controllers, a flash after each press, a first-time tip, a help card.
+
+## What Chrome passes to the page
+
+Per hand: trigger, grip, stick (with click), upper button, lower button, touchpad (with press).
+That's all: other buttons reach Framecast only if they're bound to one of these slots in SteamVR.
+
+## The mapping
+
+### Right hand (works out of the box)
+
+| Slot | Steam Frame button | Job |
+|---|---|---|
+| Upper button | A | Play / pause |
+| Lower button | B | Hide / show the menu (doesn't pause). Hold (about 0.8 s): the Leave menu (App home / Chrome / Keep watching) |
+| Stick ←→ | Stick | Back / forward 10 s; hold to keep skipping, faster the longer you hold |
+| Stick ↑↓ | Stick | Volume |
+| Stick click | Stick | Reset: face front, normal size and tilt |
+| Trigger | Trigger | Point and click; with the menu hidden, show it |
+| Grip (hold and move) | Grip | Drag: look around, or move the screen |
+
+### Left hand (works out of the box)
+
+| Slot | Steam Frame button | Job |
+|---|---|---|
+| Stick ←→ | Stick | Rotate the video 90° left / right (for phone videos filmed sideways). Remembered per video; the screen keeps a sensible size; reset doesn't undo it |
+| Stick ↑↓ | Stick | Bigger / smaller (zoom, or screen size) |
+| Stick click | Stick | Reset (same as right) |
+| Trigger, grip | Trigger, grip | Same as right |
+
+### Empty by default: bind in SteamVR to use
+
+| Slot | Job | Suggested Steam Frame button |
+|---|---|---|
+| Touchpad ← (D-pad ←) | Back to the start of this video; pressed twice quickly, the previous video | D-pad |
+| Touchpad → (D-pad →) | Next video | D-pad |
+| Touchpad ↑ (D-pad ↑) | Next format (flashes its name; remembered for the site, like the Format button) | D-pad |
+| Touchpad ↓ (D-pad ↓) | Previous format | D-pad |
+| Left upper button | 👍 Like (press again: un-like) | X |
+| Left lower button | ♡ Favourite (press again: remove) | Y |
+| Right touchpad press | Show / hide the menu; hold: the Leave menu (same as B) | Menu ☰ |
+
+The menu still has every action: format, rotate, next and previous video, like, favourite, More.
+
+## Learning the controls
+
+1. **Labels on the controllers.** When the menu is open, small tags beside each button say what it does ("A ⏯", "B Hide", "Stick: skip · volume").
+2. **A flash after each press.** For example "⏸ Paused", "+10 s", "Volume 60%", "Menu hidden · B to show".
+3. **A first-time tip,** shown once: "A play/pause · B hide menu · stick skip and volume".
+4. **A help card** in the shape of the controllers, ending with: "Change these in SteamVR → Controller Bindings → Google Chrome."
+5. **The site** lists each slot and its job, for people who rebind.
+
+## To check on the headset
+
+- Which button numbers each Frame button sends to the page. The first Beta logs every press (`button: right 4 (A)`).
+- That the left upper/lower buttons and the touchpad are really empty by default.
+
+## Later
+
+- A "Left-handed" switch under More that swaps the hands.
+
+## The one SteamVR setup (for the extra buttons)
+
+SteamVR → Settings → Controllers → Manage Controller Bindings → Google Chrome → Custom → Edit:
+
+| Steam Frame button | Bind to |
+|---|---|
+| D-pad | Left touchpad (as a D-pad) |
+| X | Left upper button (A/X) |
+| Y | Left lower button (B/Y) |
+| Menu ☰ | Right touchpad press |
+
+View ⧉ is not used: help is on More → Controls, and the labels on the controllers show each button's job.
+
+## Headset experiment (2026-12-05): a helper app reads the extra buttons
+
+A small test helper registered with SteamVR as its own overlay app, with its own action list
+(X, Y, Menu, View, bumpers, D-pad). It used SteamVR's openvr_api.dll and global overlay priority 0x01000000.
+While Framecast's VR was playing in Chrome, it received **X, Y, all four D-pad directions and both bumpers**,
+with no SteamVR setup. A third test, listening for every button, also received **Menu ☰ and View ⧉** (the first runs missed them because Framecast's VR wasn't open). Only the Steam buttons stay with SteamVR.
+
+So the plan changes:
+- X, Y and the D-pad work out of the box through the helper. The manual "one SteamVR setup" above isn't needed.
+- Menu ☰ and View ⧉ can be used too.
+- The bumpers are free for a job.
+- SteamVR's binding screen can list Framecast under its own name, with our defaults, for users to customise.
+
+## Agreed after the experiment (2026-12-05)
+
+Every Frame button except Steam reaches Framecast through the helper, so these work out of the box:
+- **X** 👍 like, **Y** ♡ favourite, **D-pad** (← start again / twice: previous, → next, ↑↓ format).
+- **Menu ☰** (right): show / hide the menu; hold: the Leave VR menu (same as B).
+- **View ⧉** (left): show / hide the controls help.
+- **Bumpers:** not used yet.

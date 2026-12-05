@@ -60,15 +60,15 @@
     img.src = m.tex;
     await img.decode();
     return (controllerData[hand] = {
-      verts: new Float32Array(base64Bytes(m.verts)), idx: new Uint16Array(base64Bytes(m.idx)), img, fromAim: fromAim(m.aim) });
+      verts: new Float32Array(base64Bytes(m.verts)), idx: new Uint16Array(base64Bytes(m.idx)), img, fromAim: fromAim(m.aim), parts: m.parts || {} });
   }
 
-  // Loads one hand's model into the renderer: { mesh, tex, fromAim }, or null when the app has none
+  // Loads one hand's model into the renderer: { mesh, tex, fromAim, parts }, or null when the app has none
   // (then the simple shapes above are drawn).
   async function loadController(app, r, hand) {
     const d = await controllerDataFor(app, hand);
     if (!d) return null;
     const tex = r.makeTex(true);
     r.upload(tex, d.img);
-    return { mesh: r.modelMesh(d.verts, d.idx), tex, fromAim: d.fromAim };
+    return { mesh: r.modelMesh(d.verts, d.idx), tex, fromAim: d.fromAim, parts: d.parts };   // parts: where each button sits (labels)
   }

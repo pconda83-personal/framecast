@@ -45,6 +45,32 @@ Send a video with the Framecast button in Chrome (the card counts down, then the
 | Ads | A YouTube ad with Skip is skipped by itself | `ad skipped on www.youtube.com` (not `still there`) |
 | Leaving | Menu → Leave → App home brings back the app home | `VR session ended` |
 
+## Controller buttons (once, on any video)
+
+Each press shows a short message in front of you. The log line for each is in the right column.
+
+| Press | Pass | Log lines |
+|---|---|---|
+| VR starts | — | `buttons: app framecast.player`, `buttons: ready` |
+| A | Pauses, then plays | `control: ⏸ Paused` / `control: ▶ Playing` |
+| B (quick) | Menu shows / hides; the video keeps playing | `control: B menu` |
+| B held | "Keep holding to leave VR…", then the Leave menu | `control: B held: leave` |
+| ☰ Menu (quick, then held) | As B | `button: menu`, `control: ☰ held: leave` |
+| X / Y | 👍 Liked / ♡ Saved (press again to undo) | `button: like`, `button: favourite` |
+| Right stick ←→ (then hold) | Skips 10 s; held, it repeats and speeds up to 30 s | `control: +10 s` |
+| Right stick ↑↓ | Volume | `control: 🔊 …%` |
+| Right stick click | The picture comes back in front of you | `control: Reset view` |
+| Left stick ←→ | Picture turns 90° (kept for this video next time) | `control: ↻ Rotated 90°` |
+| Left stick ↑↓ | Bigger / smaller | `control: Size …%` |
+| D-pad ← (once, then twice quickly) | Back to the start; twice: previous video | `button: restart` |
+| D-pad → | Next video | `button: next` |
+| D-pad ↑ / ↓ | Next / previous format | `button: formatnext` |
+| ⧉ View | The controls help card | `button: help` |
+| Menu open | A label beside each button on both controllers | — |
+| SteamVR → Controller Bindings | "Framecast" is listed with these defaults | — |
+
+No `buttons: ready`? The log line before it says why (`buttons: error SteamVR not running`, …). A, B and the sticks still work without it.
+
 ## Watch one long video (3+ minutes)
 
 Play video 1 or 3 for at least 3 minutes. YouTube's player sometimes stops in the app's Chrome

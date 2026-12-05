@@ -1,0 +1,62 @@
+{
+  "actions": [
+    {
+      "name": "/actions/player/in/like",
+      "type": "boolean"
+    },
+    {
+      "name": "/actions/player/in/favourite",
+      "type": "boolean"
+    },
+    {
+      "name": "/actions/player/in/menu",
+      "type": "boolean"
+    },
+    {
+      "name": "/actions/player/in/help",
+      "type": "boolean"
+    },
+    {
+      "name": "/actions/player/in/restart",
+      "type": "boolean"
+    },
+    {
+      "name": "/actions/player/in/next",
+      "type": "boolean"
+    },
+    {
+      "name": "/actions/player/in/formatnext",
+      "type": "boolean"
+    },
+    {
+      "name": "/actions/player/in/formatprev",
+      "type": "boolean"
+    }
+  ],
+  "action_sets": [
+    {
+      "name": "/actions/player",
+      "usage": "leftright"
+    }
+  ],
+  "default_bindings": [
+    {
+      "controller_type": "frame_controller",
+      "binding_url": "bindings_frame_controller.json"
+    }
+  ],
+  "localization": [
+    {
+      "language_tag": "en_US",
+      "/actions/player": "Framecast player",
+      "/actions/player/in/like": "Like (👍)",
+      "/actions/player/in/favourite": "Favourite (♡)",
+      "/actions/player/in/menu": "Menu (hold: leave VR)",
+      "/actions/player/in/help": "Controls help",
+      "/actions/player/in/restart": "Start again (twice: previous video)",
+      "/actions/player/in/next": "Next video",
+      "/actions/player/in/formatnext": "Next format",
+      "/actions/player/in/formatprev": "Previous format"
+    }
+  ]
+}

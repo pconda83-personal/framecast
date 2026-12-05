@@ -67,6 +67,14 @@ There are two kinds of VR lines:
   begin at the lower quality.
 - **Subtitles** (`page/captions.js`) write nothing: they follow the site's own CC switch, and More →
   Subtitles in VR flips that switch.
+- **`buttons: app framecast.player`, `buttons: ready`**: the helper that reads X, Y, Menu, View and the
+  D-pad (`app/buttons.js`) connected to SteamVR as "Framecast". `buttons: note couldn't register…` means
+  it works under a generic name (the Controller Bindings screen won't list Framecast). `buttons: error …`
+  says why it couldn't start; `buttons: stopped` when VR ends.
+- **`button: like`** (or `favourite`, `menu`, `help`, `restart`, `next`, `formatnext`, `formatprev`): one
+  of those buttons was pressed.
+- **`control: Paused`** (and every other `control:` line): what a controller press did, the same words
+  shown in VR. `control: B held: leave` means B or ☰ was held for the Leave menu.
 - **`SteamVR menu opened`**: the Steam button, or the app's "back to the desktop", opened the menu.
 
 ## When something goes wrong

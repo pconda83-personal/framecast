@@ -90,7 +90,10 @@ async function startVR({ room = true, models = null, mode = 'flat', cubeMap = fa
     p.getPlayerResponse = () => ({ streamingData: { adaptiveFormats: [{ projectionType: 'MESH' }] } });
     document.body.append(p);
   }));
-  await page.evaluateOnNewDocument(r => { localStorage.setItem('xrvpRoom', r ? '1' : '0'); }, room);
+  await page.evaluateOnNewDocument(r => {
+    localStorage.setItem('xrvpRoom', r ? '1' : '0');
+    Object.keys(localStorage).filter(k => k.startsWith('xrvpRot:')).forEach(k => localStorage.removeItem(k));   // each test starts unrotated
+  }, room);
   await page.evaluateOnNewDocument(pageScript);
   await page.goto(base + '/watch');
   await page.waitForFunction(() => document.querySelector('video').readyState >= 2);
@@ -366,5 +369,113 @@ test('VR starts plain (no room showing through at the start); Passthrough restar
   assert.deepEqual(await page.evaluate(() => window.__sessions), ['immersive-vr', 'immersive-ar']);
   await page.waitForFunction(() => window.__xrvp.vrActive().peek().see === true, { timeout: 5000 });
   assert.ok((await peek(page)).t >= t - 0.5, 'the video carries on from where it was');
+  await page.close();
+});
+
+// ---------- the Steam Frame controls (docs/CONTROLS.md, page/controls.js) ----------
+// A pretend controller in one hand: WebXR's standard gamepad (6 buttons; axes 2-3 are the stick).
+const addHand = (page, hand) => page.evaluate(h => {
+  window.__pads = window.__pads || {};
+  const gamepad = { buttons: [0, 1, 2, 3, 4, 5].map(() => ({ pressed: false })), axes: [0, 0, 0, 0] };
+  window.__pads[h] = gamepad;
+  window.__session.inputSources.push({ handedness: h, gamepad, targetRaySpace: { hand: true }, gripSpace: { hand: true } });
+}, hand);
+// Hold buttons (by number: A 4, B 5, stick click 3) and the stick (x, y: -1..1; y -1 is up) for ms, then let go.
+async function hold(page, hand, { buttons = [], x = 0, y = 0 }, ms = 120) {
+  await page.evaluate((h, b, x, y) => {
+    const g = window.__pads[h];
+    for (const i of b) g.buttons[i].pressed = true;
+    g.axes[2] = x; g.axes[3] = y;
+  }, hand, buttons, x, y);
+  await settle(ms);
+  await page.evaluate(h => { const g = window.__pads[h]; g.buttons.forEach(b => { b.pressed = false; }); g.axes[2] = g.axes[3] = 0; }, hand);
+  await settle(200);   // a few frames to see the let-go, even on a busy test machine
+}
+const hideMenu = page => press(page, 'hide');
+
+test('controls: A plays and pauses, and says so; the menu stays hidden', { skip }, async () => {
+  const page = await startVR();
+  await addHand(page, 'right');
+  await hideMenu(page);
+  const before = (await peek(page)).paused;
+  await hold(page, 'right', { buttons: [4] });
+  const p = await peek(page);
+  assert.equal(p.paused, !before);
+  assert.equal(p.menu, false, 'a controller press does not open the menu');
+  assert.equal(p.toast, p.paused ? '⏸ Paused' : '▶ Playing', 'the press message');
+  assert.ok(await page.evaluate(() => window.__logs.some(l => /control: (⏸ Paused|▶ Playing)/.test(l))), 'logged');
+  await page.close();
+});
+
+test('controls: B shows and hides the menu; held, it warns, then opens Leave VR', { skip }, async () => {
+  const page = await startVR();
+  await addHand(page, 'right');
+  await hideMenu(page);
+  await hold(page, 'right', { buttons: [5] });
+  assert.equal((await peek(page)).menu, true, 'short press: menu');
+  await hold(page, 'right', { buttons: [5] });
+  assert.equal((await peek(page)).menu, false, 'again: hidden');
+  await hold(page, 'right', { buttons: [5] }, 1100);
+  const p = await peek(page);
+  assert.equal(p.sheet, 'leave', 'held: the Leave VR menu'); assert.equal(p.menu, true);
+  assert.ok(await page.evaluate(() => window.__logs.some(l => /Keep holding to leave VR/.test(l)) && window.__logs.some(l => /control: B held: leave/.test(l))));
+  await page.close();
+});
+
+test('controls: right stick skips 10 s (30 s after holding 2 s) and changes the volume', { skip }, async () => {
+  const page = await startVR();
+  await addHand(page, 'right');
+  await seekTo(page, 20);
+  await hold(page, 'right', { x: 1 });
+  assert.ok(Math.abs((await peek(page)).t - 30) < 1, 'forward 10 s');
+  await hold(page, 'right', { x: -1 });
+  assert.ok(Math.abs((await peek(page)).t - 20) < 1, 'back 10 s');
+  await hold(page, 'right', { x: 1 }, 2500);
+  assert.ok(await page.evaluate(() => window.__logs.some(l => /control: \+30 s/.test(l))), 'faster after 2 s');
+  await page.evaluate(() => { document.querySelector('video').volume = 0.5; });
+  await hold(page, 'right', { y: -1 }, 100);
+  assert.equal(await page.evaluate(() => document.querySelector('video').volume), 0.55, 'up: louder');
+  assert.equal((await peek(page)).flash, '🔊 55%');
+  await page.close();
+});
+
+test('controls: left stick rotates (remembered for this video) and sizes; a stick click resets the view', { skip }, async () => {
+  const page = await startVR();
+  await addHand(page, 'left');
+  await hold(page, 'left', { x: 1 }, 600);
+  assert.equal((await peek(page)).rot, 1, 'one quarter turn per push, however long');
+  assert.equal(await page.evaluate(() => localStorage.getItem('xrvpRot:' + location.href)), '1', 'remembered for this video');
+  await hold(page, 'left', { x: -1 });
+  assert.equal((await peek(page)).rot, 0, 'back the other way');
+  assert.equal(await page.evaluate(() => localStorage.getItem('xrvpRot:' + location.href)), null, 'not rotated: forgotten');
+  const w = (await peek(page)).width;
+  await hold(page, 'left', { y: -1 }, 300);
+  assert.ok((await peek(page)).width > w, 'up: bigger');
+  await hold(page, 'left', { buttons: [3] });
+  assert.equal((await peek(page)).width, 6.5, 'stick click: normal size again');
+  await page.close();
+});
+
+test('controls: the helper buttons (X, Y, ☰, ⧉, D-pad) do their jobs; the helper runs only during VR', { skip }, async () => {
+  const page = await startVR();
+  assert.deepEqual((await calls(page, 'buttons')).map(c => c[1]), ['on'], 'helper started with VR');
+  const btn = (a, down = true) => page.evaluate((a, d) => window.__xrvp.onButton(a, d), a, down);
+  const before = (await peek(page)).mode;
+  await btn('formatnext'); await settle(50);
+  assert.notEqual((await peek(page)).mode, before, 'D-pad up: next format');
+  await btn('formatprev'); await settle(50);
+  assert.equal((await peek(page)).mode, before, 'D-pad down: back');
+  await btn('like'); await btn('favourite'); await btn('next'); await settle(100);
+  assert.equal((await calls(page, 'like')).length, 1); assert.equal((await calls(page, 'fav')).length, 1);
+  assert.equal((await calls(page, 'next')).length, 1);
+  await btn('help'); await settle(50);
+  assert.equal((await peek(page)).help, true, '⧉: the controls card');
+  await hideMenu(page);
+  await btn('menu'); await btn('menu', false); await settle(50);
+  assert.equal((await peek(page)).menu, true, '☰: the menu');
+  await btn('menu'); await settle(1000); await btn('menu', false); await settle(50);
+  assert.equal((await peek(page)).sheet, 'leave', '☰ held: Leave VR');
+  await page.evaluate(() => window.__session.end()); await settle(100);
+  assert.deepEqual((await calls(page, 'buttons')).map(c => c[1]), ['on', 'off'], 'helper stopped with VR');
   await page.close();
 });

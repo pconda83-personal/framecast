@@ -1,0 +1,12 @@
+{
+  "source": "builtin",
+  "applications": [
+    {
+      "app_key": "framecast.player",
+      "launch_type": "binary",
+      "binary_path_windows": "../../Framecast.exe",
+      "action_manifest_path": "actions.json",
+      "strings": { "en_us": { "name": "Framecast", "description": "Web videos in your Steam Frame" } }
+    }
+  ]
+}

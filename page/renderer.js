@@ -197,8 +197,11 @@
         draw(pv, model, m, eyeUV(mode.stereo, eye), videoTex, null, [view.zoom, shift]);
       } else {
         const ar = screenAspect(mode, vw, vh);
+        // Turned a quarter, the picture keeps the screen's width: a sideways phone video becomes a normal
+        // wide screen (its long side across), not one as tall as its width would make it.
+        const width = (view.rot || 0) % 2 ? screen.width * ar : screen.width;
         // A flat screen swings around you the same way (picture still faces you).
-        const model = mul(mul(rotY, rotX), mul(trs(0, screen.y, -screen.dist), mul(rollZ(view.rot), trs(0, 0, 0, screen.width, screen.width / ar, 1))));
+        const model = mul(mul(rotY, rotX), mul(trs(0, screen.y, -screen.dist), mul(rollZ(view.rot), trs(0, 0, 0, width, width / ar, 1))));
         draw(pv, model, quad, eyeUV(mode.stereo, eye), videoTex, null, [1, shift]);
       }
     }

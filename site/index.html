@@ -232,6 +232,16 @@ footer a { color: var(--t2); text-decoration: none; }
   *, *::before, *::after { animation: none !important; transition: none !important; }
   .reveal { opacity: 1; transform: none; }
 }
+.ctrls { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-top: 40px; text-align: left; }
+.ctrls .glass { padding: 26px 28px; }
+.ctrls h3 { margin: 0 0 4px; }
+.ctrls .sub { color: var(--t3); font-size: 14px; margin: 0 0 14px; }
+.ctrls dl { display: grid; grid-template-columns: max-content 1fr; gap: 10px 18px; margin: 0; }
+.ctrls dt { font-weight: 700; white-space: nowrap; }
+.ctrls dt kbd { display: inline-block; min-width: 30px; padding: 3px 9px; border-radius: 8px; background: var(--s2); border: 1px solid var(--line2);
+  font: inherit; font-size: 14px; text-align: center; }
+.ctrls dd { margin: 0; color: var(--t2, #cfd3dc); }
+@media (max-width: 760px) { .ctrls { grid-template-columns: 1fr; } }
 </style>
 </head>
 <body>
@@ -370,6 +380,28 @@ footer a { color: var(--t2); text-decoration: none; }
     <p class="eyebrow reveal">Built for Steam Frame</p>
     <h2 class="reveal d1">Made around its controllers.</h2>
     <p class="lead reveal d2">Framecast uses every button on the Steam Frame controllers, and its passthrough to show your room. Other headsets have about half as many controls, so Framecast is for Steam Frame only.</p>
+    <!-- Quick reference: the controls in docs/CONTROLS.md -->
+    <div class="ctrls reveal d3" id="controls">
+      <div class="glass"><h3>Right controller</h3><p class="sub">Runs the player</p><dl>
+        <dt><kbd>A</kbd></dt><dd>Play / pause</dd>
+        <dt><kbd>B</kbd></dt><dd>Show / hide the menu · hold: leave VR</dd>
+        <dt><kbd>X</kbd></dt><dd>👍 Like</dd>
+        <dt><kbd>Y</kbd></dt><dd>♡ Favourite</dd>
+        <dt><kbd>Stick ← →</kbd></dt><dd>Back / forward 10 s (hold to keep going)</dd>
+        <dt><kbd>Stick ↑ ↓</kbd></dt><dd>Volume</dd>
+        <dt><kbd>Trigger</kbd></dt><dd>Point and click</dd>
+        <dt><kbd>Grip</kbd></dt><dd>Hold and move to look around</dd>
+      </dl></div>
+      <div class="glass"><h3>Left controller</h3><p class="sub">Fixes the picture, changes videos</p><dl>
+        <dt><kbd>D-pad ←</kbd></dt><dd>Start again · twice: previous video</dd>
+        <dt><kbd>D-pad →</kbd></dt><dd>Next video</dd>
+        <dt><kbd>D-pad ↑ ↓</kbd></dt><dd>Change format (if it looks wrong)</dd>
+        <dt><kbd>Stick ← →</kbd></dt><dd>Rotate 90° (sideways phone videos)</dd>
+        <dt><kbd>Stick ↑ ↓</kbd></dt><dd>Bigger / smaller</dd>
+        <dt><kbd>Stick click</kbd></dt><dd>Reset the view (either stick)</dd>
+      </dl></div>
+    </div>
+    <p class="reveal" style="color:var(--t3);font-size:14px;margin-top:18px">Change any of these in SteamVR → Settings → Controllers → Manage Controller Bindings → Framecast.</p>
     <div class="chips reveal d3"><span class="chip chip-main">★ Steam Frame</span><span class="chip">Windows 10 or 11 PC</span><span class="chip">SteamVR</span><span class="chip">Chrome or Edge</span></div>
   </div>
 </section>

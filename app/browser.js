@@ -109,7 +109,7 @@ async function run(browser, wanted, exe, welcome) {
       await page.setBypassCSP(true);
       await page.exposeFunction('__xrvpLog', msg => log('[page]', msg)).catch(() => {});
       await page.exposeFunction('__xrvpClipboard', clipboard).catch(() => {});
-      await page.exposeFunction('__xrvpApp', appAction).catch(() => {});
+      await page.exposeFunction('__xrvpApp', (action, arg) => appAction(action, arg, page)).catch(() => {});   // page: for replies sent later (buttons)
       // The page script's failures (VR start, video upload…), kept for an error report.
       await page.exposeFunction('__xrvpError', (where, e) => { errors.record('page: ' + where, e || {}); log('[page] error in', where); }).catch(() => {});
       // Which app this is, so the home page can show the Beta's BETA mark.

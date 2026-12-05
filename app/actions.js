@@ -15,6 +15,7 @@ const likes = require('./likes');
 const usage = require('./usage');
 const thumbs = require('./thumbs');
 const { controllerModel } = require('./controller-models');
+const buttons = require('./buttons');
 
 // YouTube's Skip ad button (the same names as SKIP_AD in page/ads.js).
 const SKIP_AD = '.ytp-skip-ad-button, .ytp-ad-skip-button, .ytp-ad-skip-button-modern';
@@ -31,11 +32,14 @@ function makeAppAction({ browser, exe, goHome, openPage, starting = () => null, 
   let vrWatch = null;
   const watcher = () => vrWatch || (vrWatch = steamvrLog.makeWatcher());
 
-  return async (action, arg) => {
+  // page: the tab that asked (puppeteer Page), for actions that answer later.
+  return async (action, arg, page) => {
     if (action === 'starting') return starting();   // asked by every page as it loads: not logged
     if (action === 'stopstarting') { stopStarting(); return 'ok'; }   // the cover's Open in Chrome
     if (action === 'font') return interFont();       // Inter, for the page script's cover and VR panels
     if (action === 'controllermodel') return controllerModel(arg);   // 'left' / 'right': the Steam Frame model, for VR
+    // The Frame buttons Chrome doesn't pass on (X, Y, Menu, View, D-pad), while VR is on: app/buttons.js.
+    if (action === 'buttons') { if (arg === 'on' && page) buttons.start(page); else buttons.stop(); return 'ok'; }
     // Tile pictures (app/thumbs.js): a page asks for its picture to be taken; the home screen reads them.
     if (action === 'thumb') {
       const url = webUrl(arg && arg.url);

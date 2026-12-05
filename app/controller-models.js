@@ -40,21 +40,26 @@ function parseObj(text) {
 }
 
 // One hand's model, ready to send to the page, or null if this PC doesn't have it.
-// { verts, idx: base64 of Float32 / Uint16 arrays, count, tex: data URL, aim: { origin, rotate } }
+// { verts, idx: base64 of Float32 / Uint16 arrays, count, tex: data URL, aim: { origin, rotate }, parts }
 // aim is where the pointing pose (what the browser gives the page) sits on the model, so the page
-// can place the model from it.
+// can place the model from it. parts: where each button sits on the model ({ button_a: [x, y, z], ... }),
+// for the labels beside the buttons.
 function load(hand, root = steamVRRoot()) {
   const name = `frame_controller_${hand}`;
   const dir = path.join(root, 'drivers', 'frame_controller', 'resources', 'rendermodels', name);
   const { verts, idx } = parseObj(fs.readFileSync(path.join(dir, name + '.obj'), 'utf8'));
   if (verts.length / 8 > 65536) throw new Error('model too big');   // vertices; the page draws with 16-bit indexes (0-65535)
-  const aim = JSON.parse(fs.readFileSync(path.join(dir, name + '.json'), 'utf8')).components.openxr_aim.component_local;
+  const components = JSON.parse(fs.readFileSync(path.join(dir, name + '.json'), 'utf8')).components;
+  const aim = components.openxr_aim.component_local;
+  const parts = {};
+  for (const [k, c] of Object.entries(components)) if (c.component_local && c.component_local.origin) parts[k] = c.component_local.origin;
   return {
     verts: Buffer.from(new Float32Array(verts).buffer).toString('base64'),
     idx: Buffer.from(new Uint16Array(idx).buffer).toString('base64'),
     count: idx.length,
     tex: 'data:image/png;base64,' + fs.readFileSync(path.join(dir, name + '_color.png')).toString('base64'),
     aim: { origin: aim.origin, rotate: aim.rotate_xyz },
+    parts,
   };
 }
 
@@ -70,4 +75,4 @@ function controllerModel(hand, root) {
   return cache[hand];
 }
 
-module.exports = { controllerModel, parseObj, load };
+module.exports = { controllerModel, parseObj, load, steamVRRoot };

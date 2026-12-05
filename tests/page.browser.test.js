@@ -312,23 +312,49 @@ test('the home page offers a newer version, and Download asks the app to open it
   await page.close();
 });
 
-test('Help: the pin switch, and controller labels that follow what you are doing', { skip }, async () => {
+test('Help: the labels switch, and one controls table for the help card, the labels and the helper', { skip }, async () => {
   const page = await open('/blank');
-  const got = await page.evaluate(() => {
-    const { helpTarget, controllerLines, HELP_W, HELP_H } = window.__xrvp;
-    const line = (role, s, key) => (controllerLines(role, s).find(l => l[0] === key) || [])[1];
+  const actions = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'app', 'vr-input', 'actions.json'), 'utf8'))
+    .actions.map(a => a.name.split('/').pop());
+  const got = await page.evaluate(names => {
+    const { helpTarget, HELP_W, HELP_H, HELP_SECTIONS, HELPER_ACTIONS, CONTROLS, drawCallout, CALLOUT_W, CALLOUT_H } = window.__xrvp;
+    const c = document.createElement('canvas'); c.width = CALLOUT_W; c.height = CALLOUT_H;
+    drawCallout(c.getContext('2d'), 'A', 'Play / pause', false);   // draws without failing
     return {
       pin: helpTarget({ u: (HELP_W - 200) / HELP_W, v: 1 - 90 / HELP_H }).id,
       close: helpTarget({ u: 0.5, v: 0.5 }).id,
-      hidden: line('move', {}, 'Trigger'),
-      open: line('move', { menu: true }, 'Trigger'),
-      picking: line('move', { menu: true, picking: true }, 'Trigger'),
-      flatZoom: line('zoom', {}, 'Stick ↑↓'),
-      sphereZoom: line('zoom', { sphere: true }, 'Stick ↑↓'),
+      titles: HELP_SECTIONS.map(s => s.title),
+      rightKeys: CONTROLS.right.map(c => c.key),
+      leftKeys: CONTROLS.left.map(c => c.key),
+      unhandled: names.filter(n => !HELPER_ACTIONS[n]),
+      parts: [...new Set(Object.values(CONTROLS).flat().map(c => c.part))].sort(),
     };
+  }, actions);
+  assert.equal(got.pin, 'pin'); assert.equal(got.close, 'helpclose');
+  assert.deepEqual(got.titles, ['Right controller', 'Left controller']);
+  assert.deepEqual(got.rightKeys, ['Y', 'B', 'X', 'A', 'Stick', '☰', 'Trigger', 'Grip']);
+  assert.deepEqual(got.leftKeys, ['D-pad', 'Stick', '⧉', 'Trigger', 'Grip']);
+  assert.deepEqual(got.unhandled, [], 'every helper action (app/vr-input/actions.json) has a job in the player');
+  // The Steam Frame model's names for these buttons (frame_controller_*.json components).
+  assert.deepEqual(got.parts, ['button_a', 'button_b', 'button_grip', 'button_menu', 'button_view', 'button_x', 'button_y', 'dpad', 'thumbstick', 'trigger']);
+  await page.close();
+});
+
+test('stick repeats: once at the push, again after 0.5 s, then every 0.3 s; skips 30 s after 2 s held', { skip }, async () => {
+  const page = await open('/blank');
+  const got = await page.evaluate(() => {
+    const { stickRepeat, skipStep } = window.__xrvp;
+    let state = null; const fires = [];
+    for (let t = 0; t <= 2600; t += 50) { const r = stickRepeat(1, state, t); state = r.state; if (r.fire) fires.push(t); }
+    const step = skipStep(state, 2600), early = skipStep({ since: 0 }, 1000);
+    const back = stickRepeat(-1, state, 2650).fire, letGo = stickRepeat(0, state, 2700).state;
+    return { fires, step, early, back, letGo };
   });
-  assert.deepEqual(got, { pin: 'pin', close: 'helpclose', hidden: 'Show the menu', open: 'Click a button',
-    picking: 'Pick a format', flatZoom: 'Screen size', sphereZoom: 'Zoom' });
+  assert.deepEqual(got.fires, [0, 500, 800, 1100, 1400, 1700, 2000, 2300, 2600]);
+  assert.equal(got.early, 10); assert.equal(got.step, 30);
+  assert.equal(got.back, true, 'the other way fires at once');
+  assert.equal(got.letGo, null);
+  await page.close();
 });
 
 // A pretend app for the adult tests: one marked site and one favourite on it.

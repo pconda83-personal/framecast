@@ -15,7 +15,7 @@
     const face = new FontFace('Framecast Inter', Uint8Array.from(atob(b64), c => c.charCodeAt(0)), { weight: '100 900' });
     document.fonts.add(await face.load());
   })().catch(() => {}));
-  const WHITE = '#fff', DIM = 'rgba(255,255,255,.55)', LINE = 'rgba(255,255,255,.10)';
+  const WHITE = '#fff', DIM = 'rgba(255,255,255,.55)', LINE = 'rgba(255,255,255,.10)', ACCENT = '#3E7BFA';
   const round = (ctx, b, r) => { ctx.beginPath(); ctx.roundRect(b.x, b.y, b.w, b.h, r); };
   const text = (ctx, str, x, y, px, color, weight = 600, align = 'left', maxW = 9999) => {
     ctx.textAlign = align; ctx.textBaseline = 'middle'; ctx.fillStyle = color;
@@ -205,7 +205,7 @@
       row('formats', 'Format', s => s.modeLabel, cx(2), 90, COL),
       stepper('slower', 'faster', 'Speed', s => `${s.rate || 1}×`, cx(2), 210, COL),
       row('subs', 'Subtitles', s => (s.subsOff ? 'None' : onOff(s.subs)), cx(2), 330, COL, { on: s => s.subs, off: s => s.subsOff }),
-      row('pin', 'Pin on controllers', s => onOff(s.pinned), cx(0), 490, COL, { on: s => s.pinned }),
+      row('pin', 'Labels on controllers', s => (s.pinned ? 'Always' : 'With menu'), cx(0), 490, COL, { on: s => s.pinned }),
       row('help', 'Controls', () => '?', cx(1), 490, COL),
     ] },
     leave: { w: 830, h: 440, title: 'Leave VR and go to…', note: 'video pauses', items: [
@@ -251,85 +251,68 @@
   }
   const sheetTarget = (kind, uv) => pick(sheetItems(kind), uv, SHEETS[kind].w, SHEETS[kind].h);
 
-  // ---------- the controls card (More → Controls, and the ❔ Controls button on the page) ----------
-  const HELP_SECTIONS = [
-    { title: 'Pointing', rows: [
-      ['Trigger', 'Show the menu · press what you point at'],
-      ['Grip', 'Show or hide the menu'],
-      ['Hold trigger or grip + move', 'Grab and drag the picture around'],
-    ] },
-    { title: 'Sticks', rows: [
-      ['Left stick ↑ ↓', 'Zoom (180°/360°) or screen size'],
-      ['Left stick ← →', 'Back / forward 10 seconds'],
-      ['Right stick ← →', 'Turn the view 30° (180°/360°)'],
-      ['Right stick ↑ ↓', 'Tilt the view (180°/360°)'],
-      ['Click right stick', 'Face the front of the video again'],
-    ] },
-    { title: 'Player', rows: [
-      ['⏮  ⏭', 'Start again (twice quickly: previous video) · next video'],
-      ['Format', 'Picture looks wrong? Tap: next format · hold: pick one'],
-      ['Hide  👍  ♡', 'Hide the menu to look around (trigger: back) · like · Favourites'],
-      ['More', 'Size, 3D depth, rotate, room, passthrough, speed'],
-      ['✕', 'Leave VR: back to the app home or to Chrome'],
-    ] },
-  ];
+  // ---------- the controls card (View ⧉, More → Controls, and the ❔ Controls button on the page) ----------
+  // The rows come from page/controls.js.
   const HELP_ROWS = HELP_SECTIONS.flatMap(s => s.rows);   // the page's ❔ Controls list (page/panel.js)
-  const HELP_W = 1800, HELP_H = 800;
-  const PIN = { id: 'pin', x: HELP_W - 470, y: 44, w: 430, h: 90, r: 26, on: s => s.pinned };
+  const HELP_W = 1800, HELP_H = 860;
+  const PIN = { id: 'pin', x: HELP_W - 520, y: 44, w: 480, h: 90, r: 26, on: s => s.pinned };
   function drawHelp(ctx, pinned) {
     panel(ctx, HELP_W, HELP_H);
     text(ctx, 'Controls', 50, 72, 50, WHITE, 700);
     text(ctx, 'Click anywhere outside the buttons to close', 50, 116, 24, 'rgba(255,255,255,.5)', 500);
     face(ctx, PIN, { pinned }, PIN.r);
     icon(ctx, 'pin', PIN.x + 48, PIN.y + 45, 34, WHITE);
-    text(ctx, 'Pin on controllers', PIN.x + 84, PIN.y + 45, 28, WHITE);
-    text(ctx, onOff(pinned), PIN.x + PIN.w - 28, PIN.y + 45, 24, pinned ? '#B9CEFF' : DIM, 600, 'right');
-    // Two columns: Pointing and Sticks on the left, Player on the right.
-    const colW = (HELP_W - 150) / 2;
-    [[HELP_SECTIONS[0], HELP_SECTIONS[1]], [HELP_SECTIONS[2]]].forEach((col, c) => {
+    text(ctx, 'Labels on controllers', PIN.x + 84, PIN.y + 45, 28, WHITE);
+    text(ctx, pinned ? 'Always' : 'With menu', PIN.x + PIN.w - 28, PIN.y + 45, 24, pinned ? '#B9CEFF' : DIM, 600, 'right');
+    // Two columns: the right controller, then the left.
+    const colW = (HELP_W - 150) / 2, keyW = 150;
+    HELP_SECTIONS.forEach((sec, c) => {
+      const x = 50 + c * (colW + 50);
       let y = 190;
-      const x = 50 + c * (colW + 50), keyW = c ? 170 : 350;   // the Player keys are short
-      for (const sec of col) {
-        text(ctx, sec.title.toUpperCase(), x, y, 20, 'rgba(255,255,255,.45)', 650);
-        y += 44;
-        for (const [k, v] of sec.rows) {
-          text(ctx, k, x, y, 27, WHITE, 650, 'left', keyW - 20);
-          text(ctx, v, x + keyW, y, 27, 'rgba(255,255,255,.8)', 500, 'left', colW - keyW);
-          ctx.fillStyle = 'rgba(255,255,255,.07)'; ctx.fillRect(x, y + 28, colW, 2);
-          y += 58;
-        }
-        y += 24;
+      text(ctx, sec.title.toUpperCase(), x, y, 20, 'rgba(255,255,255,.45)', 650);
+      y += 44;
+      for (const [k, v] of sec.rows) {
+        text(ctx, k, x, y, 27, WHITE, 650, 'left', keyW - 20);
+        text(ctx, v, x + keyW, y, 27, 'rgba(255,255,255,.8)', 500, 'left', colW - keyW);
+        ctx.fillStyle = 'rgba(255,255,255,.07)'; ctx.fillRect(x, y + 28, colW, 2);
+        y += 58;
       }
     });
+    text(ctx, HELP_NOTE, 50, HELP_H - 50, 24, 'rgba(255,255,255,.55)', 500, 'left', HELP_W - 100);
   }
-  // On the help card: the pin switch, or anywhere else (closes it).
+  // On the help card: the labels switch, or anywhere else (closes it).
   const helpTarget = uv => ({ id: pick([PIN], uv, HELP_W, HELP_H).id === 'pin' ? 'pin' : 'helpclose' });
 
-  // ---------- labels pinned on the controllers (More → Pin on controllers) ----------
-  // A small card floating just above each controller, saying what its buttons do right now.
-  const LABEL_W = 760, LABEL_H = 300;
-  // The lines for one controller. role: 'zoom' (left stick), 'move' (right stick) or 'both' (only one
-  // controller). s: what's happening (menu open, picking a format, 180/360 video, dragging).
-  function controllerLines(role, s) {
-    const trigger = s.picking ? 'Pick a format' : s.menu ? 'Click a button' : 'Show the menu';
-    const lines = [['Trigger', trigger], ['Grip', s.dragging ? 'Move your hand to drag' : s.menu ? 'Hide the menu' : 'Show the menu · hold to drag']];
-    const zoom = s.sphere ? 'Zoom' : 'Screen size';
-    if (role === 'zoom') lines.push(['Stick ↑↓', zoom], ['Stick ←→', 'Back / forward 10 s']);
-    if (role === 'move') lines.push(['Stick', s.sphere ? '←→ turn · ↑↓ tilt' : 'Not used here'], ['Stick click', s.sphere ? 'Face the front' : 'Show the menu']);
-    if (role === 'both') lines.push(['Stick ↑↓', zoom], ['Stick ←→', s.sphere ? 'Turn the view' : 'Back / forward 10 s']);
-    return lines;
+  // ---------- labels beside the controller buttons ----------
+  // One small label per button (page/controls.js), floating beside the controller with a line to the
+  // button. Shown while the menu is open, or always (the switch on the help card).
+  const CALLOUT_W = 1000, CALLOUT_H = 104;
+  // A blue key ("A") and what it does, on a dark pill; right: pill against the right edge (for labels
+  // on the left of the left controller, so the line meets the pill's near end).
+  function drawCallout(ctx, key, does, right) {
+    ctx.clearRect(0, 0, CALLOUT_W, CALLOUT_H);
+    ctx.font = `700 40px ${FONT}`; const kw = ctx.measureText(key).width + 40;
+    ctx.font = `500 40px ${FONT}`; const dw = Math.min(ctx.measureText(does).width, CALLOUT_W - kw - 60);
+    const w = kw + dw + 52, x = right ? CALLOUT_W - w - 2 : 2;
+    const pill = { x, y: 4, w, h: CALLOUT_H - 8 };
+    round(ctx, pill, pill.h / 2); ctx.fillStyle = 'rgba(14,17,24,.9)'; ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,.2)'; ctx.lineWidth = 3; ctx.stroke();
+    const chip = { x: x + 10, y: 14, w: kw, h: CALLOUT_H - 28 };
+    round(ctx, chip, chip.h / 2); ctx.fillStyle = ACCENT; ctx.fill();
+    text(ctx, key, chip.x + kw / 2, CALLOUT_H / 2, 40, WHITE, 700, 'center');
+    text(ctx, does, chip.x + kw + 18, CALLOUT_H / 2, 40, WHITE, 500, 'left', dw + 4);
   }
-  // Each line: the control as a white key, then what it does.
-  function drawLabel(ctx, lines) {
-    panel(ctx, LABEL_W, LABEL_H, 40);
-    lines.forEach(([k, v], i) => {
-      const y = 46 + i * 70;
-      ctx.font = `700 26px ${FONT}`;
-      const key = { x: 24, y: y - 24, w: ctx.measureText(k).width + 28, h: 48 };
-      round(ctx, key, 12); ctx.fillStyle = WHITE; ctx.fill();
-      text(ctx, k, key.x + 14, y, 26, '#0A0B0F', 700);
-      text(ctx, v, 230, y, 30, WHITE, 500, 'left', LABEL_W - 250);
-    });
+
+  // ---------- the press message ----------
+  // A short message after a controller press while the menu is hidden ("⏸ Paused", "+10 s").
+  // With the menu open, the same words show in its top line instead.
+  const TOAST_W = 900, TOAST_H = 120;
+  function drawToast(ctx, words) {
+    ctx.clearRect(0, 0, TOAST_W, TOAST_H);
+    const pill = { x: 4, y: 4, w: TOAST_W - 8, h: TOAST_H - 8 };
+    round(ctx, pill, pill.h / 2); ctx.fillStyle = 'rgba(14,17,24,.88)'; ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,.18)'; ctx.lineWidth = 3; ctx.stroke();
+    text(ctx, words, TOAST_W / 2, TOAST_H / 2, 46, WHITE, 600, 'center', TOAST_W - 80);
   }
 
   // Where the sheets and the help card float: just above the bar, facing you the same way.

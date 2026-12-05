@@ -32,7 +32,11 @@ function writeModel(root, hand) {
   fs.mkdirSync(dir, { recursive: true });
   fs.writeFileSync(path.join(dir, `frame_controller_${hand}.obj`), OBJ);
   fs.writeFileSync(path.join(dir, `frame_controller_${hand}_color.png`), 'png');
-  fs.writeFileSync(path.join(dir, `frame_controller_${hand}.json`), JSON.stringify({ components: { openxr_aim: { component_local: { origin: [1, 2, 3], rotate_xyz: [-40, 0, 0] } } } }));
+  fs.writeFileSync(path.join(dir, `frame_controller_${hand}.json`), JSON.stringify({ components: {
+    openxr_aim: { component_local: { origin: [1, 2, 3], rotate_xyz: [-40, 0, 0] } },
+    button_a: { component_local: { origin: [0.004, 0.008, 0.046] } },
+    body: { filename: 'body.obj' },   // no position: left out
+  } }));
 }
 
 test('no model on this PC: null (simple shapes), and tried again later instead of remembering the failure', () => {
@@ -44,7 +48,7 @@ test('no model on this PC: null (simple shapes), and tried again later instead o
   fs.rmSync(root, { recursive: true, force: true });
 });
 
-test('load reads a hand from a SteamVR folder, and the aim point from its json', () => {
+test('load reads a hand from a SteamVR folder, and the aim point and button positions from its json', () => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'fc-models-'));
   writeModel(root, 'left');
   const m = load('left', root);
@@ -53,5 +57,6 @@ test('load reads a hand from a SteamVR folder, and the aim point from its json',
   assert.deepEqual([...new Uint16Array(new Uint8Array(Buffer.from(m.idx, 'base64')).buffer)], [0, 1, 2, 0, 2, 3]);
   assert.ok(m.tex.startsWith('data:image/png;base64,'));
   assert.deepEqual(m.aim, { origin: [1, 2, 3], rotate: [-40, 0, 0] });
+  assert.deepEqual(m.parts, { openxr_aim: [1, 2, 3], button_a: [0.004, 0.008, 0.046] }, 'where each button sits, for its label');
   fs.rmSync(root, { recursive: true, force: true });
 });
