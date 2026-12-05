@@ -161,8 +161,9 @@
       }
     }
     const drawQuad = (pv, model, tex, color) => draw(pv, model, quad, null, tex, color);
-    // A solid shaded box (a controller part, when the real model isn't there). Depth testing is on just for these, so a box's near
-    // faces hide its far ones; nothing else writes depth, so they draw over the rest.
+    // A solid shaded box (a controller part, when the real model isn't there). Depth testing is on
+    // just for these, so a box's near faces hide its far ones; nothing else writes depth, so they
+    // draw over the rest.
     function drawSolid(pv, model, color) {
       gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL);
       gl.uniformMatrix4fv(loc.uMVP, false, mul(pv, model));
@@ -191,13 +192,21 @@
       in vec3 vN; in vec3 vW; in vec2 vUV;
       uniform sampler2D uTex; uniform vec3 uEye;
       out vec4 o;
+      const vec3 LIGHT = vec3(0.3, 1.0, 0.6);   // where the light comes from: above, a little right and toward you
+      const float BRIGHTEN = 1.8;    // Valve's texture is near-black; lifted so the shape reads in VR
+      const float DARKEST = 0.06;    // no part goes fully black
+      const float AMBIENT = 0.45;    // light everywhere, so the side away from the light isn't lost
+      const float DIFFUSE = 0.9;     // how much facing the light brightens a part
+      const float GLOSS = 40.0;      // how tight the shine is (higher = smaller, sharper highlight)
+      const float SHINE = 0.35;      // how bright the shine is
+      const float EDGE = 0.18;       // a light outline where the surface turns away from you
       void main() {
-        vec3 n = normalize(vN), v = normalize(uEye - vW), l = normalize(vec3(0.3, 1.0, 0.6));
-        vec3 base = max(texture(uTex, vUV).rgb * 1.8, vec3(0.06));
+        vec3 n = normalize(vN), v = normalize(uEye - vW), l = normalize(LIGHT);
+        vec3 base = max(texture(uTex, vUV).rgb * BRIGHTEN, vec3(DARKEST));
         float diff = max(dot(n, l), 0.0);
-        float shine = pow(max(dot(n, normalize(l + v)), 0.0), 40.0) * 0.35;
-        float edge = pow(1.0 - max(dot(n, v), 0.0), 3.0) * 0.18;
-        o = vec4(base * (0.45 + 0.9 * diff) + shine + edge, 1.0);
+        float shine = pow(max(dot(n, normalize(l + v)), 0.0), GLOSS) * SHINE;
+        float edge = pow(1.0 - max(dot(n, v), 0.0), 3.0) * EDGE;
+        o = vec4(base * (AMBIENT + DIFFUSE * diff) + shine + edge, 1.0);
       }`;
     const mprog = gl.createProgram();
     gl.attachShader(mprog, sh(gl.VERTEX_SHADER, mvs));

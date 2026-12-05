@@ -92,7 +92,7 @@
     const captions = makeCaptions(video, r);
     const sessionDone = new AbortController();
     session.addEventListener('end', () => sessionDone.abort());
-    quality = keepBestQuality(video, sessionDone.signal);
+    quality = keepBestQuality(video, sessionDone.signal, { onStepDown: text => flash(text, 5000, true) });   // say why, in VR
     // The site's player died (page/recover.js): open the page again at the same moment and start VR
     // there. If it keeps failing straight away (page/recover.js), or on a page that can't be opened
     // again, end VR and say why.
@@ -183,7 +183,8 @@
     if (app && pageUrl) app('saved', pageUrl).then(saved => { st.saved = saved; st.menuDirty = true; }).catch(() => {});
     if (app && pageUrl) app('watched', { name: pageTitle, url: pageUrl });   // History (app/library.js)
     // A short message in the menu's top line for two seconds ("No next video").
-    const flash = text => { st.flash = text; st.flashUntil = performance.now() + 2000; st.menuDirty = true; };
+    // open: also open the menu to show it (for news you didn't ask for, like a quality step down).
+    const flash = (text, ms = 2000, open = false) => { st.flash = text; st.flashUntil = performance.now() + ms; st.flashOpen = open; st.menuDirty = true; };
     // Next on a site without an "up next" list: press the site's own Next button, if it has one.
     const siteNext = () => { const b = document.querySelector('.ytp-next-button, [aria-label="Next"], [aria-label="Next video"]'); if (b) b.click(); return !!b; };
 
@@ -444,6 +445,7 @@
       if (st.hold && !st.hold.opened && now - st.hold.at > 500) { st.hold.opened = true; st.sheet = 'formats'; st.menuDirty = true; showMenu(null); }
       if (st.flash && now > st.flashUntil) { st.flash = null; st.menuDirty = true; }
       if (ui.notice && !st.menu) showMenu(pose.transform);
+      if (st.flashOpen) { st.flashOpen = false; if (!st.menu) showMenu(pose.transform); }
       if (st.menu && !ui.notice && !st.hover && !st.help && !st.sheet && !video.paused && now > st.menuUntil) st.menu = null;
       if (!st.menu) { st.help = false; st.sheet = null; }
       if (st.menu && (st.menuDirty || now - st.lastMenuDraw > 500)) {

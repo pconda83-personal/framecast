@@ -58,6 +58,11 @@ There are two kinds of VR lines:
 - **`quality: asked YouTube for highres`** (8K; or `hd2160` for 4K, the video's best): at VR start, and again after an ad or for the next video,
   the player asked YouTube for its best quality (`page/quality.js`). No line means it was already the
   best, or the site isn't YouTube.
+- **`quality: stepped down from highres to hd2160 because …`**: the video wasn't playing smoothly, so
+  it asked for one quality lower. The reason is one of: `VR was falling behind` (the headset missed
+  frames), `the PC was dropping video frames` (it can't decode that quality fast enough), or `the video
+  kept waiting for the internet`. VR shows it too ("Lowered to 4K: …"), and later starts on this tab
+  begin at the lower quality.
 - **Subtitles** (`page/captions.js`) write nothing: they follow the site's own CC switch, and More →
   Subtitles in VR flips that switch.
 - **`SteamVR menu opened`**: the Steam button, or the app's "back to the desktop", opened the menu.

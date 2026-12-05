@@ -2,8 +2,9 @@
 // One part of the page script: page/index.js joins the parts, in order, into one function.
 
   // ---------- Controllers ----------
-  // Chrome doesn't draw controllers in VR; the page has to. The real Steam Frame model is further down;
-  // until it loads, or if this PC doesn't have it, this simple model made of shaded boxes stands in: a body along the pointing direction, a handle under it, a thumbstick on top and a trigger
+  // Chrome doesn't draw controllers in VR; the page has to. The real Steam Frame model is further
+  // down; until it loads, or if this PC doesn't have it, this simple model of shaded boxes stands in:
+  // a body along the pointing direction, a handle under it, a thumbstick on top and a trigger
   // underneath, in the app's colours. It follows each controller's pointing pose (targetRaySpace),
   // whose -Z axis points where the beam goes, so the body lies behind the beam's start, in your hand.
   // Shown all the time (not in Passthrough, where you see the real ones); the pinned labels
@@ -24,8 +25,10 @@
 
   // ---------- The real Steam Frame controllers ----------
   // The app reads Valve's model of each controller from your SteamVR install (app/controller-models.js).
-  // The model has its own origin; the pointing pose sits on it at aim (origin, rotate in degrees,
-  // rotated X then Y then Z), so the model goes at pointing pose × inverse(aim).
+  // The model has its own origin; the pointing pose sits on it at aim (origin, and rotate: degrees
+  // around X, Y, Z), so the model goes at pointing pose × inverse(aim). The rotation is built as
+  // Rx·Ry·Rz. SteamVR doesn't document its order; the Steam Frame's aim only turns around X (-40°),
+  // where the order makes no difference, so check this if a model ever turns around Y or Z too.
   function fromAim(aim) {
     const [ax, ay, az] = aim.rotate.map(d => d * Math.PI / 180);
     const rx = new Float32Array([1, 0, 0, 0, 0, Math.cos(ax), Math.sin(ax), 0, 0, -Math.sin(ax), Math.cos(ax), 0, 0, 0, 0, 1]);
@@ -39,16 +42,33 @@
     return mul(back, trs(-ox, -oy, -oz));
   }
 
-  // Loads one hand's model into the renderer: { mesh, tex, fromAim }, or null when the app has none
-  // (then the simple shapes above are drawn).
-  async function loadController(app, r, hand) {
+  // base64 text to bytes (a plain loop: much faster than Uint8Array.from with a function).
+  function base64Bytes(s) {
+    const text = atob(s), out = new Uint8Array(text.length);
+    for (let i = 0; i < text.length; i++) out[i] = text.charCodeAt(i);
+    return out.buffer;
+  }
+
+  // Each hand's model as fetched and decoded, kept for the page: a VR restart (Room, Passthrough)
+  // only has to hand it to the new renderer, not fetch and decode ~2 MB again while VR starts.
+  const controllerData = {};
+  async function controllerDataFor(app, hand) {
+    if (controllerData[hand]) return controllerData[hand];
     const m = await app('controllermodel', hand);
     if (!m) return null;
-    const bytes = s => Uint8Array.from(atob(s), c => c.charCodeAt(0)).buffer;
     const img = new Image();
     img.src = m.tex;
     await img.decode();
+    return (controllerData[hand] = {
+      verts: new Float32Array(base64Bytes(m.verts)), idx: new Uint16Array(base64Bytes(m.idx)), img, fromAim: fromAim(m.aim) });
+  }
+
+  // Loads one hand's model into the renderer: { mesh, tex, fromAim }, or null when the app has none
+  // (then the simple shapes above are drawn).
+  async function loadController(app, r, hand) {
+    const d = await controllerDataFor(app, hand);
+    if (!d) return null;
     const tex = r.makeTex(true);
-    r.upload(tex, img);
-    return { mesh: r.modelMesh(new Float32Array(bytes(m.verts)), new Uint16Array(bytes(m.idx))), tex, fromAim: fromAim(m.aim) };
+    r.upload(tex, d.img);
+    return { mesh: r.modelMesh(d.verts, d.idx), tex, fromAim: d.fromAim };
   }

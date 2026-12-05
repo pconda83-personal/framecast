@@ -755,9 +755,10 @@ test('best quality: the highest the video has, 8K included (a slow PC steps it d
 test('best quality: when the headset falls behind for 3 s it steps down one quality at a time, never below 720p', { skip }, async () => {
   const page = await open('/blank');
   const out = await page.evaluate(fakeYouTube8K.toString() + `; (() => {
-    const asked = fakeYouTube8K(), video = document.createElement('video'), done = new AbortController();
+    const asked = fakeYouTube8K(), video = document.createElement('video'), done = new AbortController(), said = [];
     Object.defineProperty(video, 'paused', { value: false });
-    const q = window.__xrvp.keepBestQuality(video, done.signal);   // asks for 8K
+    Object.defineProperty(video, 'readyState', { value: 4 });   // not waiting for the internet
+    const q = window.__xrvp.keepBestQuality(video, done.signal, { onStepDown: t => said.push(t) });   // asks for 8K
     const slow = { frames: 60, late: 30 }, smooth = { frames: 90, late: 0 };
     let now = 0;
     const seconds = (s, n) => { for (let i = 0; i < n; i++) q.second(s, now += 1000); };
@@ -769,10 +770,59 @@ test('best quality: when the headset falls behind for 3 s it steps down one qual
     const afterOne = asked.slice();
     for (let i = 0; i < 10; i++) seconds(slow, 9);                // keeps falling behind
     done.abort();
-    return { steady, afterOne, all: asked };
+    return { steady, afterOne, all: asked, said, saved: sessionStorage.getItem('xrvpQualityCap') };
   })()`);
   assert.deepEqual(out.steady, ['highres'], 'a slow second here and there changes nothing');
   assert.deepEqual(out.afterOne, ['highres', 'hd2160']);
   assert.deepEqual(out.all, ['highres', 'hd2160', 'hd1440', 'hd1080', 'hd720'], 'one step at a time, and no lower than 720p');
+  assert.equal(out.said[0], 'Lowered to 4K: VR was falling behind', 'says why in VR');
+  assert.equal(out.saved, 'hd720', 'kept for this tab');
+  await page.close();
+});
+
+// A pretend video for the step-down checks: playing, with Chrome's frame counts and readyState set by the test.
+function fakePlayingVideo() {
+  const video = document.createElement('video'), counts = { total: 0, dropped: 0 };
+  Object.defineProperty(video, 'paused', { value: false });
+  let ready = 4;
+  Object.defineProperty(video, 'readyState', { get: () => ready });
+  video.getVideoPlaybackQuality = () => ({ totalVideoFrames: counts.total, droppedVideoFrames: counts.dropped });
+  return { video, counts, setReady: r => { ready = r; } };
+}
+
+test('best quality: steps down when the PC drops video frames, or the video keeps waiting for the internet; says why', { skip }, async () => {
+  const page = await open('/blank');
+  const out = await page.evaluate(fakeYouTube8K.toString() + fakePlayingVideo.toString() + `; (() => {
+    const smooth = { frames: 90, late: 0 }, run = (setup) => {
+      sessionStorage.clear(); document.getElementById('movie_player')?.remove();
+      const asked = fakeYouTube8K(), f = fakePlayingVideo(), done = new AbortController(), said = [];
+      const q = window.__xrvp.keepBestQuality(f.video, done.signal, { onStepDown: t => said.push(t) });
+      setup(f, s => q.second(smooth, s * 1000));
+      done.abort();
+      return { asked, said };
+    };
+    const video = run((f, at) => { for (let s = 1; s <= 3; s++) { f.counts.total += 30; f.counts.dropped += 10; at(s); } });
+    const internet = run((f, at) => { f.setReady(2); for (let s = 1; s <= 5; s++) at(s); });
+    const fine = run((f, at) => { f.setReady(2); for (let s = 1; s <= 4; s++) at(s); f.setReady(4); at(5); f.setReady(2); for (let s = 6; s <= 9; s++) at(s); });
+    return { video, internet, fine };
+  })()`);
+  assert.deepEqual(out.video.asked, ['highres', 'hd2160'], 'the headset kept up, but the video dropped frames');
+  assert.deepEqual(out.video.said, ['Lowered to 4K: video was stuttering']);
+  assert.deepEqual(out.internet.asked, ['highres', 'hd2160']);
+  assert.deepEqual(out.internet.said, ['Lowered to 4K: internet too slow']);
+  assert.deepEqual(out.fine.asked, ['highres'], 'a short wait now and then changes nothing');
+  await page.close();
+});
+
+test('best quality: a quality stepped down to is where the next VR start begins (no 8K stutter again)', { skip }, async () => {
+  const page = await open('/blank');
+  const asked = await page.evaluate(fakeYouTube8K.toString() + `; (() => {
+    sessionStorage.setItem('xrvpQualityCap', 'hd1440');
+    const a = fakeYouTube8K(), done = new AbortController();
+    window.__xrvp.keepBestQuality(document.createElement('video'), done.signal);
+    done.abort();
+    return a;
+  })()`);
+  assert.deepEqual(asked, ['hd1440']);
   await page.close();
 });

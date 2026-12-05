@@ -299,6 +299,20 @@ test('with the Steam Frame model from the app, the real controller is drawn inst
   await page.close();
 });
 
+test('a model that fails to load leaves the simple shapes (VR keeps working)', { skip }, async () => {
+  const page = await startVR({ models: { right: { verts: '', idx: '', count: 0, tex: 'data:image/png;base64,bad', aim: { origin: [0, 0, 0], rotate: [0, 0, 0] } } } });
+  await page.evaluate(() => { window.__session.inputSources.push({ handedness: 'right', targetRaySpace: { hand: true }, gripSpace: { hand: true } }); });
+  const boxes = await page.evaluate(() => new Promise(r => {
+    const gl2 = WebGL2RenderingContext.prototype, orig = gl2.drawElements;
+    let n = 0;
+    gl2.drawElements = function (mode, count) { if (count === 6 && this.isEnabled(this.DEPTH_TEST)) n++; return orig.apply(this, arguments); };
+    setTimeout(() => { gl2.drawElements = orig; r(n); }, 300);
+  }));
+  assert.ok(boxes > 0, 'the shapes are drawn');
+  assert.ok(await page.evaluate(() => window.__logs.some(l => /controller model failed right/.test(l))), 'and the log says why');
+  await page.close();
+});
+
 test('the controller model sits so the pointing pose lands on its aim point', { skip }, async () => {
   const page = await startVR();
   const at = await page.evaluate(() => {

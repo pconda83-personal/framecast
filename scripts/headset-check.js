@@ -120,7 +120,7 @@ async function checkVideo(home, url, log) {
   const steamvr = (text.match(/\[steamvr\] .* -- (.+)/) || [])[1];
   if (steamvr) problems.push('SteamVR: ' + steamvr);
   if (/site player stopped/.test(text)) say('  note: the site player stopped and Framecast reopened it');
-  for (const m of text.matchAll(/quality: the headset is falling behind at (\S+), now (\S+)/g)) say(`  note: quality stepped down from ${m[1]} to ${m[2]} to keep VR smooth`);
+  for (const m of text.matchAll(/quality: stepped down from (\S+) to (\S+) because (.+)/g)) say(`  note: quality stepped down from ${m[1]} to ${m[2]}: ${m[3].trim()}`);
 
   await page.evaluate(() => window.__xrvp.session && window.__xrvp.session.end()).catch(() => {});
   await sleep(3000);

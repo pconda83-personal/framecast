@@ -47,7 +47,7 @@ function load(hand, root = steamVRRoot()) {
   const name = `frame_controller_${hand}`;
   const dir = path.join(root, 'drivers', 'frame_controller', 'resources', 'rendermodels', name);
   const { verts, idx } = parseObj(fs.readFileSync(path.join(dir, name + '.obj'), 'utf8'));
-  if (verts.length / 8 > 65535) throw new Error('model too big');   // the page draws with 16-bit indexes
+  if (verts.length / 8 > 65536) throw new Error('model too big');   // vertices; the page draws with 16-bit indexes (0-65535)
   const aim = JSON.parse(fs.readFileSync(path.join(dir, name + '.json'), 'utf8')).components.openxr_aim.component_local;
   return {
     verts: Buffer.from(new Float32Array(verts).buffer).toString('base64'),
@@ -58,13 +58,14 @@ function load(hand, root = steamVRRoot()) {
   };
 }
 
-// Read once per hand and kept: the page asks again each time VR starts.
+// Read once per hand and kept: the page asks again each time VR starts. A failed read isn't kept,
+// so it's tried again next time (SteamVR may have been updating, or installed since the app started).
 const cache = {};
-function controllerModel(hand) {
+function controllerModel(hand, root) {
   if (hand !== 'left' && hand !== 'right') return null;
-  if (!(hand in cache)) {
-    try { cache[hand] = load(hand); }
-    catch (e) { cache[hand] = null; log(`no ${hand} controller model (simple shapes instead):`, e.message); }
+  if (!cache[hand]) {
+    try { cache[hand] = load(hand, root); }
+    catch (e) { log(`no ${hand} controller model (simple shapes instead):`, e.message); return null; }
   }
   return cache[hand];
 }
