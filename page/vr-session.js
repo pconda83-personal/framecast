@@ -72,6 +72,7 @@
     };
     const ui = { notice: null };
     active = { session, video, auto: true, modeId: () => mode.id, setMode: id => { mode = modeById(id); st.menuDirty = true; } };
+    if (window.__xrvpApp) window.__xrvpApp('vrstarted', mode.id).catch(() => {});   // counted for Help improve Framecast (app/usage.js)
     if (video.paused) video.play().catch(() => {});
 
     // This video's web page and title, for Like / Favourite. A video file played on the app's own

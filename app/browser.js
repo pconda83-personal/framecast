@@ -72,6 +72,8 @@ async function run(browser, wanted, exe, welcome) {
   // A newer version? Asked now (at most twice a day), so the extension's card can say so even when
   // the app opens straight into VR and App home never shows (app/updates.js logs the answer).
   require('./updates').status().catch(() => {});
+  // Help improve Framecast: the anonymous daily note (app/usage.js). Not from tests, which run the real app.
+  if (!process.env.XRVP_TEST) require('./usage').start();
 
   const goHome = async () => {
     const [page] = await browser.pages();

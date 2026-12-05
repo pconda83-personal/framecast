@@ -70,6 +70,8 @@ const BUTTONS = {
   clearhistory:  { first: ['clearhistory', null] },
   straighton:    { first: ['setsetting', { name: 'straight', value: true }] },
   straightoff:   { first: ['setsetting', { name: 'straight', value: false }] },
+  usageon:       { first: ['setsetting', { name: 'usage', value: true }] },
+  usageoff:      { first: ['setsetting', { name: 'usage', value: false }] },
   adultoff:      { first: ['setadult', { on: false }] },
   removepin:     { first: ['setpin', ''] },
   // No app call: these change the page itself (checked by what they show)

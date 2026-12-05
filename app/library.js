@@ -50,8 +50,9 @@ function installId() {
   return lib.install;
 }
 
-// Settings: straight = "Go straight to VR" (picking a video skips its page). Off by default.
-const SETTINGS = { straight: false };
+// Settings: straight = "Go straight to VR" (picking a video skips its page), off by default;
+// usage = "Help improve Framecast", the anonymous daily counts (app/usage.js), on unless turned off.
+const SETTINGS = { straight: false, usage: true };
 const settings = () => ({ ...SETTINGS, ...load().settings });
 function setSetting({ name, value } = {}) {
   if (!(name in SETTINGS)) return settings();

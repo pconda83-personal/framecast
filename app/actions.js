@@ -11,6 +11,7 @@ const errors = require('./errors');
 const updates = require('./updates');
 const library = require('./library');
 const likes = require('./likes');
+const usage = require('./usage');
 const thumbs = require('./thumbs');
 
 // browser: the app's puppeteer browser; exe: Chrome's path; goHome(): opens the app home in the app's tab;
@@ -35,6 +36,7 @@ function makeAppAction({ browser, exe, goHome, openPage, starting = () => null }
       return 'ok';
     }
     if (action === 'thumbs') return thumbs.forUrls(arg);
+    if (action === 'vrstarted') { usage.counted(arg); return 'ok'; }   // a video started in VR, in this format
     log('app button:', action);
 
     // App home (from VR: also show the desktop view, so you see the app's window in the headset).
@@ -55,7 +57,10 @@ function makeAppAction({ browser, exe, goHome, openPage, starting = () => null }
     if (action === 'watched') { library.watched(arg); return 'ok'; }
     if (action === 'clearhistory') { library.clearHistory(); return 'ok'; }
     if (action === 'settings') return library.settings();
-    if (action === 'setsetting') return library.setSetting(arg);
+    if (action === 'setsetting') {
+      if (arg && arg.name === 'usage' && !arg.value) require('fs').rmSync(usage.FILE, { force: true });   // turned off: forget the counts
+      return library.setSetting(arg);
+    }
     // Go straight to VR: open a page and start VR there without waiting on its Play in VR button.
     if (action === 'play') { const url = webUrl(arg); if (url) await openPage(url); return url ? 'ok' : 'bad url'; }
 

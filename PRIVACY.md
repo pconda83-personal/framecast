@@ -1,8 +1,8 @@
 # Privacy policy
 
-*Framecast (formerly XR Video Player) and the Framecast Chrome extension. Last updated: 4 December 2026.*
+*Framecast (formerly XR Video Player) and the Framecast Chrome extension. Last updated: 5 December 2026.*
 
-**In short: what you watch stays on your PC. The only thing that ever leaves it is a like you give a video: anonymously, with no account, to count it in Most liked. Nothing is sold or shared.**
+**In short: what you watch stays on your PC. Only two things leave it, both anonymous and with no account: a like you give a video, to count it in Most liked, and (unless you turn it off) a daily count of how many videos you started in VR. Nothing is sold or shared.**
 
 ## The Chrome extension
 
@@ -31,6 +31,16 @@ When you like a video (👍 in the player), the app sends the anonymous like cou
 - a random ID made by the app when it was installed, so each install can like a video only once. It isn't linked to you, your PC, or any account.
 
 The counter keeps each video's address, title and number of likes, and which random IDs liked it. Like any web service, it sees your internet address; it uses it only to limit how many likes one place can send in an hour, as a salted one-way hash that is deleted after at most two hours. Liking an adult (18+) site is never sent. The counter's list of most-liked videos is public: it is the Most liked list in the app. Un-liking a video takes your like back. If a like can't be sent (no internet, or the counter is busy), it waits on your PC (`likes-pending.json`) and is sent later.
+
+### Usage counts (Help improve Framecast)
+
+Unless you turn it off (App home → Settings → **Help improve Framecast** → Off), once a day the app sends the same counter:
+
+- the random install ID described under Likes
+- the app's version, and whether it is the normal app or the Beta
+- how many videos you started in VR that day, and in which formats (flat, 3D, 180°, 360°)
+
+Never which videos, web addresses, titles, sites, your name or anything else about you. The counts wait on your PC (`usage.json`) until they are sent. Turning it off stops it straight away and deletes the counts not yet sent. They are used only to see how many people use Framecast and which formats matter, as daily totals.
 
 ### Adult sites
 
