@@ -1,0 +1,9 @@
+{
+  "about": "Well-known adult (18+) video sites. A like from one of these, or from a site you marked 18+, is tagged 18+ (app/likes.js); the like counter tags them too (cloud/likes/worker.mjs). A site's subdomains count as the site.",
+  "hosts": [
+    "pornhub.com", "xvideos.com", "xnxx.com", "xhamster.com", "redtube.com", "youporn.com", "spankbang.com", "eporner.com",
+    "onlyfans.com", "sexlikereal.com", "vrporn.com", "povr.com", "vrbangers.com", "badoinkvr.com", "naughtyamericavr.com",
+    "wankzvr.com", "czechvr.com", "vrconk.com", "realitylovers.com", "virtualrealporn.com", "18vr.com", "vrcosplayx.com",
+    "milfvr.com", "vrhush.com", "sinsvr.com"
+  ]
+}

@@ -7,7 +7,9 @@ CREATE TABLE IF NOT EXISTS videos (
   url      TEXT NOT NULL,
   title    TEXT NOT NULL DEFAULT '',
   count    INTEGER NOT NULL DEFAULT 0,
-  liked_at INTEGER              -- when it was last newly liked (seconds), for "Recently liked"
+  liked_at INTEGER,             -- when it was last newly liked (seconds), for "Recently liked"
+  adult    INTEGER NOT NULL DEFAULT 0   -- 1: 18+ (listed only when asked: worker.mjs). Added 2026-12-05:
+                                        -- on the database made before, run migrate-adult.sql once
 );
 CREATE INDEX IF NOT EXISTS videos_by_count ON videos (count DESC);
 CREATE INDEX IF NOT EXISTS videos_by_liked ON videos (liked_at DESC);

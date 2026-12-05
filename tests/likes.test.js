@@ -13,10 +13,14 @@ const assert = require('node:assert/strict');
 
 let answer = 503;      // what the pretend counter answers
 const got = [];        // the likes it counted
+const asked = [];      // the lists it was asked for (addresses)
+let listAnswer = [];   // what it answers for a list
 global.fetch = async (url, opts) => {
   if (answer === 'offline') throw new Error('no internet');
-  if (answer === 200) got.push(JSON.parse(opts.body));
-  return { ok: answer === 200, status: answer, json: async () => [] };
+  const sending = opts && opts.method === 'POST';
+  if (!sending) asked.push(url);
+  if (answer === 200 && sending) got.push(JSON.parse(opts.body));
+  return { ok: answer === 200, status: answer, json: async () => (sending ? {} : listAnswer) };
 };
 const likes = require('../app/likes');
 const waiting = () => { try { return Object.keys(JSON.parse(fs.readFileSync(likes.PENDING, 'utf8'))); } catch { return []; } };
@@ -48,6 +52,31 @@ test('only the newest choice for a video waits (like, then un-like = un-like)', 
   await likes.mostLiked();   // reading the lists is also a moment to retry
   await new Promise(r => setTimeout(r, 50));
   assert.deepEqual(got.map(l => l.on), [false]);
+});
+
+test('a like is tagged 18+ when it is: a well-known adult site, or one you marked 18+', async () => {
+  const library = require('../app/library');
+  answer = 200; got.length = 0;
+  await likes.send({ name: 'Reef', url: 'https://youtu.be/ddddddddddd' }, true);
+  await likes.send({ name: 'Adult', url: 'https://www.sexlikereal.com/scenes/1' }, true);
+  library.markAdult({ name: 'My site', url: 'https://my-adult.example/home' });
+  await likes.send({ name: 'Marked', url: 'https://my-adult.example/v/2' }, true);
+  assert.deepEqual(got.map(l => [l.title, l.adult]), [['Reef', false], ['Adult', true], ['Marked', true]]);
+});
+
+test('Most liked: 18+ videos only while adult sites are turned on (and only then asked for)', async () => {
+  const library = require('../app/library');
+  answer = 200;
+  listAnswer = [{ key: 'a', url: 'https://youtu.be/eeeeeeeeeee', title: 'Beach', count: 3, adult: false },
+    { key: 'b', url: 'https://vrporn.com/v/1', title: 'X', count: 9, adult: true },
+    { key: 'c', url: 'https://pornhub.com/view?v=1', title: 'Y', count: 2 }];   // an older counter: no tag, known here
+  const titles = l => l.map(v => v.title + (v.adult ? ' 18+' : ''));
+  assert.deepEqual(titles(await likes.recentlyLiked()), ['Beach'], 'adult sites off: none');
+  assert.ok(!asked.at(-1).includes('adult=1'), 'and not asked for');
+  assert.ok(library.setAdult({ on: true, agreed: true, pin: '1234' }).on);
+  assert.deepEqual(titles(await likes.recentlyLiked()), ['Beach', 'X 18+', 'Y 18+'], 'on: shown, tagged');
+  assert.ok(asked.at(-1).endsWith('/recent?adult=1'));
+  library.setAdult({ on: false });
 });
 
 test.after(() => fs.rmSync(tmp, { recursive: true, force: true }));

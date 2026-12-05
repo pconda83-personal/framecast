@@ -24,13 +24,13 @@ test.after(async () => { if (browser) await browser.close(); });
 
 // The pretend app: records every call, and answers like the real one (app/actions.js) so the page
 // shows everything: a newer version, an error to report, adult sites on with a PIN (or off: adultOff).
-function pretendApp({ adultOff = false, history = [], straight = false } = {}) {
+function pretendApp({ adultOff = false, history = [], straight = false, mostliked = [], unlocked = false } = {}) {
   window.calls = [];
   const answers = {
-    settings: { straight }, adult: adultOff ? { on: false, hasPin: false, sites: [] } : { on: true, hasPin: true, sites: [] },
+    settings: { straight }, adult: adultOff ? { on: false, hasPin: false, sites: [] } : { on: true, unlocked, hasPin: true, sites: [] },
     update: { current: '1.1.0', channel: 'beta', checks: true, enabled: true, latest: { version: '1.2.0', url: 'https://github.com/o/r/releases/tag/v1.2.0', beta: false } },
     errors: [{ fp: 'f1', where: 'page', message: 'something broke', count: 1, last: '' }],
-    extsetup: 'C:\\Framecast\\extension', copyreport: 'ok', favs: [], history, likes: [], mostliked: [], recentliked: [], thumbs: {},
+    extsetup: 'C:\\Framecast\\extension', copyreport: 'ok', favs: [], history, likes: [], mostliked, recentliked: [], thumbs: {},
   };
   window.__xrvpApp = async (action, arg) => {
     window.calls.push([action, arg === undefined ? null : arg]);
@@ -155,5 +155,24 @@ test('with Go straight to VR on, Cast starts the video in VR: no Play in VR to p
   const calls = await callsAfter(page, () => page.evaluate(() => document.querySelector('#f .btn:not(.alt)').click()));
   assert.deepEqual(calls.find(c => c[0] === 'play'), ['play', 'https://example.com/watch?v=1']);
   assert.ok(page.url().startsWith('file:'), 'the app opens it, not this page');
+  await page.close();
+});
+
+test('Most liked: 18+ videos have their own row with an 18+ badge, only while adult sites are on', { skip }, async () => {
+  const mostliked = [{ title: 'Beach', url: 'https://www.youtube.com/watch?v=ioVU8ZIrVl4', count: 3, adult: false },
+    { title: 'Grown-up', url: 'https://vrporn.com/v/1', count: 9, adult: true }];
+  const look = page => page.evaluate(() => ({ groups: [...document.querySelectorAll('#vrtop .group')].map(g => g.textContent),
+    badges: [...document.querySelectorAll('#vrtop .badge18')].map(b => b.closest('.tile').querySelector('b').textContent),
+    top3: [...document.querySelectorAll('#hometop b')].map(b => b.textContent) }));
+  let page = await openHome('', { mostliked, unlocked: true });
+  let got = await look(page);
+  assert.ok(got.groups.includes('Most liked · 18+'), 'on: its own row');
+  assert.deepEqual(got.badges, ['Grown-up'], 'with the badge');
+  assert.ok(!got.top3.includes('Grown-up'), 'never on the home shelf');
+  await page.close();
+  page = await openHome('', { mostliked, unlocked: false });
+  got = await look(page);
+  assert.ok(!got.groups.includes('Most liked · 18+'), 'off: no 18+ row');
+  assert.deepEqual(got.badges, []);
   await page.close();
 });

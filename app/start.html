@@ -75,6 +75,8 @@
            background: rgba(0,0,0,.5); color: #fff; font-size: 16px; opacity: .85; transition: opacity .15s; }   /* always shown: Favourites */
   .tile:hover .heart, .heart.on { opacity: 1; }
   .heart.on { color: #FF5C6C; }
+  .badge18 { position: absolute; top: 8px; left: 8px; padding: 3px 8px; border-radius: 999px; background: #BE123C; color: #fff;
+             font-size: 12px; font-weight: 700; }   /* on 18+ videos (Most liked, while adult sites are on) */
   .likebtn { right: 46px; }          /* 👍 beside the heart, on video tiles (not sites) */
   .likebtn.on { color: #7FA6FF; }
   /* The browser-button banner: one line, with Add to Chrome and ✕ */
@@ -412,21 +414,33 @@
     }
     return a;
   }
-  // Tiles for a row of [name, url] pairs, without adult sites and without the same video twice.
-  const tiles = (items, mark) => { items = items.filter(([, u], i) => !isAdult(u) && items.findIndex(([, x]) => videoKey(x) === videoKey(u)) === i); return items.map(([n, u]) => tile(n, u, items.map(i => i[1]), mark)); };
-  const grid = (items, mark) => { const g = document.createElement('div'); g.className = 'grid'; g.append(...tiles(items, mark)); return g; };
+  // Tiles for a row of [name, url] pairs, without the same video twice, and without adult sites
+  // (adult: a row of 18+ videos, shown only while adult sites are on, each with an 18+ badge).
+  const tiles = (items, mark, adult = false) => {
+    items = items.filter(([, u], i) => (adult || !isAdult(u)) && items.findIndex(([, x]) => videoKey(x) === videoKey(u)) === i);
+    return items.map(([n, u]) => {
+      const t = tile(n, u, items.map(i => i[1]), mark);
+      if (adult) t.append(Object.assign(document.createElement('span'), { className: 'badge18', textContent: '18+' }));
+      return t;
+    });
+  };
+  const grid = (items, mark, adult) => { const g = document.createElement('div'); g.className = 'grid'; g.append(...tiles(items, mark, adult)); return g; };
   function fillGroups(boxId, groups, mark) {
     const box = $(boxId); box.textContent = '';
     for (const g of groups) {
       const h = document.createElement('p'); h.className = 'group'; h.textContent = g.group;
-      box.append(h, grid(g.items, mark));
+      box.append(h, grid(g.items, mark, g.adult));
     }
   }
   // Draws every list again (after a heart changes).
   function renderAll() {
     if (typeof VR_SITES === 'undefined') return;
     fillGroups('vrsites', VR_SITES, 'mark');
-    fillGroups('vrtop', [...(mostLiked.length ? [{ group: 'Most liked by Framecast viewers', items: mostLiked.map(v => [v.title, v.url]) }] : []), ...VR_TOP]);
+    // Most liked, from the counter (app/likes.js): 18+ videos come only while adult sites are on,
+    // in their own row with a badge.
+    const liked18 = mostLiked.filter(v => v.adult), likedAll = mostLiked.filter(v => !v.adult);
+    fillGroups('vrtop', [...(likedAll.length ? [{ group: 'Most liked by Framecast viewers', items: likedAll.map(v => [v.title, v.url]) }] : []),
+      ...(adultState.unlocked && liked18.length ? [{ group: 'Most liked · 18+', items: liked18.map(v => [v.title, v.url]), adult: true }] : []), ...VR_TOP]);
     $('adultsites').textContent = '';
     if (adultState.unlocked && adultState.sites.length) {   // the 18+ group: under Sites only
       const urls = adultState.sites.map(x => x.url), g = document.createElement('div');
@@ -442,9 +456,9 @@
     const sites = VR_SITES.flatMap(g => g.items), hosts = sites.map(([, u]) => hostOf(u));
     const oneEach = sites.filter((x, i) => hosts.indexOf(hosts[i]) === i);   // a different site in each card first
     $('homesites').replaceChildren(...tiles([...oneEach, ...sites.filter(x => !oneEach.includes(x))].slice(0, 6)));
-    const liked = mostLiked.length ? mostLiked.map(v => [v.title, v.url]) : VR_TOP.flatMap(g => g.items);
+    const liked = likedAll.length ? likedAll.map(v => [v.title, v.url]) : VR_TOP.flatMap(g => g.items);
     $('hometop').replaceChildren(...tiles(liked.slice(0, 3)));
-    const recent = recentlyLiked.slice(0, 3).map(v => [v.title, v.url]);
+    const recent = recentlyLiked.filter(v => !v.adult).slice(0, 3).map(v => [v.title, v.url]);
     $('recentshelf').hidden = !recent.length;
     $('homerecent').replaceChildren(...tiles(recent));
     $('histlist').replaceChildren(...seen.map(h => tile(h.name, h.url, seen.map(x => x.url))));

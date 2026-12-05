@@ -1,9 +1,11 @@
 // The anonymous like counter and usage counts: a small Cloudflare Worker (free plan) with one D1
 // database, DB (tables: schema.sql). No accounts. The app makes a random install ID (not linked to you).
 //
-//   POST /like   { key, url, title, install, on }              ->  { count }   one like per install per video
-//   GET  /top                                                  ->  [{ key, url, title, count }]  most liked first
+//   POST /like   { key, url, title, install, on, adult }       ->  { count }   one like per install per video
+//   GET  /top                                                  ->  [{ key, url, title, count, adult }]  most liked first
 //   GET  /recent                                               ->  the same, most recently liked first
+//   (?adult=1 on either: 18+ videos too. Without it they're left out, so an app that doesn't ask,
+//   including versions from before the 18+ tag, never lists them.)
 //   POST /usage  { install, version, channel, casts, formats } ->  { ok }      the app's daily note (if on)
 //   GET  /stats?day=2026-12-04   (Authorization: Bearer STATS_KEY)  ->  the daily report's numbers
 //
@@ -17,6 +19,16 @@ const HOUR = 3600;
 // so the report can say how close a day came (Cloudflare's dashboard has the exact number).
 const FREE_ROWS_WRITTEN = 100000;
 const ROWS_PER_LIKE = 8, ROWS_PER_NOTE = 2;
+// Well-known adult sites: a video there is 18+ whatever the app said. The same list as
+// app/adult-hosts.json (tests/likes-worker.test.js checks they match).
+export const ADULT_HOSTS = [
+  'pornhub.com', 'xvideos.com', 'xnxx.com', 'xhamster.com', 'redtube.com', 'youporn.com',
+  'spankbang.com', 'eporner.com', 'onlyfans.com', 'sexlikereal.com', 'vrporn.com', 'povr.com',
+  'vrbangers.com', 'badoinkvr.com', 'naughtyamericavr.com', 'wankzvr.com', 'czechvr.com', 'vrconk.com',
+  'realitylovers.com', 'virtualrealporn.com', '18vr.com', 'vrcosplayx.com', 'milfvr.com', 'vrhush.com',
+  'sinsvr.com',
+];
+const adultSite = u => { try { const h = new URL(u).hostname.replace(/^www\./, ''); return ADULT_HOSTS.some(a => h === a || h.endsWith('.' + a)); } catch { return false; } };
 const FORMATS = ['flat', 'sbs3d', 'tb3d', '180sbs', '180mono', '360mono', '360tb', '360sbs'];   // extension/look.js
 
 const json = (body, status = 200, cache = status === 200) => new Response(JSON.stringify(body), {
@@ -47,13 +59,14 @@ async function like(req, env) {
   const b = await req.json().catch(() => null);
   if (!b || !text(b.key, 200) || !isWeb(b.url) || !isInstall(b.install)) return json({ error: 'bad request' }, 400);
   const db = env.DB, key = text(b.key, 200), on = !!b.on;
+  const adult = b.adult === true || adultSite(b.url) ? 1 : 0;   // once any like says 18+, the video stays 18+
   try {
     if (await tooMany(req, env)) return json({ error: 'too many likes, try later' }, 429);
     const liked = !!(await db.prepare('SELECT 1 FROM likes WHERE key = ? AND install = ?').bind(key, b.install).first());
     const steps = [];
     if (on !== liked) steps.push(
-      db.prepare('INSERT INTO videos (key, url, title) VALUES (?, ?, ?) ON CONFLICT (key) DO UPDATE SET url = excluded.url, title = excluded.title')
-        .bind(key, text(b.url, 2000), text(b.title, 200)),
+      db.prepare('INSERT INTO videos (key, url, title, adult) VALUES (?, ?, ?, ?) ON CONFLICT (key) DO UPDATE SET url = excluded.url, title = excluded.title, adult = MAX(adult, excluded.adult)')
+        .bind(key, text(b.url, 2000), text(b.title, 200), adult),
       on ? db.prepare('INSERT OR IGNORE INTO likes (key, install) VALUES (?, ?)').bind(key, b.install)
          : db.prepare('DELETE FROM likes WHERE key = ? AND install = ?').bind(key, b.install),
       db.prepare(`UPDATE videos SET count = (SELECT COUNT(*) FROM likes WHERE key = ?1)${on ? ', liked_at = ?2' : ''} WHERE key = ?1`)
@@ -119,16 +132,18 @@ async function stats(req, env, url) {
   }, 200, false);
 }
 
-const list = (env, order) => env.DB.prepare(`SELECT key, url, title, count FROM videos WHERE count > 0${order === 'recent' ? ' AND liked_at IS NOT NULL ORDER BY liked_at DESC' : ' ORDER BY count DESC'} LIMIT ?`)
-  .bind(TOP_SIZE).all().then(r => json(r.results)).catch(busy);
+// A list, with 18+ videos only when asked (withAdult). adult comes back as true / false.
+const list = (env, order, withAdult) => env.DB.prepare(`SELECT key, url, title, count, adult FROM videos WHERE count > 0${withAdult ? '' : ' AND adult = 0'}${order === 'recent' ? ' AND liked_at IS NOT NULL ORDER BY liked_at DESC' : ' ORDER BY count DESC'} LIMIT ?`)
+  .bind(TOP_SIZE).all().then(r => json(r.results.map(v => ({ ...v, adult: !!v.adult })))).catch(busy);
 
 export default {
   async fetch(req, env) {
     const url = new URL(req.url), p = url.pathname;
     if (req.method === 'POST' && p === '/like') return like(req, env);
     if (req.method === 'POST' && p === '/usage') return usage(req, env);
-    if (req.method === 'GET' && p === '/top') return list(env, 'top');
-    if (req.method === 'GET' && p === '/recent') return list(env, 'recent');
+    const withAdult = url.searchParams.get('adult') === '1';
+    if (req.method === 'GET' && p === '/top') return list(env, 'top', withAdult);
+    if (req.method === 'GET' && p === '/recent') return list(env, 'recent', withAdult);
     if (req.method === 'GET' && p === '/stats') return stats(req, env, url);
     return json({ error: 'not found' }, 404);
   },

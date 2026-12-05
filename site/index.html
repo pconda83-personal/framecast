@@ -148,6 +148,10 @@ section { padding: 120px 0; position: relative; }
 /* 4. made for the headset */
 .shot { border-radius: 24px; overflow: hidden; border: 1px solid var(--line2); box-shadow: 0 40px 100px rgba(0,0,0,.55); }
 .shot img { display: block; width: 100%; }
+/* A real screenshot with a line under it saying what it is */
+.figure { margin: 56px auto 0; max-width: 980px; }
+.figure.narrow { max-width: 620px; }
+.figure figcaption { margin-top: 14px; text-align: center; color: var(--t2); font-size: 15px; }
 .features { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; margin-top: 56px; }
 .feature { padding: 26px; }
 .feature .ic { width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; font-size: 22px; margin-bottom: 14px;
@@ -305,6 +309,10 @@ footer a { color: var(--t2); text-decoration: none; }
         </div>
       </div>
     </div>
+    <figure class="figure narrow reveal">
+      <div class="shot"><img src="img/extension-card.png" alt="The Framecast button's card in Chrome: Opening in your headset as 180° 3D, with Change format and Cast in 4" loading="lazy"></div>
+      <figcaption>Step 2, for real: the card that opens when you click the Framecast button in Chrome.</figcaption>
+    </figure>
   </div>
 </section>
 
@@ -328,7 +336,10 @@ footer a { color: var(--t2); text-decoration: none; }
 <section id="headset">
   <div class="wrap">
     <div class="center"><p class="eyebrow reveal">Made for the headset</p><h2 class="reveal d1">A player you point at,<br>not a desktop you squint at.</h2></div>
-    <div class="shot reveal d2" style="margin-top:56px"><img src="img/vr-menu.png" alt="Framecast's menu in the headset: size, depth, room, passthrough, format, speed, and the play bar"></div>
+    <figure class="figure reveal d2" style="max-width:none">
+      <div class="shot"><img src="img/vr-menu.png" alt="Framecast's menu in the headset: size, depth, room, passthrough, format, speed, and the play bar"></div>
+      <figcaption>The menu in your headset, as the app draws it: More open above the play bar. The eye hides it so you can look around.</figcaption>
+    </figure>
     <div class="features">
       <div class="glass feature reveal"><div class="ic">✋</div><h3>Grab and drag</h3><p>Hold the grip and move the picture with your hand to look around a 180° or 360° video.</p></div>
       <div class="glass feature reveal d1"><div class="ic">🏠</div><h3>See your room</h3><p>Passthrough shows your real room around the screen, so you can find your drink without taking the headset off.</p></div>
@@ -344,7 +355,11 @@ footer a { color: var(--t2); text-decoration: none; }
 <!-- 5. places to watch: endless rows -->
 <section id="places">
   <div class="wrap center"><p class="eyebrow reveal">Somewhere to start</p><h2 class="reveal d1">A home screen full of<br><span class="grad">places to watch.</span></h2>
-    <p class="lead reveal d2">VR video libraries, 360° tours and 3D channels, ready to open. Or paste any link.</p></div>
+    <p class="lead reveal d2">VR video libraries, 360° tours and 3D channels, ready to open. Or paste any link.</p>
+    <figure class="figure reveal d2">
+      <div class="shot"><img src="img/app-home.png" alt="The Framecast app's home screen: Continue watching, Sites and Top picks, with a box to paste a link and Cast" loading="lazy"></div>
+      <figcaption>The Framecast app on your PC: paste a link and press Cast, or pick a video. 👍 and ♡ on every video.</figcaption>
+    </figure></div>
   <div class="marquee"><div class="row" id="row1"></div></div>
   <div class="marquee" style="margin-top:0"><div class="row rev" id="row2"></div></div>
 </section>

@@ -1,6 +1,6 @@
 // Talks to the anonymous like counter (cloud/likes): sends your likes, and reads "Most liked".
-// Sends a video's key, link and title and this install's random ID, nothing else (PRIVACY.md#likes).
-// Adult sites are never sent. Until LIKES_URL is set (the counter is online), nothing is sent at all.
+// Sends a video's key, link and title, whether it's 18+, and this install's random ID, nothing else
+// (PRIVACY.md#likes). Until LIKES_URL is set (the counter is online), nothing is sent at all.
 const fs = require('fs');
 const path = require('path');
 const library = require('./library');
@@ -18,8 +18,15 @@ const PENDING = path.join(DATA, 'likes-pending.json');
 const loadPending = () => { try { return JSON.parse(fs.readFileSync(PENDING, 'utf8')); } catch { return {}; } };
 const savePending = p => { try { fs.mkdirSync(DATA, { recursive: true }); fs.writeFileSync(PENDING, JSON.stringify(p)); } catch {} };
 
-// Is this link on a site marked 18+?
-const adultHost = url => library.adult().sites.some(s => new URL(url).hostname.replace(/^www\./, '') === s.host);
+const ADULT_HOSTS = require('./adult-hosts.json').hosts;
+
+// Is this link 18+: on a site you marked 18+ (or that labels itself adult), or a well-known adult site?
+// false for a link that isn't a web address.
+function isAdult(url) {
+  let host;
+  try { host = new URL(url).hostname.replace(/^www\./, ''); } catch { return false; }
+  return library.adult().sites.some(s => host === s.host) || ADULT_HOSTS.some(h => host === h || host.endsWith('.' + h));
+}
 
 // Posts one like (on) or un-like to the counter. true if it was counted; false to try again later
 // (no answer, the counter is full for today, or too many likes this hour). Never fails loudly.
@@ -47,19 +54,22 @@ async function sendPending() {
 // Sends one like (on) or un-like; if it doesn't get through it waits and is sent again later.
 async function send({ name, url }, on) {
   if (!LIKES_URL || !library.settings().sharelikes) return;   // Settings → Share my likes is off: likes stay on this PC
-  try { if (adultHost(url)) return; } catch { return; }
   await sendPending();
-  const like = { key: videoKey(url), url, title: name, on };
+  // adult: tagged so the counter only lists it for people who have adult sites turned on.
+  const like = { key: videoKey(url), url, title: name, on, adult: isAdult(url) };
   if (await post(like)) return;
   const waiting = loadPending();
   delete waiting[like.key]; waiting[like.key] = like;   // newest choice for this video, at the end
   savePending(waiting);
 }
 
-// The counter's lists, [{ key, url, title, count }] without adult sites ([] while it's offline):
+// The counter's lists, [{ key, url, title, count, adult }] ([] while it's offline):
 //   "Most liked" (/top), read at most once an hour, and "Recently liked" (/recent), every 10 minutes.
+// 18+ videos only while adult sites are turned on (App home → Settings): then the counter is asked
+// for them too (?adult=1), and any the counter didn't tag but this PC knows are 18+ are tagged here.
 const lists = {};
-async function readList(path, every) {
+async function readList(base, every) {
+  const shown = library.adult().on, path = base + (shown ? '?adult=1' : '');
   const l = lists[path] || (lists[path] = { at: 0, list: [] });
   if (LIKES_URL && Date.now() - l.at > every) {
     sendPending().catch(() => {});   // a good moment to retry likes that were waiting
@@ -68,9 +78,11 @@ async function readList(path, every) {
       if (r.ok) Object.assign(l, { at: Date.now(), list: await r.json() });
     } catch (e) { log(path, 'not read from the like counter:', e.message); }
   }
-  return l.list.filter(v => /^https?:\/\//.test(v.url) && !adultHost(v.url));
+  return l.list.filter(v => /^https?:\/\//.test(v.url))
+    .map(v => ({ ...v, adult: !!v.adult || isAdult(v.url) }))
+    .filter(v => shown || !v.adult);
 }
 const mostLiked = () => readList('/top', TOP_EVERY);
 const recentlyLiked = () => readList('/recent', 10 * 60 * 1000);
 
-module.exports = { send, mostLiked, recentlyLiked, PENDING };
+module.exports = { send, mostLiked, recentlyLiked, isAdult, PENDING };

@@ -85,3 +85,22 @@ test('the database stops (the free plan\'s daily limit): 503, so the app keeps t
     assert.equal((await call('/like', v(id(1)))).status, 503);
   } finally { await mf.dispose(); }
 });
+
+test('18+: a tagged like (or one from a well-known adult site) is listed only when asked for with ?adult=1', { skip }, async () => {
+  const { mf, call } = await counter();
+  try {
+    await call('/like', v(id(1)));                                                         // a normal video
+    await call('/like', { ...v(id(1), true, 'tagged'), adult: true });                     // the app said 18+
+    await call('/like', { key: 'known', url: 'https://www.pornhub.com/view?v=1', title: 'known', install: id(1), on: true });   // an older app: no tag
+    await call('/like', { ...v(id(2), true, 'tagged'), adult: false });                    // another app didn't know: still 18+
+    const keys = l => l.map(x => x.key + (x.adult ? ' 18+' : '')).sort();
+    assert.deepEqual(keys((await call('/top')).body), ['youtube:abcdefghijk'], 'not asked: no 18+');
+    assert.deepEqual(keys((await call('/recent')).body), ['youtube:abcdefghijk']);
+    assert.deepEqual(keys((await call('/top?adult=1')).body), ['known 18+', 'tagged 18+', 'youtube:abcdefghijk']);
+  } finally { await mf.dispose(); }
+});
+
+test('the counter and the app use the same list of adult sites (app/adult-hosts.json)', async () => {
+  const { ADULT_HOSTS } = await import(require('url').pathToFileURL(path.join(DIR, 'worker.mjs')).href);
+  assert.deepEqual(ADULT_HOSTS, require('../app/adult-hosts.json').hosts);
+});
