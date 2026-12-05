@@ -252,7 +252,8 @@ async function whatIsHere(tab) {
   return { video: { title: tab.title || '', mode: modeFrom({ text: (tab.title || '') + ' ' + tab.url }), by: 'title' } };   // a video page still loading
 }
 
-chrome.runtime.onInstalled.addListener(() => {
+chrome.runtime.onInstalled.addListener(({ reason }) => {
+  if (reason === 'install') chrome.tabs.create({ url: 'welcome.html' });   // first install only, not updates
   chrome.contextMenus.removeAll(() => {
     chrome.contextMenus.create({ id: 'page',  title: 'Open this video in Framecast', contexts: ['page', 'video'] });
     chrome.contextMenus.create({ id: 'link',  title: 'Open link in Framecast',      contexts: ['link'] });

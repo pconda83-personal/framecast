@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Welcome to Framecast</title>
+<!-- Opens once, when the extension is first installed (background.js onInstalled). Three steps from
+     design/prototype's "Get started": get the app, pin the button, play a video. Logic: welcome.js. -->
+<link rel="stylesheet" href="pages.css">
+<style>
+  .glass { position: relative; width: 720px; margin: 56px auto; padding: 40px 44px; display: flex; flex-direction: column; gap: 26px; }
+  .head { display: flex; align-items: center; gap: 20px; }
+  .head img { width: 72px; height: 72px; }
+  .step { display: flex; gap: 16px; align-items: flex-start; }
+  .num { flex: none; width: 32px; height: 32px; border-radius: 999px; background: #3E7BFA; display: flex; align-items: center; justify-content: center; font-weight: 700; }
+  .step h2 { margin: 3px 0 6px; font-size: 19px; }
+  .step .button { margin-top: 12px; height: 44px; font-size: 16px; padding: 0 22px; }
+  .ok { color: #6EE7B7; font-weight: 600; }
+  .note { border-top: 1px solid rgba(255,255,255,.18); padding-top: 18px; }
+</style>
+</head>
+<body>
+  <div class="bg"></div><div class="shade"></div>
+  <main class="glass">
+    <div class="head">
+      <img src="icon128.png" alt="">
+      <div><h1>Welcome to Framecast</h1><p class="muted">Watch any web video in VR, in one click.</p></div>
+    </div>
+
+    <div class="step"><span class="num">1</span><div>
+      <h2>Get the Framecast app</h2>
+      <!-- welcome.js shows one of these two, and switches when the app starts -->
+      <p class="ok" id="appok" hidden>✓ Framecast is running on this PC</p>
+      <div id="getapp">
+        <p class="muted">The button sends videos to the free Framecast app, which plays them in SteamVR. Windows 10 or 11.</p>
+        <a class="button" href="https://github.com/pconda83-personal/framecast/releases" target="_blank" rel="noopener">Download Framecast</a>
+        <p class="muted small" style="margin-top:10px">Unzip it anywhere and open <b>Framecast.exe</b> once: it sets itself up, no installer needed.</p>
+      </div>
+    </div></div>
+
+    <div class="step"><span class="num">2</span><div>
+      <h2>Pin the button</h2>
+      <p class="muted">Click the puzzle piece next to the address bar, then the pin beside <b>Framecast</b>.</p>
+    </div></div>
+
+    <div class="step"><span class="num">3</span><div>
+      <h2>Play a video and click the button</h2>
+      <p class="muted">Framecast shows the format it found, then casts it to your headset after 4 seconds. Point at the card to stop it, or change the format first.</p>
+    </div></div>
+
+    <p class="muted small note"><b>Framecast only links to videos.</b> It opens the site's own page and shows it in VR; it doesn't host, copy or download anything.</p>
+  </main>
+  <script src="channel.js"></script>
+  <script src="welcome.js"></script>
+</body>
+</html>

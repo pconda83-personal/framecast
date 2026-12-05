@@ -14,7 +14,7 @@ module.exports = [
   js.configs.recommended,
   { files: ['**/*.js'], languageOptions: { ecmaVersion: 2023, sourceType: 'commonjs', globals: globals.node }, rules },
   { files: ['extension/**/*.js'], languageOptions: { sourceType: 'script', globals: { ...globals.browser, ...globals.webextensions } } },
-  { files: ['extension/background.js', 'extension/launch.js'], languageOptions: { globals: { CHANNEL: 'readonly' } } },
+  { files: ['extension/background.js', 'extension/launch.js', 'extension/welcome.js'], languageOptions: { globals: { CHANNEL: 'readonly' } } },
   { files: ['extension/background.js'], languageOptions: { globals: { importScripts: 'readonly', lookAtFrame: 'readonly', layoutFrom: 'readonly', modeFrom: 'readonly' } } },   // look.js
   { files: ['extension/card.js'], languageOptions: { globals: { FORMATS: 'readonly', formatPicture: 'readonly' } } },   // look.js, put in the page first
   // Node files that hand functions to Chrome to run in a page (puppeteer's page.evaluate).

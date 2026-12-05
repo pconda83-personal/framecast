@@ -74,7 +74,7 @@ const frame = (title, sub, body) => `<!DOCTYPE html><meta charset="utf-8"><style
     document.body.style.cssText = 'margin:0;background:#fff;font:15px system-ui,sans-serif;color:#202124;overflow:hidden';
     document.body.innerHTML = `<div style="margin:24px;height:200px;border-radius:12px;background:linear-gradient(120deg,#7dd3fc,#a7f3d0 45%,#fde68a)"></div>
       <div style="margin:0 24px;font-weight:600;font-size:18px">Swiss Alps Hike: North Face Trail 8K VR180</div>`;
-    window.chrome = { storage: { local: { get: async () => ({}), set: async () => {} } }, runtime: { getURL: p => p, sendMessage: async () => ({ video: { title: 'Swiss Alps Hike: North Face Trail 8K VR180', mode: '180sbs', by: 'picture' } }) } };
+    window.chrome = { storage: { local: { get: async () => ({ seenCountdown: true }), set: async () => {} } }, runtime: { getURL: p => p, sendMessage: async () => ({ video: { title: 'Swiss Alps Hike: North Face Trail 8K VR180', mode: '180sbs', by: 'picture' } }) } };
     window.setTimeout = () => 0;
   });
   await card.addScriptTag({ path: path.join(APP, 'extension', 'look.js') });   // as background.js does

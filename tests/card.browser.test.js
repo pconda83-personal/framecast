@@ -40,7 +40,7 @@ async function openCard(find, stored = {}, at = '/watch') {
   await page.evaluate((answer, stored) => {
     window.sent = [];   // every message the card sends, in order
     window.stored = stored;
-    window.chrome = { storage: { local: { get: async k => ({ [k]: window.stored[k] }), set: async o => Object.assign(window.stored, o) } }, runtime: { getURL: p => '/' + p, sendMessage: async m => {
+    window.chrome = { storage: { local: { get: async keys => Object.fromEntries([keys].flat().map(k => [k, window.stored[k]])), set: async o => Object.assign(window.stored, o) } }, runtime: { getURL: p => '/' + p, sendMessage: async m => {
       window.sent.push(m);
       if (answer === 'no answer') throw new Error('Extension context invalidated.');   // as after an update
       return m.type === 'find' ? answer : null;
@@ -97,7 +97,7 @@ test('Change format → Open in app first: Cast opens the website in the app, an
   await click(page, 'change');
   await click(page, 'way-app');
   assert.equal(await text(page, 'castlabel'), 'Open in app');
-  assert.deepEqual(await page.evaluate(() => window.stored), { castWay: 'app' });
+  assert.equal(await page.evaluate(() => window.stored.castWay), 'app');
   await click(page, 'send');
   assert.deepEqual(await sent(page), [{ type: 'send', mode: '180sbs', picked: false, tune: true }]);
   await page.close();
@@ -105,6 +105,18 @@ test('Change format → Open in app first: Cast opens the website in the app, an
   page = await openCard(VR180, { castWay: 'app' });   // next time: the countdown opens it in the app
   await page.waitForFunction(() => !document.querySelector('[data-framecast-card]').shadowRoot.getElementById('found').hidden);
   assert.match(await text(page, 'castlabel'), /^Open in app in [34]$/);
+  await page.close();
+});
+
+test('the first time, a tip says it casts by itself; never again after', { skip }, async () => {
+  let page = await openCard(VR180);
+  await page.waitForFunction(() => !document.querySelector('[data-framecast-card]').shadowRoot.getElementById('found').hidden);
+  assert.equal(await visible(page, 'tip'), true);
+  assert.equal(await page.evaluate(() => window.stored.seenCountdown), true, 'remembered');
+  await page.close();
+  page = await openCard(VR180, { seenCountdown: true });
+  await page.waitForFunction(() => !document.querySelector('[data-framecast-card]').shadowRoot.getElementById('found').hidden);
+  assert.equal(await visible(page, 'tip'), false);
   await page.close();
 });
 

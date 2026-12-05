@@ -77,6 +77,7 @@
       <div class="fmtrow"><span id="pic"></span><div><div id="fmt"></div><div class="muted" id="long"></div></div></div>
       <div class="why" id="why"></div>
       <div class="bar" id="bar"><div id="count"></div></div>
+      <div class="muted tip" id="tip" hidden>Heads up: it casts by itself when the bar runs out. Point at this card to stop it.</div>
       <div class="row">
         <button class="pill" id="change">Change format</button>
         <button class="btn" id="send"><!-- the Framecast logo (extension/logo.svg), in white --><svg class="logo" viewBox="150 150 1445 810" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="70" stroke-linecap="round" d="M846 642C930 610 960 690 1010 780C1035 820 1050 824 1080 824H1310Q1474 824 1474 660V370Q1474 201 1310 201H434Q270 201 270 370V660Q270 710 292 742M354 653A205 205 0 0 1 559 858M354 528A330 330 0 0 1 684 858M354 403A455 455 0 0 1 809 858"/><path fill="currentColor" d="M477 843A95 95 0 1 1 287 843A95 95 0 1 1 477 843ZM226 373H270V660H226A58 58 0 0 1 168 602V431A58 58 0 0 1 226 373ZM1474 373H1518A58 58 0 0 1 1576 431V602A58 58 0 0 1 1518 660H1474Z"/></svg><span id="castlabel">Cast</span></button>
@@ -150,7 +151,7 @@
     $('busy').hidden = true; $('notice').hidden = false;
   }
   // The countdown stops as soon as you point at the card (you're reading it).
-  function stopCountdown() { clearTimeout(timer); clearInterval(tick); $('bar').hidden = true; $('castlabel').textContent = castLabel(); }
+  function stopCountdown() { clearTimeout(timer); clearInterval(tick); $('bar').hidden = true; $('tip').hidden = true; $('castlabel').textContent = castLabel(); }
   // The bar empties and the button counts down (Cast in 4, 3, 2, 1), then it casts.
   function startCountdown() {
     let left = COUNTDOWN_MS / 1000;
@@ -201,7 +202,10 @@
     // No video found: the page opens in the app, which can often find it (a player from another site, say).
     if (!found || !found.video) return location.protocol.startsWith('http') ? send(true, 'No video found here, so you can pick one in the app.')
       : openHome('Opening Framecast home');
-    way = (await chrome.storage.local.get('castWay')).castWay === 'app' ? 'app' : 'vr';   // your last choice
+    // Your last Cast choice, and whether you've seen the countdown before (the tip shows only the first time).
+    const saved = await chrome.storage.local.get(['castWay', 'seenCountdown']);
+    way = saved.castWay === 'app' ? 'app' : 'vr';
+    if (!saved.seenCountdown) { $('tip').hidden = false; chrome.storage.local.set({ seenCountdown: true }); }
     mode = formatOf(found.video.mode).id;
     by = found.video.by;
     showFormat();

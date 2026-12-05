@@ -35,6 +35,8 @@ The app opens by itself if it's closed (the helper on this PC). Only if that fai
 | `look.js` | **The one list of formats** (names, shape, little picture) and working out a video's format from its picture and title. **Shared with the app** (`page/index.js` includes it) |
 | `back.html` / `back.js` | Opened by the app to send a page back to your Chrome, with the reason |
 | `launch.html` / `launch.js` | "Framecast isn't open": only when the app couldn't be started |
+| `welcome.html` / `welcome.js` | Opens once on first install: get the app (turns to ✓ when it's running), pin the button, play a video |
+| `pages.css` | The look shared by the extension's own pages (launch, welcome) |
 | `channel.js` | Which app to talk to (normal or Beta); the build rewrites it for the Beta |
 | `fonts/` | Inter (SIL Open Font License) |
 

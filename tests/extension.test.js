@@ -10,13 +10,13 @@ const vm = require('vm');
 // `reply` is what answers on the app's port (another program there answers something else).
 function loadExtension({ videos = [], appOpen = true, ping = { app: 'framecast', protocol: 1 }, reply = 'ok' } = {}) {
   const sent = [], tabs = [], injected = [], helper = [];
-  let click, message;   // the toolbar button's and the messages' handlers
+  let click, message, installed;   // the toolbar button's, the messages' and install's handlers
   const store = {}, badge = {};
   const chrome = {
     action: { onClicked: { addListener(f) { click = f; } }, setBadgeText: async ({ text }) => { badge.text = text; }, setBadgeBackgroundColor: async () => {}, setTitle: async () => {} },
-    runtime: { onInstalled: { addListener() {} }, onMessage: { addListener(f) { message = f; } }, getURL: p => 'chrome-extension://id/' + p,
+    runtime: { onInstalled: { addListener(f) { installed = f; } }, onMessage: { addListener(f) { message = f; } }, getURL: p => 'chrome-extension://id/' + p,
       sendNativeMessage: async (host, m) => { helper.push(m); throw new Error('no helper'); } },
-    contextMenus: { onClicked: { addListener() {} } },
+    contextMenus: { onClicked: { addListener() {} }, removeAll() {} },
     scripting: { executeScript: async ({ func, files }) => {
       if (files) return injected.push(...files);
       return func.name === 'describeVideos' ? [{ result: videos }] : [];
@@ -35,7 +35,7 @@ function loadExtension({ videos = [], appOpen = true, ping = { app: 'framecast',
   ctx.importScripts = f => vm.runInContext(ext(f).replace('const CHANNEL', 'var CHANNEL'), ctx);   // as a service worker does
   const src = ext('background.js');
   vm.runInContext(src + '\n;this.__t = { isMainVideo, VIDEO_PAGE, openInPlayer, findForCard };', ctx);
-  return { ...ctx.__t, sent, helper, tabs, injected, badge, click: t => click(t), message: (msg, t) => message(msg, { tab: t }, () => {}) };
+  return { ...ctx.__t, sent, helper, tabs, injected, badge, click: t => click(t), message: (msg, t) => message(msg, { tab: t }, () => {}), installed: d => installed(d) };
 }
 
 // A video as describeVideos() reports it; override what a case needs.
@@ -139,6 +139,14 @@ test('another program on the app port: the request goes through the helper inste
   await ext.openInPlayer(tab('https://www.youtube.com/watch?v=abc'));
   assert.equal(ext.helper.length, 2, 'tried the helper (both names)');
   assert.equal(ext.helper[0].url, 'https://www.youtube.com/watch?v=abc');
+});
+
+test('first install opens the welcome page; an update does not', () => {
+  const ext = loadExtension();
+  ext.installed({ reason: 'update' });
+  assert.equal(ext.tabs.length, 0);
+  ext.installed({ reason: 'install' });
+  assert.deepEqual(ext.tabs.map(t => t.url), ['welcome.html']);
 });
 
 test('the toolbar button puts the card on web pages, and opens App home elsewhere', async () => {
