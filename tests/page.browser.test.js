@@ -26,6 +26,8 @@ const PAGES = {
   '/vrbar': '<body><div class="video-player" style="width:640px"><video style="display:block;width:640px;height:360px"></video>' +
     '<div style="height:40px"><button aria-label="Enter VR" style="width:40px;height:30px">VR</button></div></div></body>',
   // A player with its own VR button on the video.
+  // DeoVR: no video until you press its own button, which says "Play in VR" only in its text
+  '/vrtext': '<title>A film</title><body><div class="_playInVrWrapper_gk64r" style="display:inline-block;width:128px;height:48px">Play in VR</div></body>',
   '/vrbutton': '<body><div style="position:relative;width:640px;height:360px"><video style="width:640px;height:360px"></video>' +
     '<button aria-label="Enter VR" style="position:absolute;right:8px;bottom:8px;width:40px;height:30px">VR</button></div></body>',
   // Like YouTube during an ad: its Skip button, hidden until the countdown ends. Only a real click
@@ -543,8 +545,8 @@ test('Starting VR: a cover hides the page while the app starts VR, and goes when
   await page.close();
 });
 
-test('a site VR button: one on the video or its control bar counts, a link to a video titled VR180 does not', { skip }, async () => {
-  for (const [path, want] of [['/vrlink', 'none'], ['/vrbutton', 'flex'], ['/vrbar', 'flex']]) {
+test('a site VR button: one on the video or its control bar counts, or one that says Play in VR; a link to a video titled VR180 does not', { skip }, async () => {
+  for (const [path, want] of [['/vrlink', 'none'], ['/vrbutton', 'flex'], ['/vrbar', 'flex'], ['/vrtext', 'flex']]) {
     const page = await browser.newPage();
     await page.evaluateOnNewDocument(() => { window.__xrvpNoPanel = true; window.__xrvpApp = async a => (a === 'starting' ? { mode: '', ownVR: false } : 'ok'); });
     await page.evaluateOnNewDocument(pageScript);

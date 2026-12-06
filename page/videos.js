@@ -57,8 +57,11 @@
       for (const el of cands) {
         if (el.closest && el.closest('[data-xrvp]')) continue;
         const cls = typeof el.className === 'string' ? el.className : (el.className && el.className.baseVal) || '';
+        // Its label, title, class and id, and its own words when short ("Play in VR" on DeoVR, whose
+        // class names are made up, like _playInVrWrapper_gk64r).
+        const words = (el.textContent || '').trim();
         const text = [el.getAttribute('aria-label'), el.getAttribute('title'), el.getAttribute('data-title'),
-          el.getAttribute('data-tooltip'), cls, el.id].filter(Boolean).join(' ');
+          el.getAttribute('data-tooltip'), cls, el.id, words.length <= 30 ? words : ''].filter(Boolean).join(' ');
         if (!VR_WORDS.test(text)) continue;
         const r = el.getBoundingClientRect();
         if (r.width < 8 || r.height < 8 || r.width > 220 || r.height > 120) continue;   // must be a visible, button-sized thing
