@@ -311,26 +311,31 @@ test('Only private (left menu): every list shows only private videos; Show priva
     mostliked: [{ title: 'Beach', url: beach.url, count: 3, adult: false }, { title: 'Grown-up', url: grown.url, count: 9, adult: true }] };
   const get = page => page.evaluate(() => {
     const n = sel => [...document.querySelectorAll(sel + ' b')].map(b => b.textContent);
-    return { history: n('#histlist').sort(), top: n('#vrtop'), cont: n('#homecont').sort(),
+    const groups = sel => [...document.querySelectorAll(sel + ' .group')].map(g => g.textContent);
+    return { history: n('#histlist').sort(), top: n('#vrtop'), cont: n('#homecont').sort(), histGroups: groups('#histlist'), topGroups: groups('#vrtop'),
       rec: [...document.querySelectorAll('#vrrec .group')].map(g => g.textContent) };
   });
   let page = await openHome('', { ...opts, unlocked: true });
   let got = await get(page);
   assert.deepEqual(got.history, ['Beach', 'Grown-up'], 'everything');
+  assert.deepEqual(got.histGroups, ['Public', '🔒 Private'], 'History: public and private apart');
+  assert.deepEqual(got.topGroups, ['Most liked', '🔒 Private · most liked'], 'Top likes too');
   assert.deepEqual(got.cont, ['Beach'], 'Home: never private');
-  assert.ok(got.rec.includes('Private · most liked by viewers'));
+  assert.ok(got.rec.includes('🔒 Private · most liked by viewers'));
   await page.evaluate(() => document.getElementById('navonly').click());
   got = await get(page);
   assert.deepEqual(got.history, ['Grown-up'], 'Only private: History');
+  assert.deepEqual(got.histGroups, ['🔒 Private'], 'only the private section');
   assert.deepEqual(got.top, ['Grown-up'], 'Top likes');
   assert.deepEqual(got.cont, ['Beach'], 'Home stays public, even with Only private');
-  assert.deepEqual(got.rec, ['Private · most liked by viewers'], 'Recommended');
+  assert.deepEqual(got.rec, ['🔒 Private · most liked by viewers'], 'Recommended');
   await page.close();
 
   page = await openHome('', { ...opts, adultOff: true });
   got = await get(page);
   assert.deepEqual(got.history, ['Beach']);
-  assert.ok(!got.rec.includes('Private · most liked by viewers'));
+  assert.deepEqual(got.histGroups, [], 'Show private off: one list, no titles');
+  assert.ok(!got.rec.includes('🔒 Private · most liked by viewers'));
   // Show private in the menu is the same as Settings → Private videos → On: it asks for the PIN.
   await page.evaluate(() => document.getElementById('navprivate').click());
   assert.match(await page.evaluate(() => document.getElementById('dlgtitle').textContent), /PIN|private/i);
