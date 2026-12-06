@@ -121,6 +121,16 @@ function makeAppAction({ browser, exe, goHome, openPage, starting = () => null, 
       return 'ok';
     }
 
+    // VR ended without the user leaving (SteamVR took it, page/vr-session.js recoverVR): start it again
+    // on that page, as the app does for a new video (a real user gesture, which Chrome needs).
+    if (action === 'vrrestart' && page) {
+      setTimeout(async () => {
+        const ok = await page.evaluate(() => !window.__xrvp.session && window.__xrvp.autoGo()).catch(() => false);
+        log(ok ? 'VR started again after SteamVR ended it' : 'VR not started again (already on, or the video is not ready)');
+      }, 1000);   // let SteamVR finish switching first
+      return 'ok';
+    }
+
     // Adult (18+) sites: settings, PIN and marks (app/library.js). 'detected' comes from the page
     // script when a site carries an adult label (page/panel.js).
     if (action === 'adult') return library.adult();

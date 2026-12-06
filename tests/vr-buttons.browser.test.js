@@ -499,6 +499,20 @@ test('controls: the helper buttons (X, Y, ☰, bumpers, D-pad) do their jobs; th
   await page.close();
 });
 
+test('VR ended by SteamVR (not by you or Framecast): the app is asked to start it again; ended by Framecast: not', { skip }, async () => {
+  const page = await startVR();
+  await page.evaluate(() => window.__session.dispatchEvent(new Event('end')));   // SteamVR ends it (its passthrough on ⧉)
+  await settle(100);
+  assert.equal((await calls(page, 'vrrestart')).length, 1, 'start again');
+  assert.ok(await page.evaluate(() => window.__logs.some(l => /VR ended without you leaving/.test(l))), 'logged');
+  await page.close();
+  const page2 = await startVR();
+  await page2.evaluate(() => window.__session.end());   // Framecast ends it (Leave, an error...)
+  await settle(100);
+  assert.equal((await calls(page2, 'vrrestart')).length, 0);
+  await page2.close();
+});
+
 test("SteamVR takes the view right after VR starts: VR ends, says to restart SteamVR, logs that VR didn't load", { skip }, async () => {
   const page = await startVR({ room: false });
   await page.evaluate(() => {

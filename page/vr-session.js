@@ -20,6 +20,18 @@
     }
   }
 
+  // VR ended without you leaving: SteamVR took it (on the Steam Frame, its own passthrough on ⧉ does).
+  // Ask the app to start VR again on this video, where it is. Not twice within 20 s: then SteamVR (or
+  // you, in SteamVR's menu) means it, and the page's Play in VR is there to start again.
+  let lostAt = -Infinity;
+  function recoverVR() {
+    const now = performance.now();
+    if (now - lostAt < 20000) return vlog('VR ended again without you leaving: not starting it again');
+    lostAt = now;
+    vlog('VR ended without you leaving (SteamVR took it): starting it again');
+    askApp('vrrestart');
+  }
+
   async function enterVR(video, modeId) {
     if (active) return;
     sampleLooks(video);
@@ -52,6 +64,10 @@
     }
     if (!session) session = await navigator.xr.requestSession('immersive-vr');
     window.__xrvp.session = session;
+    // Every end Framecast asks for goes through here, so an end that didn't is SteamVR's (see recoverVR).
+    let endedByUs = false;
+    const chromeEnd = session.end.bind(session);
+    session.end = () => { endedByUs = true; return chromeEnd(); };
     if (window.__xrvp.hideStarting) window.__xrvp.hideStarting();   // VR is on: the Starting VR cover can go
     session.addEventListener('end', () => { if (window.__xrvp.session === session) window.__xrvp.session = null; });
     const canSee = session.environmentBlendMode === 'alpha-blend' || session.environmentBlendMode === 'additive';
@@ -67,6 +83,9 @@
         askApp('dashboard');
       },
       onSecond: s => quality && quality.second(s),
+      // SteamVR covered the player (its passthrough on ⧉, its menu) and handed the view back: close
+      // whatever of SteamVR's may still be in front, and show the menu so you can see you're back.
+      onBack: () => { vlog('VR back from SteamVR: closing its menu, showing ours'); askApp('hidedash'); showMenu(null); flash('Back in Framecast', 2000); },
     });
     let gl, ref, r;
     try {
@@ -648,6 +667,7 @@
         resolve(st.error);
         // Room / Passthrough pressed in plain VR: start again, see-through (enterVR reads the flag).
         if (st.restart) setTimeout(() => enterVR(video, mode.id).catch(e => { vlog('VR restart failed:', e.message); vreport('vr restart', e); }), 0);
+        else if (!endedByUs && !st.error) recoverVR();
       });
       session.requestAnimationFrame(onFrame);
     });

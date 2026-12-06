@@ -682,6 +682,30 @@ test('the VR log: covered only for a moment is not a problem, and SteamVR is not
   await page.close();
 });
 
+test('the VR log: SteamVR handing the view back later on is reported (onBack); early on it is not', { skip }, async () => {
+  const page = await open('/blank');
+  const backs = await page.evaluate(async () => {
+    window.__xrvpLog = () => {}; window.__xrvpApp = async () => '';
+    const real = performance.now.bind(performance); let skew = 0;
+    performance.now = () => real() + skew;   // pretend time passes
+    const cover = async session => {
+      session.visibilityState = 'visible-blurred'; session.dispatchEvent(new Event('visibilitychange'));
+      await new Promise(r => setTimeout(r, 50));
+      session.visibilityState = 'visible'; session.dispatchEvent(new Event('visibilitychange'));
+    };
+    let n = 0;
+    const session = Object.assign(new EventTarget(), { visibilityState: 'visible' });
+    const vrlog = window.__xrvp.makeVRLog(session, document.createElement('video'), { onBack: () => n++ });
+    await cover(session);                  // in the first 15 s: SteamVR switching over at the start
+    const early = n;
+    skew = 16000; await cover(session);    // later: SteamVR's passthrough on ⧉, then back
+    vrlog.end(); performance.now = real;
+    return { early, later: n };
+  });
+  assert.deepEqual(backs, { early: 0, later: 1 });
+  await page.close();
+});
+
 test('ads: the page asks the app to press Skip only once YouTube shows the Skip button', { skip }, async () => {
   const page = await open('/ytad');
   const asked = await page.evaluate(async () => {

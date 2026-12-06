@@ -16,12 +16,13 @@
   //   video      stalls, size changes and errors in the first 30 s (errors always)
   //   SteamVR    if the player is still covered 3 s after a change in the first 15 s, it asks the
   //              app what SteamVR's own log says (app/steamvr-log.js) and passes the answer to
-  //              onProblem(text), so the player can tell you instead of showing nothing
+  //              onProblem(text), so the player can tell you instead of showing nothing. Later on,
+  //              onBack() when SteamVR hands the view back after covering it (its passthrough on ⧉)
   //   end        how long it ran, frames drawn, time covered, and the problem found, if any
   // The session code calls frame(t) on every headset frame, videoFrame() on each new video frame,
   // and end() when the session ends. onSecond({frames, late}) gets each second's headset frames for
   // the whole session (page/quality.js uses it to keep VR smooth).
-  function makeVRLog(session, video, { onProblem = () => {}, onSecond = () => {} } = {}) {
+  function makeVRLog(session, video, { onProblem = () => {}, onSecond = () => {}, onBack = () => {} } = {}) {
     const t0 = performance.now();
     const at = () => ((performance.now() - t0) / 1000).toFixed(1) + ' s';
     const total = { frames: 0, video: 0, covered: 0, coveredSince: 0, problem: '' };
@@ -42,6 +43,7 @@
         total.coveredSince = 0;
         clearTimeout(checkTimer);
         vlog('VR visibility -> visible at', at() + was);
+        if (was && now - t0 > 15000) onBack();   // SteamVR handed the view back after covering it
         return;
       }
       if (!total.coveredSince) total.coveredSince = now;
