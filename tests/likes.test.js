@@ -92,3 +92,15 @@ test('your own like shows in Most liked and Recently liked at once, not after th
   await likes.send({ name: 'Mine', url: 'https://youtu.be/ggggggggggg' }, false);
   assert.ok(!(await titles(likes.mostLiked)).includes('Mine'), 'taken back: gone');
 });
+
+test('liking something already in the lists changes its count in place of the right entry', async () => {
+  answer = 200;
+  await likes.send({ name: 'Two', url: 'https://youtu.be/hhhhhhhhhhh' }, true);
+  await likes.send({ name: 'Three', url: 'https://youtu.be/iiiiiiiiiii' }, true);
+  await likes.send({ name: 'Two', url: 'https://youtu.be/hhhhhhhhhhh' }, true);   // another like on Two: 2
+  const top = (await likes.mostLiked()).map(v => [v.title, v.count]).filter(([t]) => ['Two', 'Three'].includes(t));
+  assert.deepEqual(top, [['Two', 2], ['Three', 1]], 'Two once, with 2; Three kept');
+  const before = (await likes.recentlyLiked()).map(v => v.title);
+  await likes.send({ name: 'Two', url: 'https://youtu.be/hhhhhhhhhhh' }, false);   // taken back: 1, same place
+  assert.deepEqual((await likes.recentlyLiked()).map(v => v.title), before, 'an un-like does not move it');
+});

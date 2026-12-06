@@ -90,11 +90,12 @@ async function readList(base, every) {
 // replaces this with the counter's own numbers.
 function showMine({ key, url, title, on, adult }) {
   for (const [path, l] of Object.entries(lists)) {
-    const i = l.list.findIndex(v => v.key === key);
-    const count = (i < 0 ? 0 : l.list[i].count) + (on ? 1 : -1);
-    if (i >= 0) l.list.splice(i, 1);
+    const i = l.list.findIndex(v => v.key === key), old = l.list[i];
+    const count = (old ? old.count : 0) + (on ? 1 : -1);
+    if (old && count > 0 && !on) { l.list[i] = { ...old, count }; continue; }   // taken back: same place
+    if (old) l.list.splice(i, 1);
     if (count <= 0) continue;
-    const v = { ...(i < 0 ? { key, url, title, adult } : l.list[i]), count };
+    const v = { ...(old || { key, url, title: String(title || url), adult }), count };
     if (path.startsWith('/recent')) l.list.unshift(v);   // newest first
     else { l.list.push(v); l.list.sort((a, b) => b.count - a.count); }   // most liked first
   }
