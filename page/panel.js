@@ -39,6 +39,9 @@
         .go { height: 48px; border: 0; border-radius: 12px; background: #3E7BFA; font-size: 15px; font-weight: 600;
               box-shadow: inset 0 1px 0 rgba(255,255,255,.18), 0 1px 2px rgba(0,0,0,.3); }
         .go:hover { background: #5A8FFB; }
+        /* Shown first, in amber, when the site's player broke ("Something went wrong"): the fix */
+        .reload { height: 52px; border: 0; border-radius: 12px; background: #F59E0B; color: #17130A; font-size: 16px; font-weight: 700; }
+        .reload:hover { background: #FBB53C; }
         .go:disabled { background: rgba(255,255,255,.08); color: rgba(245,246,248,.6); box-shadow: none; cursor: default; }
         /* A message about this page sits in the card, under Play in VR */
         .msg { border-radius: 12px; padding: 9px 11px; background: rgba(245,158,11,.14); border: 1px solid rgba(245,158,11,.45); font-size: 12px; }
@@ -56,6 +59,7 @@
         .mini { width: auto; padding: 10px 16px; border-radius: 999px; font-weight: 700; cursor: pointer; }
       </style>
       <div class="p full">
+        <button class="reload" style="display:none" title="Load this page again: the site's player stopped">↻ Refresh video</button>
         <button class="go">▶ Play in VR</button>
         <div class="msg" style="display:none"></div>
         <button class="sb wide inchrome" style="display:none" title="Open this page in your normal Chrome">Open in my Chrome</button>
@@ -64,14 +68,13 @@
         <div class="label">Format in VR</div>
         <select class="mode">${MODES.map(m => `<option value="${m.id}">${m.label}</option>`).join('')}</select>
         <div class="more" style="display:none">
-          <div class="row"><button class="sb paste" title="Open the link you copied on this PC">Paste link</button><button class="sb copy" title="Copy this page's address">Copy link</button></div>
           <div class="row"><button class="sb helpbtn" title="Show the VR controls">Controls</button><button class="sb tochrome" title="Go back to your normal Chrome (this app stays open)">Back to Chrome</button></div>
           <div class="helpbox" style="display:none"><table>${HELP_ROWS.map(([k, v]) => `<tr><td><b>${k}</b></td><td>${v}</td></tr>`).join('')}</table></div>
           <button class="sb wide quit" title="Close Framecast">Close Framecast</button>
         </div>
         <div class="row">
           <button class="sb back" title="Back to the previous page">← Back</button>
-          <button class="sb moretoggle" title="Links, controls and more">More</button>
+          <button class="sb moretoggle" title="Controls and more">More</button>
           <button class="sb apphome" title="App home: your VR sites and favourites">⌂ Home</button>
           <button class="sb x" title="Hide this panel">Hide</button>
         </div>
@@ -80,7 +83,7 @@
     const $ = s => root.querySelector(s);
     const full = $('.full'), mini = $('.mini'), msg = $('.msg'), sel = $('.mode'), go = $('.go'), vsel = $('.vid');
     let userPicked = false, lastVideo = null;
-    let chosen = null, chosenByUser = false, videos = [], lastVrBtn = null;
+    let chosen = null, chosenByUser = false, videos = [], lastVrBtn = null, shownBroken = false;
 
     // Outline a video on the page for a moment so you can see which one is selected.
     function flash(v) {
@@ -112,19 +115,13 @@
     const note = t => { msg.dataset.err = '1'; say(t); setTimeout(() => { msg.dataset.err = ''; say(''); }, 3000); };
     // Casting couldn't finish by itself (app/browser.js autoStartVR): open the panel with what went
     // wrong, so you can fix it here (pick the video, the format) and press Play in VR.
-    window.__xrvp.needsYou = t => { full.style.display = ''; mini.style.display = 'none'; msg.dataset.err = '1'; say(t); };
+    // The site's player broke (YouTube: "Something went wrong"): then Refresh video is the answer.
+    const playerBroken = () => { const e = document.querySelector('.ytp-error'); return !!(e && e.offsetParent); };
+    const BROKEN_MSG = "The video didn't load (the site's player stopped). Press Refresh video.";
+    window.__xrvp.needsYou = t => { full.style.display = ''; mini.style.display = 'none'; msg.dataset.err = '1'; say(playerBroken() ? BROKEN_MSG : t); };
 
-    const clipRead = async () => window.__xrvpClipboard ? window.__xrvpClipboard('read')
-      : navigator.clipboard.readText().catch(() => '');
-    const clipWrite = async t => window.__xrvpClipboard ? window.__xrvpClipboard('write', t)
-      : navigator.clipboard.writeText(t).then(() => 'ok', () => '');
-    $('.paste').addEventListener('click', async () => {
-      const text = String(await clipRead() || '');
-      const link = (text.match(/https?:\/\/\S+/i) || [])[0];
-      if (!link) return note('The clipboard has no link. Copy a web address first.');
-      location.href = link;
-    });
     $('.back').addEventListener('click', () => history.back());
+    $('.reload').addEventListener('click', () => { vlog('Refresh video pressed'); location.reload(); });
     $('.moretoggle').addEventListener('click', () => {
       const box = $('.more'), open = box.style.display === 'none';
       box.style.display = open ? '' : 'none';
@@ -139,9 +136,6 @@
     $('.apphome').addEventListener('click', () => window.__xrvpApp ? window.__xrvpApp('home') : note('Only works in the Framecast app.'));
     $('.tochrome').addEventListener('click', () => window.__xrvpApp ? window.__xrvpApp('chrome') : note('Only works in the Framecast app.'));
     $('.quit').addEventListener('click', () => window.__xrvpApp ? window.__xrvpApp('close') : note('Only works in the Framecast app.'));
-    $('.copy').addEventListener('click', async () => {
-      note((await clipWrite(location.href)) ? 'Link copied.' : 'Could not copy the link.');
-    });
 
     // The biggest visible player frame from another site, as an http(s) address, or null.
     let embed = null;
@@ -193,6 +187,16 @@
       // on, the app can't reach inside it, but it can open that player on its own page.
       embed = v || active ? null : findEmbeddedPlayer();
       go.disabled = !(v || embed) || !!active;
+      // The site's player broke (YouTube: "Something went wrong. Refresh or try again later"): Refresh
+      // video comes first, and the panel opens (once) so you see it, even if you had hidden it.
+      const broken = !active && playerBroken();
+      $('.reload').style.display = broken ? '' : 'none';
+      if (broken && !shownBroken) {
+        shownBroken = true;
+        full.style.display = ''; mini.style.display = 'none';
+        msg.dataset.err = '1'; say(BROKEN_MSG);
+        vlog('site player error on the page: showing Refresh video');
+      }
       go.textContent = active ? 'In VR…' : v ? '▶ Play in VR' : embed ? '▶ Open the embedded video' : 'No video on page';
       // Sent from the Chrome extension with a time: jump there once the video can seek.
       const seekEnd = v ? (isFinite(v.duration) ? v.duration : (v.seekable.length ? v.seekable.end(v.seekable.length - 1) : 0)) : 0;

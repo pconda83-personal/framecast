@@ -601,8 +601,7 @@ const PANEL_BUTTONS = {
   apphome:  { calls: [['home', null]] },
   tochrome: { calls: [['chrome', null]] },
   quit:     { calls: [['close', null]] },
-  copy:     { clip: 'PAGE' },
-  paste:    { goes: 'https://example.com/pasted' },
+  reload:   { goes: 'PAGE' },   // Refresh video: loads this page again
   go:       { page: '/embed', goes: 'https://player.invalid/embed/1' },   // no video of its own: opens the embedded player
   back:     { goes: 'BACK' },
   moretoggle: { shows: root => root.querySelector('.more').style.display === '' && root.querySelector('.moretoggle').textContent === 'Less' },
@@ -615,9 +614,8 @@ test('every Play in VR panel button does its job', { skip }, async t => {
     await t.test(name, async () => {
       const page = await browser.newPage();
       await page.evaluateOnNewDocument(() => {
-        window.calls = []; window.copied = null;
+        window.calls = [];
         window.__xrvpApp = async (action, arg) => { if (action !== 'starting' && action !== 'font' && action !== 'thumb') window.calls.push([action, arg === undefined ? null : arg]); return null; };
-        window.__xrvpClipboard = async (how, text) => { if (how === 'write') { window.copied = text; return 'ok'; } return 'https://example.com/pasted'; };
       });
       await page.evaluateOnNewDocument(pageScript);
       if (want.goes === 'BACK') await page.goto(base + '/blank');
@@ -630,18 +628,38 @@ test('every Play in VR panel button does its job', { skip }, async t => {
         await Promise.all([page.waitForNavigation({ timeout: 5000 }).catch(() => {}), click()]);
         assert.equal(page.url(), base + '/blank');
       } else if (want.goes) {   // it navigates there (the address asked for; it needn't load)
-        const [asked] = await Promise.all([page.waitForRequest(r => r.isNavigationRequest() && r.url() === want.goes, { timeout: 5000 }).catch(() => null), click()]);
-        assert.ok(asked, 'went to ' + want.goes);
+        const to = want.goes === 'PAGE' ? at : want.goes;
+        const [asked] = await Promise.all([page.waitForRequest(r => r.isNavigationRequest() && r.url() === to, { timeout: 5000 }).catch(() => null), click()]);
+        assert.ok(asked, 'went to ' + to);
       } else {
         await click(); await new Promise(r => setTimeout(r, 150));
         const sub = v => v === 'PAGE' ? at : v;
         if (want.calls) assert.deepEqual(await page.evaluate(() => window.calls), want.calls.map(([a, g]) => [a, sub(g)]));
-        if (want.clip) assert.equal(await page.evaluate(() => window.copied), sub(want.clip));
         if (want.shows) assert.equal(await page.evaluate(`(${want.shows})(document.querySelector('[data-xrvp]').shadowRoot)`), true);
       }
       await page.close();
     });
   }
+});
+
+test("the site's player broke: Refresh video shows first, the hidden panel opens, and the message says to refresh", { skip }, async () => {
+  const page = await browser.newPage();
+  await page.evaluateOnNewDocument(pageScript);
+  await page.goto(base + '/novideo');
+  const panel = () => page.evaluate(() => { const r = document.querySelector('[data-xrvp]').shadowRoot;
+    return { reload: r.querySelector('.reload').style.display !== 'none', open: r.querySelector('.full').style.display !== 'none', msg: r.querySelector('.msg').textContent }; });
+  await waitPanel(page, () => document.querySelector('[data-xrvp]')?.shadowRoot?.querySelector('.go'));
+  assert.equal((await panel()).reload, false, 'not while the player is fine');
+  await page.evaluate(() => document.querySelector('[data-xrvp]').shadowRoot.querySelector('.x').click());   // you hid the panel
+  await page.evaluate(() => document.body.append(Object.assign(document.createElement('div'), { className: 'ytp-error', textContent: 'Something went wrong. Refresh or try again later.' })));
+  await waitPanel(page, () => document.querySelector('[data-xrvp]').shadowRoot.querySelector('.reload').style.display !== 'none');
+  let got = await panel();
+  assert.ok(got.open, 'the panel opens so you see it');
+  assert.match(got.msg, /Press Refresh video/);
+  await page.evaluate(() => window.__xrvp.needsYou('We couldn’t start this video in VR by ourselves.'));   // auto VR gave up
+  got = await panel();
+  assert.match(got.msg, /Press Refresh video/, 'the refresh message wins');
+  await page.close();
 });
 
 test('every button on the panel has a line in this test', () => {
