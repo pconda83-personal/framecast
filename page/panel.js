@@ -212,7 +212,10 @@
       // Spotted first by things that look the same in every language (the check box's frame, a password
       // box), then by the page's words (English, plus the most common other languages: NEEDS_WORDS).
       const head = (document.title + ' ' + (document.body ? document.body.innerText.slice(0, 1500) : '')).toLowerCase();
-      const checkBox = !!document.querySelector('iframe[src*="challenges.cloudflare.com"], iframe[src*="/recaptcha/"], iframe[src*="hcaptcha.com"], iframe[src*="captcha-delivery.com"], iframe[src*="arkoselabs.com"], #challenge-form, .cf-turnstile, .g-recaptcha, .h-captcha, #px-captcha');
+      // Only a check you can see on the first screen counts: many ordinary pages load Google's invisible
+      // reCAPTCHA (a hidden frame) or have one in a comment form further down (DeoVR, AirPano: 2026-12-05).
+      const onScreen = el => { const r = el.getBoundingClientRect(); return r.width >= 60 && r.height >= 40 && r.top < innerHeight && r.bottom > 0 && getComputedStyle(el).visibility !== 'hidden'; };
+      const checkBox = [...document.querySelectorAll('iframe[src*="challenges.cloudflare.com"], iframe[src*="/recaptcha/"], iframe[src*="hcaptcha.com"], iframe[src*="captcha-delivery.com"], iframe[src*="arkoselabs.com"], #challenge-form, .cf-turnstile, .g-recaptcha, .h-captcha, #px-captcha')].some(onScreen);
       const passwordBox = [...document.querySelectorAll('input[type=password]')].some(i => i.offsetWidth > 0);
       const need = active ? null
         : checkBox || NEEDS_WORDS.robot.test(head) ? 'robot'

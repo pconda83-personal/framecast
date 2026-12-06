@@ -41,6 +41,11 @@ const PAGES = {
   '/embed': '<title>Blog</title><body><iframe src="https://player.invalid/embed/1" width="640" height="360" allow="autoplay; fullscreen"></iframe></body>',
   '/robot': '<title>Just a moment...</title><body>Checking your browser</body>',
   '/robot-es': '<title>Un momento</title><body>Verificando que eres humano. Marca: No soy un robot</body>',
+  // A real check box on screen; and an ordinary page with Google's invisible reCAPTCHA frame and one
+  // in a comment form far below (DeoVR, AirPano), which is no robot check.
+  '/robot-box': '<title>Hold on</title><body><iframe src="/recaptcha/api2/anchor" width="304" height="78"></iframe></body>',
+  '/quiet-captcha': '<title>A film</title><body><p>Watch the film.</p><iframe src="/recaptcha/api2/aframe" width="0" height="0" style="display:none"></iframe>' +
+    '<div style="height:3000px"></div><div class="g-recaptcha" style="width:304px;height:78px"></div></body>',
   '/login': '<title>Mi cuenta</title><body><form><input name="u"><input type="password" name="p"></form></body>',
   '/video': '<title>A video</title><body><video src="/clip.webm" muted autoplay loop playsinline width="1280" height="720"></video></body>',
 };
@@ -286,12 +291,16 @@ test('the Cast in VR panel: no video, an embedded player, a robot check', { skip
   await page.close();
 
   // A robot check in English or another language, and a sign-in page known by its password box
-  for (const p of ['/robot', '/robot-es', '/login']) {
+  for (const p of ['/robot', '/robot-es', '/robot-box', '/login']) {
     page = await open(p, { panel: true });
     await waitPanel(page, () => document.querySelector('[data-xrvp]')?.shadowRoot?.querySelector('.inchrome')?.style.display === '');
     assert.equal((await panelButton(page)).inChrome, true, p + ': Open in my Chrome is offered');
     await page.close();
   }
+  page = await open('/quiet-captcha', { panel: true });
+  await new Promise(r => setTimeout(r, 1500));
+  assert.equal((await panelButton(page)).inChrome, false, 'an invisible or far-down reCAPTCHA is not a robot check');
+  await page.close();
 });
 
 test('a link from outside the app waits for you to click Open', { skip }, async () => {
