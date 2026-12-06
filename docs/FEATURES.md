@@ -61,6 +61,7 @@ headset test, read `launcher.log` with [VR-LOG.md](VR-LOG.md).
 |---|---|---|---|
 | VR log | One line a second for 30 s, visibility, stalls, a summary per session | `page/vr-log.js` | `page.browser.test.js` |
 | Headset check | Casts real YouTube videos to the Steam Frame through the running app, presses Play/Pause and ±10 s, and writes PASS/FAIL to `headset-check.log` | `scripts/headset-check.js` | run by hand: `node scripts/headset-check.js --beta` |
+| Playback test | Plays each video in `scripts/playback-test/videos.json` in the headset for 60 s and measures speed, frames shown and dropped (and whether drops only happen while the page is hidden), stalls, pauses, late headset frames and quality step-downs. Adds results to `playback-results.jsonl` beside launcher.log, to compare runs | `scripts/playback-test/run.js` | run by hand: `node scripts/playback-test/run.js` (not in the app) |
 | SteamVR's side | SteamVR's own lines about each start, and the problem named ("Chrome lost the VR view: restart SteamVR") | `app/steamvr-log.js` | `steamvr-log.test.js` |
 
 ## Known open problems

@@ -88,7 +88,7 @@
       onSecond: s => quality && quality.second(s),
       // SteamVR covered the player (its passthrough on ⧉, its menu) and handed the view back: close
       // whatever of SteamVR's may still be in front, and show the menu so you can see you're back.
-      onBack: () => { vlog('VR back from SteamVR: closing its menu, showing ours'); askApp('hidedash'); showMenu(null); flash('Back in Framecast', 2000); },
+      onBack: () => { vlog('VR back from SteamVR: showing our menu'); showMenu(null); flash('Back in Framecast', 2000); },
     });
     let gl, ref, r;
     try {
