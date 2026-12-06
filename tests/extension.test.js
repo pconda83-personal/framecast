@@ -9,7 +9,7 @@ const vm = require('vm');
 // Loads the extension with a pretend Chrome. `time` and `file` are the page's video (whereYouAre);
 // `appOpen` whether the app answers; `reply` what answers on the app's port (another program there
 // answers something else).
-function loadExtension({ time = 0, file = '', appOpen = true, reply = 'ok' } = {}) {
+function loadExtension({ time = 0, file = '', frames = true, appOpen = true, reply = 'ok' } = {}) {
   const sent = [], tabs = [], helper = [];
   let click, message, installed;   // the toolbar button's, the messages' and install's handlers
   const store = {}, badge = {};
@@ -20,7 +20,10 @@ function loadExtension({ time = 0, file = '', appOpen = true, reply = 'ok' } = {
       onMessage: { addListener(f) { message = f; } }, getURL: p => 'chrome-extension://id/' + p,
       sendNativeMessage: async (host, m) => { helper.push(m); throw new Error('Specified native messaging host not found.'); } },
     contextMenus: { onClicked: { addListener() {} }, removeAll() {} },
-    scripting: { executeScript: async ({ func }) => (func.name === 'whereYouAre' ? [{ result: time || file ? { t: time, file, area: 100 } : { t: 0 } }] : []) },
+    scripting: { executeScript: async ({ func, target }) => {
+      if (target.allFrames && !frames) throw new Error('Cannot access contents of the frame');   // a frame from another site
+      return func.name === 'whereYouAre' ? [{ result: time || file ? { t: time, file, found: file ? 'file' : 'stream', area: 100 } : { t: 0, found: 'none' } }] : [];
+    } },
     tabs: { create: t => tabs.push(t), update: async (id, t) => tabs.push(t), onRemoved: { addListener() {} } },
     storage: { session: { get: async k => ({ [k]: store[k] }), set: async o => Object.assign(store, o), remove: async k => { delete store[k]; } } },
   };
@@ -43,7 +46,8 @@ const plain = o => JSON.parse(JSON.stringify(o));   // the vm's objects, compara
 test('the button sends the page you are on, with where you were in its video', async () => {
   const ext = loadExtension({ time: 42.37 });
   await ext.click(tab('https://www.youtube.com/watch?v=abc'));
-  const { ref, ...rest } = ext.sent[0];
+  const { ref, found, ...rest } = ext.sent[0];
+  assert.equal(found, 'stream');
   assert.ok(ref, 'each click has a reference for the logs');
   assert.deepEqual(plain(rest), { kind: 'page', url: 'https://www.youtube.com/watch?v=abc', t: '42.4', title: 'A video', protocol: 1 });
 });
@@ -53,6 +57,21 @@ test('a plain video file goes along, for the app to play if the page hits a robo
   await ext.click(tab('https://a.com/watch'));
   assert.equal(ext.sent[0].url, 'https://a.com/watch', 'the page is still what opens');
   assert.equal(ext.sent[0].file, 'https://cdn.example.com/v.mp4');
+});
+
+test('a frame the extension may not read: it reads the page itself instead', async () => {
+  const ext = loadExtension({ time: 7, file: 'https://cdn.example.com/v.mp4', frames: false });
+  await ext.click(tab('https://a.com/watch'));
+  assert.equal(ext.sent[0].file, 'https://cdn.example.com/v.mp4');
+  assert.equal(ext.sent[0].found, 'file');
+  assert.ok(ext.logs.some(l => l.includes('could not read the page')), 'the failed read is logged');
+});
+
+test('a streamed video (no file): the page is sent with found: stream, for the app log', async () => {
+  const ext = loadExtension({ time: 3 });
+  await ext.click(tab('https://a.com/watch'));
+  assert.equal(ext.sent[0].found, 'stream');
+  assert.equal(ext.sent[0].file, undefined);
 });
 
 test('no video on the page: the page is still sent, with no time', async () => {

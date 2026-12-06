@@ -22,23 +22,29 @@ const log = (tab, what, details = {}) => console.info(`[Framecast] #${(tab && ta
 // Runs in the page: where you are in its main video (the biggest one playing, else the biggest),
 // and pauses it, so the app carries on from there. Also its file address when it plays a plain file
 // (not a stream): the app plays that if the page hits a robot check in Framecast's window, which you
-// already passed here. { t: 0 } when there's no video.
+// already passed here. found: 'file', 'stream' (pieces, no file to pass on) or 'none'.
 function whereYouAre() {
   const all = [...document.querySelectorAll('video')].map(v => ({ v, area: v.clientWidth * v.clientHeight }));
   all.sort((a, b) => (!b.v.paused - !a.v.paused) || b.area - a.area);
   const main = all[0] && all[0].v;
-  if (!main) return { t: 0 };
+  if (!main) return { t: 0, found: 'none' };
   main.pause();
   const src = main.currentSrc || '';
-  return { t: main.currentTime || 0, file: /^https?:/.test(src) ? src : '', area: all[0].area };
+  const file = /^https?:/.test(src) ? src : '';
+  return { t: main.currentTime || 0, file, found: file ? 'file' : 'stream', area: all[0].area };
 }
+// Every frame the button may read, else just the page itself (a frame from another site can make
+// the all-frames read fail). found 'unreadable': Chrome let the extension read neither.
 async function videoOn(tab) {
-  try {
-    const res = await chrome.scripting.executeScript({ target: { tabId: tab.id, allFrames: true }, func: whereYouAre });
-    const found = res.map(r => r.result).filter(r => r && r.area);   // the biggest video in any frame
-    found.sort((a, b) => b.area - a.area);
-    return found[0] || { t: 0 };
-  } catch { return { t: 0 }; }   // pages Chrome doesn't let extensions read
+  for (const target of [{ tabId: tab.id, allFrames: true }, { tabId: tab.id }]) {
+    try {
+      const res = await chrome.scripting.executeScript({ target, func: whereYouAre });
+      const videos = res.map(r => r.result).filter(r => r && r.area);   // the biggest video in any frame
+      videos.sort((a, b) => b.area - a.area);
+      return videos[0] || { t: 0, found: 'none' };
+    } catch (e) { log(tab, 'could not read the page', { frames: !!target.allFrames, why: e.message }); }
+  }
+  return { t: 0, found: 'unreadable' };
 }
 
 // Sends the request straight to the open app (a private port on this PC). If the app isn't open
@@ -79,8 +85,9 @@ async function openInFramecast(tab, link) {
   if (link && isWeb(link)) return done(tab, await send(tab, { kind: 'page', url: link }));
   if (!isWeb(tab.url)) return done(tab, await send(tab, { kind: 'home' }), 'home');
   await clearNotice(tab);
-  const { t, file } = await videoOn(tab);
-  return done(tab, await send(tab, { kind: 'page', url: tab.url, t: t ? t.toFixed(1) : undefined, title: tab.title, file: file || undefined }));
+  const { t, file, found } = await videoOn(tab);
+  log(tab, 'video on the page', { found, at: t });
+  return done(tab, await send(tab, { kind: 'page', url: tab.url, t: t ? t.toFixed(1) : undefined, title: tab.title, file: file || undefined, found }));
 }
 const home = tab => send(tab, { kind: 'home' }).then(sent => done(tab, sent, 'home'));
 

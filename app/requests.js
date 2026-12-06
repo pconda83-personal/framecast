@@ -28,6 +28,7 @@ function cleanRequest(r) {
     title: String(r.title || '').slice(0, 300),
     page: webUrl(r.page),
     file: webUrl(r.file),   // the page's video file, as your Chrome loaded it: played if the page hits a robot check
+    found: ['file', 'stream', 'none', 'unreadable'].includes(r.found) ? r.found : '',   // what the extension saw (for the log)
     mode: MODE_IDS.includes(r.mode) ? r.mode : null,   // a format picked in the extension, else the page works it out
     tune: r.tune === true || r.tune === 'true',        // the extension's "Open in app first": adjust in the app, no VR yet
     picked: r.picked === true || r.picked === 'true',  // you chose mode (remember it); else it's the extension's guess
@@ -37,7 +38,7 @@ function cleanRequest(r) {
 
 // The native helper's message from the extension, as the framecast:// link it starts the app with
 // (app/native-host.js). Every field the extension sends is passed on; the app checks them again.
-const MESSAGE_FIELDS = ['kind', 'url', 't', 'title', 'page', 'file', 'mode', 'tune', 'picked', 'ref'];
+const MESSAGE_FIELDS = ['kind', 'url', 't', 'title', 'page', 'file', 'found', 'mode', 'tune', 'picked', 'ref'];
 function linkFromMessage(msg, scheme) {
   const q = new URLSearchParams();
   for (const k of MESSAGE_FIELDS) {
