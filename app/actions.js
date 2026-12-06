@@ -36,7 +36,7 @@ function makeAppAction({ browser, exe, goHome, openPage, fromChrome = () => fals
   // page: the tab that asked (puppeteer Page), for actions that answer later.
   return async (action, arg, page) => {
     if (action === 'fromchrome') return fromChrome();   // asked by every page as it loads: not logged
-    if (action === 'robotfile') return playSentFile();  // a robot check on a page you sent: its video file instead
+    if (action === 'robotfile') return playSentFile(webUrl(arg));  // a robot check: remember the site; its video file instead
     if (action === 'font') return interFont();       // Inter, for the page script's cover and VR panels
     if (action === 'controllermodel') return controllerModel(arg);   // 'left' / 'right': the Steam Frame model, for VR
     // The Frame buttons Chrome doesn't pass on (X, Y, Menu, View, D-pad), while VR is on: app/buttons.js.

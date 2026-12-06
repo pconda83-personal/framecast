@@ -302,19 +302,20 @@
         : v ? null
         : passwordBox || NEEDS_WORDS.signin.test(head) ? 'signin'
         : NEEDS_WORDS.age.test(head) ? 'age' : null;
-      // Wait 5 seconds first (not for a protected video): many checks pass by themselves, and pages settle.
+      // Wait 5 seconds first (not for a protected video or a robot check): sign-in and age pages settle.
+      // A robot check never passes in Framecast's window, so it shows at once.
       if (!need) window.__xrvpNeedSince = 0;
-      const since = need ? window.__xrvpNeedSince || (window.__xrvpNeedSince = Date.now() - (need === 'drm' ? 5000 : 0)) : 0;
+      const since = need ? window.__xrvpNeedSince || (window.__xrvpNeedSince = Date.now() - (need === 'drm' || need === 'robot' ? 5000 : 0)) : 0;
       const needNow = need && Date.now() - since > 5000 ? need : null;
       if (need && !window.__xrvpNeedLogged) { window.__xrvpNeedLogged = true; vlog('needs your own Chrome (' + need + '):', location.hostname); }
-      // A robot check on a page sent from your own Chrome: the app plays the video file your Chrome
-      // loaded, if the extension found one (you passed the check there). Else the steps say what to do.
-      if (needNow === 'robot' && window.__xrvpApp && fromChrome && !window.__xrvpFileAsked) {
+      // A robot check: the app remembers the site (next time you send it from your Chrome, it plays the
+      // video file straight away), and plays the file now if this page came with one. Else the step shows.
+      if (needNow === 'robot' && window.__xrvpApp && !window.__xrvpFileAsked) {
         window.__xrvpFileAsked = true;
-        window.__xrvpApp('robotfile').catch(() => {});
+        window.__xrvpApp('robotfile', location.href).catch(() => {});
       }
       // Sent from your own Chrome (the extension): the page goes back there for you to do it. Not a
-      // robot check: that waits for you to press Back to my browser (page/steps.js).
+      // robot check: that waits for you to press Open in my browser (page/steps.js).
       if (needNow && need !== 'robot' && window.__xrvpApp && fromChrome && !window.__xrvpNeedSent) {
         window.__xrvpNeedSent = true;
         window.__xrvpApp('backtochrome', { url: location.href, why: need }).catch(() => {});

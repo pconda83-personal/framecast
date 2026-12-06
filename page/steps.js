@@ -9,9 +9,9 @@
     novideo: { chip: 'No video found', title: 'No video found on this page', why: 'This page may list videos instead of playing one.', fixes: ['pick', 'reload', 'chrome', 'back'] },
     signin:  { chip: 'Sign-in needed', title: 'This video wants you to sign in', why: 'You’re probably signed in already in your Computer Browser.', fixes: ['chrome', 'here', 'back'] },
     age:     { chip: 'Age check', title: 'This site wants to confirm your age', why: 'Your Computer Browser may have done that already.', fixes: ['chrome', 'here', 'back'] },
-    // A robot check often loops in Framecast's window (the site can tell a program drives it), so the
-    // way out is your own browser (the owner's call, 2026-12-06).
-    robot:   { chip: 'Robot check', title: 'This site keeps checking you’re human', why: 'Go back to your own browser, find this video there, and press the Framecast button.', fixes: ['mine', 'here', 'back'] },
+    // A robot check loops in Framecast's window (the site can tell a program drives it), so the one way
+    // out is your own browser; Framecast then plays the video your browser loaded (the owner's call, 2026-12-06).
+    robot:   { chip: 'Robot check', title: 'This site is checking you’re human', why: 'Open it in your own browser, play the video there, then press the Framecast button again.', fixes: ['mine'] },
     drm:     { chip: 'Protected video', title: 'This video is protected', why: 'Protected videos can’t be shown in VR, but you can watch it in your Computer Browser.', fixes: ['chrome', 'back'] },
   };
 
@@ -27,7 +27,7 @@
       run: p => window.__xrvpApp && (['robot', 'signin', 'age', 'drm'].includes(p)
         ? window.__xrvpApp('backtochrome', { url: location.href, why: p }) : window.__xrvpApp('openinchrome', location.href)) },
     // Your own Chrome to the front (the tab you cast from is still there), and Framecast goes home.
-    mine:   { label: 'Back to my browser', where: 'chrome', sub: 'Framecast goes back to its home screen.', done: 'Went back to your browser',
+    mine:   { label: 'Open in my browser', where: 'chrome', sub: 'Framecast goes back to its home screen.', done: 'Opened in your browser',
       run: () => window.__xrvpApp && window.__xrvpApp('backtomine', location.href) },
     plain:  { label: 'Use the site’s plain player', where: 'here', done: 'Tried the plain player', when: youTubeId,
       run: () => { location.href = 'https://www.youtube.com/embed/' + youTubeId() + '?autoplay=1'; } },

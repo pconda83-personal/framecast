@@ -46,10 +46,17 @@ trust your own Chrome more because you're signed in.
 **Can't be fixed by Framecast:** some sites stop videos in a browser they don't recognise. Your
 Chrome is the way around it.
 
-### "This site is checking you're human" / sign in / confirm your age
-Framecast can't pass these checks for you.
-- Do the check in the Framecast window, or
-- press **Open in my Chrome**, where you may already be signed in, then press the Framecast button.
+### "This site is checking you're human"
+These checks keep looping in the Framecast window (the site can tell a program runs it), so Framecast
+doesn't try to pass them.
+1. Press **Open in my browser**. Your Chrome comes to the front and Framecast goes to its home screen.
+2. Pass the check there, play the video a few seconds, then press the Framecast button again.
+3. Framecast remembers the site had a check and plays the video your Chrome loaded straight away.
+   (This works for sites that play a plain video file. A site that streams in pieces still needs its page.)
+
+### Sign in / confirm your age
+- Do it in the Framecast window, or
+- press **Open in Computer Browser**, where you may already be signed in, then press the Framecast button.
 
 ### "This video is protected"
 Netflix, Disney+, Prime Video and similar sites lock their videos (DRM) so no other program can

@@ -306,7 +306,7 @@ test('the Cast in VR panel: no video, an embedded player, a robot check', { skip
 
   // A robot check in English or another language: the steps say to go back to your own browser
   // (it often loops in Framecast's window). A sign-in page known by its password box: open it there.
-  for (const [p, first] of [['/robot', 'Back to my browser'], ['/robot-es', 'Back to my browser'], ['/robot-box', 'Back to my browser'], ['/login', 'Open in Computer Browser']]) {
+  for (const [p, first] of [['/robot', 'Open in my browser'], ['/robot-es', 'Open in my browser'], ['/robot-box', 'Open in my browser'], ['/login', 'Open in Computer Browser']]) {
     page = await open(p, { panel: true });
     await waitSteps(page);
     const got = await stepsShown(page);
@@ -562,7 +562,7 @@ test('a page from your own Chrome that wants a sign-in goes back there; one open
   }
 });
 
-test('a robot check on a page from your Chrome: the app is asked for its video file, and Back to my browser sends you there', { skip }, async () => {
+test('a robot check on a page from your Chrome: the app is asked for its video file, and Open in my browser sends you there', { skip }, async () => {
   const page = await browser.newPage();
   await page.evaluateOnNewDocument(() => {
     window.calls = [];
@@ -570,11 +570,14 @@ test('a robot check on a page from your Chrome: the app is asked for its video f
   });
   await page.evaluateOnNewDocument(pageScript);
   await page.goto(base + '/robot');
+  const t0 = Date.now();
   await waitSteps(page);
+  assert.ok(Date.now() - t0 < 3000, 'a robot check shows at once, not after 5 seconds');
   await new Promise(r => setTimeout(r, 1500));
   assert.ok(!(await page.evaluate(() => window.calls.some(c => c[0] === 'backtochrome'))), 'it does not go back by itself');
   assert.ok(await page.evaluate(() => window.calls.some(c => c[0] === 'robotfile')), 'it asks the app to play the video file your Chrome loaded');
-  assert.equal((await stepsShown(page)).next, 'Back to my browser');
+  assert.equal((await stepsShown(page)).next, 'Open in my browser');
+  assert.deepEqual((await stepsShown(page)).other, [], 'the one way out: no other buttons');
   await page.$eval('[data-xrvp]', h => h.shadowRoot.querySelector('.steps button').click());
   const sent = await page.evaluate(() => window.calls.find(c => c[0] === 'backtomine'));
   assert.ok(sent && /\/robot$/.test(sent[1]), 'asks the app to go back to your browser with this page');

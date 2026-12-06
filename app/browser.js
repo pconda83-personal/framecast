@@ -100,8 +100,14 @@ async function run(browser, wanted, exe, welcome) {
   // it there). If the page hits a robot check here, which you already passed in your Chrome, the app
   // plays that file instead (page/panel.js asks 'robotfile'). Once per request.
   let sentWithFile = null;
-  const playSentFile = async () => {
+  // Sites that showed a robot check here (this run): a page from one, sent from your Chrome with its
+  // video file, plays that file straight away instead of looping on the check again.
+  const robotSites = new Set();
+  const hostOf = u => { try { return new URL(u).hostname; } catch { return ''; } };
+  const playSentFile = async url => {
+    if (url && hostOf(url)) robotSites.add(hostOf(url));
     const r = sentWithFile;
+    sentWithFile = null;
     const [page] = await browser.pages();
     if (!r || !page) return false;
     log('robot check here: playing the video file your Chrome loaded');
@@ -152,6 +158,7 @@ async function run(browser, wanted, exe, welcome) {
   async function openRequest(page, req) {
     fromChrome = !!(req && req.fromChrome);
     sentWithFile = fromChrome && req.file ? req : null;
+    if (sentWithFile && robotSites.has(hostOf(req.url))) { log('robot check last time on', hostOf(req.url) + ': playing the video file straight away'); return playSentFile(); }
     forRequest(req && req.ref);   // the app's log lines from here on carry this click's reference
     if (!req || req.kind === 'home') {
       autoRun++;
