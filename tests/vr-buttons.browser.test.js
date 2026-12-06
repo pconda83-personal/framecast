@@ -199,7 +199,7 @@ const CHECKS = {
   async slower(page) { await press(page, 'slower'); assert.equal((await peek(page)).rate, 0.75); await press(page, 'faster'); },
   async faster(page) { await press(page, 'faster'); assert.equal((await peek(page)).rate, 1.25); await press(page, 'slower'); },
   async subs(page) { await press(page, 'subs'); assert.equal((await peek(page)).subs, true); await press(page, 'subs'); assert.equal((await peek(page)).subs, false); },
-  async labels(page) {   // On / Off, remembered
+  async labels(page) {   // the tag on the player and More → Labels: On / Off, remembered
     const was = (await peek(page)).labels;
     await press(page, 'labels');
     assert.equal((await peek(page)).labels, !was);

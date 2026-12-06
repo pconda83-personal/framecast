@@ -54,6 +54,9 @@
     chrome: 'M5 4h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM8 21h8',
     rotate: 'M20 12a8 8 0 1 1-2.3-5.7M20 4v4h-4',
     pin: 'M12 17v5M9 3h6l-1 7 4 4H6l4-4z',
+    // Labels on controllers: a tag; off, the tag struck through
+    labels: 'M3 12V4a1 1 0 0 1 1-1h8l9 9-9 9zM7.5 7.5h.01',
+    labelsoff: 'M3 12V4a1 1 0 0 1 1-1h8l9 9-9 9zM7.5 7.5h.01M3 21 21 3',
     hide: 'M3 3l18 18M10.6 6.1A10 10 0 0 1 12 6c5 0 9 6 9 6a16 16 0 0 1-2.4 3M6.6 6.6C4.3 8.1 3 12 3 12s4 6 9 6a9 9 0 0 0 4.4-1.2M9.9 9.9a3 3 0 0 0 4.2 4.2',
   };
   const SOLID = {   // filled icons
@@ -125,6 +128,7 @@
   const BAR = { x: 48, y: 150, w: MENU_W - 96, h: 12 };
   const circle = (id, cx, d, extra) => ({ id, x: cx - d / 2, y: 270 - d / 2, w: d, h: d, r: d / 2, ...extra });
   const BUTTONS = [
+    { id: 'labels', x: MENU_W - 412, y: 28, w: 84, h: 84, r: 26, ghost: true },   // labels on the controllers, on / off
     { id: 'hide', x: MENU_W - 320, y: 28, w: 84, h: 84, r: 26, ghost: true },   // hide the menu (paused too), to look around
     { id: 'like', x: MENU_W - 228, y: 28, w: 84, h: 84, r: 26, ghost: true },
     { id: 'fav',  x: MENU_W - 136, y: 28, w: 84, h: 84, r: 26, ghost: true },
@@ -150,7 +154,7 @@
       s.rot && `Rotated ${s.rot * 90}°`, s.rate && s.rate !== 1 && `${s.rate}×`].filter(Boolean).join('  ·  ');
     const time = `${fmt(s.time)} / ${fmt(s.duration)}`;
     ctx.font = `600 30px ${FONT}`;
-    const timeX = MENU_W - 352, textW = timeX - ctx.measureText(time).width - 40 - 184;
+    const timeX = MENU_W - 444, textW = timeX - ctx.measureText(time).width - 40 - 184;
     text(ctx, s.title || 'Framecast', 184, 56, 38, WHITE, 650, 'left', textW);
     text(ctx, sub, 184, 98, 26, s.flash ? '#FFB224' : DIM, 500, 'left', textW);
     text(ctx, time, timeX, 70, 30, 'rgba(255,255,255,.7)', 600, 'right');
@@ -166,6 +170,7 @@
       face(ctx, b, off ? {} : s, b.r);
       const cx = b.x + b.w / 2, cy = b.y + b.h / 2, on = s.saved && s.saved[b.id];
       if (b.id === 'like') icon(ctx, on ? 'likeon' : 'like', cx, cy, 42, on ? '#7fa6ff' : 'rgba(255,255,255,.75)');
+      else if (b.id === 'labels') icon(ctx, s.labels ? 'labels' : 'labelsoff', cx, cy, 38, s.labels ? '#7fa6ff' : 'rgba(255,255,255,.75)');
       else if (b.id === 'fav') icon(ctx, on ? 'favon' : 'fav', cx, cy, 42, on ? '#ff5c6c' : 'rgba(255,255,255,.75)');
       else if (b.id === 'mode') {
         const m = MODES.find(m => m.id === s.modeId) || MODES[0];

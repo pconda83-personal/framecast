@@ -42,8 +42,12 @@
     if (!navigator.xr) throw new Error('WebXR is not available in this browser.');
     // SteamVR just started, or the headset was asleep: Chrome says "no headset" for a few seconds.
     // Wait up to 4 s for it (Chrome only lets VR start within a few seconds of your click).
-    if (!(await waitForHeadset(4000)))
+    if (!(await waitForHeadset(4000))) {
+      const steam = await askApp('startsteamvr');   // the app starts SteamVR if it's off
+      if (steam === 'missing') throw expected("SteamVR isn't installed. Install it from Steam (it's free), then press Play in VR again.");
+      if (steam === 'started' || steam === 'starting') throw expected('Starting SteamVR. Put on the headset, wait until SteamVR shows, then press Play in VR again.');
       throw expected("SteamVR isn't ready. Start SteamVR and put on the headset (it may be asleep), then press Play in VR again.");
+    }
 
     // A session left over from an earlier failed start would block a new one.
     if (window.__xrvp.session) { try { await window.__xrvp.session.end(); } catch {} window.__xrvp.session = null; }

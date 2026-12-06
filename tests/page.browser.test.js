@@ -243,6 +243,25 @@ test("Play in VR when SteamVR isn't ready: says to restart SteamVR, and logs tha
   await page.close();
 });
 
+test('Play in VR with SteamVR off: the app is asked to start it, and the message says what to do', { skip }, async () => {
+  for (const [answer, words] of [['started', /Starting SteamVR/], ['missing', /isn't installed/]]) {
+    const page = await browser.newPage();
+    await page.evaluateOnNewDocument(answer => {
+      window.__asked = [];
+      window.__xrvpApp = async action => { window.__asked.push(action); return action === 'startsteamvr' ? answer : 'ok'; };
+      Object.defineProperty(navigator, 'xr', { value: { isSessionSupported: async () => false } });   // no headset: SteamVR off
+    }, answer);
+    await page.evaluateOnNewDocument(pageScript);
+    await page.goto(base + '/video');
+    await page.waitForFunction(() => { const g = document.querySelector('[data-xrvp]')?.shadowRoot?.querySelector('.go'); return g && !g.disabled && /VR/.test(g.textContent); }, { timeout: 15000 });
+    await page.evaluate(() => document.querySelector('[data-xrvp]').shadowRoot.querySelector('.go').click());
+    await page.waitForFunction(() => document.querySelector('[data-xrvp]')?.shadowRoot?.querySelector('.msg')?.dataset.err === '1', { timeout: 15000 });
+    assert.match(await page.evaluate(() => document.querySelector('[data-xrvp]').shadowRoot.querySelector('.msg').textContent), words);
+    assert.ok((await page.evaluate(() => window.__asked)).includes('startsteamvr'));
+    await page.close();
+  }
+});
+
 test("the app's own home page gets no Play in VR panel (and no \"site VR button\" from its own buttons)", { skip }, async () => {
   const page = await browser.newPage();
   const lines = [];

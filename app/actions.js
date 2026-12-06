@@ -6,7 +6,7 @@ const { ROOT } = require('./paths');
 const { log, currentRef } = require('./log');
 const { webUrl } = require('./requests');
 const { clipboard, focusAppWindow, focusOwnChrome } = require('./windows');
-const { openSteamVRDesktop, hideSteamVRMenu } = require('./steamvr');
+const { openSteamVRDesktop, hideSteamVRMenu, startSteamVR } = require('./steamvr');
 const steamvrLog = require('./steamvr-log');
 const errors = require('./errors');
 const updates = require('./updates');
@@ -222,6 +222,7 @@ function makeAppAction({ browser, exe, goHome, openPage, starting = () => null, 
     }
     if (action === 'chrome' || action === 'dashboard') await openSteamVRDesktop();
     if (action === 'hidedash') { await hideSteamVRMenu(); return 'ok'; }
+    if (action === 'startsteamvr') return startSteamVR();   // Play in VR found no headset
     if (action === 'close') setTimeout(() => browser.close().catch(() => process.exit(0)), 300);
     return 'ok';
   };

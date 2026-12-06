@@ -10,6 +10,7 @@ const { allowVideoReading } = require('./video-access.js');
 const errors = require('./errors');
 const pageScript = require('../page');
 const { VR_SITES } = require('./vr-videos');
+const { startSteamVR } = require('./steamvr');
 
 // Sites known to have their own VR mode (the home screen's "use the site's own VR button" group).
 // Framecast doesn't start VR by itself there, so the Starting VR cover offers Chrome straight away.
@@ -167,12 +168,15 @@ async function run(browser, wanted, exe, welcome) {
   let autoRun = 0;
   async function autoStartVR(page) {
     const run = ++autoRun;
-    const until = Date.now() + 30000;
+    // SteamVR off: start it, and wait up to 90 s for it to see the headset before pressing Play in VR.
+    const steam = await startSteamVR();
+    const until = Date.now() + (steam === 'started' || steam === 'starting' ? 90000 : 30000);
     while (run === autoRun && Date.now() < until) {
       await new Promise(r => setTimeout(r, 250));   // check often: VR starts the moment the video is ready
       if (run !== autoRun) return;
       const ready = await page.evaluate(() => window.__xrvp && (window.__xrvp.session ? 'in vr' : !!(window.__xrvp.autoReady && window.__xrvp.autoReady()))).catch(() => false);
       if (ready === 'in vr') { starting = null; log('auto VR: VR is already on'); return; }   // started another way (Go straight to VR, you)
+      if (ready && steam !== 'running' && !(await page.evaluate(() => navigator.xr.isSessionSupported('immersive-vr')).catch(() => false))) continue;   // SteamVR still starting
       if (ready) {
         const ok = await page.evaluate(() => window.__xrvp.autoGo()).catch(e => { log('auto VR failed:', e.message); return false; });
         log(ok ? 'started VR automatically' : 'auto VR: not ready after all');
