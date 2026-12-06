@@ -61,11 +61,11 @@ Each press shows a short message in front of you. The log line for each is in th
 | Right stick ↑↓ | Volume | `control: 🔊 …%` |
 | Right stick click | The picture comes back in front of you | `control: Reset view` |
 | Left stick ←→ | Picture turns 90° (kept for this video next time) | `control: ↻ Rotated 90°` |
-| Left stick ↑↓ | Bigger / smaller | `control: Size …%` |
+| Left stick ↑↓ | Larger / smaller screen | `control: Size …%` |
 | D-pad ← (once, then twice quickly) | Back to the start; twice: previous video | `button: restart` |
 | D-pad → | Next video | `button: next` |
 | D-pad ↑ / ↓ | Next / previous format | `button: formatnext` |
-| ⧉ View | The controls help card | `button: help` |
+| ⧉ View | The labels on the controllers go off, and on again | `button: help`, `control: Labels off` |
 | Menu open | A label beside each button on both controllers | — |
 | SteamVR → Controller Bindings | "Framecast" is listed with these defaults | — |
 

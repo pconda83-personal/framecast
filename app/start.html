@@ -54,7 +54,7 @@
 
   /* Tiles: sites and videos */
   /* Shelves: a heading with "See all" on the right, then a row of cards. Sites are small (6 across),
-     Top picks large (3 across), the rest 4 across. Cards never overlap: each sits in its own grid cell. */
+     Recommended and Top likes large (3 across), the rest 4 across. Cards never overlap: each sits in its own grid cell. */
   .shelf { display: flex; flex-direction: column; gap: 12px; }
   .shelf[hidden] { display: none; }
   .shelf-h { display: flex; align-items: baseline; justify-content: space-between; }
@@ -72,19 +72,21 @@
   .tile small { display: block; color: var(--t2); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .tile:hover .thumb { transform: translateY(-2px); box-shadow: 0 0 0 2px var(--acc), 0 16px 30px -14px #000; }
   .heart { position: absolute; top: 8px; right: 8px; width: 32px; height: 32px; border-radius: 999px; border: 0; cursor: pointer;
-           background: rgba(0,0,0,.5); color: #fff; font-size: 16px; opacity: .85; transition: opacity .15s; }   /* always shown: Favourites */
+           background: rgba(0,0,0,.5); color: #fff; opacity: .85; transition: opacity .15s;
+           display: grid; place-items: center; padding: 0; }   /* always shown: Favourites */
+  .heart svg { width: 18px; height: 18px; }
   .tile:hover .heart, .heart.on { opacity: 1; }
   .heart.on { color: #FF5C6C; }
   .badge18 { position: absolute; top: 8px; left: 8px; padding: 3px 8px; border-radius: 999px; background: #BE123C; color: #fff;
              font-size: 12px; font-weight: 700; }   /* on 18+ videos (Most liked, while adult sites are on) */
-  .likebtn { right: 46px; }          /* 👍 beside the heart, on video tiles (not sites) */
+  .likebtn { right: 46px; }          /* Like beside the heart, on video tiles (not sites) */
   .likebtn.on { color: #7FA6FF; }
   /* The browser-button banner: one line, with Add to Chrome and ✕ */
   .banner { display: flex; align-items: center; gap: 14px; padding: 12px 14px 12px 16px; }
   .banner .ic { width: 34px; height: 34px; border-radius: 10px; background: rgba(62,123,250,.2); color: var(--acc); display: flex; align-items: center; justify-content: center; flex: none; }
   .banner .x { all: unset; cursor: pointer; color: var(--t2); padding: 4px 8px; font-size: 16px; }
   #extsteps[hidden] { display: none; }
-  /* a group heading on Sites and Top picks: its own line above its tiles, never under them */
+  /* a group heading on Sites and Top likes: its own line above its tiles, never under them */
   .group { margin: 22px 0 12px; color: var(--t1); font-size: 15px; font-weight: 600; line-height: 1.4; }
   .group:first-child { margin-top: 4px; }
   .mark { position: absolute; top: 8px; left: 8px; height: 30px; padding: 0 9px; border-radius: 999px; border: 0; cursor: pointer;
@@ -113,7 +115,8 @@
   <div class="navsec">Watch</div>
   <button data-view="home" class="on"><svg class="i" viewBox="0 0 24 24"><path d="M3 10 12 3l9 7v10a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>Home</button>
   <button data-view="sites"><svg class="i" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-18 0a9 9 0 1 1 18 0M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>Sites</button>
-  <button data-view="top"><svg class="i" viewBox="0 0 24 24"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg>Top picks</button>
+  <button data-view="recommended"><svg class="i" viewBox="0 0 24 24"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg>Recommended</button>
+  <button data-view="top"><svg class="i" viewBox="0 0 24 24"><path d="M7 10v11H4V10zM7 10l4-7a2 2 0 0 1 3 2l-1 5h6a2 2 0 0 1 2 2.3l-1.4 7A2 2 0 0 1 17.6 21H7"/></svg>Top likes</button>
   <div class="navsec">Library</div>
   <button data-view="favs"><svg class="i" viewBox="0 0 24 24"><path d="M12 20s-7-4.5-9-9a4.5 4.5 0 0 1 9-3 4.5 4.5 0 0 1 9 3c-2 4.5-9 9-9 9z"/></svg>Favourites</button>
   <button data-view="history"><svg class="i" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-18 0a9 9 0 1 1 18 0M12 7v5l3 2"/></svg>History</button>
@@ -161,7 +164,7 @@
     </div>
     <video id="v" controls></video>
 
-    <!-- Shelves: Continue watching first (only when there is History), then Sites (small) and Top picks (large) -->
+    <!-- Shelves: Continue watching first (only when there is History), then Sites (small), Recommended and Top likes (large) -->
     <div class="shelf" id="contshelf" hidden><div class="shelf-h"><h2>Continue watching</h2><button type="button" class="seeall" data-go="history">See all ›</button></div>
       <div class="grid" id="homecont"></div></div>
 
@@ -183,7 +186,10 @@
 
     <div class="shelf"><div class="shelf-h"><h2>Sites</h2><button type="button" class="seeall" data-go="sites">See all ›</button></div>
       <div class="grid small" id="homesites"></div></div>
-    <div class="shelf"><div class="shelf-h"><h2>Top picks</h2><button type="button" class="seeall" data-go="top">See all ›</button></div>
+    <div class="shelf"><div class="shelf-h"><h2>Recommended</h2><button type="button" class="seeall" data-go="recommended">See all ›</button></div>
+      <div class="grid big" id="homerec"></div></div>
+    <!-- Top likes: most liked by Framecast viewers (the like counter, app/likes.js); hidden until there are some -->
+    <div class="shelf" id="topshelf" hidden><div class="shelf-h"><h2>Top likes</h2><button type="button" class="seeall" data-go="top">See all ›</button></div>
       <div class="grid big" id="hometop"></div></div>
     <!-- Recently liked by Framecast viewers (the like counter, app/likes.js); hidden until there are some -->
     <div class="shelf" id="recentshelf" hidden><div class="shelf-h"><h2>Recently liked</h2></div>
@@ -191,7 +197,8 @@
   </section>
 
   <section id="sites" hidden><h1>Sites</h1><p class="sub">Places with VR video that play well in your headset</p><div id="vrsites"></div><div id="adultsites"></div></section>
-  <section id="top" hidden><h1>Top picks</h1><p class="sub">The sharpest VR videos we know (8K uploads). Once Framecast counts likes, what viewers like most shows here too.</p><div id="vrtop"></div></section>
+  <section id="recommended" hidden><h1>Recommended</h1><p class="sub">The sharpest VR videos we know (8K uploads)</p><div id="vrrec"></div></section>
+  <section id="top" hidden><h1>Top likes</h1><p class="sub">What Framecast viewers like most. Press 👍 on a video to add yours.</p><div id="vrtop"></div></section>
   <section id="favs" hidden><h1>Favourites</h1><p class="sub">Tap the heart on any site or video. Kept on this PC.</p><div class="grid" id="favlist"></div></section>
   <section id="history" hidden><h1>History</h1><p class="sub">Videos you played in VR, newest first. Kept on this PC.</p>
     <div><button type="button" class="alt" id="clearhistory">Clear history</button></div><div class="grid" id="histlist"></div></section>
@@ -207,7 +214,7 @@
         <li>Start SteamVR (or turn on your Steam Frame)</li><li>Play the video in Chrome, on any site</li>
         <li>Click the Framecast button in Chrome's toolbar</li><li>Put on your headset: the video is waiting around you</li></ol></div>
       <div class="card glass"><b>… or start in the headset</b><ol>
-        <li>Open SteamVR's Desktop view</li><li>Find the video in Chrome or here (Sites, Top picks, Favourites)</li>
+        <li>Open SteamVR's Desktop view</li><li>Find the video in Chrome or here (Sites, Recommended, Favourites)</li>
         <li>Press Play in VR, or the Framecast button in Chrome</li><li>The video opens around you</li></ol></div>
     </div>
     <div class="card glass"><b>Framecast only links to videos</b><span class="muted">Every video belongs to its owner and the site that hosts it.
@@ -319,6 +326,15 @@
     $('url').focus();
   });
 
+  // Like and Favourite icons: the VR player's own shapes (page/vr-menu.js ICONS and SOLID), outlined when
+  // off and filled when on, so you can see at a glance what you've liked or saved.
+  const ICON_PATHS = {
+    like: 'M7 10v11H4V10zM7 10l4-7a2 2 0 0 1 3 2l-1 5h6a2 2 0 0 1 2 2.3l-1.4 7A2 2 0 0 1 17.6 21H7',
+    likeon: 'M7 10v11H4V10zM7 10l4-7a2 2 0 0 1 3 2l-1 5h6a2 2 0 0 1 2 2.3l-1.4 7A2 2 0 0 1 17.6 21H7z',
+    fav: 'M12 20s-7-4.5-9-9a4.5 4.5 0 0 1 9-3 4.5 4.5 0 0 1 9 3c-2 4.5-9 9-9 9z',
+  };
+  const iconSvg = (kind, on) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICON_PATHS[on && kind === 'like' ? 'likeon' : kind]}" fill="${on ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+
   // Favourites: sites and videos you hearted, as [{ name, url }]. In the app they live in its library
   // (app/library.js), shared with the player's ♡; opened on its own, this page keeps them itself.
   let favList = [], likeList = [];
@@ -393,7 +409,8 @@
     const title = document.createElement('b'); title.textContent = name;
     const sub = document.createElement('small'); sub.textContent = note;
     const heart = document.createElement('button');
-    heart.className = 'heart' + (isFav(url) ? ' on' : ''); heart.textContent = isFav(url) ? '♥' : '♡';
+    heart.className = 'heart' + (isFav(url) ? ' on' : ''); heart.innerHTML = iconSvg('fav', isFav(url));
+    heart.setAttribute('aria-pressed', String(isFav(url)));
     heart.title = isFav(url) ? 'Remove from Favourites' : 'Save to Favourites';
     heart.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); toggleFav(name, url); });
     a.append(thumb, title, sub, heart);
@@ -401,8 +418,9 @@
     // Not on a site (the Sites list, or one you marked 18+): only videos are liked.
     const isSite = mark || (typeof VR_SITES !== 'undefined' && VR_SITES.some(g => g.items.some(([, s]) => s === url)));
     if (app && !isSite) {
-      const like = Object.assign(document.createElement('button'), { className: 'heart likebtn' + (isLiked(url) ? ' on' : ''), textContent: '👍',
+      const like = Object.assign(document.createElement('button'), { className: 'heart likebtn' + (isLiked(url) ? ' on' : ''), innerHTML: iconSvg('like', isLiked(url)),
         title: isLiked(url) ? 'Liked: tap to take back' : 'Like' });
+      like.setAttribute('aria-pressed', String(isLiked(url)));
       like.addEventListener('click', async e => { e.preventDefault(); e.stopPropagation(); await app('like', { name, url }); loadFavs(); });
       a.append(like);
     }
@@ -439,8 +457,10 @@
     // Most liked, from the counter (app/likes.js): 18+ videos come only while adult sites are on,
     // in their own row with a badge.
     const liked18 = mostLiked.filter(v => v.adult), likedAll = mostLiked.filter(v => !v.adult);
-    fillGroups('vrtop', [...(likedAll.length ? [{ group: 'Most liked by Framecast viewers', items: likedAll.map(v => [v.title, v.url]) }] : []),
-      ...(adultState.unlocked && liked18.length ? [{ group: 'Most liked · 18+', items: liked18.map(v => [v.title, v.url]), adult: true }] : []), ...VR_TOP]);
+    fillGroups('vrrec', VR_TOP);
+    fillGroups('vrtop', [...(likedAll.length ? [{ group: 'Most liked', items: likedAll.map(v => [v.title, v.url]) }] : []),
+      ...(adultState.unlocked && liked18.length ? [{ group: 'Most liked · 18+', items: liked18.map(v => [v.title, v.url]), adult: true }] : [])]);
+    if (!$('vrtop').children.length) $('vrtop').append(Object.assign(document.createElement('p'), { className: 'muted', textContent: 'No likes yet. Press 👍 on a video you enjoy.' }));
     $('adultsites').textContent = '';
     if (adultState.unlocked && adultState.sites.length) {   // the 18+ group: under Sites only
       const urls = adultState.sites.map(x => x.url), g = document.createElement('div');
@@ -449,15 +469,16 @@
     }
     const myFavs = favList.filter(f => adultState.unlocked || !isAdult(f.url));   // adult favourites only when unlocked
     const seen = historyList.filter(h => adultState.unlocked || !isAdult(h.url)).reverse();
-    // Home: Continue watching (newest 4, only when there are any), 6 sites, 3 most liked videos
+    // Home: Continue watching (newest 4, only when there are any), 6 sites, 3 recommended, 3 most liked (when there are any)
     const cont = seen.filter(h => !isAdult(h.url)).slice(0, 4);
     $('contshelf').hidden = !cont.length;
     $('homecont').replaceChildren(...cont.map(h => tile(h.name, h.url, cont.map(x => x.url))));
     const sites = VR_SITES.flatMap(g => g.items), hosts = sites.map(([, u]) => hostOf(u));
     const oneEach = sites.filter((x, i) => hosts.indexOf(hosts[i]) === i);   // a different site in each card first
     $('homesites').replaceChildren(...tiles([...oneEach, ...sites.filter(x => !oneEach.includes(x))].slice(0, 6)));
-    const liked = likedAll.length ? likedAll.map(v => [v.title, v.url]) : VR_TOP.flatMap(g => g.items);
-    $('hometop').replaceChildren(...tiles(liked.slice(0, 3)));
+    $('homerec').replaceChildren(...tiles(VR_TOP.flatMap(g => g.items).slice(0, 3)));
+    $('topshelf').hidden = !likedAll.length;
+    $('hometop').replaceChildren(...tiles(likedAll.slice(0, 3).map(v => [v.title, v.url])));
     const recent = recentlyLiked.filter(v => !v.adult).slice(0, 3).map(v => [v.title, v.url]);
     $('recentshelf').hidden = !recent.length;
     $('homerecent').replaceChildren(...tiles(recent));
@@ -530,9 +551,9 @@
       ['Save PIN', async () => { if (!/^\d{4}$/.test(box.value)) { box.focus(); return false; } await app('setpin', box.value); loadAdult(); }]], box);
     box.focus();
   });
-  // Mark as 18+: hidden from Sites, Top picks and Favourites at once; shown only in the 18+ group.
+  // Mark as 18+: hidden from Sites, Top likes and Favourites at once; shown only in the 18+ group.
   const confirmMark = (name, url) => dialog(`Mark ${hostOf(url)} as 18+?`,
-    'It\'s hidden from Sites, Top picks and Favourites right away. When adult sites are on, it shows only in the 18+ group.',
+    'It\'s hidden from Sites, Top likes and Favourites right away. When adult sites are on, it shows only in the 18+ group.',
     [['Cancel', () => {}, true], ['Mark as 18+', () => app('markadult', { name, url }).then(loadAdult)]]);
 
   loadAdult();

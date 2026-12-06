@@ -1,34 +1,52 @@
 // Single instance and the local ports.
 // The running app listens on 127.0.0.1 with a random port and a secret token kept in
-// %LOCALAPPDATA%\Framecast\instance.json (Framecast-Beta for the Beta). A second launch hands its link over and quits.
+// %LOCALAPPDATA%\Framecast\instance.json (Framecast-Beta for the Beta). A second launch hands its link over and quits;
+// starting the Beta closes the normal app if it is open, and the other way round (one Framecast at a time).
 // The Chrome extension talks to the app on a fixed port (EXT_PORT), from our extension only.
 const fs = require('fs');
 const path = require('path');
 const http = require('http');
 const crypto = require('crypto');
 const { CHANNEL, DATA, INSTANCE, ROOT } = require('./paths');
+const { CHANNELS } = require('./channel');
 const { log } = require('./log');
 const { cleanRequest } = require('./requests');
 
-// Second launch: give the request to the app that's already running. Resolves true if it took it.
-// If the running app is another copy (another folder, say an older version), it closes instead
-// and this launch waits for it to go, then resolves false so it starts as the app itself.
-function handOver(request) {
-  let info;
-  try { info = JSON.parse(fs.readFileSync(INSTANCE, 'utf8')); } catch { return Promise.resolve(false); }
+// Asks the app described by info ({ port, token, pid } from an instance.json) to open request.
+// Resolves its answer: 200 took it, 409 it is another copy and closes, 0 not running.
+function post(info, request) {
   const body = JSON.stringify({ token: info.token, request, from: ROOT });
   return new Promise(resolve => {
     const req = http.request({ host: '127.0.0.1', port: info.port, path: '/open', method: 'POST', timeout: 3000,
       headers: { 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(body) } },
-      res => {
-        res.resume();
-        if (res.statusCode === 409) { log('another copy of Framecast was open: it closes so this one takes over'); return gone(info.pid).then(() => resolve(false)); }
-        resolve(res.statusCode === 200);
-      });
-    req.on('error', () => resolve(false));
-    req.on('timeout', () => { req.destroy(); resolve(false); });
+      res => { res.resume(); resolve(res.statusCode); });
+    req.on('error', () => resolve(0));
+    req.on('timeout', () => { req.destroy(); resolve(0); });
     req.end(body);
   });
+}
+const readInstance = file => { try { return JSON.parse(fs.readFileSync(file, 'utf8')); } catch { return null; } };
+
+// Second launch: give the request to the app that's already running. Resolves true if it took it.
+// If the running app is another copy (another folder, say an older version), it closes instead
+// and this launch waits for it to go, then resolves false so it starts as the app itself.
+async function handOver(request) {
+  const info = readInstance(INSTANCE);
+  if (!info) return false;
+  const answer = await post(info, request);
+  if (answer === 409) { log('another copy of Framecast was open: it closes so this one takes over'); await gone(info.pid); return false; }
+  return answer === 200;
+}
+
+// Only one Framecast at a time: the Beta and the normal app can be installed side by side, but two
+// open at once both drive Chrome into SteamVR and fight over the headset. So the one just started
+// asks the other to close (it is another folder, so it answers 409 and closes) and waits for it.
+async function closeOtherChannels() {
+  for (const other of Object.values(CHANNELS)) {
+    if (other.id === CHANNEL.id) continue;
+    const info = readInstance(path.join(process.env.LOCALAPPDATA || ROOT, other.data, 'instance.json'));
+    if (info && await post(info, null) === 409) { log(other.name, 'was open: it closes so only one Framecast runs'); await gone(info.pid); }
+  }
 }
 
 // Waits (up to 15 s) until the process with this id has ended.
@@ -132,4 +150,4 @@ function listenForExtension(onOpen) {
   return server;
 }
 
-module.exports = { handOver, listen, listenForExtension, extensionOrigin, rememberExtension, forgetInstance, EXT_PORT, PROTOCOL };
+module.exports = { handOver, closeOtherChannels, listen, listenForExtension, extensionOrigin, rememberExtension, forgetInstance, EXT_PORT, PROTOCOL };

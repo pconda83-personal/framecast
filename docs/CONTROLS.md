@@ -9,7 +9,7 @@ read by the app's helper, `app/buttons.js`) and **→ Google Chrome** (A, B, sti
 1. **The right hand alone runs the player.** Most people are right-handed; the left hand only adds extras.
 2. **One job per control, always.** A control never changes meaning with the video type (flat, 3D, 180°, 360°).
 3. **Every Chrome slot has a job,** including the ones the Steam Frame leaves empty by default. If you rebind a button in SteamVR, it just works.
-4. **You can always see what a button does:** labels on the controllers, a flash after each press, a first-time tip, a help card.
+4. **You can always see what a button does:** labels on the controllers, a flash after each press, a first-time tip. (The help card was dropped on 2026-12-05: the labels show every button.)
 
 ## What Chrome passes to the page
 
@@ -35,7 +35,7 @@ That's all: other buttons reach Framecast only if they're bound to one of these 
 | Slot | Steam Frame button | Job |
 |---|---|---|
 | Stick ←→ | Stick | Rotate the video 90° left / right (for phone videos filmed sideways). Remembered per video; the screen keeps a sensible size; reset doesn't undo it |
-| Stick ↑↓ | Stick | Bigger / smaller (zoom, or screen size) |
+| Stick ↑↓ | Stick | Larger / smaller screen (zoom, in 180° / 360°) |
 | Stick click | Stick | Reset (same as right) |
 | Trigger, grip | Trigger, grip | Same as right |
 
@@ -58,7 +58,7 @@ The menu still has every action: format, rotate, next and previous video, like, 
 1. **Labels on the controllers.** When the menu is open, small tags beside each button say what it does ("A ⏯", "B Hide", "Stick: skip · volume").
 2. **A flash after each press.** For example "⏸ Paused", "+10 s", "Volume 60%", "Menu hidden · B to show".
 3. **A first-time tip,** shown once: "A play/pause · B hide menu · stick skip and volume".
-4. **A help card** in the shape of the controllers, ending with: "Change these in SteamVR → Controller Bindings → Google Chrome."
+4. ~~A help card~~ dropped (2026-12-05): the labels on the controllers already show every button.
 5. **The site** lists each slot and its job, for people who rebind.
 
 ## To check on the headset
@@ -81,7 +81,7 @@ SteamVR → Settings → Controllers → Manage Controller Bindings → Google C
 | Y | Left lower button (B/Y) |
 | Menu ☰ | Right touchpad press |
 
-View ⧉ is not used: help is on More → Controls, and the labels on the controllers show each button's job.
+View ⧉ switches the labels on the controllers on and off.
 
 ## Headset experiment (2026-12-05): a helper app reads the extra buttons
 
@@ -101,5 +101,5 @@ So the plan changes:
 Every Frame button except Steam reaches Framecast through the helper, so these work out of the box:
 - **X** 👍 like, **Y** ♡ favourite, **D-pad** (← start again / twice: previous, → next, ↑↓ format).
 - **Menu ☰** (right): show / hide the menu; hold: the Leave VR menu (same as B).
-- **View ⧉** (left): show / hide the controls help.
+- **View ⧉** (left): the labels on the controllers, on / off (also in More).
 - **Bumpers:** not used yet.

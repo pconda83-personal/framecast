@@ -197,9 +197,13 @@ const CHECKS = {
   async slower(page) { await press(page, 'slower'); assert.equal((await peek(page)).rate, 0.75); await press(page, 'faster'); },
   async faster(page) { await press(page, 'faster'); assert.equal((await peek(page)).rate, 1.25); await press(page, 'slower'); },
   async subs(page) { await press(page, 'subs'); assert.equal((await peek(page)).subs, true); await press(page, 'subs'); assert.equal((await peek(page)).subs, false); },
-  async pin(page) { const p = (await peek(page)).pinned; await press(page, 'pin'); assert.equal((await peek(page)).pinned, !p); await press(page, 'pin'); },
-  async help(page) { await press(page, 'help'); assert.equal((await peek(page)).help, true); },
-  async helpclose(page) { await press(page, 'help'); await press(page, 'helpclose'); assert.equal((await peek(page)).help, false); },
+  async labels(page) {   // On / Off, remembered
+    const was = (await peek(page)).labels;
+    await press(page, 'labels');
+    assert.equal((await peek(page)).labels, !was);
+    assert.equal(await page.evaluate(() => localStorage.getItem('xrvpLabels')), was ? '0' : '1');
+    await press(page, 'labels');
+  },
   // Every format in the list: picking it sets it and closes the list.
   async formatList(page, ids) {
     for (const id of ids) {
@@ -215,12 +219,12 @@ const LEAVING = {
   apphome: ['home', 'fromvr'],
   chrome: ['chrome', undefined],
 };
-
+// Every id you can press in VR: the bar and each sheet.
 // Every id you can press in VR: the bar, each sheet, and the help card.
 async function allButtons(page) {
   return page.evaluate(() => {
     const X = window.__xrvp;
-    const ids = [...X.BUTTONS.map(b => b.id), ...Object.keys(X.SHEETS).flatMap(k => X.sheetItems(k).map(b => b.id)), 'pin', 'helpclose', 'bar'];
+    const ids = [...X.BUTTONS.map(b => b.id), ...Object.keys(X.SHEETS).flatMap(k => X.sheetItems(k).map(b => b.id)), 'labels', 'bar'];
     return [...new Set(ids)];
   });
 }
@@ -471,8 +475,10 @@ test('controls: the helper buttons (X, Y, ☰, ⧉, D-pad) do their jobs; the he
   await btn('like'); await btn('favourite'); await btn('next'); await settle(100);
   assert.equal((await calls(page, 'like')).length, 1); assert.equal((await calls(page, 'fav')).length, 1);
   assert.equal((await calls(page, 'next')).length, 1);
-  await btn('help'); await settle(50);
-  assert.equal((await peek(page)).help, true, '⧉: the controls card');
+  { const was = (await peek(page)).labels;
+    await btn('help'); await settle(50);
+    assert.equal((await peek(page)).labels, !was, '⧉: the labels on the controllers, on / off');
+    await btn('help'); await settle(50); }
   await hideMenu(page);
   await btn('menu'); await btn('menu', false); await settle(50);
   assert.equal((await peek(page)).menu, true, '☰: the menu');
@@ -480,5 +486,21 @@ test('controls: the helper buttons (X, Y, ☰, ⧉, D-pad) do their jobs; the he
   assert.equal((await peek(page)).sheet, 'leave', '☰ held: Leave VR');
   await page.evaluate(() => window.__session.end()); await settle(100);
   assert.deepEqual((await calls(page, 'buttons')).map(c => c[1]), ['on', 'off'], 'helper stopped with VR');
+  await page.close();
+});
+
+test("SteamVR takes the view right after VR starts: VR ends, says to restart SteamVR, logs that VR didn't load", { skip }, async () => {
+  const page = await startVR({ room: false });
+  await page.evaluate(() => {
+    window.__reports = [];
+    window.__xrvpError = (where, e) => window.__reports.push([where, e.message]);   // the error log
+    const app = window.__xrvpApp;
+    window.__xrvpApp = async (a, arg) => (a === 'vrcheck' ? 'Chrome lost the VR view right after starting' : app(a, arg));
+    window.__session.visibilityState = 'hidden';                    // SteamVR covers the player...
+    window.__session.dispatchEvent(new Event('visibilitychange'));  // ...and 3 s later its log is read
+  });
+  const err = await page.evaluate(() => window.__vrDone.then(e => e && e.message));
+  assert.match(err, /Restart SteamVR/);
+  assert.deepEqual(await page.evaluate(() => window.__reports), [["VR didn't load", err]]);
   await page.close();
 });

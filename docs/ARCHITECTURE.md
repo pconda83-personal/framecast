@@ -43,7 +43,7 @@ flowchart LR
   PAGE -- "WebXR" --> VR
   PAGE -- "buttons: __xrvpApp()" --> APP
   APP -. "every 12 h" .-> GH
-  APP -. "likes, Top picks" .-> LIKES
+  APP -. "likes, Top likes" .-> LIKES
 ```
 
 ### One click, step by step
@@ -136,7 +136,7 @@ flowchart LR
 | `app/library.js` | `library.json`: favourites, likes, History, settings, adult-site settings (PIN as a hash) and marks; the "up next" list in memory |
 | `app/video-key.js` | One key per video from any of its links, and "is this title the same video?" (used by the app and the home page) |
 | `app/thumbs.js` | Tile pictures: a small screenshot of each page you open (its video, or the whole page), kept on this PC |
-| `app/likes.js` | Sends likes to the anonymous like counter (`cloud/likes`) and reads the most liked for Top picks; online at framecast-likes.pconda83.workers.dev |
+| `app/likes.js` | Sends likes to the anonymous like counter (`cloud/likes`) and reads the most liked for Top likes; online at framecast-likes.pconda83.workers.dev |
 | `app/migrate.js` | Moves an old XR Video Player install's data over once (see `docs/RENAME.md`) |
 | `app/steamvr.js` | Show the SteamVR desktop view in the headset, or close the SteamVR menu (with SteamVR's own `vrcmd.exe`) |
 | `app/steamvr-log.js` | Copies SteamVR's own log lines about a VR start into `launcher.log` (`[steamvr]`) and names the problem when SteamVR takes the view away. See `docs/VR-LOG.md` |
@@ -153,7 +153,7 @@ flowchart LR
 | `page/renderer.js` | WebGL: the video as a screen or a 180°/360° sphere |
 | `page/controllers.js` | Your controllers, drawn in VR: the Steam Frame model, or simple shapes without it |
 | `app/controller-models.js` | Reads the Steam Frame controller models from your SteamVR install for the page |
-| `page/vr-menu.js` | The menu (with the Framecast logo), the format list, the help card and the labels pinned on the controllers |
+| `page/vr-menu.js` | The menu (with the Framecast logo), the format list and the labels beside the controller buttons |
 | `page/vr-log.js` | The VR player's log: start, visibility, timing each second, video stalls, a summary at the end. See `docs/VR-LOG.md` |
 | `page/ads.js` | Skips a YouTube ad as soon as YouTube shows its Skip button (the app presses it: the `skipad` action) |
 | `page/captions.js` | Subtitles in VR: the site's subtitles drawn under the picture; More → Subtitles flips the site's own switch |

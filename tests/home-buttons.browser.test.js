@@ -24,17 +24,22 @@ test.after(async () => { if (browser) await browser.close(); });
 
 // The pretend app: records every call, and answers like the real one (app/actions.js) so the page
 // shows everything: a newer version, an error to report, adult sites on with a PIN (or off: adultOff).
-function pretendApp({ adultOff = false, history = [], straight = false, mostliked = [], unlocked = false } = {}) {
+function pretendApp({ adultOff = false, history = [], straight = false, mostliked = [], unlocked = false, likes = [], favs = [] } = {}) {
   window.calls = [];
   const answers = {
     settings: { straight }, adult: adultOff ? { on: false, hasPin: false, sites: [] } : { on: true, unlocked, hasPin: true, sites: [] },
     update: { current: '1.1.0', channel: 'beta', checks: true, enabled: true, latest: { version: '1.2.0', url: 'https://github.com/o/r/releases/tag/v1.2.0', beta: false } },
     errors: [{ fp: 'f1', where: 'page', message: 'something broke', count: 1, last: '' }],
-    extsetup: 'C:\\Framecast\\extension', copyreport: 'ok', favs: [], history, likes: [], mostliked, recentliked: [], thumbs: {},
+    extsetup: 'C:\\Framecast\\extension', copyreport: 'ok', favs, history, likes, mostliked, recentliked: [], thumbs: {},
   };
   window.__xrvpApp = async (action, arg) => {
     window.calls.push([action, arg === undefined ? null : arg]);
     if (action === 'setsetting') return { straight: arg.value };
+    if (action === 'like') {   // like / take back, like the app's library does
+      const i = answers.likes.findIndex(l => l.url === arg.url);
+      i < 0 ? answers.likes.push(arg) : answers.likes.splice(i, 1);
+      return { on: i < 0 };
+    }
     return action in answers ? answers[action] : 'ok';
   };
   window.__xrvpClipboard = async () => 'https://example.com/watch?v=1';
@@ -156,12 +161,56 @@ test('a video tile has Like (👍) beside the heart, the same Like as in VR; a s
   await page.close();
 });
 
+test('Like and the heart fill in when on, so you can see what you liked or saved', { skip }, async () => {
+  const beach = { name: 'Beach 360', url: 'https://www.youtube.com/watch?v=ioVU8ZIrVl4' };
+  const page = await openHome('', { history: [beach], favs: [beach] });
+  const look = () => page.evaluate(() => {
+    const filled = b => b.querySelector('path').getAttribute('fill') !== 'none';
+    return { like: filled(document.querySelector('#homecont .likebtn')), fav: filled(document.querySelector('#homecont .heart:not(.likebtn)')) };
+  });
+  assert.deepEqual(await look(), { like: false, fav: true }, 'saved: a filled heart; not liked: an outlined thumb');
+  await page.evaluate(() => document.querySelector('#homecont .likebtn').click());
+  await page.waitForFunction(() => document.querySelector('#homecont .likebtn.on'));
+  assert.deepEqual(await look(), { like: true, fav: true }, 'liked: the thumb fills in');
+  await page.close();
+});
+
+test('App home uses the same Like and heart shapes as the VR player', () => {
+  const home = fs.readFileSync(START, 'utf8'), vr = fs.readFileSync(path.join(__dirname, '..', 'page', 'vr-menu.js'), 'utf8');
+  for (const name of ['like', 'likeon', 'fav']) {
+    const shape = src => (src.match(new RegExp(`[\\s{]${name}: '([^']+)'`)) || [])[1];
+    assert.ok(shape(home), `App home has ${name}`);
+    assert.equal(shape(home), shape(vr), `${name} is the same shape in both`);
+  }
+});
+
 test('with Go straight to VR on, Cast starts the video in VR: no Play in VR to press', { skip }, async () => {
   const page = await openHome('', { straight: true });
   await clickId(page, 'paste');
   const calls = await callsAfter(page, () => page.evaluate(() => document.querySelector('#f .btn:not(.alt)').click()));
   assert.deepEqual(calls.find(c => c[0] === 'play'), ['play', 'https://example.com/watch?v=1']);
   assert.ok(page.url().startsWith('file:'), 'the app opens it, not this page');
+  await page.close();
+});
+
+test('Recommended and Top likes are separate: our picks always, viewers’ likes only when there are some', { skip }, async () => {
+  const shelves = page => page.evaluate(() => ({
+    nav: [...document.querySelectorAll('nav [data-view]')].map(b => b.textContent.trim()),
+    rec: document.querySelectorAll('#homerec .tile').length, recPage: document.querySelectorAll('#vrrec .tile').length,
+    topHidden: document.getElementById('topshelf').hidden, top: [...document.querySelectorAll('#vrtop b')].map(b => b.textContent),
+    empty: document.querySelector('#vrtop .muted')?.textContent || '' }));
+  let page = await openHome('', { mostliked: [] });
+  let got = await shelves(page);
+  assert.deepEqual(got.nav.slice(0, 4), ['Home', 'Sites', 'Recommended', 'Top likes']);
+  assert.equal(got.rec, 3, 'home: 3 recommended');
+  assert.ok(got.recPage > 3, 'Recommended page: all of them');
+  assert.equal(got.topHidden, true, 'no likes yet: no Top likes shelf on Home');
+  assert.match(got.empty, /No likes yet/);
+  await page.close();
+  page = await openHome('', { mostliked: [{ title: 'Beach', url: 'https://www.youtube.com/watch?v=ioVU8ZIrVl4', count: 3, adult: false }] });
+  got = await shelves(page);
+  assert.equal(got.topHidden, false);
+  assert.deepEqual(got.top, ['Beach'], 'Top likes: only what viewers liked, not our picks');
   await page.close();
 });
 

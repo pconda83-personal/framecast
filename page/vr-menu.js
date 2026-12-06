@@ -1,4 +1,4 @@
-// page/vr-menu.js: the in-VR player, its sheets (More, Leave, Formats), the help card and the
+// page/vr-menu.js: the in-VR player, its sheets (More, Leave, Formats) and the
 // controller labels: drawing them, and what the pointer is on. The look follows design/prototype.
 // One part of the page script: page/index.js joins the parts, in order, into one function.
 
@@ -41,7 +41,8 @@
     if (!b.red && !b.white && (hover || !b.ghost || b.outline)) ctx.stroke();
     if (hover && b.white) { ctx.strokeStyle = 'rgba(255,255,255,.25)'; ctx.lineWidth = 12; ctx.stroke(); }
   }
-  // Line icons, drawn from 24x24 SVG paths (the same ones the prototype uses).
+  // Line icons, drawn from 24x24 SVG paths (the same ones the prototype uses). Like and Favourite
+  // are outlined when off and filled when on (likeon, favon); App home uses the same paths (app/start.html).
   const ICONS = {
     like: 'M7 10v11H4V10zM7 10l4-7a2 2 0 0 1 3 2l-1 5h6a2 2 0 0 1 2 2.3l-1.4 7A2 2 0 0 1 17.6 21H7',
     fav: 'M12 20s-7-4.5-9-9a4.5 4.5 0 0 1 9-3 4.5 4.5 0 0 1 9 3c-2 4.5-9 9-9 9z',
@@ -61,6 +62,7 @@
     play: 'M7 4 20 12 7 20z',
     pause: 'M7 4h3v16H7zM14 4h3v16h-3z',
     favon: 'M12 20s-7-4.5-9-9a4.5 4.5 0 0 1 9-3 4.5 4.5 0 0 1 9 3c-2 4.5-9 9-9 9z',
+    likeon: 'M7 10v11H4V10zM7 10l4-7a2 2 0 0 1 3 2l-1 5h6a2 2 0 0 1 2 2.3l-1.4 7A2 2 0 0 1 17.6 21H7z',
   };
   const paths = {};
   const path2d = d => paths[d] || (paths[d] = new Path2D(d));
@@ -163,7 +165,7 @@
       ctx.globalAlpha = off ? 0.35 : 1;
       face(ctx, b, off ? {} : s, b.r);
       const cx = b.x + b.w / 2, cy = b.y + b.h / 2, on = s.saved && s.saved[b.id];
-      if (b.id === 'like') icon(ctx, 'like', cx, cy, 42, on ? '#7fa6ff' : 'rgba(255,255,255,.75)');
+      if (b.id === 'like') icon(ctx, on ? 'likeon' : 'like', cx, cy, 42, on ? '#7fa6ff' : 'rgba(255,255,255,.75)');
       else if (b.id === 'fav') icon(ctx, on ? 'favon' : 'fav', cx, cy, 42, on ? '#ff5c6c' : 'rgba(255,255,255,.75)');
       else if (b.id === 'mode') {
         const m = MODES.find(m => m.id === s.modeId) || MODES[0];
@@ -205,8 +207,7 @@
       row('formats', 'Format', s => s.modeLabel, cx(2), 90, COL),
       stepper('slower', 'faster', 'Speed', s => `${s.rate || 1}×`, cx(2), 210, COL),
       row('subs', 'Subtitles', s => (s.subsOff ? 'None' : onOff(s.subs)), cx(2), 330, COL, { on: s => s.subs, off: s => s.subsOff }),
-      row('pin', 'Labels on controllers', s => (s.pinned ? 'Always' : 'With menu'), cx(0), 490, COL, { on: s => s.pinned }),
-      row('help', 'Controls', () => '?', cx(1), 490, COL),
+      row('labels', 'Labels on controllers', s => (s.labels ? 'On' : 'Off'), cx(0), 490, COL, { on: s => s.labels }),
     ] },
     leave: { w: 830, h: 440, title: 'Leave VR and go to…', note: 'video pauses', items: [
       { id: 'apphome', label: 'App home', x: 36, y: 110, w: 369, h: 180, r: 42, tile: true },
@@ -251,41 +252,12 @@
   }
   const sheetTarget = (kind, uv) => pick(sheetItems(kind), uv, SHEETS[kind].w, SHEETS[kind].h);
 
-  // ---------- the controls card (View ⧉, More → Controls, and the ❔ Controls button on the page) ----------
-  // The rows come from page/controls.js.
-  const HELP_ROWS = HELP_SECTIONS.flatMap(s => s.rows);   // the page's ❔ Controls list (page/panel.js)
-  const HELP_W = 1800, HELP_H = 860;
-  const PIN = { id: 'pin', x: HELP_W - 520, y: 44, w: 480, h: 90, r: 26, on: s => s.pinned };
-  function drawHelp(ctx, pinned) {
-    panel(ctx, HELP_W, HELP_H);
-    text(ctx, 'Controls', 50, 72, 50, WHITE, 700);
-    text(ctx, 'Click anywhere outside the buttons to close', 50, 116, 24, 'rgba(255,255,255,.5)', 500);
-    face(ctx, PIN, { pinned }, PIN.r);
-    icon(ctx, 'pin', PIN.x + 48, PIN.y + 45, 34, WHITE);
-    text(ctx, 'Labels on controllers', PIN.x + 84, PIN.y + 45, 28, WHITE);
-    text(ctx, pinned ? 'Always' : 'With menu', PIN.x + PIN.w - 28, PIN.y + 45, 24, pinned ? '#B9CEFF' : DIM, 600, 'right');
-    // Two columns: the right controller, then the left.
-    const colW = (HELP_W - 150) / 2, keyW = 150;
-    HELP_SECTIONS.forEach((sec, c) => {
-      const x = 50 + c * (colW + 50);
-      let y = 190;
-      text(ctx, sec.title.toUpperCase(), x, y, 20, 'rgba(255,255,255,.45)', 650);
-      y += 44;
-      for (const [k, v] of sec.rows) {
-        text(ctx, k, x, y, 27, WHITE, 650, 'left', keyW - 20);
-        text(ctx, v, x + keyW, y, 27, 'rgba(255,255,255,.8)', 500, 'left', colW - keyW);
-        ctx.fillStyle = 'rgba(255,255,255,.07)'; ctx.fillRect(x, y + 28, colW, 2);
-        y += 58;
-      }
-    });
-    text(ctx, HELP_NOTE, 50, HELP_H - 50, 24, 'rgba(255,255,255,.55)', 500, 'left', HELP_W - 100);
-  }
-  // On the help card: the labels switch, or anywhere else (closes it).
-  const helpTarget = uv => ({ id: pick([PIN], uv, HELP_W, HELP_H).id === 'pin' ? 'pin' : 'helpclose' });
+  // The page's ❔ Controls list (page/panel.js); the rows come from page/controls.js.
+  const HELP_ROWS = HELP_SECTIONS.flatMap(s => s.rows);
 
   // ---------- labels beside the controller buttons ----------
   // One small label per button (page/controls.js), floating beside the controller with a line to the
-  // button. Shown while the menu is open, or always (the switch on the help card).
+  // button. Shown always while Labels on controllers is On (More, or ⧉).
   const CALLOUT_W = 1000, CALLOUT_H = 104;
   // A blue key ("A") and what it does, on a dark pill; right: pill against the right edge (for labels
   // on the left of the left controller, so the line meets the pill's near end).
@@ -315,7 +287,7 @@
     text(ctx, words, TOAST_W / 2, TOAST_H / 2, 46, WHITE, 600, 'center', TOAST_W - 80);
   }
 
-  // Where the sheets and the help card float: just above the bar, facing you the same way.
+  // Where the sheets float: just above the bar, facing you the same way.
   // Leave lines up with the bar's right end (under it sits the ✕); the others are centred.
   const metres = MENU_W / 1.3;   // canvas pixels per metre (the bar is 1.3 m wide)
   function abovePanel(menu, W, H, right) {
@@ -323,5 +295,4 @@
     const side = right ? (menu.w - w) / 2 : 0;
     return { c: add(add(menu.c, menu.u, menu.h / 2 + 0.03 + h / 2), menu.r, side), r: menu.r, u: menu.u, n: menu.n, w, h };
   }
-  const helpPanel = menu => abovePanel(menu, HELP_W, HELP_H);
   const sheetPanel = (menu, kind) => abovePanel(menu, SHEETS[kind].w, SHEETS[kind].h, kind === 'leave');
