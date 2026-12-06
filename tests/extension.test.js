@@ -9,7 +9,7 @@ const vm = require('vm');
 // Loads the extension with a pretend Chrome. `time` and `file` are the page's video (whereYouAre);
 // `appOpen` whether the app answers; `reply` what answers on the app's port (another program there
 // answers something else).
-function loadExtension({ time = 0, file = '', frames = true, appOpen = true, reply = 'ok' } = {}) {
+function loadExtension({ time = 0, file = '', frames = true, probe = null, appOpen = true, reply = 'ok' } = {}) {
   const sent = [], tabs = [], helper = [];
   let click, message, installed;   // the toolbar button's, the messages' and install's handlers
   const store = {}, badge = {};
@@ -22,7 +22,7 @@ function loadExtension({ time = 0, file = '', frames = true, appOpen = true, rep
     contextMenus: { onClicked: { addListener() {} }, removeAll() {} },
     scripting: { executeScript: async ({ func, target }) => {
       if (target.allFrames && !frames) throw new Error('Cannot access contents of the frame');   // a frame from another site
-      return func.name === 'whereYouAre' ? [{ result: time || file ? { t: time, file, found: file ? 'file' : 'stream', area: 100 } : { t: 0, found: 'none' } }] : [];
+      return func.name === 'whereYouAre' ? [{ result: time || file ? { t: time, file, found: file ? 'file' : 'stream', area: 100 } : { t: 0, found: 'none', probe } }] : [];
     } },
     tabs: { create: t => tabs.push(t), update: async (id, t) => tabs.push(t), onRemoved: { addListener() {} } },
     storage: { session: { get: async k => ({ [k]: store[k] }), set: async o => Object.assign(store, o), remove: async k => { delete store[k]; } } },
@@ -72,6 +72,13 @@ test('a streamed video (no file): the page is sent with found: stream, for the a
   await ext.click(tab('https://a.com/watch'));
   assert.equal(ext.sent[0].found, 'stream');
   assert.equal(ext.sent[0].file, undefined);
+});
+
+test('no video element: the probe says what the player is made of (canvas, frames), for the app log', async () => {
+  const ext = loadExtension({ probe: { canvases: 1, canvasArea: 900, page: 1000, frames: ['player.example.com'], top: true } });
+  await ext.click(tab('https://a.com/watch'));
+  assert.equal(ext.sent[0].found, 'none');
+  assert.equal(ext.sent[0].probe, 'canvas 90% of the page | 1 frame read | frames: player.example.com');
 });
 
 test('no video on the page: the page is still sent, with no time', async () => {

@@ -24,10 +24,20 @@ const log = (tab, what, details = {}) => console.info(`[Framecast] #${(tab && ta
 // (not a stream): the app plays that if the page hits a robot check in Framecast's window, which you
 // already passed here. found: 'file', 'stream' (pieces, no file to pass on) or 'none'.
 function whereYouAre() {
-  const all = [...document.querySelectorAll('video')].map(v => ({ v, area: v.clientWidth * v.clientHeight }));
+  // Videos inside the page's own components (open shadow roots) count too.
+  const videos = [...document.querySelectorAll('video')];
+  const walk = root => root.querySelectorAll('*').forEach(el => { if (el.shadowRoot) { videos.push(...el.shadowRoot.querySelectorAll('video')); walk(el.shadowRoot); } });
+  walk(document);
+  const all = videos.map(v => ({ v, area: v.clientWidth * v.clientHeight }));
   all.sort((a, b) => (!b.v.paused - !a.v.paused) || b.area - a.area);
   const main = all[0] && all[0].v;
-  if (!main) return { t: 0, found: 'none' };
+  if (!main) {
+    // No video element: what the player is made of instead, for the app's log (a probe: a player that
+    // draws a hidden video onto a 3D canvas needs casting from your Computer Browser).
+    const canvases = [...document.querySelectorAll('canvas')].map(c => c.clientWidth * c.clientHeight).sort((a, b) => b - a);
+    const frames = [...document.querySelectorAll('iframe')].map(f => { try { return new URL(f.src).hostname; } catch { return ''; } }).filter(Boolean);
+    return { t: 0, found: 'none', probe: { canvases: canvases.length, canvasArea: canvases[0] || 0, page: innerWidth * innerHeight, frames, top: window === top } };
+  }
   main.pause();
   const src = main.currentSrc || '';
   const file = /^https?:/.test(src) ? src : '';
@@ -36,15 +46,27 @@ function whereYouAre() {
 // Every frame the button may read, else just the page itself (a frame from another site can make
 // the all-frames read fail). found 'unreadable': Chrome let the extension read neither.
 async function videoOn(tab) {
+  let framesFailed = false;
   for (const target of [{ tabId: tab.id, allFrames: true }, { tabId: tab.id }]) {
     try {
       const res = await chrome.scripting.executeScript({ target, func: whereYouAre });
       const videos = res.map(r => r.result).filter(r => r && r.area);   // the biggest video in any frame
       videos.sort((a, b) => b.area - a.area);
-      return videos[0] || { t: 0, found: 'none' };
-    } catch (e) { log(tab, 'could not read the page', { frames: !!target.allFrames, why: e.message }); }
+      if (videos[0]) return videos[0];
+      return { t: 0, found: 'none', probe: probeLine(res.map(r => r.result && r.result.probe).filter(Boolean), framesFailed) };
+    } catch (e) { framesFailed = true; log(tab, 'could not read the page', { frames: !!target.allFrames, why: e.message }); }
   }
   return { t: 0, found: 'unreadable' };
+}
+// The probe as one short line: e.g. "canvas 92% of the page | 2 frames read | frames: player.x.com".
+function probeLine(probes, framesFailed) {
+  const top = probes.find(p => p.top) || probes[0];
+  if (!top) return '';
+  const biggest = Math.max(0, ...probes.map(p => p.page ? p.canvasArea / p.page : 0));
+  const hosts = [...new Set(probes.flatMap(p => p.frames))].slice(0, 4);
+  return [biggest ? 'canvas ' + Math.round(biggest * 100) + '% of the page' : 'no canvas',
+    probes.length + ' frame' + (probes.length === 1 ? '' : 's') + ' read' + (framesFailed ? ' (other frames not readable)' : ''),
+    hosts.length ? 'frames: ' + hosts.join(', ') : 'no frames'].join(' | ');
 }
 
 // Sends the request straight to the open app (a private port on this PC). If the app isn't open
@@ -85,9 +107,9 @@ async function openInFramecast(tab, link) {
   if (link && isWeb(link)) return done(tab, await send(tab, { kind: 'page', url: link }));
   if (!isWeb(tab.url)) return done(tab, await send(tab, { kind: 'home' }), 'home');
   await clearNotice(tab);
-  const { t, file, found } = await videoOn(tab);
-  log(tab, 'video on the page', { found, at: t });
-  return done(tab, await send(tab, { kind: 'page', url: tab.url, t: t ? t.toFixed(1) : undefined, title: tab.title, file: file || undefined, found }));
+  const { t, file, found, probe } = await videoOn(tab);
+  log(tab, 'video on the page', { found, at: t, probe });
+  return done(tab, await send(tab, { kind: 'page', url: tab.url, t: t ? t.toFixed(1) : undefined, title: tab.title, file: file || undefined, found, probe: probe || undefined }));
 }
 const home = tab => send(tab, { kind: 'home' }).then(sent => done(tab, sent, 'home'));
 
