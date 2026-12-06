@@ -16,13 +16,13 @@
       { key: 'A', part: 'button_a', does: 'Play / pause' },
       { key: 'Stick', part: 'thumbstick', does: '↑↓ volume · ←→ 10 s · click: reset view' },
       { key: '☰', part: 'button_menu', does: 'Show / hide menu · hold: leave VR' },
-      { key: 'Bumper', part: 'bumper', does: 'Passthrough on / off' },
+      { key: 'Bumper', part: 'bumper', does: 'Background passthrough on / off' },
       ...POINT,
     ],
     left: [
       { key: 'D-pad', part: 'dpad', does: '← start over (twice: previous) · → next · ↑↓ format' },
       { key: 'Stick', part: 'thumbstick', does: '↑↓ larger / smaller screen · ←→ turn 90° · click: reset' },
-      { key: 'Bumper', part: 'bumper', does: 'Labels on / off' },
+      { key: 'Bumper', part: 'bumper', does: 'Full passthrough: hide / show video' },
       ...POINT,
     ],
   };
@@ -33,7 +33,7 @@
   const PAD = { A: 4, B: 5, STICK: 3 };
   // The extra buttons, from the app's helper (app/buttons.js, app/vr-input/actions.json): its action
   // name -> the player's.
-  const HELPER_ACTIONS = { like: 'like', favourite: 'fav', menu: 'menuhold', labels: 'labels', passthrough: 'room', restart: 'prev', next: 'next', formatnext: 'mode', formatprev: 'modeprev' };
+  const HELPER_ACTIONS = { like: 'like', favourite: 'fav', menu: 'menuhold', passthrough: 'room', fullpassthrough: 'see', restart: 'prev', next: 'next', formatnext: 'mode', formatprev: 'modeprev' };
 
   // Holding B or ☰ this long opens the Leave VR menu; a shorter press shows / hides the menu.
   const HOLD_MS = 800;

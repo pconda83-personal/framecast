@@ -282,12 +282,15 @@
       else if (id === 'subs') captions.toggle();             // the site's own subtitles switch
       else if (id === 'slower' || id === 'faster') video.playbackRate = Math.min(2, Math.max(0.5, video.playbackRate + (id === 'faster' ? 0.25 : -0.25)));
       else if (id === 'labels') { labelsOn = !labelsOn; localStorage.setItem('xrvpLabels', labelsOn ? '1' : '0'); say(labelsOn ? 'Labels on' : 'Labels off'); }
-      else if (id === 'room' && canSee) {   // your room around the video (right bumper, or Room in More)
+      else if (id === 'room' && canSee) {   // background passthrough: your room behind the video (right bumper, or Room in More)
         view.room = !view.room; localStorage.setItem('xrvpRoom', view.room ? '1' : '0');
-        if (quiet) say(view.room ? 'Passthrough on' : 'Passthrough off');
+        if (quiet) say(view.room ? 'Background passthrough on' : 'Background passthrough off');
       }
-      else if (id === 'see' && canSee) view.see = !view.see;
-      else if (id === 'room' && quiet && !canSwitch) say("Passthrough isn't available on this headset");   // right bumper
+      else if (id === 'see' && canSee) {   // full passthrough: the video hidden (left bumper, or Passthrough in More)
+        view.see = !view.see;
+        if (quiet) say(view.see ? 'Full passthrough: video hidden' : 'Video back');
+      }
+      else if ((id === 'room' || id === 'see') && quiet && !canSwitch) say("Passthrough isn't available on this headset");   // the bumpers
       // In plain VR: restart VR see-through, with Room or Passthrough on (pressing a VR button counts
       // as a click, so Chrome lets VR start again). The video carries on from where it is.
       else if ((id === 'room' || id === 'see') && canSwitch) {
@@ -446,7 +449,7 @@
     // The extra buttons, from the app's helper (app/buttons.js): action name, pressed or let go.
     window.__xrvp.onButton = (action, down) => {
       if (!active) return;
-      if (action === 'labels' || action === 'passthrough') st.bumperAt = performance.now();   // see the click handler
+      if (action === 'passthrough' || action === 'fullpassthrough') st.bumperAt = performance.now();   // see the click handler
       const id = HELPER_ACTIONS[action];
       if (!id) return vlog('control: unknown button action', action);
       if (id === 'menuhold') return holdButton('☰', down, performance.now());

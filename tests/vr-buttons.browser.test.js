@@ -475,20 +475,20 @@ test('controls: the helper buttons (X, Y, ☰, bumpers, D-pad) do their jobs; th
   await btn('like'); await btn('favourite'); await btn('next'); await settle(100);
   assert.equal((await calls(page, 'like')).length, 1); assert.equal((await calls(page, 'fav')).length, 1);
   assert.equal((await calls(page, 'next')).length, 1);
-  { const was = (await peek(page)).labels;
-    await btn('labels'); await settle(50);
-    assert.equal((await peek(page)).labels, !was, 'left bumper: the labels on the controllers, on / off');
-    assert.equal((await peek(page)).flash, was ? 'Labels off' : 'Labels on', 'says so');
-    await btn('labels'); await settle(50); }
   { const was = (await peek(page)).room;
     await btn('passthrough'); await settle(50);
     assert.equal((await peek(page)).room, !was, 'right bumper: passthrough around the video, on / off');
-    assert.equal((await peek(page)).flash, was ? 'Passthrough off' : 'Passthrough on', 'says so');
+    assert.equal((await peek(page)).flash, was ? 'Background passthrough off' : 'Background passthrough on', 'says so');
     const menu = (await peek(page)).menu;
     await page.evaluate(() => window.__session.dispatchEvent(Object.assign(new Event('select'), { inputSource: window.__session.inputSources[0] })));   // Chrome's click that comes with it
     await settle(50);
     assert.equal((await peek(page)).menu, menu, "the click Chrome adds to a bumper press doesn't show or hide the menu");
     await btn('passthrough'); await settle(50); }
+  { const was = (await peek(page)).see;
+    await btn('fullpassthrough'); await settle(50);
+    assert.equal((await peek(page)).see, !was, 'left bumper: full passthrough, the video hidden / shown');
+    assert.equal((await peek(page)).flash, was ? 'Video back' : 'Full passthrough: video hidden', 'says so');
+    await btn('fullpassthrough'); await settle(50); }
   await hideMenu(page);
   await btn('menu'); await btn('menu', false); await settle(50);
   assert.equal((await peek(page)).menu, true, '☰: the menu');

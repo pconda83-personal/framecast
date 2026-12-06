@@ -49,12 +49,12 @@ const ICONS = {
   fav: 'M12 20s-7-4.5-9-9a4.5 4.5 0 0 1 9-3 4.5 4.5 0 0 1 9 3c-2 4.5-9 9-9 9z',
 };
 const LABELS = {
-  R: { trigger: ['Point and click', ''], bumper: ['Passthrough on / off', ''], y: ['Favourite', '', 'fav'], x: ['Like', '', 'like'], b: ['Show / hide menu', 'hold: leave VR'],
+  R: { trigger: ['Point and click', ''], bumper: ['Background passthrough', ''], y: ['Favourite', '', 'fav'], x: ['Like', '', 'like'], b: ['Show / hide menu', 'hold: leave VR'],
     a: ['Play / pause', ''], menu: ['Show / hide menu', 'hold: leave VR'],
     stick: { up: '🔊 Volume up', down: '🔉 Volume down', left: '⏪ 10 s', right: '10 s ⏩', click: ['Reset view', 'Click stick'] },
     grip: ['Hold to look around', 'grips'] },
   L: { trigger: ['Point and click', ''], dup: ['↑ Next format', ''], ddown: ['↓ Previous format', ''], dleft: ['← Start over', 'twice: previous video'], dright: ['→ Next video', ''],
-    bumper: ['Labels on / off', ''], stick: { up: 'Larger screen', down: 'Smaller screen', left: '⟲ Turn 90°', right: '⟳ Turn 90°', click: ['Reset view', 'Click stick'] }, grip: ['Hold to look around', 'grips'] },
+    bumper: ['Full passthrough', 'hide / show video'], stick: { up: 'Larger screen', down: 'Smaller screen', left: '⟲ Turn 90°', right: '⟳ Turn 90°', click: ['Reset view', 'Click stick'] }, grip: ['Hold to look around', 'grips'] },
 };
 
 // Runs in the page: draw both controllers with lighting, and report where each button landed.

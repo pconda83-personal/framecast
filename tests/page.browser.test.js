@@ -369,7 +369,7 @@ test('the labels beside a controller: no two lines ever cross', { skip }, async 
   await page.close();
 });
 
-test("one controls table for the labels, the page's Controls list and the helper; the bumpers: labels and passthrough", { skip }, async () => {
+test("one controls table for the labels, the page's Controls list and the helper; the bumpers: the two passthroughs", { skip }, async () => {
   const page = await open('/blank');
   const actions = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'app', 'vr-input', 'actions.json'), 'utf8'))
     .actions.map(a => a.name.split('/').pop());
@@ -378,7 +378,8 @@ test("one controls table for the labels, the page's Controls list and the helper
     const c = document.createElement('canvas'); c.width = CALLOUT_W; c.height = CALLOUT_H;
     drawCallout(c.getContext('2d'), 'A', 'Play / pause', false);   // draws without failing
     return {
-      bumpers: [HELPER_ACTIONS.labels, HELPER_ACTIONS.passthrough],
+      bumpers: [HELPER_ACTIONS.fullpassthrough, HELPER_ACTIONS.passthrough],
+      view: HELPER_ACTIONS.help || HELPER_ACTIONS.labels,
       titles: HELP_SECTIONS.map(s => s.title),
       rightKeys: CONTROLS.right.map(c => c.key),
       leftKeys: CONTROLS.left.map(c => c.key),
@@ -386,7 +387,8 @@ test("one controls table for the labels, the page's Controls list and the helper
       parts: [...new Set(Object.values(CONTROLS).flat().map(c => c.part))].sort(),
     };
   }, actions);
-  assert.deepEqual(got.bumpers, ['labels', 'room'], 'left bumper: labels on / off; right bumper: passthrough (Room)');
+  assert.deepEqual(got.bumpers, ['see', 'room'], 'left bumper: full passthrough; right bumper: background passthrough (Room)');
+  assert.equal(got.view, undefined, "⧉ is SteamVR's (its own passthrough): Framecast gives it no job");
   assert.deepEqual(got.titles, ['Right controller', 'Left controller']);
   assert.deepEqual(got.rightKeys, ['Y', 'B', 'X', 'A', 'Stick', '☰', 'Bumper', 'Trigger', 'Grip']);
   assert.deepEqual(got.leftKeys, ['D-pad', 'Stick', 'Bumper', 'Trigger', 'Grip']);

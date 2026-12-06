@@ -28,7 +28,7 @@ That's all: other buttons reach Framecast only if they're bound to one of these 
 | Stick ↑↓ | Stick | Volume |
 | Stick click | Stick | Reset: face front, normal size and tilt |
 | Trigger | Trigger | Point and click; with the menu hidden, show it |
-| Bumper | Bumper | Passthrough: your room around the video, or none (as Room in More). The first time in a video that started without it, VR restarts see-through (a blink) |
+| Bumper | Bumper | Background passthrough: your room behind the video, or none (as Room in More). The first time in a video that started without it, VR restarts see-through (a blink) |
 | Grip (hold and move) | Grip | Drag: look around, or move the screen |
 
 ### Left hand (works out of the box)
@@ -38,7 +38,7 @@ That's all: other buttons reach Framecast only if they're bound to one of these 
 | Stick ←→ | Stick | Rotate the video 90° left / right (for phone videos filmed sideways). Remembered per video; the screen keeps a sensible size; reset doesn't undo it |
 | Stick ↑↓ | Stick | Larger / smaller screen (zoom, in 180° / 360°) |
 | Stick click | Stick | Reset (same as right) |
-| Bumper | Bumper | The labels on the controllers, on / off (also in More) |
+| Bumper | Bumper | Full passthrough: the video hides and you see only your room; again: the video is back (as Passthrough in More) |
 | Trigger, grip | Trigger, grip | Same as right |
 
 ### Empty by default: bind in SteamVR to use
@@ -83,7 +83,7 @@ SteamVR → Settings → Controllers → Manage Controller Bindings → Google C
 | Y | Left lower button (B/Y) |
 | Menu ☰ | Right touchpad press |
 
-The left bumper switches the labels on the controllers on and off; View ⧉ has no job (since 2026-12-05).
+The labels on the controllers: More → Labels on controllers. View ⧉ is SteamVR's own passthrough and Framecast leaves it alone: in a headset test (Beta 43) a ⧉ bound to Framecast still ended VR, because SteamVR acted on it too (2026-12-05).
 
 ## Headset experiment (2026-12-05): a helper app reads the extra buttons
 
@@ -103,5 +103,5 @@ So the plan changes:
 Every Frame button except Steam reaches Framecast through the helper, so these work out of the box:
 - **X** 👍 like, **Y** ♡ favourite, **D-pad** (← start again / twice: previous, → next, ↑↓ format).
 - **Menu ☰** (right): show / hide the menu; hold: the Leave VR menu (same as B).
-- **View ⧉** (left): the labels on the controllers, on / off (also in More). *Changed 2026-12-05: moved to the left bumper; ⧉ has no job.*
-- **Bumpers:** *since 2026-12-05:* left: labels on / off; right: passthrough around the video, on / off.
+- **View ⧉** (left): the labels on the controllers, on / off (also in More). *Changed 2026-12-05: ⧉ is SteamVR's (it ended VR even when bound to Framecast); labels only in More.*
+- **Bumpers:** *since 2026-12-05:* left: full passthrough (the video hidden); right: background passthrough (your room behind the video).
