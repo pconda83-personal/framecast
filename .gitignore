@@ -20,3 +20,6 @@ scripts/site-controllers/valve/
 
 # Site check raw results (scripts/site-check): the report is docs/SITE-CHECK.md
 scripts/site-check/site-check.json
+
+# CI writes the test run here; it must not end up in the release ZIP
+test-output.txt
