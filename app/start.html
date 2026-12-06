@@ -81,6 +81,8 @@
              font-size: 12px; font-weight: 700; }   /* on 18+ videos (Most liked, while adult sites are on) */
   .likebtn { right: 46px; }          /* Like beside the heart, on video tiles (not sites) */
   .likebtn.on { color: #7FA6FF; }
+  .privbtn { right: 84px; }          /* Private (a lock) beside Like, on video tiles */
+  .privbtn.on { color: #FFB224; }
   /* The browser-button banner: one line, with Add to Chrome and ✕ */
   .banner { display: flex; align-items: center; gap: 14px; padding: 12px 14px 12px 16px; }
   .banner .ic { width: 34px; height: 34px; border-radius: 10px; background: rgba(62,123,250,.2); color: var(--acc); display: flex; align-items: center; justify-content: center; flex: none; }
@@ -335,8 +337,10 @@
     like: 'M7 10v11H4V10zM7 10l4-7a2 2 0 0 1 3 2l-1 5h6a2 2 0 0 1 2 2.3l-1.4 7A2 2 0 0 1 17.6 21H7',
     likeon: 'M7 10v11H4V10zM7 10l4-7a2 2 0 0 1 3 2l-1 5h6a2 2 0 0 1 2 2.3l-1.4 7A2 2 0 0 1 17.6 21H7z',
     fav: 'M12 20s-7-4.5-9-9a4.5 4.5 0 0 1 9-3 4.5 4.5 0 0 1 9 3c-2 4.5-9 9-9 9z',
+    private: 'M5 11h14v10H5z',   // a lock's body (its shackle: LOCK_TOP, never filled)
   };
-  const iconSvg = (kind, on) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICON_PATHS[on && kind === 'like' ? 'likeon' : kind]}" fill="${on ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+  const LOCK_TOP = '<path d="M8 11V7a4 4 0 0 1 8 0v4" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>';
+  const iconSvg = (kind, on) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICON_PATHS[on && kind === 'like' ? 'likeon' : kind]}" fill="${on ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>${kind === 'private' ? LOCK_TOP : ''}</svg>`;
 
   // Favourites: sites and videos you hearted, as [{ name, url }]. In the app they live in its library
   // (app/library.js), shared with the player's ♡; opened on its own, this page keeps them itself.
@@ -430,12 +434,13 @@
       like.addEventListener('click', async e => { e.preventDefault(); e.stopPropagation(); await app('like', { name, url }); loadFavs(); });
       a.append(like);
     }
-    // A video's own 18+ mark (a video on a site that isn't all adult, like YouTube): "18+" marks it;
-    // "Not 18+" (seen only while adult sites are on) takes your mark off.
+    // Private (the lock, beside Like and the heart): hides the video until private videos are on.
+    // Filled while it's private (seen only while private videos are on); pressing it then undoes it.
     if (app && !isSite) {
       const marked = markedVideo(url);
-      const m = Object.assign(document.createElement('button'), { className: 'mark', textContent: marked ? 'Not private' : 'Private',
-        title: marked ? 'Not private: show it in every list again' : 'Make this video private' });
+      const m = Object.assign(document.createElement('button'), { className: 'heart privbtn' + (marked ? ' on' : ''), innerHTML: iconSvg('private', marked),
+        title: marked ? 'Private: tap to show it in every list again' : 'Make private' });
+      m.setAttribute('aria-pressed', String(marked));
       m.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); marked ? app('markadultvideo', { name, url, on: false }).then(loadAdult) : confirmMarkVideo(name, url); });
       a.append(m);
     }

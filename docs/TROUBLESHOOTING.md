@@ -90,7 +90,7 @@ window to use the site's VR mode.
 ## Private videos
 
 ### A video shows in my lists that I want hidden
-Make it private: **Private** on its tile in App home, **Make this video private** in the panel,
+Make it private: the **lock** beside 👍 and ♡ on its tile in App home, **Make this video private** in the panel,
 or **More → Private video** in VR. Private videos show only when you turn on **Settings →
 Private videos** with your PIN.
 

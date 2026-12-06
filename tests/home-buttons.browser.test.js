@@ -281,7 +281,7 @@ test('Private: a video you make private leaves every list until private videos a
   // Off: the Private button on a tile asks first, then tells the app.
   let page = await openHome('', { history: [beach, alps] });
   assert.deepEqual(await history(), ['Alps', 'Beach']);
-  await page.evaluate(() => [...document.querySelectorAll('#histlist .tile')].find(t => t.textContent.includes('Beach')).querySelector('.mark').click());
+  await page.evaluate(() => [...document.querySelectorAll('#histlist .tile')].find(t => t.textContent.includes('Beach')).querySelector('.privbtn').click());
   assert.equal(await page.evaluate(() => document.getElementById('dlgtitle').textContent), 'Make this video private?');
   const calls = await callsAfter(page, () => page.evaluate(() => [...document.querySelectorAll('#dlgacts button')].find(b => b.textContent === 'Make private').click()));
   assert.deepEqual(calls[0], ['markadultvideo', { name: 'Beach', url: beach.url }]);
@@ -294,7 +294,7 @@ test('Private: a video you make private leaves every list until private videos a
   page = await openHome('', { history: [beach, alps], videos: ['youtube:ioVU8ZIrVl4'], unlocked: true });
   await page.evaluate(() => document.querySelector('#history .adultfilter [data-only18="1"]').click());
   assert.deepEqual(await history(), ['Beach']);
-  const undo = await callsAfter(page, () => page.evaluate(() => document.querySelector('#histlist .tile .mark').click()));
+  const undo = await callsAfter(page, () => page.evaluate(() => document.querySelector('#histlist .tile .privbtn.on').click()));
   assert.deepEqual(undo[0], ['markadultvideo', { name: 'Beach', url: beach.url, on: false }]);
   await page.close();
 });
