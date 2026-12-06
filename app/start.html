@@ -96,8 +96,7 @@
   .mark { position: absolute; top: 8px; left: 8px; height: 30px; padding: 0 9px; border-radius: 999px; border: 0; cursor: pointer;
           background: rgba(0,0,0,.45); color: #fff; font-size: 12px; font-weight: 700; opacity: 0; }
   .tile:hover .mark { opacity: 1; }
-  .mark.rm { left: auto; right: 84px; }
-  .addsite input { display: block; width: 100%; box-sizing: border-box; margin: 6px 0; padding: 9px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--glass); color: var(--t1); font: inherit; }   /* Remove, on a site you added (beside Like and the heart) */
+  .addsite input { display: block; width: 100%; box-sizing: border-box; margin: 6px 0; padding: 9px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--glass); color: var(--t1); font: inherit; }   /* Sites → Add a site: name and address */
 
   /* Dialogs: the 18+ agreement, PIN entry, Mark as 18+ */
   dialog { border: 1px solid var(--line); border-radius: 20px; padding: 22px; max-width: 420px; background: var(--bg); color: var(--t1); }
@@ -408,7 +407,7 @@
   // One tile: a YouTube video shows its own thumbnail; a site shows its first letter on a colour.
   // list: the addresses of the row it sits in, so the player's ⏮ / ⏭ can move along that row.
   const COLOURS = ['#1E3A8A', '#0F766E', '#7C3AED', '#B45309', '#BE123C', '#0E7490'];
-  // mark: 'mark' adds a "Mark as 18+" button, 'unmark' a "Not 18+" one (Sites view only).
+  // mark: 'site' for a site tile (Sites view), 'mine' for one you added (it gets Remove).
   // Pictures the app took of pages you opened (app/thumbs.js), asked for in one go per screen draw.
   let wantPics = [];
   function askPicture(url, el) {
@@ -460,26 +459,25 @@
       like.addEventListener('click', async e => { e.preventDefault(); e.stopPropagation(); await app('like', { name, url }); loadFavs(); });
       a.append(like);
     }
-    // Private (the lock, beside Like and the heart): hides the video until private videos are on.
-    // Filled while it's private (seen only while private videos are on); pressing it then undoes it.
-    if (app && !isSite) {
-      const marked = markedVideo(url);
+    // Private (the lock, beside Like and the heart), on videos and sites: hides it until private
+    // videos are on. Filled while it's private (seen only then); pressing it then undoes it.
+    // A video is marked on its own; a site is marked by its address (all of it), and goes to Private sites.
+    if (app) {
+      const marked = isSite ? adultState.sites.some(x => x.host === hostOf(url)) : markedVideo(url);
       const m = Object.assign(document.createElement('button'), { className: 'heart privbtn' + (marked ? ' on' : ''), innerHTML: iconSvg('private', marked),
-        title: marked ? 'Private: tap to show it in every list again' : 'Make private' });
+        title: marked ? 'Private: tap to show it in every list again' : isSite ? 'Make this site private' : 'Make private' });
       m.setAttribute('aria-pressed', String(marked));
-      m.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); marked ? app('markadultvideo', { name, url, on: false }).then(loadAdult) : confirmMarkVideo(name, url); });
+      m.addEventListener('click', e => {
+        e.preventDefault(); e.stopPropagation();
+        if (isSite) marked ? app('unmarkadult', hostOf(url)).then(loadAdult) : confirmMark(name, url);
+        else marked ? app('markadultvideo', { name, url, on: false }).then(loadAdult) : confirmMarkVideo(name, url);
+      });
       a.append(m);
     }
     if (mark === 'mine' && app) {   // a site you added: Remove takes it off My sites
-      const r = Object.assign(document.createElement('button'), { className: 'mark rm', textContent: 'Remove', title: 'Take it off My sites' });
+      const r = Object.assign(document.createElement('button'), { className: 'mark', textContent: 'Remove', title: 'Take it off My sites' });
       r.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); app('mysite', { name, url, on: false }).then(loadFavs); });
       a.append(r);
-    }
-    if (mark && app) {
-      const m = Object.assign(document.createElement('button'), { className: 'mark', textContent: mark !== 'unmark' ? 'Private' : 'Not private',
-        title: mark !== 'unmark' ? 'Make this site private' : 'Not private: show it in Sites again' });
-      m.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); mark !== 'unmark' ? confirmMark(name, url) : app('unmarkadult', hostOf(url)).then(loadAdult); });
-      a.append(m);
     }
     return a;
   }
@@ -512,15 +510,16 @@
     // Liked videos the app knows are private (app/likes.js), as well as the ones isAdult knows
     privateKeys = new Set([...mostLiked, ...recentlyLiked].filter(v => v.adult).map(v => videoKey(v.url)));
     $('adultsites').textContent = '';
-    if (adultState.unlocked && adultState.sites.length) {   // sites you made private: their own group, under Sites
+    if (adultState.unlocked) {   // Private sites: their own section under Sites, only while Show private is on
       const urls = adultState.sites.map(x => x.url), g = document.createElement('div');
-      g.className = 'grid'; g.append(...adultState.sites.map(x => tile(x.name, x.url, urls, 'unmark')));
-      $('adultsites').append(Object.assign(document.createElement('p'), { className: 'group', textContent: 'Private' }), g);
+      g.className = 'grid'; g.append(...adultState.sites.map(x => tile(x.name, x.url, urls, 'site')));
+      $('adultsites').append(Object.assign(document.createElement('p'), { className: 'group', textContent: '🔒 Private sites' }),
+        urls.length ? g : empty('None yet. Press the lock on a site to make it private.')[0]);
     }
     // Most liked holds sites and videos: sites go to Sites (Most liked sites), videos everywhere else
     const liked = mostLiked.filter(v => !isSiteUrl(v.url)).map(v => [v.title, v.url]);
     fillGroups('mysites', [{ group: 'My sites', items: mySites.map(x => [x.name, x.url]) }], 'mine');
-    fillGroups('vrsites', [{ group: 'Most liked sites', items: mostLiked.filter(v => isSiteUrl(v.url)).map(v => [v.title, v.url]) }, ...VR_SITES], 'mark');
+    fillGroups('vrsites', [{ group: 'Most liked sites', items: mostLiked.filter(v => isSiteUrl(v.url)).map(v => [v.title, v.url]) }, ...VR_SITES], 'site');
     // Recommended: our picks, then what viewers liked that's private (there's no hand-picked private list)
     fillGroups('vrrec', [...VR_TOP, { group: 'Private · most liked by viewers', items: liked.filter(([, u]) => isPrivate(u)) }]);
     fillGroups('vrtop', [{ group: 'Most liked', items: liked }]);

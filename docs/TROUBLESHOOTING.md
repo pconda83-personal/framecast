@@ -94,8 +94,12 @@ Make it private: the **lock** beside 👍 and ♡ on its tile in App home, **Mak
 or **More → Private video** in VR. Private videos show only when you turn on **Show private** in
 the left menu (or **Settings → Private videos**) with your PIN.
 
-### I turned on Show private but Home has no private videos
-That's on purpose: Home only ever shows public videos. Find private ones in **Top likes**,
+### A site shows in my lists that I want hidden
+Press the **lock** on its tile in **Sites**. It moves to **Private sites** (under Sites), shown only
+while **Show private** is on. Press the lock there again to make it public.
+
+### I turned on Show private but Home has no private videos or sites
+That's on purpose: Home only ever shows public videos and sites. Find private ones in **Top likes**,
 **History** and **Favourites**, marked **Private**. Turn on **Only private** under Show private to see
 nothing else.
 

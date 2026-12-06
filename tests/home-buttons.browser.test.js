@@ -231,8 +231,33 @@ test('Add a site: it goes in My sites at the top of Sites; Remove takes it off',
   await page.close();
   page = await openHome('', { mysites: [{ name: 'My channel', url: 'https://example.com/vr' }] });
   assert.equal(await page.evaluate(() => document.querySelector('#mysites .group').textContent), 'My sites');
-  const rm = await callsAfter(page, () => page.evaluate(() => document.querySelector('#mysites .mark.rm').click()));
+  const rm = await callsAfter(page, () => page.evaluate(() => document.querySelector('#mysites .mark').click()));
   assert.deepEqual(rm[0], ['mysite', { name: 'My channel', url: 'https://example.com/vr', on: false }]);
+  await page.close();
+});
+
+test('a site has the lock too: it asks, then the site goes to Private sites, never on Home', { skip }, async () => {
+  // Off: the lock on a Sites tile asks first, then tells the app.
+  let page = await openHome();
+  const first = await page.evaluate(() => { const t = document.querySelector('#vrsites .tile'); return { name: t.querySelector('b').textContent, url: t.href, lock: !!t.querySelector('.privbtn') }; });
+  assert.ok(first.lock, 'Sites: the lock beside Like and the heart');
+  await page.evaluate(() => document.querySelector('#vrsites .tile .privbtn').click());
+  assert.match(await page.evaluate(() => document.getElementById('dlgtitle').textContent), /^Make .+ private\?$/);
+  const calls = await callsAfter(page, () => page.evaluate(() => [...document.querySelectorAll('#dlgacts button')].find(b => b.textContent === 'Make private').click()));
+  assert.equal(calls[0][0], 'markadult');
+  assert.equal(await page.evaluate(() => !!document.querySelector('#adultsites .group')), false, 'Show private off: no Private sites section');
+  await page.close();
+  // On, with that site private: in Private sites (lock filled, press to undo), and not on Home.
+  const host = new URL(first.url).hostname.replace(/^www\./, '');
+  page = await openHome('', { unlocked: true, sites: [{ host, how: 'marked', name: first.name, url: first.url }] });
+  const got = await page.evaluate(h => ({ group: document.querySelector('#adultsites .group').textContent,
+    inPrivate: [...document.querySelectorAll('#adultsites .tile')].map(t => t.href),
+    onHome: [...document.querySelectorAll('#home .tile')].some(t => new URL(t.href).hostname.replace(/^www\./, '') === h) }), host);
+  assert.equal(got.group, '🔒 Private sites');
+  assert.deepEqual(got.inPrivate, [first.url]);
+  assert.equal(got.onHome, false, 'Home never shows a private site');
+  const undo = await callsAfter(page, () => page.evaluate(() => document.querySelector('#adultsites .tile .privbtn.on').click()));
+  assert.deepEqual(undo[0], ['unmarkadult', host]);
   await page.close();
 });
 
