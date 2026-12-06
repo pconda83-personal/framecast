@@ -14,7 +14,7 @@ process.env.XRVP_PORT = '47895';
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { handOver, closeOtherChannels, listen, EXT_PORT, PROTOCOL, extensionOrigin, rememberExtension } = require('../app/instance');
+const { handOver, closeOtherChannels, listen, EXT_PORT, PROTOCOL, extensionOrigin, rememberExtension, castHereAction } = require('../app/instance');
 const { extensionId } = require('../app/setup');
 
 const portFree = port => new Promise(res => {
@@ -112,4 +112,30 @@ test('only one Framecast at a time: the Beta open while the normal app starts is
   assert.equal(asked[0].token, 't0k');
   assert.equal(asked[0].from, path.join(__dirname, '..'), 'says which folder is starting, so the Beta closes');
   assert.match(logText(), /Framecast Beta was open: it closes so only one Framecast runs/);
+});
+
+// Cast here's questions (POST /action), with a pretend request and reply.
+async function askAction(body, onAction) {
+  const { PassThrough } = require('stream');
+  const req = new PassThrough(), out = {};
+  const res = { writeHead: (code, h) => { out.code = code; out.headers = h; }, end: t => { out.body = t; out.done(); } };
+  const finished = new Promise(r => { out.done = r; });
+  castHereAction(req, res, {}, onAction);
+  req.end(JSON.stringify(body));
+  await finished;
+  return out;
+}
+
+test('Cast here: the app answers its short list only (controller models yes, your library no)', async () => {
+  const asked = [];
+  const onAction = async (a, arg) => { asked.push(a); return a === 'controllermodel' ? { verts: 'x', hand: arg } : { minclip: 15, pin: 'secret' }; };
+  const ok = await askAction({ action: 'controllermodel', arg: 'left' }, onAction);
+  assert.equal(ok.code, 200);
+  assert.deepEqual(JSON.parse(ok.body), { result: { verts: 'x', hand: 'left' } });
+  const settings = await askAction({ action: 'settings' }, onAction);
+  assert.deepEqual(JSON.parse(settings.body), { result: { minclip: 15 } }, 'only what the player reads, nothing else from settings');
+  for (const action of ['markadultvideo', 'like', 'fav', 'clearhistory', 'openinchrome', 'close', 'setpin']) {
+    assert.equal((await askAction({ action, arg: {} }, onAction)).code, 403, action + ' is refused');
+  }
+  assert.deepEqual(asked, ['controllermodel', 'settings'], 'refused actions never reach the app');
 });

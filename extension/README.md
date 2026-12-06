@@ -36,6 +36,12 @@ click ─► Chrome asks once: allow Framecast on this site? ─► player.js re
 `player.js` is the app's own page script (`page/*.js`), made by the build (`page/index.js`
 writeExtensionPlayer), not kept in Git. You can take the site permission back on Chrome's extensions page.
 
+The player reaches the app through `relay.js` and the extension (`POST /action { action, arg }`). Any
+script on the site could send those messages too, so the extension answers only on Cast here sites and
+the app answers only a short list (`app/instance.js` CAST_HERE_ACTIONS: controller models, the font, the
+skip-short-clips setting, starting SteamVR and closing its menu, the VR log). Nothing that changes your
+library, likes or private marks. **Restart my browser** (when Chrome lost SteamVR) asks you first.
+
 ## Files
 
 | File | What it does |
@@ -43,6 +49,7 @@ writeExtensionPlayer), not kept in Git. You can take the site permission back on
 | `manifest.json` | Permissions and entry points |
 | `background.js` | Service worker: sends the page to the app, badges, right-click menus, pages coming back from the app, Cast here |
 | `player.js` | Made by the build: Framecast's player, for Cast here |
+| `relay.js` | Cast here: carries the player's questions to the app (controller models, SteamVR, the VR log) and the answers back; asks you before restarting the browser |
 | `back.html` / `back.js` | Opened by the app to send a page back to your Chrome, with the reason |
 | `launch.html` / `launch.js` | "Framecast isn't open": only when the app couldn't be started |
 | `welcome.html` / `welcome.js` | Opens once on first install: get the app (turns to ✓ when it's running), pin the button, play a video |

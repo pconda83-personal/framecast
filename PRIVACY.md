@@ -15,7 +15,7 @@ It passes these to the Framecast app **on your own PC**: either to the open app 
 
 The extension does not store this information, does not track your browsing, has no analytics or ads, and does not run on pages you don't click it on, with one exception you choose:
 
-**Cast here.** Some sites' robot checks never pass in Framecast's own window. For such a site the extension remembers its name (on your PC only) and, when you press the button there, asks Chrome for your permission for that one site. If you allow it, Framecast's player loads on that site's pages in your Chrome so the video can play in VR from there. It reads the video on the page to show it in your headset, and sends nothing anywhere. You can take the permission back on Chrome's extensions page (Framecast → Site access).
+**Cast here.** Some sites' robot checks never pass in Framecast's own window. For such a site the extension remembers its name (on your PC only) and, when you press the button there, asks Chrome for your permission for that one site. If you allow it, Framecast's player loads on that site's pages in your Chrome so the video can play in VR from there. It reads the video on the page to show it in your headset. The player asks the Framecast app on your PC only for what VR needs (your controllers' 3D models, starting SteamVR, its log); nothing is sent anywhere else. You can take the permission back on Chrome's extensions page (Framecast → Site access).
 
 ## The Framecast app
 

@@ -62,7 +62,7 @@ const sameFolder = (a, b) => path.resolve(a).toLowerCase() === path.resolve(b).t
 
 // Running app: accept requests from later launches (token) and from the extension. onOpen(request).
 // onReplace(): a launch from another copy of the app: close, so the one just started takes over.
-function listen(onOpen, onReplace = () => {}) {
+function listen(onOpen, onReplace = () => {}, onAction = async () => null) {
   const token = crypto.randomBytes(24).toString('hex');
   const server = http.createServer((req, res) => {
     if (req.method !== 'POST' || req.url !== '/open') { res.writeHead(404); return res.end(); }
@@ -85,7 +85,7 @@ function listen(onOpen, onReplace = () => {}) {
     fs.mkdirSync(DATA, { recursive: true });
     fs.writeFileSync(INSTANCE, JSON.stringify({ port: server.address().port, token, pid: process.pid }));
   });
-  server.extension = listenForExtension(onOpen);   // the extension's port, so tests can close it too
+  server.extension = listenForExtension(onOpen, onAction);   // the extension's port, so tests can close it too
   return server;
 }
 
@@ -118,7 +118,12 @@ function extensionOrigin() {
   if (!lastExtension) try { lastExtension = JSON.parse(fs.readFileSync(EXT_FILE, 'utf8')).origin; } catch {}
   return ALLOWED_ORIGINS.has(lastExtension) ? lastExtension : null;
 }
-function listenForExtension(onOpen) {
+// Cast here (the player in a tab of your Computer Browser) asks the app through the extension. Any
+// script on that website could send these too, so only this short list is answered: nothing that
+// changes your library, likes or private marks, and nothing that opens anything.
+const CAST_HERE_ACTIONS = new Set(['controllermodel', 'font', 'settings', 'startsteamvr', 'hidedash',
+  'vrstarting', 'vrstarted', 'vrcheck', 'vrended', 'log']);
+function listenForExtension(onOpen, onAction = async () => null) {
   const server = http.createServer((req, res) => {
     const origin = String(req.headers.origin || '');
     if (!ALLOWED_ORIGINS.has(origin)) { res.writeHead(403); return res.end(); }
@@ -131,6 +136,7 @@ function listenForExtension(onOpen) {
       return res.end(JSON.stringify({ app: 'framecast', version: VERSION, protocol: PROTOCOL,
         update: latest ? { version: latest.version, url: latest.url } : null }));
     }
+    if (req.method === 'POST' && req.url === '/action') return castHereAction(req, res, cors, onAction);
     if (req.method !== 'POST' || req.url !== '/open') { res.writeHead(404, cors); return res.end(); }
     let data = '';
     req.on('data', c => { data += c; if (data.length > 1e5) req.destroy(); });
@@ -150,4 +156,24 @@ function listenForExtension(onOpen) {
   return server;
 }
 
-module.exports = { handOver, closeOtherChannels, listen, listenForExtension, extensionOrigin, rememberExtension, forgetInstance, EXT_PORT, PROTOCOL };
+// POST /action { action, arg }: answered as JSON { result } if the action is on the list, else 403.
+function castHereAction(req, res, cors, onAction) {
+  let data = '';
+  req.on('data', c => { data += c; if (data.length > 1e5) req.destroy(); });
+  req.on('end', async () => {
+    let msg = {};
+    try { msg = JSON.parse(data); } catch {}
+    const action = String(msg.action || '');
+    if (!CAST_HERE_ACTIONS.has(action)) { log('cast here: refused', action.slice(0, 30)); res.writeHead(403, cors); return res.end(); }
+    let result = null;
+    try {
+      if (action === 'log') log('[cast here]', String(msg.arg || '').slice(0, 500));
+      else if (action === 'settings') result = { minclip: ((await onAction('settings')) || {}).minclip };   // only what the player reads
+      else result = await onAction(action, msg.arg);
+    } catch (e) { log('cast here:', action, 'failed:', e.message); }
+    res.writeHead(200, { ...cors, 'Content-Type': 'application/json' });
+    res.end(JSON.stringify({ result: result === undefined ? null : result }));
+  });
+}
+
+module.exports = { CAST_HERE_ACTIONS, castHereAction, handOver, closeOtherChannels, listen, listenForExtension, extensionOrigin, rememberExtension, forgetInstance, EXT_PORT, PROTOCOL };

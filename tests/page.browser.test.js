@@ -337,17 +337,32 @@ test('a video file played directly says in the log whether the site let it play 
   }
 });
 
-test('Cast here: in a tab of the Computer Browser (no app), the player catches a video the site draws on a canvas', { skip }, async () => {
+test('Cast here: in a tab of the Computer Browser, the player catches a video the site draws on a canvas, and talks to the app through the extension', { skip }, async () => {
   const page = await browser.newPage();
   page.on('pageerror', e => { throw e; });
-  await page.evaluateOnNewDocument(() => { window.__xrvpCastHere = true; });   // what the extension sets first
-  await page.evaluateOnNewDocument(pageScript);                                // no __xrvpApp: not the Framecast Browser
+  // The extension's player.js as the build makes it, and a stand-in for relay.js that answers like the app.
+  const dir = fs.mkdtempSync(path.join(require('os').tmpdir(), 'xrvp-player-'));
+  require('../page').writeExtensionPlayer(dir);
+  await page.evaluateOnNewDocument(() => {
+    window.asked = [];
+    addEventListener('message', e => {
+      const d = e.data;
+      if (!d || d.source !== 'framecast-player') return;
+      window.asked.push(d.action);
+      postMessage({ source: 'framecast-relay', id: d.id, result: d.action === 'settings' ? { minclip: 0 } : null }, location.origin);
+    });
+  });
+  await page.evaluateOnNewDocument(fs.readFileSync(path.join(dir, 'player.js'), 'utf8'));
+  fs.rmSync(dir, { recursive: true, force: true });
   await page.goto(base + '/canvasplayer');
   await page.waitForSelector('[data-xrvp]');
   assert.equal(await page.$('[data-xrvp-bar]'), null, 'no browser bar: the Computer Browser has its own');
   await page.click('#p');   // you press the site's play button
   await page.waitForFunction(() => { const v = window.__xrvp.pickVideo(); return v && !v.isConnected && v.currentTime > 0.5; }, { timeout: 10000 });
   await page.waitForFunction(() => { const go = document.querySelector('[data-xrvp]').shadowRoot.querySelector('.go'); return go && !go.disabled && /Cast in VR/.test(go.textContent); }, { timeout: 10000 });
+  // The player reaches the app through the extension: here its first questions arrived.
+  assert.ok((await page.evaluate(() => window.asked)).includes('settings'), 'the player asked the app (through relay.js)');
+  assert.equal(await page.evaluate(() => window.__xrvpApp('controllermodel', 'left')), null, 'an answer comes back');
   await page.close();
 });
 
@@ -674,6 +689,7 @@ test('a saved Flat gives way on a page that says it is 360°; other saved format
 // to do. A last check fails if a button is added to the panel without a line here.
 const PANEL_BUTTONS = {
   inchrome: { calls: [['openinchrome', 'PAGE']] },
+  restart:  { calls: [['restartbrowser', null]] },   // Cast here: shown when the browser lost SteamVR
   apphome:  { calls: [['home', null]] },
   tochrome: { calls: [['chrome', null]] },
   quit:     { calls: [['close', null]] },

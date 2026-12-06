@@ -161,18 +161,24 @@ async function rememberCastHere(url) {
 // the site keeps off the page, as astalavr does), the tab reloaded if the player isn't in it yet. The
 // app starts SteamVR. Then you press play on the site, and Cast in VR on Framecast's panel.
 async function castHere(tab) {
-  const origin = new URL(tab.url).origin, id = 'casthere-' + site(tab.url);
+  const origin = new URL(tab.url).origin, id = 'casthere-' + site(tab.url), relay = 'castrelay-' + site(tab.url);
   let allowed = false;
   try { allowed = await chrome.permissions.request({ origins: [origin + '/*'] }); }
   catch (e) { log(tab, 'cast here: could not ask for permission', { why: e.message }); }
   if (!allowed) return flash(tab, 'problem', 'Framecast needs your OK for this site to cast from here: press the button again');
-  if (!(await chrome.scripting.getRegisteredContentScripts({ ids: [id] })).length) {
-    await chrome.scripting.registerContentScripts([{ id, matches: [origin + '/*'], js: ['player.js'], runAt: 'document_start', world: 'MAIN', persistAcrossSessions: true }]);
-    log(tab, 'cast here: player added for this site', { site: site(tab.url) });
+  // The player in the page, and beside it relay.js, which carries its questions to the app (askApp below).
+  const have = (await chrome.scripting.getRegisteredContentScripts({ ids: [id, relay] })).map(s => s.id);
+  const add = [
+    { id, matches: [origin + '/*'], js: ['player.js'], runAt: 'document_start', world: 'MAIN', persistAcrossSessions: true },
+    { id: relay, matches: [origin + '/*'], js: ['relay.js'], runAt: 'document_start', world: 'ISOLATED', persistAcrossSessions: true },
+  ].filter(s => !have.includes(s.id));
+  if (add.length) {
+    await chrome.scripting.registerContentScripts(add);
+    log(tab, 'cast here: player added for this site', { site: site(tab.url), parts: add.map(s => s.js[0]) });
   }
   send(tab, { kind: 'casthere', url: tab.url });   // the app starts SteamVR and logs it
   const [r] = await chrome.scripting.executeScript({ target: { tabId: tab.id }, world: 'MAIN', func: () => !!window.__xrvpCastHere }).catch(() => []);
-  if (r && r.result) return flash(tab, 'sending', 'Press play, then Cast in VR on the Framecast panel');
+  if (r && r.result && !add.length) return flash(tab, 'sending', 'Press play, then Cast in VR on the Framecast panel');
   await chrome.tabs.reload(tab.id);
   log(tab, 'cast here: reloading the tab with the player');
   flash(tab, 'sending', 'Loading Framecast’s player here: press play, then Cast in VR on the panel');
@@ -206,9 +212,22 @@ async function clearNotice(tab) {
 }
 chrome.tabs.onRemoved.addListener(id => chrome.storage.session.remove(noticeKey({ id })));   // a closed tab's notice goes too
 
-// back.html's message: { type: 'back', url, why, ref }.
-chrome.runtime.onMessage.addListener((msg, sender) => {
+// Cast here's player asks the app (relay.js): only from a Cast here site; the app answers only its
+// short list (app/instance.js CAST_HERE_ACTIONS). Restarting the browser is the extension's own (relay.js
+// asked you first): Chrome closes and opens again with your tabs.
+async function askApp(tab, action, arg) {
+  if (!tab || !isWeb(tab.url) || !(await castSites).has(site(tab.url))) return null;
+  if (action === 'restartbrowser') { log(tab, 'cast here: restarting the browser (it lost SteamVR)'); chrome.tabs.create({ url: 'chrome://restart' }); return 'ok'; }
+  try {
+    const r = await fetch(APP + '/action', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action, arg }) });
+    return r.ok ? (await r.json()).result : null;
+  } catch { return null; }   // the app isn't open
+}
+
+// back.html's message: { type: 'back', url, why, ref }. relay.js's: { type: 'ask', action, arg }.
+chrome.runtime.onMessage.addListener((msg, sender, reply) => {
   const tab = sender.tab;
+  if (tab && msg && msg.type === 'ask') { askApp(tab, msg.action, msg.arg).then(reply); return true; }   // true: it answers later
   if (!tab || !msg || msg.type !== 'back') return false;
   tab.ref = msg.ref || newRef();   // the app's reference for this click
   backFromApp(tab, msg.url, msg.why);

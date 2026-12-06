@@ -43,9 +43,28 @@ function pageScript() {
 // The same player for the extension's Cast here (a tab of your Computer Browser, for sites whose robot
 // check loops in the Framecast Browser): extension/player.js, made by the build (and the tests), not
 // kept in Git. The flag tells the panel it has no browser bar and no app behind it.
+// Before the page script: __xrvpApp and __xrvpLog, which in the Framecast Browser the app provides,
+// here go through the extension (extension/relay.js, then the app's short CAST_HERE_ACTIONS list).
+const CAST_HERE_LINK = `window.__xrvpCastHere = true;
+(() => {
+  let n = 0;
+  const waiting = new Map();
+  addEventListener('message', e => {
+    const d = e.data;
+    if (e.source === window && d && d.source === 'framecast-relay' && waiting.has(d.id)) { waiting.get(d.id)(d.result); waiting.delete(d.id); }
+  });
+  window.__xrvpApp = (action, arg) => new Promise(resolve => {
+    const id = ++n;
+    waiting.set(id, resolve);
+    postMessage({ source: 'framecast-player', id, action, arg }, location.origin);
+    setTimeout(() => { if (waiting.delete(id)) resolve(null); }, 15000);   // no answer: as if the app had none
+  });
+  window.__xrvpLog = m => { window.__xrvpApp('log', String(m)); };
+})();
+`;
 function writeExtensionPlayer(extensionDir) {
   fs.writeFileSync(path.join(extensionDir, 'player.js'),
-    '// Made from page/*.js by page/index.js writeExtensionPlayer (the build). Do not edit.\nwindow.__xrvpCastHere = true;\n' + pageScript());
+    '// Made from page/*.js by page/index.js writeExtensionPlayer (the build). Do not edit.\n' + CAST_HERE_LINK + pageScript());
 }
 
 module.exports = pageScript;

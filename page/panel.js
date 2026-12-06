@@ -92,6 +92,7 @@
         <div class="countdown" style="display:none"><span>Casting in 3…</span><button class="sb stopcast">Cancel</button></div>
         <div class="msg" style="display:none"></div>
         <button class="sb wide inchrome" style="display:none" title="Open this page in your Computer Browser, where you're signed in">Open in Computer Browser</button>
+        <button class="sb wide restart" style="display:none" title="Chrome closes and opens again with your tabs">Restart my browser</button>
         <div class="label vidlabel" style="display:none">Video</div>
         <select class="vid" title="Which video on the page to show in VR" style="display:none"></select>
         <div class="label fmtlabel">Format in VR</div>
@@ -176,6 +177,8 @@
       $('.helpbtn').classList.toggle('on', open);
     });
     $('.inchrome').addEventListener('click', () => window.__xrvpApp ? window.__xrvpApp('openinchrome', location.href) : note('Only works in the Framecast app.'));
+    // Cast here: your browser couldn't start VR (it lost SteamVR); a restart fixes it. The extension asks first.
+    $('.restart').addEventListener('click', () => window.__xrvpApp && window.__xrvpApp('restartbrowser'));
     $('.apphome').addEventListener('click', () => window.__xrvpApp ? window.__xrvpApp('home') : note('Only works in the Framecast app.'));
     $('.tochrome').addEventListener('click', () => window.__xrvpApp ? window.__xrvpApp('chrome') : note('Only works in the Framecast app.'));
     // Go straight to VR (app/library.js settings): the same switch as App home → Settings.
@@ -375,7 +378,7 @@
       if (!v) return;
       vlog('chosen video', describe(v, videos.indexOf(v)), 'score', score(v).toFixed(1), 'of', videos.length);
       { const P = pictureLayout(v); vlog('format', sel.value, 'picture', P.layout, 'sbs', P.sbs && P.sbs.toFixed(2), 'tb', P.tb && P.tb.toFixed(2), 'wrap', JSON.stringify(P.wrap || {})); }
-      const sayErr = t => { msg.dataset.err = t ? '1' : ''; say(t); };
+      const sayErr = (t, restart = false) => { msg.dataset.err = t ? '1' : ''; say(t); $('.restart').style.display = restart ? '' : 'none'; };
       sayErr('');
       try {
         go.disabled = true; go.textContent = 'Starting VR…';
@@ -395,9 +398,9 @@
           // Cast here (your Computer Browser): Chrome sees the headset but SteamVR won't start a session for
           // it. Chrome connects to SteamVR when it starts, so a browser left open across a SteamVR restart
           // keeps a broken link; restarting the browser fixed it (headset test, 2026-12-06).
-          : noVR && window.__xrvpCastHere ? 'Your browser couldn’t start VR. Close every window of it and open it again (keep SteamVR running), then press Cast in VR.'
+          : noVR && window.__xrvpCastHere ? 'Your browser couldn’t start VR. Restart it (keep SteamVR running), then press Cast in VR.'
           : noVR ? 'SteamVR isn\'t ready for VR. Restart SteamVR (close it and start it again), then press Cast in VR.'
-          : e.message || String(e));
+          : e.message || String(e), noVR && !!window.__xrvpCastHere);
       }
       refresh();
     });

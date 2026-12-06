@@ -265,7 +265,8 @@ async function run(browser, wanted, exe, welcome) {
       await page.bringToFront();
       focusAppWindow();
     } catch (e) { log('open failed:', e.message); errors.record('open link', e); }
-  }, () => browser.close().catch(() => process.exit(0)));   // another copy started: it takes over
+  }, () => browser.close().catch(() => process.exit(0)),   // another copy started: it takes over
+  (action, arg) => appAction(action, arg, null));   // Cast here's player asks (only app/instance.js CAST_HERE_ACTIONS)
 
   browser.on('disconnected', () => {
     log('browser closed');
