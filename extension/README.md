@@ -35,7 +35,7 @@ The app opens by itself if it's closed (the helper on this PC). Only if that fai
 
 ## Talking to the app
 
-- `POST http://127.0.0.1:<port>/open` with `{ kind: 'page' | 'home', url, t, title, ref, protocol }`.
+- `POST http://127.0.0.1:<port>/open` with `{ kind: 'page' | 'home', url, t, title, file, ref, protocol }`. `file` is the page's video file when it plays a plain one: the app plays it only if the page hits a robot check in its window.
   The app accepts only its own extension's origin (`app/instance.js`) and checks every field (`app/requests.js`).
   It replies `ok`; anything else means another program has the port, and the extension uses the helper instead.
   **Raise `PROTOCOL` on both sides (background.js, app/instance.js) when the messages change**; the app logs a mismatch.

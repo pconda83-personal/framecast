@@ -75,7 +75,6 @@
     let endedByUs = false;
     const chromeEnd = session.end.bind(session);
     session.end = () => { endedByUs = true; return chromeEnd(); };
-    if (window.__xrvp.hideStarting) window.__xrvp.hideStarting();   // VR is on: the Starting VR cover can go
     session.addEventListener('end', () => { if (window.__xrvp.session === session) window.__xrvp.session = null; });
     const canSee = session.environmentBlendMode === 'alpha-blend' || session.environmentBlendMode === 'additive';
     const canSwitch = !canSee && arOK;   // plain VR now, but Room / Passthrough can restart it see-through

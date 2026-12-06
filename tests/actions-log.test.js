@@ -22,7 +22,7 @@ const ACTIONS = [
   ['settings'], ['setsetting', { name: 'straight', value: true }], ['favs'], ['history'], ['clearhistory'],
   ['adult'], ['setadult', { on: false }], ['setpin', ''], ['mostliked'], ['recentliked'],
   ['errors'], ['copyreport', 'none'], ['dismiss', 'none'], ['update'], ['skipupdate', '9.9.9'], ['updates', 'off'],
-  ['openinchrome', 'javascript:alert(1)'], ['backtochrome', { url: 'not a web address' }],
+  ['openinchrome', 'javascript:alert(1)'], ['backtochrome', { url: 'not a web address' }], ['backtomine', 'javascript:alert(1)'],
 ];
 
 test('each action a button calls is written to the log', async () => {

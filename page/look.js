@@ -1,6 +1,6 @@
 // page/look.js: the video formats, and working out a video's format from its picture and words.
 // The one place formats are defined. The page script includes it (page/index.js): the player, its
-// menus, the Starting VR cover. (It was shared with the extension's card until the extension became
+// menus, App home. (It was shared with the extension's card until the extension became
 // a plain "open in Framecast" button, 2026-12-06.)
 // Only var and plain functions, so it can be put into a page more than once.
 /* exported FORMATS, formatPicture, lookAtFrame, layoutFrom, modeFrom */

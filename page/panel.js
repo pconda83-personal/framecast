@@ -5,6 +5,9 @@
   //   Cast in VR (big), then any message about this page, the video (if there are several), the format,
   //   and a row of Back / More / Home / Hide. More holds the rarer things (links, controls, closing).
   // It collapses to a small "VR" pill. All of it lives in a shadow root, so the page can't restyle it.
+  // Did this page come from your own Chrome (the extension)? Then a page that needs you goes back there.
+  let fromChrome = false;
+  if (window.__xrvpApp) window.__xrvpApp('fromchrome').then(v => { fromChrome = v === true; }).catch(() => {});
   // Words on a page that needs your own Chrome (lower case), in English, Spanish, French, German,
   // Portuguese, Italian, Japanese, Chinese and Russian. Only phrases that ask you to do something, so
   // an ordinary page that mentions "sign in" in its menu isn't caught.
@@ -210,12 +213,12 @@
     }
 
     // A picture of this page for its tile on the home screen (app/thumbs.js): once its video has played
-    // a couple of seconds, or 4 seconds after a page with no video opens. Never while the Starting VR
-    // cover is up; the panel hides for that moment so it isn't in the picture. Once per address.
+    // a couple of seconds, or 4 seconds after a page with no video opens. The panel hides for that
+    // moment so it isn't in the picture. Once per address.
     let pageUrl = '', pageSince = 0, thumbDone = '';
     function takeThumb(v) {
       if (location.href !== pageUrl) { pageUrl = location.href; pageSince = Date.now(); }
-      if (!window.__xrvpApp || thumbDone === pageUrl || window.__xrvp.hideStarting || document.hidden) return;
+      if (!window.__xrvpApp || thumbDone === pageUrl || document.hidden) return;
       if (v ? v.paused || v.currentTime < 2 || !v.videoWidth : Date.now() - pageSince < 4000) return;
       thumbDone = pageUrl;
       const r = v && v.isConnected && v.getBoundingClientRect();   // a video drawn off the page (DeoVR): the whole page
@@ -304,8 +307,15 @@
       const since = need ? window.__xrvpNeedSince || (window.__xrvpNeedSince = Date.now() - (need === 'drm' ? 5000 : 0)) : 0;
       const needNow = need && Date.now() - since > 5000 ? need : null;
       if (need && !window.__xrvpNeedLogged) { window.__xrvpNeedLogged = true; vlog('needs your own Chrome (' + need + '):', location.hostname); }
-      // Sent from the extension (the Starting VR cover is up): the page goes back to your Computer Browser.
-      if (needNow && window.__xrvpApp && window.__xrvp.hideStarting && !window.__xrvpNeedSent) {
+      // A robot check on a page sent from your own Chrome: the app plays the video file your Chrome
+      // loaded, if the extension found one (you passed the check there). Else the steps say what to do.
+      if (needNow === 'robot' && window.__xrvpApp && fromChrome && !window.__xrvpFileAsked) {
+        window.__xrvpFileAsked = true;
+        window.__xrvpApp('robotfile').catch(() => {});
+      }
+      // Sent from your own Chrome (the extension): the page goes back there for you to do it. Not a
+      // robot check: that waits for you to press Back to my browser (page/steps.js).
+      if (needNow && need !== 'robot' && window.__xrvpApp && fromChrome && !window.__xrvpNeedSent) {
         window.__xrvpNeedSent = true;
         window.__xrvpApp('backtochrome', { url: location.href, why: need }).catch(() => {});
       }
@@ -361,7 +371,7 @@
       if (!v) return;
       vlog('chosen video', describe(v, videos.indexOf(v)), 'score', score(v).toFixed(1), 'of', videos.length);
       { const P = pictureLayout(v); vlog('format', sel.value, 'picture', P.layout, 'sbs', P.sbs && P.sbs.toFixed(2), 'tb', P.tb && P.tb.toFixed(2), 'wrap', JSON.stringify(P.wrap || {})); }
-      const sayErr = t => { msg.dataset.err = t ? '1' : ''; say(t); if (t && window.__xrvp.hideStarting) window.__xrvp.hideStarting(); };   // show the error, not the cover
+      const sayErr = t => { msg.dataset.err = t ? '1' : ''; say(t); };
       sayErr('');
       try {
         go.disabled = true; go.textContent = 'Starting VR…';

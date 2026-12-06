@@ -304,13 +304,13 @@ test('the Cast in VR panel: no video, an embedded player, a robot check', { skip
   assert.equal((await panelButton(page)).go, '▶ Open the embedded video');
   await page.close();
 
-  // A robot check in English or another language, and a sign-in page known by its password box: the
-  // steps say to open it in your Computer Browser first
-  for (const p of ['/robot', '/robot-es', '/robot-box', '/login']) {
+  // A robot check in English or another language: the steps say to go back to your own browser
+  // (it often loops in Framecast's window). A sign-in page known by its password box: open it there.
+  for (const [p, first] of [['/robot', 'Back to my browser'], ['/robot-es', 'Back to my browser'], ['/robot-box', 'Back to my browser'], ['/login', 'Open in Computer Browser']]) {
     page = await open(p, { panel: true });
     await waitSteps(page);
     const got = await stepsShown(page);
-    assert.equal(got && got.next, 'Open in Computer Browser', p + ': Open in Computer Browser is the first step');
+    assert.equal(got && got.next, first, p + ': ' + first + ' is the first step');
     assert.match(got.where, /STEP 1 · In Computer Browser/);
     await page.close();
   }
@@ -547,55 +547,52 @@ test('saving a video already saved under another link warns first; History lists
   await page.close();
 });
 
-test('Starting VR: a cover hides the page while the app starts VR, and goes when told', { skip }, async () => {
-  const page = await browser.newPage();
-  await page.evaluateOnNewDocument(() => { window.__xrvpNoPanel = true; window.__xrvpApp = async a => (a === 'starting' ? { mode: '180sbs' } : null); });
-  await page.evaluateOnNewDocument(pageScript);
-  await page.goto(base + '/blank');
-  await page.waitForSelector('[data-xrvp-starting]');
-  const text = await page.$eval('[data-xrvp-starting]', c => c.shadowRoot.querySelector('.all').innerText.replace(/\s+/g, ' '));
-  assert.match(text, /Starting VR… The video opens around you in a moment\. .*180° 3D/);
-  await page.evaluate(() => window.__xrvp.hideStarting());
-  assert.equal(await page.$('[data-xrvp-starting]'), null);
-  await page.close();
-});
-
-test('a site VR button: one on the video or its control bar counts, or one that says Play in VR; a link to a video titled VR180 does not', { skip }, async () => {
-  for (const [path, want] of [['/vrlink', 'none'], ['/vrbutton', 'flex'], ['/vrbar', 'flex'], ['/vrtext', 'flex']]) {
+test('a page from your own Chrome that wants a sign-in goes back there; one opened in the app stays', { skip }, async () => {
+  for (const fromChrome of [true, false]) {
     const page = await browser.newPage();
-    await page.evaluateOnNewDocument(() => { window.__xrvpNoPanel = true; window.__xrvpApp = async a => (a === 'starting' ? { mode: '', ownVR: false } : 'ok'); });
+    await page.evaluateOnNewDocument(c => {
+      window.calls = [];
+      window.__xrvpApp = async (a, arg) => { window.calls.push(a); return a === 'fromchrome' ? c : null; };
+    }, fromChrome);
     await page.evaluateOnNewDocument(pageScript);
-    await page.goto(base + path);
-    await page.waitForSelector('[data-xrvp-starting]');
-    // The cover looks once a second: wait for the offer (up to 5 s), or 1.6 s when none should come.
-    if (want === 'flex') await page.waitForFunction(() => getComputedStyle(document.querySelector('[data-xrvp-starting]').shadowRoot.querySelector('.own')).display === 'flex', { timeout: 5000 }).catch(() => {});
-    else await new Promise(r => setTimeout(r, 1600));
-    const shown = await page.$eval('[data-xrvp-starting]', c => getComputedStyle(c.shadowRoot.querySelector('.own')).display);
-    assert.equal(shown, want, path);
+    await page.goto(base + '/login');
+    await new Promise(r => setTimeout(r, 7000));   // the page waits 5 s first: many checks pass by themselves
+    assert.equal((await page.evaluate(() => window.calls)).includes('backtochrome'), fromChrome, 'from Chrome: ' + fromChrome);
     await page.close();
   }
 });
 
-test('Starting VR: a site with its own VR mode gets Open in Computer Browser straight away', { skip }, async () => {
+test('a robot check on a page from your Chrome: the app is asked for its video file, and Back to my browser sends you there', { skip }, async () => {
   const page = await browser.newPage();
   await page.evaluateOnNewDocument(() => {
-    window.__xrvpNoPanel = true; window.calls = [];
-    window.__xrvpApp = async (a, arg) => { if (a === 'starting') return { mode: '', ownVR: location.hostname }; window.calls.push([a, arg]); return 'ok'; };
+    window.calls = [];
+    window.__xrvpApp = async (a, arg) => { window.calls.push([a, arg]); return a === 'fromchrome' ? true : null; };
   });
   await page.evaluateOnNewDocument(pageScript);
-  await page.goto(base + '/blank');
-  await page.waitForSelector('[data-xrvp-starting]');
-  const shown = await page.$eval('[data-xrvp-starting]', c => getComputedStyle(c.shadowRoot.querySelector('.own')).display);
-  assert.equal(shown, 'flex', 'the Open in Chrome offer shows');
-  await page.$eval('[data-xrvp-starting]', c => c.shadowRoot.querySelector('.own button').click());
-  const calls = await page.evaluate(() => window.calls.filter(c => c[0] !== 'font' && c[0] !== 'settings'));
-  assert.deepEqual(calls.map(c => c[0]), ['stopstarting', 'openinchrome']);
-  assert.match(calls[1][1], /\/blank$/, 'this page opens in your Chrome');
-  assert.equal(await page.$('[data-xrvp-starting]'), null, 'the cover goes');
+  await page.goto(base + '/robot');
+  await waitSteps(page);
+  await new Promise(r => setTimeout(r, 1500));
+  assert.ok(!(await page.evaluate(() => window.calls.some(c => c[0] === 'backtochrome'))), 'it does not go back by itself');
+  assert.ok(await page.evaluate(() => window.calls.some(c => c[0] === 'robotfile')), 'it asks the app to play the video file your Chrome loaded');
+  assert.equal((await stepsShown(page)).next, 'Back to my browser');
+  await page.$eval('[data-xrvp]', h => h.shadowRoot.querySelector('.steps button').click());
+  const sent = await page.evaluate(() => window.calls.find(c => c[0] === 'backtomine'));
+  assert.ok(sent && /\/robot$/.test(sent[1]), 'asks the app to go back to your browser with this page');
   await page.close();
 });
 
-test('Inter: the app hands its font to the page for the VR panels and the Starting VR cover', { skip }, async () => {
+test('a site VR button: one on the video or its control bar counts, or one that says Play in VR; a link to a video titled VR180 does not', { skip }, async () => {
+  for (const [path, want] of [['/vrlink', false], ['/vrbutton', true], ['/vrbar', true], ['/vrtext', true]]) {
+    const page = await browser.newPage();
+    await page.evaluateOnNewDocument(() => { window.__xrvpNoPanel = true; window.__xrvpApp = async () => 'ok'; });
+    await page.evaluateOnNewDocument(pageScript);
+    await page.goto(base + path);
+    assert.equal(await page.evaluate(() => !!window.__xrvp.findSiteVRButton()), want, path);
+    await page.close();
+  }
+});
+
+test('Inter: the app hands its font to the page for the VR panels', { skip }, async () => {
   const page = await browser.newPage();
   const font = fs.readFileSync(path.join(__dirname, '..', 'app', 'fonts', 'InterVariable.woff2')).toString('base64');
   await page.exposeFunction('__xrvpApp', async a => (a === 'font' ? font : null));
@@ -662,7 +659,7 @@ test('every Cast in VR panel button does its job', { skip }, async t => {
       const page = await browser.newPage();
       await page.evaluateOnNewDocument(() => {
         window.calls = [];
-        window.__xrvpApp = async (action, arg) => { if (!['starting', 'font', 'thumb', 'isadult', 'settings'].includes(action)) window.calls.push([action, arg === undefined ? null : arg]); return null; };
+        window.__xrvpApp = async (action, arg) => { if (!['fromchrome', 'font', 'thumb', 'isadult', 'settings'].includes(action)) window.calls.push([action, arg === undefined ? null : arg]); return null; };
       });
       await page.evaluateOnNewDocument(pageScript);
       if (want.goes === 'BACK') await page.goto(base + '/blank');
@@ -884,16 +881,8 @@ test("ads: the app presses YouTube's Skip with a real click, and does nothing wi
   await page.goto(base + '/ytad');
   assert.equal(await act('skipad', base + '/ytad'), 'no button');  // hidden: nothing to press
   await page.evaluate(() => { document.querySelector('.ytp-skip-ad-button').style.display = ''; });
-  // The Starting VR cover lies over the whole page (as on the headset test, 2026-12-05): the click
-  // must still reach the button, and the cover must take clicks again afterwards.
-  await page.evaluate(() => {
-    const c = Object.assign(document.createElement('div'), { style: 'position:fixed;inset:0;z-index:2147483647;background:#000' });
-    c.setAttribute('data-xrvp-starting', '');
-    document.body.append(c);
-  });
   assert.equal(await act('skipad', base + '/ytad'), 'skipped');
   assert.equal(await page.evaluate(() => window.skipped), 'real');
-  assert.equal(await page.evaluate(() => document.querySelector('[data-xrvp-starting]').style.pointerEvents), '', 'the cover is back as it was');
   // A press that doesn't make the ad go away is reported as such, not as skipped.
   await page.evaluate(() => { const b = document.querySelector('.ytp-skip-ad-button'); b.onclick = null; b.style.display = ''; });
   assert.equal(await act('skipad', base + '/ytad'), 'not skipped');

@@ -27,7 +27,7 @@ const SKIP_AD = '.ytp-skip-ad-button, .ytp-ad-skip-button, .ytp-ad-skip-button-m
 let interB64 = null;
 const interFont = () => interB64 || (interB64 = require('fs').readFileSync(path.join(ROOT, 'app', 'fonts', 'InterVariable.woff2')).toString('base64'));
 
-function makeAppAction({ browser, exe, goHome, openPage, starting = () => null, stopStarting = () => {} }) {
+function makeAppAction({ browser, exe, goHome, openPage, fromChrome = () => false, playSentFile = async () => false }) {
   const startChrome = args => spawn(exe, args, { detached: true, stdio: 'ignore' }).unref();
   // SteamVR's own log, read around each VR start (app/steamvr-log.js). Made on first use.
   let vrWatch = null;
@@ -35,8 +35,8 @@ function makeAppAction({ browser, exe, goHome, openPage, starting = () => null, 
 
   // page: the tab that asked (puppeteer Page), for actions that answer later.
   return async (action, arg, page) => {
-    if (action === 'starting') return starting();   // asked by every page as it loads: not logged
-    if (action === 'stopstarting') { stopStarting(); return 'ok'; }   // the cover's Open in Chrome
+    if (action === 'fromchrome') return fromChrome();   // asked by every page as it loads: not logged
+    if (action === 'robotfile') return playSentFile();  // a robot check on a page you sent: its video file instead
     if (action === 'font') return interFont();       // Inter, for the page script's cover and VR panels
     if (action === 'controllermodel') return controllerModel(arg);   // 'left' / 'right': the Steam Frame model, for VR
     // The Frame buttons Chrome doesn't pass on (X, Y, Menu, View, D-pad), while VR is on: app/buttons.js.
@@ -54,23 +54,19 @@ function makeAppAction({ browser, exe, goHome, openPage, starting = () => null, 
     // Skip ad (page/ads.js saw YouTube's Skip button): press it with a real mouse click, which YouTube
     // accepts (a click from page code it ignores). The app finds the button itself on that page, so a
     // page can't use this to click anything else.
-    // A real click lands on whatever is on top, and the Starting VR cover (page/starting.js) covers the
-    // whole page: it lets clicks through for that moment. Then it checks the button really went away.
+    // Then it checks the button really went away.
     if (action === 'skipad') {
       const url = webUrl(arg);
       const page = url && (await browser.pages()).find(p => p.url() === url);
       const button = page && await page.$(SKIP_AD);
       if (!button || !(await button.evaluate(b => !!b.offsetParent))) return 'no button';   // none, or not shown yet
-      const coverClicks = on => page.evaluate(on => { const c = document.querySelector('[data-xrvp-starting]'); if (c) c.style.pointerEvents = on ? '' : 'none'; }, on);
       try {
-        await coverClicks(false);
         await button.click();
         await new Promise(r => setTimeout(r, 500));
         const gone = await page.evaluate(sel => { const b = document.querySelector(sel); return !b || !b.offsetParent; }, SKIP_AD);
         log(gone ? 'ad skipped on' : 'ad Skip pressed but the ad is still there on', new URL(url).hostname);
         return gone ? 'skipped' : 'not skipped';
       } catch (e) { log('ad skip failed:', e.message); return 'failed'; }
-      finally { await coverClicks(true).catch(() => {}); }
     }
     // A VR start, as the page goes through it. Around it the app copies SteamVR's side of the story
     // into the log, so a VR that shows nothing can be explained afterwards (app/steamvr-log.js).
@@ -179,6 +175,19 @@ function makeAppAction({ browser, exe, goHome, openPage, starting = () => null, 
       const ext = require('./instance').extensionOrigin();
       startChrome([ext ? `${ext}/back.html?why=${why}&ref=${currentRef()}#${encodeURIComponent(url)}` : url]);   // ref: same click in the extension's log
       log('back to normal Chrome (' + why + '):', new URL(url).hostname);
+      try { await goHome(); } catch (e) { log('home failed:', e.message); }
+      return 'ok';
+    }
+
+    // Back to my browser (a robot check that keeps looping here, page/steps.js): Framecast goes home and
+    // your own Chrome comes to the front. A page you sent from there is still in its tab; one opened
+    // from App home opens there.
+    if (action === 'backtomine') {
+      const url = webUrl(arg);
+      if (!url) return 'bad url';
+      const code = fromChrome() ? await focusOwnChrome() : 2;
+      if (code !== 0) startChrome([url]);
+      log('back to my browser:', new URL(url).hostname, code === 0 ? '(brought Chrome to the front)' : '(opened it there)');
       try { await goHome(); } catch (e) { log('home failed:', e.message); }
       return 'ok';
     }

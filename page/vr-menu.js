@@ -96,7 +96,7 @@
   }
 
   // The Framecast logo (in place of the prototype's video thumbnail). Shapes from design/brand/framecast-logo.svg.
-  const LOGO_PATHS = {   // also drawn as an SVG on the Starting VR cover (page/starting.js)
+  const LOGO_PATHS = {   // the logo, drawn in VR
     lines: 'M846 642C930 610 960 690 1010 780C1035 820 1050 824 1080 824H1310Q1474 824 1474 660V370Q1474 201 1310 201H434Q270 201 270 370V660Q270 710 292 742'
       + 'M354 653A205 205 0 0 1 559 858M354 528A330 330 0 0 1 684 858M354 403A455 455 0 0 1 809 858',
     shapes: 'M477 843A95 95 0 1 1 287 843A95 95 0 1 1 477 843Z'

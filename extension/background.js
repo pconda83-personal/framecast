@@ -20,20 +20,25 @@ const site = url => { try { return new URL(url).hostname; } catch { return Strin
 const log = (tab, what, details = {}) => console.info(`[Framecast] #${(tab && tab.ref) || '----'}`, what, details);
 
 // Runs in the page: where you are in its main video (the biggest one playing, else the biggest),
-// and pauses it, so the app carries on from there. 0 when there's none.
+// and pauses it, so the app carries on from there. Also its file address when it plays a plain file
+// (not a stream): the app plays that if the page hits a robot check in Framecast's window, which you
+// already passed here. { t: 0 } when there's no video.
 function whereYouAre() {
   const all = [...document.querySelectorAll('video')].map(v => ({ v, area: v.clientWidth * v.clientHeight }));
   all.sort((a, b) => (!b.v.paused - !a.v.paused) || b.area - a.area);
   const main = all[0] && all[0].v;
-  if (!main) return 0;
+  if (!main) return { t: 0 };
   main.pause();
-  return main.currentTime || 0;
+  const src = main.currentSrc || '';
+  return { t: main.currentTime || 0, file: /^https?:/.test(src) ? src : '', area: all[0].area };
 }
-async function timeOn(tab) {
+async function videoOn(tab) {
   try {
     const res = await chrome.scripting.executeScript({ target: { tabId: tab.id, allFrames: true }, func: whereYouAre });
-    return Math.max(0, ...res.map(r => r.result || 0));
-  } catch { return 0; }   // pages Chrome doesn't let extensions read
+    const found = res.map(r => r.result).filter(r => r && r.area);   // the biggest video in any frame
+    found.sort((a, b) => b.area - a.area);
+    return found[0] || { t: 0 };
+  } catch { return { t: 0 }; }   // pages Chrome doesn't let extensions read
 }
 
 // Sends the request straight to the open app (a private port on this PC). If the app isn't open
@@ -74,8 +79,8 @@ async function openInFramecast(tab, link) {
   if (link && isWeb(link)) return done(tab, await send(tab, { kind: 'page', url: link }));
   if (!isWeb(tab.url)) return done(tab, await send(tab, { kind: 'home' }), 'home');
   await clearNotice(tab);
-  const t = await timeOn(tab);
-  return done(tab, await send(tab, { kind: 'page', url: tab.url, t: t ? t.toFixed(1) : undefined, title: tab.title }));
+  const { t, file } = await videoOn(tab);
+  return done(tab, await send(tab, { kind: 'page', url: tab.url, t: t ? t.toFixed(1) : undefined, title: tab.title, file: file || undefined }));
 }
 const home = tab => send(tab, { kind: 'home' }).then(sent => done(tab, sent, 'home'));
 

@@ -32,7 +32,6 @@ const FILES = [
   'bar.js',        // the browser bar: back, forward, reload, address, how far the page has got
   'steps.js',      // what to do when a page can't be cast
   'panel.js',      // the page panel and site helpers
-  'starting.js',   // the Starting VR cover while the app starts VR for you
   'end.js',        // exports for tests; closes the function
 ];
 
