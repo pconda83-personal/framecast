@@ -110,3 +110,12 @@ test('a like for an address on your own network is never sent', async () => {
   for (const url of ['http://nas.local/', 'http://192.168.1.20:8200/', 'http://localhost:3000/v', 'http://mybox/']) await likes.send({ name: 'Mine', url }, true);
   assert.deepEqual(got, []);
 });
+
+test('a site like is sent marked as a site, and shows in Most liked sites, not with the videos', async () => {
+  answer = 200; got.length = 0;
+  await likes.mostLikedSites(); await likes.mostLiked();   // both lists read once
+  await likes.send({ name: 'Some site', url: 'https://somesite.example/', site: true }, true);
+  assert.equal(got.at(-1).site, true);
+  assert.ok((await likes.mostLikedSites()).some(v => v.title === 'Some site'));
+  assert.ok(!(await likes.mostLiked()).some(v => v.title === 'Some site'));
+});

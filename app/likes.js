@@ -54,11 +54,12 @@ async function sendPending() {
 }
 
 // Sends one like (on) or un-like; if it doesn't get through it waits and is sent again later.
-async function send({ name, url }, on) {
+// site: it's a site, not a video (the counter lists sites apart: ?sites=1).
+async function send({ name, url, site }, on) {
   if (!LIKES_URL || !library.settings().sharelikes) return;   // Settings → Share my likes is off: likes stay on this PC
   if (!isPublic(url)) return;   // a page on your own network (a NAS, localhost): never shared
   // adult: tagged so the counter only lists it for people who have adult sites turned on.
-  const like = { key: videoKey(url), url, title: name, on, adult: isAdult(url) };
+  const like = { key: videoKey(url), url, title: name, on, adult: isAdult(url), site: site === true };
   showMine(like);   // first, so the page sees it when it reads the lists straight after
   lastLikeAt = Date.now();
   await sendPending();
@@ -80,8 +81,9 @@ function isPublic(url) {
   return !(h === 'localhost' || h.endsWith('.local') || h.endsWith('.localhost') || !h.includes('.') ||
     /^(127|10)\./.test(h) || /^192\.168\./.test(h) || /^172\.(1[6-9]|2\d|3[01])\./.test(h) || /^169\.254\./.test(h) || h.startsWith('['));
 }
-async function readList(base, every) {
-  const shown = library.adult().on, path = base + (shown ? '?adult=1' : '');
+async function readList(base, every, sites = false) {
+  const shown = library.adult().on, q = [shown && 'adult=1', sites && 'sites=1'].filter(Boolean).join('&');
+  const path = base + (q ? '?' + q : '');
   const l = lists[path] || (lists[path] = { at: 0, list: [] });
   if (LIKES_URL && Date.now() - l.at > every && (!l.at || Date.now() - lastLikeAt > 10000)) {
     await sendPending().catch(() => {});   // retry likes that were waiting first, so the list has them
@@ -101,8 +103,9 @@ async function readList(base, every) {
 // later (Most liked once an hour), and you'd otherwise wonder where your like went. The next read
 // replaces this with the counter's own numbers.
 // only: one list (with its path) instead of every cached one.
-function showMine({ key, url, title, on, adult }, only, onlyPath) {
+function showMine({ key, url, title, on, adult, site }, only, onlyPath) {
   for (const [path, l] of only ? [[onlyPath, only]] : Object.entries(lists)) {
+    if (path.includes('sites=1') !== !!site) continue;   // a site goes in the sites lists only, a video in the videos lists
     const i = l.list.findIndex(v => v.key === key), old = l.list[i];
     const count = (old ? old.count : 0) + (on ? 1 : -1);
     if (old && count > 0 && !on) { l.list[i] = { ...old, count }; continue; }   // taken back: same place
@@ -115,5 +118,6 @@ function showMine({ key, url, title, on, adult }, only, onlyPath) {
 }
 const mostLiked = () => readList('/top', TOP_EVERY);
 const recentlyLiked = () => readList('/recent', 10 * 60 * 1000);
+const mostLikedSites = () => readList('/top', TOP_EVERY, true);
 
-module.exports = { send, mostLiked, recentlyLiked, isAdult, PENDING };
+module.exports = { send, mostLiked, recentlyLiked, mostLikedSites, isAdult, PENDING };

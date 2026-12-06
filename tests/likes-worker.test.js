@@ -100,6 +100,20 @@ test('18+: a tagged like (or one from a well-known adult site) is listed only wh
   } finally { await mf.dispose(); }
 });
 
+test('sites: a like marked site is listed only with ?sites=1, and never with the videos', { skip }, async () => {
+  const { mf, call } = await counter();
+  try {
+    await call('/like', v(id(1)));                                              // a video
+    await call('/like', { ...v(id(1), true, 'example.com'), site: true });     // a site
+    await call('/like', { ...v(id(2), true, 'example.com'), site: false });    // an app that didn't know: still a site
+    const keys = l => l.map(x => x.key);
+    assert.deepEqual(keys((await call('/top')).body), ['youtube:abcdefghijk'], 'videos only, for old apps too');
+    assert.deepEqual(keys((await call('/recent')).body), ['youtube:abcdefghijk']);
+    assert.deepEqual((await call('/top?sites=1')).body.map(x => [x.key, x.count]), [['example.com', 2]]);
+    assert.deepEqual(keys((await call('/recent?sites=1&adult=1')).body), ['example.com']);
+  } finally { await mf.dispose(); }
+});
+
 test('the counter and the app use the same list of adult sites (app/adult-hosts.json)', async () => {
   const { ADULT_HOSTS } = await import(require('url').pathToFileURL(path.join(DIR, 'worker.mjs')).href);
   assert.deepEqual(ADULT_HOSTS, require('../app/adult-hosts.json').hosts);

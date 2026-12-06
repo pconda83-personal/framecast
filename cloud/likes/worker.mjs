@@ -1,11 +1,13 @@
 // The anonymous like counter and usage counts: a small Cloudflare Worker (free plan) with one D1
 // database, DB (tables: schema.sql). No accounts. The app makes a random install ID (not linked to you).
 //
-//   POST /like   { key, url, title, install, on, adult }       ->  { count }   one like per install per video
+//   POST /like   { key, url, title, install, on, adult, site }  ->  { count }   one like per install per video
 //   GET  /top                                                  ->  [{ key, url, title, count, adult }]  most liked first
 //   GET  /recent                                               ->  the same, most recently liked first
 //   (?adult=1 on either: 18+ videos too. Without it they're left out, so an app that doesn't ask,
-//   including versions from before the 18+ tag, never lists them.)
+//   including versions from before the 18+ tag, never lists them.
+//   ?sites=1 on either: liked sites instead of videos. Without it sites are left out, so no app,
+//   old or new, lists a site with the videos.)
 //   POST /usage  { install, version, channel, casts, formats } ->  { ok }      the app's daily note (if on)
 //   GET  /stats?day=2026-12-04   (Authorization: Bearer STATS_KEY)  ->  the daily report's numbers
 //
@@ -60,13 +62,14 @@ async function like(req, env) {
   if (!b || !text(b.key, 200) || !isWeb(b.url) || !isInstall(b.install)) return json({ error: 'bad request' }, 400);
   const db = env.DB, key = text(b.key, 200), on = !!b.on;
   const adult = b.adult === true || adultSite(b.url) ? 1 : 0;   // once any like says 18+, the video stays 18+
+  const site = b.site === true ? 1 : 0;                         // a site, not a video: once said, it stays a site
   try {
     if (await tooMany(req, env)) return json({ error: 'too many likes, try later' }, 429);
     const liked = !!(await db.prepare('SELECT 1 FROM likes WHERE key = ? AND install = ?').bind(key, b.install).first());
     const steps = [];
     if (on !== liked) steps.push(
-      db.prepare('INSERT INTO videos (key, url, title, adult) VALUES (?, ?, ?, ?) ON CONFLICT (key) DO UPDATE SET url = excluded.url, title = excluded.title, adult = MAX(adult, excluded.adult)')
-        .bind(key, text(b.url, 2000), text(b.title, 200), adult),
+      db.prepare('INSERT INTO videos (key, url, title, adult, site) VALUES (?, ?, ?, ?, ?) ON CONFLICT (key) DO UPDATE SET url = excluded.url, title = excluded.title, adult = MAX(adult, excluded.adult), site = MAX(site, excluded.site)')
+        .bind(key, text(b.url, 2000), text(b.title, 200), adult, site),
       on ? db.prepare('INSERT OR IGNORE INTO likes (key, install) VALUES (?, ?)').bind(key, b.install)
          : db.prepare('DELETE FROM likes WHERE key = ? AND install = ?').bind(key, b.install),
       db.prepare(`UPDATE videos SET count = (SELECT COUNT(*) FROM likes WHERE key = ?1)${on ? ', liked_at = ?2' : ''} WHERE key = ?1`)
@@ -132,8 +135,8 @@ async function stats(req, env, url) {
   }, 200, false);
 }
 
-// A list, with 18+ videos only when asked (withAdult). adult comes back as true / false.
-const list = (env, order, withAdult) => env.DB.prepare(`SELECT key, url, title, count, adult FROM videos WHERE count > 0${withAdult ? '' : ' AND adult = 0'}${order === 'recent' ? ' AND liked_at IS NOT NULL ORDER BY liked_at DESC' : ' ORDER BY count DESC'} LIMIT ?`)
+// A list, with 18+ videos only when asked (withAdult); videos, or only sites (sites). adult comes back as true / false.
+const list = (env, order, withAdult, sites) => env.DB.prepare(`SELECT key, url, title, count, adult FROM videos WHERE count > 0 AND site = ${sites ? 1 : 0}${withAdult ? '' : ' AND adult = 0'}${order === 'recent' ? ' AND liked_at IS NOT NULL ORDER BY liked_at DESC' : ' ORDER BY count DESC'} LIMIT ?`)
   .bind(TOP_SIZE).all().then(r => json(r.results.map(v => ({ ...v, adult: !!v.adult })))).catch(busy);
 
 export default {
@@ -141,9 +144,9 @@ export default {
     const url = new URL(req.url), p = url.pathname;
     if (req.method === 'POST' && p === '/like') return like(req, env);
     if (req.method === 'POST' && p === '/usage') return usage(req, env);
-    const withAdult = url.searchParams.get('adult') === '1';
-    if (req.method === 'GET' && p === '/top') return list(env, 'top', withAdult);
-    if (req.method === 'GET' && p === '/recent') return list(env, 'recent', withAdult);
+    const withAdult = url.searchParams.get('adult') === '1', sites = url.searchParams.get('sites') === '1';
+    if (req.method === 'GET' && p === '/top') return list(env, 'top', withAdult, sites);
+    if (req.method === 'GET' && p === '/recent') return list(env, 'recent', withAdult, sites);
     if (req.method === 'GET' && p === '/stats') return stats(req, env, url);
     return json({ error: 'not found' }, 404);
   },

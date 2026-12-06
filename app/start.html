@@ -373,11 +373,12 @@
   }
   const isFav = url => favList.some(f => videoKey(f.url) === videoKey(url));   // any link to the same video (video-key.js)
   const isLiked = url => likeList.some(f => videoKey(f.url) === videoKey(url));
-  let historyList = [], mostLiked = [], recentlyLiked = [], prefs = { straight: true, usage: true, sharelikes: true, errorlog: true };   // prefs: the app's settings (app/library.js)
+  let historyList = [], mostLiked = [], recentlyLiked = [], likedSitesList = [], prefs = { straight: true, usage: true, sharelikes: true, errorlog: true };   // prefs: the app's settings (app/library.js)
   async function loadFavs() {
     if (app) { const h = await app('history'); historyList = Array.isArray(h) ? h : []; }
     if (app) { const m = await app('mostliked'); mostLiked = Array.isArray(m) ? m : []; }   // anonymous likes (app/likes.js); [] while offline
     if (app) { const r = await app('recentliked'); recentlyLiked = Array.isArray(r) ? r : []; }
+    if (app) { const s = await app('mostlikedsites'); likedSitesList = Array.isArray(s) ? s : []; }   // liked sites, listed apart by the counter
     const old = app && JSON.parse(localStorage.getItem('xrvp-favs') || '[]');   // saved by this page before 1.1: move them over once
     if (old && old.length) {
       const have = (await app('favs')).map(f => f.url);
@@ -459,7 +460,7 @@
       const like = Object.assign(document.createElement('button'), { className: 'heart likebtn' + (isLiked(url) ? ' on' : ''), innerHTML: iconSvg('like', isLiked(url)),
         title: isLiked(url) ? 'Liked: tap to take back' : 'Like' });
       like.setAttribute('aria-pressed', String(isLiked(url)));
-      like.addEventListener('click', async e => { e.preventDefault(); e.stopPropagation(); await app('like', { name, url }); loadFavs(); });
+      like.addEventListener('click', async e => { e.preventDefault(); e.stopPropagation(); await app('like', isSite ? { name, url, site: true } : { name, url }); loadFavs(); });
       a.append(like);
     }
     // Private (the lock, beside Like and the heart), on videos and sites: hides it until private
@@ -523,10 +524,11 @@
   function renderAll() {
     if (typeof VR_SITES === 'undefined') return;
     // Liked videos the app knows are private (app/likes.js), as well as the ones isAdult knows
-    taggedKeys = new Set([...mostLiked, ...recentlyLiked].filter(v => v.adult).map(v => videoKey(v.url)));
+    taggedKeys = new Set([...mostLiked, ...recentlyLiked, ...likedSitesList].filter(v => v.adult).map(v => videoKey(v.url)));
     // Most liked holds sites and videos: sites go to Sites (Most liked sites), videos everywhere else
     const liked = mostLiked.filter(v => !isSiteUrl(v.url)).map(v => [v.title, v.url]);
-    const likedSites = mostLiked.filter(v => isSiteUrl(v.url)).map(v => [v.title, v.url]), mine = mySites.map(x => [x.name, x.url]);
+    // Liked sites: the counter lists them apart; older likes of sites came with the videos
+    const likedSites = [...likedSitesList, ...mostLiked.filter(v => isSiteUrl(v.url))].map(v => [v.title, v.url]), mine = mySites.map(x => [x.name, x.url]);
     // Sites: the public groups, then Private sites (every private one: marked, yours or liked) on their own
     fillGroups('mysites', [{ group: 'My sites', items: pub(mine) }], 'mine');
     fillGroups('vrsites', [{ group: 'Most liked sites', items: pub(likedSites, likedPrivate), priv: likedPrivate }, ...VR_SITES.map(g => ({ ...g, items: pub(g.items) }))], 'site');

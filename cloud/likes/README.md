@@ -33,7 +33,7 @@ as a GitHub secret: repo Settings → Secrets and variables → Actions → New 
 
 ## What it stores
 
-- per video: its key, link, title and like count
+- per video (or site): its key, link, title and like count, whether it is 18+, and whether it is a site (listed apart: `?sites=1`)
 - per install and video: that this install liked it (the install ID is random, made by the app)
 - per day: how many likes and un-likes there were
 - per install and day, if the app's "Help improve Framecast" is on: the app version, Normal or Beta, and
