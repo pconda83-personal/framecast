@@ -6,7 +6,7 @@
   // Problems that are not bugs (no headset, a site that blocks VR) are marked expected and skipped.
   const vreport = (where, e) => { try { if (e && !e.expected && window.__xrvpError) window.__xrvpError(where, { name: e.name, message: e.message, stack: e.stack }); } catch {} };
   const expected = message => Object.assign(new Error(message), { expected: true });
-  // You pressed Play in VR and the player didn't load. Always kept, bug or not (SteamVR not ready,
+  // You pressed Cast in VR and the player didn't load. Always kept, bug or not (SteamVR not ready,
   // SteamVR took the view), so the error log shows how often VR fails to load and why.
   const vfail = e => vreport("VR didn't load", { name: e.name, message: e.message, stack: e.stack });
 
@@ -22,7 +22,7 @@
 
   // VR ended without you leaving: SteamVR took it. On the Steam Frame every ⧉ press does (its own
   // passthrough, going on and going off), so VR starts again each time, and the second ⧉ brings the
-  // video back. Not a fourth time within a minute: then something is wrong, and the page's Play in VR
+  // video back. Not a fourth time within a minute: then something is wrong, and the page's Cast in VR
   // is there to start again.
   let lost = [];   // when SteamVR ended VR, in the last minute
   function recoverVR() {
@@ -38,15 +38,15 @@
   async function enterVR(video, modeId) {
     if (active) return;
     sampleLooks(video);
-    vlog('Play in VR clicked; mode', modeId, 'video', video.videoWidth + 'x' + video.videoHeight);
+    vlog('Cast in VR clicked; mode', modeId, 'video', video.videoWidth + 'x' + video.videoHeight);
     if (!navigator.xr) throw new Error('WebXR is not available in this browser.');
     // SteamVR just started, or the headset was asleep: Chrome says "no headset" for a few seconds.
     // Wait up to 4 s for it (Chrome only lets VR start within a few seconds of your click).
     if (!(await waitForHeadset(4000))) {
       const steam = await askApp('startsteamvr');   // the app starts SteamVR if it's off
-      if (steam === 'missing') throw expected("SteamVR isn't installed. Install it from Steam (it's free), then press Play in VR again.");
-      if (steam === 'started' || steam === 'starting') throw expected('Starting SteamVR. Put on the headset, wait until SteamVR shows, then press Play in VR again.');
-      throw expected("SteamVR isn't ready. Start SteamVR and put on the headset (it may be asleep), then press Play in VR again.");
+      if (steam === 'missing') throw expected("SteamVR isn't installed. Install it from Steam (it's free), then press Cast in VR again.");
+      if (steam === 'started' || steam === 'starting') throw expected('Starting SteamVR. Put on the headset, wait until SteamVR shows, then press Cast in VR again.');
+      throw expected("SteamVR isn't ready. Start SteamVR and put on the headset (it may be asleep), then press Cast in VR again.");
     }
 
     // A session left over from an earlier failed start would block a new one.
@@ -84,7 +84,7 @@
     let quality = null;   // set below (keepBestQuality); the log tells it each second how VR is keeping up
     const vrlog = makeVRLog(session, video, {
       onProblem: () => {
-        st.error = expected("SteamVR didn't show the video. Restart SteamVR, then press Play in VR again.");
+        st.error = expected("SteamVR didn't show the video. Restart SteamVR, then press Cast in VR again.");
         vfail(st.error);
         session.end().catch(() => {});
         askApp('dashboard');

@@ -109,7 +109,7 @@ function makeAppAction({ browser, exe, goHome, openPage, starting = () => null, 
       if (forget && !arg.value) require('fs').rmSync(forget, { force: true });
       return library.setSetting(arg);
     }
-    // Go straight to VR: open a page and start VR there without waiting on its Play in VR button.
+    // Go straight to VR: open a page and start VR there without waiting on its Cast in VR button.
     if (action === 'play') { const url = webUrl(arg); if (url) await openPage(url); return url ? 'ok' : 'bad url'; }
     // The site's player died in VR (page/recover.js): open the page again at that moment, in the same
     // format, and start VR there. Not awaited: the page asking is the one being replaced.
@@ -222,7 +222,7 @@ function makeAppAction({ browser, exe, goHome, openPage, starting = () => null, 
     }
     if (action === 'chrome' || action === 'dashboard') await openSteamVRDesktop();
     if (action === 'hidedash') { await hideSteamVRMenu(); return 'ok'; }
-    if (action === 'startsteamvr') return startSteamVR();   // Play in VR found no headset
+    if (action === 'startsteamvr') return startSteamVR();   // Cast in VR found no headset
     if (action === 'close') setTimeout(() => browser.close().catch(() => process.exit(0)), 300);
     return 'ok';
   };

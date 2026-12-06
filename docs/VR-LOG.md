@@ -14,7 +14,7 @@ There are two kinds of VR lines:
 ## One session, start to end
 
 ```
-[page] Play in VR clicked; mode flat video 1920x1080
+[page] Cast in VR clicked; mode flat video 1920x1080
 [page] VR session started; visibility visible blend alpha-blend video 1920x1080
 [page] first VR frame drawn; inputs 2
 [page] timing 1s: frames 90, late 0, worst 12 ms, video frames 30, visible, video 1920x1080 ready 4
@@ -45,7 +45,7 @@ There are two kinds of VR lines:
   `-> OpenXRScene`: SteamVR took the view away from Chrome. You see your room and controllers, but no
   video.
   - The app logs `Chrome lost the VR view right after starting (SteamVR needs a restart)`.
-  - The player then ends VR, says "Restart SteamVR, then press Play in VR again" on the page, and
+  - The player then ends VR, says "Restart SteamVR, then press Cast in VR again" on the page, and
     shows your PC desktop in the headset.
   - Restarting SteamVR fixes it. (Found on 4 December 2026: plain Chrome failed the same way until
     SteamVR was restarted.)
@@ -79,7 +79,7 @@ There are two kinds of VR lines:
 
 ## When something goes wrong
 
-1. Find the session: look for `Play in VR clicked` near the time it happened.
+1. Find the session: look for `Cast in VR clicked` near the time it happened.
 2. Read the `[steamvr]` lines after it. A problem is named after `--`.
 3. If the timing lines show many `late` frames, it is a speed problem: the PC or the site was busy.
    If they show 90 frames and you still saw nothing, it is SteamVR (see above).

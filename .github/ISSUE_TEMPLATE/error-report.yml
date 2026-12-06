@@ -13,7 +13,7 @@ body:
     id: doing
     attributes:
       label: What were you doing?
-      description: For example "pressed Play in VR on a 180° video on deovr.com".
+      description: For example "pressed Cast in VR on a 180° video on deovr.com".
     validations:
       required: false
   - type: input

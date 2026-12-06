@@ -184,12 +184,22 @@ test('App home uses the same Like and heart shapes as the VR player', () => {
   }
 });
 
-test('with Go straight to VR on, Cast starts the video in VR: no Play in VR to press', { skip }, async () => {
+test('with Go straight to VR on, Cast starts the video in VR: no Cast in VR to press', { skip }, async () => {
   const page = await openHome('', { straight: true });
   await clickId(page, 'paste');
   const calls = await callsAfter(page, () => page.evaluate(() => document.querySelector('#f .btn:not(.alt)').click()));
   assert.deepEqual(calls.find(c => c[0] === 'play'), ['play', 'https://example.com/watch?v=1']);
   assert.ok(page.url().startsWith('file:'), 'the app opens it, not this page');
+  await page.close();
+});
+
+test('with Go straight to VR on, a site opens as a page (panel, no auto VR); a video still plays in VR', { skip }, async () => {
+  const page = await openHome('', { straight: true });
+  await page.evaluate(() => document.addEventListener('click', e => e.preventDefault()));   // stay on this page
+  const site = await callsAfter(page, () => page.evaluate(() => document.querySelector('#vrsites .tile').click()));
+  assert.ok(!site.some(c => c[0] === 'play'), 'a site is not played: ' + JSON.stringify(site));
+  const video = await callsAfter(page, () => page.evaluate(() => document.querySelector('#vrrec .tile').click()));
+  assert.ok(video.some(c => c[0] === 'play'), 'a video goes straight to VR');
   await page.close();
 });
 

@@ -1,5 +1,5 @@
 // The page script: what the app adds to every page its browser window opens
-// (the "Play in VR" panel, format detection, and the whole VR view).
+// (the "Cast in VR" panel, format detection, and the whole VR view).
 //
 // It is one function, split into files by job so each is easy to find and read.
 // The parts share one scope (a function in vr-session.js can call one in formats.js

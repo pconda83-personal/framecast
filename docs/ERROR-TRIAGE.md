@@ -11,7 +11,7 @@ How error reports work, and the instructions Claude follows when asked to **"rev
    **fingerprint** (same problem = same fingerprint). Private details are removed first: web addresses become
    site names, the Windows user folder and name become `<user-folder>` / `<user>`. The newest 200 are kept.
    Problems that aren't bugs (no headset found, a site that blocks VR) are not recorded, with one exception:
-   every time **Play in VR** is pressed and the player doesn't load, it is recorded as `page: VR didn't load`
+   every time **Cast in VR** is pressed and the player doesn't load, it is recorded as `page: VR didn't load`
    with the reason (SteamVR not ready, SteamVR took the view away), to see how often VR fails to start.
 2. **The person decides to send it.** The app's home page shows "⚠ Something went wrong" with **Report it**,
    **Copy report** and **Dismiss**; under the tips there is **Report a problem**. Report it opens a GitHub

@@ -37,7 +37,7 @@ test('a link that isn\'t a web address is refused, not opened', async () => {
   assert.equal(await act('backtochrome', { url: 'file:///C:/x' }), 'bad url');
 });
 
-test('VR ended by SteamVR: the app presses Play in VR on that page again, a moment later', async () => {
+test('VR ended by SteamVR: the app presses Cast in VR on that page again, a moment later', async () => {
   let pressed = 0;
   const page = { evaluate: async fn => { global.window = { __xrvp: { session: null, autoGo: () => ++pressed > 0 } }; try { return fn(); } finally { delete global.window; } } };
   assert.equal(await act('vrrestart', null, page), 'ok');

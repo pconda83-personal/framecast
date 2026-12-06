@@ -136,7 +136,7 @@
       <svg class="i" viewBox="0 0 24 24"><path d="M17 11a6 6 0 1 1-12 0a6 6 0 1 1 12 0M15.5 15.5 20 20"/></svg>
       <input id="url" type="text" placeholder="Paste a video link or type a site, e.g. youtube.com" autofocus>
       <button type="button" id="paste" class="btn alt" title="Put the link you copied on this PC in the box">Paste</button>
-      <button class="btn" title="Open it and play it in VR">Cast</button>
+      <button class="btn" title="Open it and cast it in VR">Cast</button>
     </form>
     <p id="pmsg" class="pmsg"></p>
 
@@ -216,7 +216,7 @@
         <li>Click the Framecast button in Chrome's toolbar</li><li>Put on your headset: the video is waiting around you</li></ol></div>
       <div class="card glass"><b>… or start in the headset</b><ol>
         <li>Open SteamVR's Desktop view</li><li>Find the video in Chrome or here (Sites, Recommended, Favourites)</li>
-        <li>Press Play in VR, or the Framecast button in Chrome</li><li>The video opens around you</li></ol></div>
+        <li>Press Cast in VR, or the Framecast button in Chrome</li><li>The video opens around you</li></ol></div>
     </div>
     <div class="card glass"><b>Framecast only links to videos</b><span class="muted">Every video belongs to its owner and the site that hosts it.
       Framecast doesn't host, copy or download anything: it opens the site's own page and shows it in VR, so the site's rules, ads and sign-ins still apply.</span></div>
@@ -246,7 +246,7 @@
       <tr><td>Right stick</td><td>Turn and tilt the view (180° / 360°)</td></tr>
       <tr><td>Click right stick</td><td>Face the front of the video again</td></tr>
       <tr><td>Hold trigger or grip + move</td><td>Grab the picture and drag it</td></tr></table></div>
-    <div class="card glass"><b>Good to know</b><span class="muted">SteamVR starts by itself when you press Play in VR.
+    <div class="card glass"><b>Good to know</b><span class="muted">SteamVR starts by itself when you press Cast in VR.
       Protected videos (Netflix, Disney+ and similar) can't be shown in VR. On YouTube, set Quality to the highest number first (2160p = 4K, 4320p = 8K).</span></div>
     <div class="card glass"><b>Something not working?</b><span class="muted">Opens a GitHub issue in your Chrome; the newest error the app noticed is filled in.</span>
       <div style="margin-top:10px"><button type="button" id="reportproblem">Report a problem</button></div></div>
@@ -306,7 +306,7 @@
   applyTheme();
 
   // Cast: opening an address typed or pasted at the top. With Go straight to VR on (the default), the app
-  // opens it and starts VR by itself, as a tile does: no Play in VR to press. (A site's home page has
+  // opens it and starts VR by itself, as a tile does: no Cast in VR to press. (A site's home page has
   // no video to start, so it just opens.)
   const open = u => {
     u = (u || '').trim();
@@ -395,7 +395,9 @@
     a.addEventListener('click', e => {
       if (!app) return;
       app('queue', { urls: list, at: list.indexOf(url) });
-      if (prefs.straight) { e.preventDefault(); app('play', url); }   // Go straight to VR
+      // Go straight to VR is for videos. A site opens as a page, with the Framecast panel, so you can
+      // find a video on it and press Cast in VR (starting VR on a site's home page can't work).
+      if (prefs.straight && !isSite) { e.preventDefault(); app('play', url); }   // isSite: below
     });
     const yt = (url.match(/[?&]v=([\w-]{11})/) || [])[1];
     const thumb = document.createElement('div');
@@ -416,7 +418,8 @@
     heart.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); toggleFav(name, url); });
     a.append(thumb, title, sub, heart);
     // Like (👍) on a video, the same as Like in VR: counted in Most liked when Share my likes is on.
-    // Not on a site (the Sites list, or one you marked 18+): only videos are liked.
+    // Not on a site (the Sites list, or one you marked 18+): only videos are liked. A site also never
+    // goes straight to VR (the click above).
     const isSite = mark || (typeof VR_SITES !== 'undefined' && VR_SITES.some(g => g.items.some(([, s]) => s === url)));
     if (app && !isSite) {
       const like = Object.assign(document.createElement('button'), { className: 'heart likebtn' + (isLiked(url) ? ' on' : ''), innerHTML: iconSvg('like', isLiked(url)),
@@ -693,7 +696,7 @@
     v.addEventListener('loadedmetadata', () => {
       if (t > 0 && t < v.duration) v.currentTime = t;
       say(`Playing the site's video file directly: ${v.videoWidth}×${v.videoHeight}` +
-        (t > 0 ? `, from ${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}` : '') + '. Press Play in VR (top right).');
+        (t > 0 ? `, from ${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}` : '') + '. Press Cast in VR (top right).');
       v.play().catch(() => {});
     }, { once: true });
     v.addEventListener('error', () => {

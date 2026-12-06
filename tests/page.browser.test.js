@@ -1,5 +1,5 @@
 // The page script and home page in a real (hidden) Chrome: format guessing, the VR menu, the video
-// drawing, the Play in VR panel, and the "Open this link?" card. Skipped if Chrome isn't installed.
+// drawing, the Cast in VR panel, and the "Open this link?" card. Skipped if Chrome isn't installed.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('fs');
@@ -64,7 +64,7 @@ test.before(async () => {
 });
 test.after(async () => { if (browser) await browser.close(); if (server) server.close(); });
 
-// A page with the page script added, like the app does. panel: show the Play in VR panel.
+// A page with the page script added, like the app does. panel: show the Cast in VR panel.
 async function open(pathName, { panel = false } = {}) {
   const page = await browser.newPage();
   page.on('pageerror', e => { throw e; });
@@ -222,7 +222,7 @@ const panelButton = page => page.evaluate(() => {
 });
 const waitPanel = (page, check) => page.waitForFunction(check, { timeout: 5000 }).catch(() => {});
 
-test("Play in VR when SteamVR isn't ready: says to restart SteamVR, and logs that VR didn't load", { skip }, async () => {
+test("Cast in VR when SteamVR isn't ready: says to restart SteamVR, and logs that VR didn't load", { skip }, async () => {
   const page = await browser.newPage();
   page.on('pageerror', e => { throw e; });
   await page.evaluateOnNewDocument(() => {
@@ -243,7 +243,7 @@ test("Play in VR when SteamVR isn't ready: says to restart SteamVR, and logs tha
   await page.close();
 });
 
-test('Play in VR with SteamVR off: the app is asked to start it, and the message says what to do', { skip }, async () => {
+test('Cast in VR with SteamVR off: the app is asked to start it, and the message says what to do', { skip }, async () => {
   for (const [answer, words] of [['started', /Starting SteamVR/], ['missing', /isn't installed/]]) {
     const page = await browser.newPage();
     await page.evaluateOnNewDocument(answer => {
@@ -262,7 +262,7 @@ test('Play in VR with SteamVR off: the app is asked to start it, and the message
   }
 });
 
-test("the app's own home page gets no Play in VR panel (and no \"site VR button\" from its own buttons)", { skip }, async () => {
+test("the app's own home page gets no Cast in VR panel (and no \"site VR button\" from its own buttons)", { skip }, async () => {
   const page = await browser.newPage();
   const lines = [];
   await page.exposeFunction('__xrvpLog', m => lines.push(m));
@@ -274,10 +274,10 @@ test("the app's own home page gets no Play in VR panel (and no \"site VR button\
   await page.close();
 });
 
-test('the Play in VR panel: no video, an embedded player, a robot check', { skip }, async () => {
+test('the Cast in VR panel: no video, an embedded player, a robot check', { skip }, async () => {
   let page = await open('/novideo', { panel: true });
   await waitPanel(page, () => document.querySelector('[data-xrvp]')?.shadowRoot?.querySelector('.go'));
-  assert.deepEqual(await panelButton(page), { go: 'No video on page', inChrome: false });
+  assert.deepEqual(await panelButton(page), { go: 'Pick a video to cast in VR', inChrome: false });
   await page.close();
 
   page = await open('/embed', { panel: true });
@@ -594,7 +594,7 @@ test("the extension's format: a guess is used once, a choice is remembered", { s
   await page.close();
 });
 
-// Every button on the Play in VR panel (page/panel.js), with a pretend app recording what each asks it
+// Every button on the Cast in VR panel (page/panel.js), with a pretend app recording what each asks it
 // to do. A last check fails if a button is added to the panel without a line here.
 const PANEL_BUTTONS = {
   inchrome: { calls: [['openinchrome', 'PAGE']] },
@@ -609,7 +609,7 @@ const PANEL_BUTTONS = {
   x:        { shows: root => root.querySelector('.full').style.display === 'none' && root.querySelector('.mini').style.display === '' },
 };
 
-test('every Play in VR panel button does its job', { skip }, async t => {
+test('every Cast in VR panel button does its job', { skip }, async t => {
   for (const [name, want] of Object.entries(PANEL_BUTTONS)) {
     await t.test(name, async () => {
       const page = await browser.newPage();

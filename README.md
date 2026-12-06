@@ -48,7 +48,7 @@ That's it. Keep the folder where it is (if you move it, start Framecast once fro
 
 <p align="center"><img src="docs/images/extension-card.png" alt="The Framecast card in Chrome: Opening in your headset as 180° 3D, Change format, Send now" width="320"></p>
 
-**From the headset:** open SteamVR's Desktop view, find a video in Framecast (Sites, Recommended, Favourites) or in Chrome, and press **Play in VR**.
+**From the headset:** open SteamVR's Desktop view, find a video in Framecast (Sites, Recommended, Favourites) or in Chrome, and press **Cast in VR**.
 
 **In VR:** pull the trigger to show the menu, point and pull to press a button. Hold **Format** to pick from every format.
 **More** holds the settings (size, 3D depth, rotate, room, speed) and **Controls** lists every control; **Pin on controllers** puts labels on your controllers. **✕** takes you back to the app home or to Chrome.
@@ -93,7 +93,7 @@ Where things are:
 |---|---|
 | `launcher.js` | the app's entry point (short; the work is in `app/`) |
 | `app/` | the Windows side: starting Chrome, the app's buttons, single instance, SteamVR helpers, first-run setup, the extension's helper, the app home page (`start.html`) and uninstaller |
-| `page/` | the page script added to every page in the app: the Play in VR panel, format detection and the whole VR view |
+| `page/` | the page script added to every page in the app: the Cast in VR panel, format detection and the whole VR view |
 | `extension/` | the Chrome extension |
 | `scripts/` | developer tools: release build, store images, bookmarks file |
 | `store/` | Chrome Web Store listing text and images |

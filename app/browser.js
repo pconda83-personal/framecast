@@ -159,16 +159,16 @@ async function run(browser, wanted, exe, welcome) {
       if (req.mode) await page.evaluate((m, picked) => { window[picked ? '__xrvpWantMode' : '__xrvpGuessMode'] = m; }, req.mode, req.picked).catch(() => {});
     }
     log('opened', req.kind, req.url, req.t ? 'at ' + req.t + 's' : '', req.tune ? '(to adjust)' : '');
-    if (req.tune) { autoRun++; await page.bringToFront(); return; }   // the wrench: you adjust it, then press Play in VR
+    if (req.tune) { autoRun++; await page.bringToFront(); return; }   // the wrench: you adjust it, then press Cast in VR
     autoStartVR(page);
   }
 
-  // Waits (up to 30 s) for the page's main video, then presses Play in VR for you. The press comes
+  // Waits (up to 30 s) for the page's main video, then presses Cast in VR for you. The press comes
   // from the app as a real user gesture, which Chrome requires before it starts VR.
   let autoRun = 0;
   async function autoStartVR(page) {
     const run = ++autoRun;
-    // SteamVR off: start it, and wait up to 90 s for it to see the headset before pressing Play in VR.
+    // SteamVR off: start it, and wait up to 90 s for it to see the headset before pressing Cast in VR.
     const steam = await startSteamVR();
     const until = Date.now() + (steam === 'started' || steam === 'starting' ? 90000 : 30000);
     while (run === autoRun && Date.now() < until) {
@@ -188,7 +188,7 @@ async function run(browser, wanted, exe, welcome) {
     log('auto VR: no main video found in time; showing the panel to sort it out');
     await page.evaluate(() => {
       if (window.__xrvp.hideStarting) window.__xrvp.hideStarting();
-      if (window.__xrvp.needsYou) window.__xrvp.needsYou('We couldn’t start this video in VR by ourselves. Play it here or pick it in the list, check the format, then press Play in VR.');
+      if (window.__xrvp.needsYou) window.__xrvp.needsYou('We couldn’t start this video in VR by ourselves. Play it here or pick it in the list, check the format, then press Cast in VR.');
     }).catch(() => {});
     await page.bringToFront().catch(() => {});
     focusAppWindow();   // the app's window, in front of your Chrome
