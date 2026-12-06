@@ -14,6 +14,8 @@ node_modules/
 __pycache__/
 py/
 dist/
+# Made by the build from page/*.js (page/index.js writeExtensionPlayer)
+extension/player.js
 
 # Valve controller model, converted locally from their CAD (scripts/site-controllers/convert.js)
 scripts/site-controllers/valve/

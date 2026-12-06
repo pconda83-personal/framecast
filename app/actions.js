@@ -186,7 +186,10 @@ function makeAppAction({ browser, exe, goHome, openPage, fromChrome = () => fals
       const url = webUrl(arg);
       if (!url) return 'bad url';
       try { await goHome(); } catch (e) { log('home failed:', e.message); }
-      startChrome([url]);
+      // Through the extension's back.html when it's known: it marks the site for Cast here (the button
+      // then casts it from your Computer Browser). Without the extension, the page just opens.
+      const ext = require('./instance').extensionOrigin();
+      startChrome([ext ? `${ext}/back.html?why=robot&ref=${currentRef()}#${encodeURIComponent(url)}` : url]);
       setTimeout(() => focusOwnChrome().catch(() => {}), 1500);   // in front of the app's window once it has opened
       log('opened in your Computer Browser (robot check):', new URL(url).hostname);
       return 'ok';

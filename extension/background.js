@@ -5,6 +5,9 @@
 //  - Right-click: open this page or a link in Framecast, or Framecast home.
 //  - A page the app sends back because it needs your own Chrome (a robot check, a sign-in): it opens
 //    here and the button shows what to do (back.html).
+//  - Cast here: a site whose robot check loops in the Framecast Browser. The button loads Framecast's
+//    player into this tab instead (player.js, the app's page script) and VR starts here, where you
+//    passed the check. Chrome asks your permission once per site.
 // How the parts fit: extension/README.md.
 
 importScripts('channel.js');   // CHANNEL: which app to talk to (the normal app or the Beta)
@@ -134,17 +137,52 @@ function flash(tab, kind, title) {
 
 // The toolbar button. (Named, so the end-to-end test can press it: tests/e2e.test.js.)
 chrome.action.onClicked.addListener(tab => clickButton(tab));
-function clickButton(tab) {
+async function clickButton(tab) {
   tab.ref = newRef();
   log(tab, 'button clicked', { site: site(tab.url) });
+  // Cast here sites, known at once when possible: Chrome asks its permission only straight after your
+  // click, so nothing may be waited for first (a just-woken worker waits, and may need a second press).
+  const sites = castKnown || await castSites;
+  if (isWeb(tab.url) && sites.has(site(tab.url))) return castHere(tab);
   return openInFramecast(tab);
+}
+
+// Cast here. The sites, remembered when the app sends a page back for a robot check (backFromApp).
+const castSites = chrome.storage.local.get('castHere').then(r => new Set(r.castHere || []));
+let castKnown = null;
+castSites.then(s => { castKnown = s; });
+async function rememberCastHere(url) {
+  const sites = await castSites;
+  sites.add(site(url));
+  await chrome.storage.local.set({ castHere: [...sites] });
+}
+// Framecast's player in this tab: Chrome's permission for the site (asked once; it needs your click,
+// so it's asked first), the player registered to load before the site's own code (it catches a video
+// the site keeps off the page, as astalavr does), the tab reloaded if the player isn't in it yet. The
+// app starts SteamVR. Then you press play on the site, and Cast in VR on Framecast's panel.
+async function castHere(tab) {
+  const origin = new URL(tab.url).origin, id = 'casthere-' + site(tab.url);
+  let allowed = false;
+  try { allowed = await chrome.permissions.request({ origins: [origin + '/*'] }); }
+  catch (e) { log(tab, 'cast here: could not ask for permission', { why: e.message }); }
+  if (!allowed) return flash(tab, 'problem', 'Framecast needs your OK for this site to cast from here: press the button again');
+  if (!(await chrome.scripting.getRegisteredContentScripts({ ids: [id] })).length) {
+    await chrome.scripting.registerContentScripts([{ id, matches: [origin + '/*'], js: ['player.js'], runAt: 'document_start', world: 'MAIN', persistAcrossSessions: true }]);
+    log(tab, 'cast here: player added for this site', { site: site(tab.url) });
+  }
+  send(tab, { kind: 'casthere', url: tab.url });   // the app starts SteamVR and logs it
+  const [r] = await chrome.scripting.executeScript({ target: { tabId: tab.id }, world: 'MAIN', func: () => !!window.__xrvpCastHere }).catch(() => []);
+  if (r && r.result) return flash(tab, 'sending', 'Press play, then Cast in VR on the Framecast panel');
+  await chrome.tabs.reload(tab.id);
+  log(tab, 'cast here: reloading the tab with the player');
+  flash(tab, 'sending', 'Loading Framecast’s player here: press play, then Cast in VR on the panel');
 }
 
 // Back from the app: the page needed your own Chrome (why: 'robot' check, 'signin', 'age' check, or a
 // 'drm'-protected video; page/panel.js), so the app sent it here through back.html. It loads in this
 // tab, and the button shows an amber ! saying what to do; pressing the button then sends it again.
 const SAY = {
-  robot: 'Framecast: prove you’re human on this page, then press this button again',
+  robot: 'Framecast: this site’s robot check loops in Framecast. Press this button to cast from this browser',
   signin: 'Framecast: sign in on this page, then press this button again',
   age: 'Framecast: confirm your age on this page, then press this button again',
   drm: 'Framecast: this video is protected, so it can’t play in VR. Watch it in the site’s own app',
@@ -154,6 +192,7 @@ async function backFromApp(tab, url, why) {
   if (!isWeb(url)) return;
   log(tab, 'page came back from the app', { why, site: site(url) });
   await chrome.storage.session.set({ [noticeKey(tab)]: why });
+  if (why === 'robot') await rememberCastHere(url);   // from now on the button casts this site from here
   await chrome.tabs.update(tab.id, { url });
   chrome.action.setBadgeBackgroundColor({ tabId: tab.id, color: '#D97706' });
   chrome.action.setBadgeText({ tabId: tab.id, text: '!' });

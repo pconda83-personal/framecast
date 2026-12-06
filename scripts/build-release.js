@@ -58,6 +58,7 @@ function channelExtension(dir) {
     manifest.action.default_title = manifest.action.default_title.replace('Framecast', channel.name);
   }
   fs.writeFileSync(file, JSON.stringify(manifest, null, 2) + '\n');
+  require('../page').writeExtensionPlayer(dir);   // Framecast's player, for Cast here
   fs.writeFileSync(path.join(dir, 'channel.js'),
     `// Which app this extension talks to (written by scripts/build-release.js for the ${channel.id} channel).\n` +
     `// eslint-disable-next-line no-unused-vars\nconst CHANNEL = ${JSON.stringify({ name: channel.name, port: channel.port, host: channel.host, oldHost: channel.old.host, scheme: channel.scheme })};\n`);

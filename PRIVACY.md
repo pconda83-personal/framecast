@@ -1,6 +1,6 @@
 # Privacy policy
 
-*Framecast (formerly XR Video Player) and the Framecast Chrome extension. Last updated: 5 December 2026.*
+*Framecast (formerly XR Video Player) and the Framecast Chrome extension. Last updated: 6 December 2026.*
 
 **In short: what you watch stays on your PC. Only two things leave it, both anonymous, with no account, and each with an off switch in Settings: a like you give a video, to count it in Most liked, and a daily count of how many videos you started in VR. Nothing is sold or shared.**
 
@@ -13,7 +13,9 @@ The extension does something only when you click its button or one of its right-
 
 It passes these to the Framecast app **on your own PC**: either to the open app at `127.0.0.1` (an address that never leaves your computer), or through Chrome's native messaging helper that starts the app. It sends nothing anywhere else.
 
-The extension does not store this information, does not track your browsing, has no analytics or ads, and does not run on pages you don't click it on.
+The extension does not store this information, does not track your browsing, has no analytics or ads, and does not run on pages you don't click it on, with one exception you choose:
+
+**Cast here.** Some sites' robot checks never pass in Framecast's own window. For such a site the extension remembers its name (on your PC only) and, when you press the button there, asks Chrome for your permission for that one site. If you allow it, Framecast's player loads on that site's pages in your Chrome so the video can play in VR from there. It reads the video on the page to show it in your headset, and sends nothing anywhere. You can take the permission back on Chrome's extensions page (Framecast → Site access).
 
 ## The Framecast app
 

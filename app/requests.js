@@ -20,6 +20,8 @@ function cleanRequest(r) {
   if (r.kind === 'home') return { kind: 'home', url: '', t: 0, title: '', page: '', ref: refOf(r.ref) };
   const url = webUrl(r.url);
   if (!url) return null;
+  // Cast here: the extension plays this page in your Computer Browser; the app only starts SteamVR.
+  if (r.kind === 'casthere') return { kind: 'casthere', url, t: 0, title: '', page: '', ref: refOf(r.ref) };
   const t = Math.max(0, Math.min(1e6, parseFloat(r.t) || 0));
   return {
     url, t,

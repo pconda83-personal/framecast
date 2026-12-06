@@ -53,6 +53,10 @@ const PAGES = {
   // A site that adds its video only when you press its play button
   '/clicktoplay': '<title>A film</title><body><button aria-label="Play" id="p">▶</button><script>p.onclick = () => { const v = document.createElement(`video`); ' +
     'Object.assign(v, { src: `/clip.webm`, muted: true, loop: true, width: 1280, height: 720 }); p.replaceWith(v); };</script></body>',
+  // A player like astalavr's: its video never goes on the page; the site draws it on a canvas itself.
+  '/canvasplayer': '<title>A VR film</title><body><canvas id="c" width="1280" height="720"></canvas><button aria-label="Play" id="p">▶</button>' +
+    '<script>const v = document.createElement(`video`); Object.assign(v, { src: `/clip.webm`, muted: true, loop: true }); const g = c.getContext(`2d`);' +
+    'p.onclick = () => { v.play(); (function draw() { g.drawImage(v, 0, 0, 1280, 720); requestAnimationFrame(draw); })(); };</script></body>',
   '/preview': '<title>Previews</title><body><video src="/clip.webm" muted autoplay loop playsinline width="300" height="250"></video></body>',
 };
 test.before(async () => {
@@ -331,6 +335,20 @@ test('a video file played directly says in the log whether the site let it play 
     assert.doesNotMatch(line, /clip|no-such/, 'never the full address');
     await page.close();
   }
+});
+
+test('Cast here: in a tab of the Computer Browser (no app), the player catches a video the site draws on a canvas', { skip }, async () => {
+  const page = await browser.newPage();
+  page.on('pageerror', e => { throw e; });
+  await page.evaluateOnNewDocument(() => { window.__xrvpCastHere = true; });   // what the extension sets first
+  await page.evaluateOnNewDocument(pageScript);                                // no __xrvpApp: not the Framecast Browser
+  await page.goto(base + '/canvasplayer');
+  await page.waitForSelector('[data-xrvp]');
+  assert.equal(await page.$('[data-xrvp-bar]'), null, 'no browser bar: the Computer Browser has its own');
+  await page.click('#p');   // you press the site's play button
+  await page.waitForFunction(() => { const v = window.__xrvp.pickVideo(); return v && !v.isConnected && v.currentTime > 0.5; }, { timeout: 10000 });
+  await page.waitForFunction(() => { const go = document.querySelector('[data-xrvp]').shadowRoot.querySelector('.go'); return go && !go.disabled && /Cast in VR/.test(go.textContent); }, { timeout: 10000 });
+  await page.close();
 });
 
 test('a link from outside the app waits for you to click Open', { skip }, async () => {

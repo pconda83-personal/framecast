@@ -51,8 +51,9 @@ These checks keep looping in the Framecast window (the site can tell a program r
 doesn't try to pass them.
 1. Press **Open in Computer Browser**. Framecast goes to App home and the page opens in your own Chrome, in front.
 2. Pass the check there, play the video a few seconds, then press the Framecast button again.
-3. Framecast remembers the site had a check and plays the video your Chrome loaded straight away.
-   (This works for sites that play a plain video file. A site that streams in pieces still needs its page.)
+3. From then on the Framecast button **casts that site from your Computer Browser**. The first time,
+   Chrome asks to allow Framecast on the site, and the tab reloads once. Press play on the video, then
+   **Cast in VR** on Framecast's panel. VR starts from your Computer Browser, where the check passed.
 
 ### Sign in / confirm your age
 - Do it in the Framecast window, or

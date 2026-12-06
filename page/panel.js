@@ -34,9 +34,12 @@
 
   function buildPanel() {
     loadInter();
-    const bar = buildBar();   // page/bar.js
+    // Cast here (the extension put this script in a tab of your Computer Browser, which has its own
+    // toolbar): no browser bar. Otherwise the bar across the top of the Framecast Browser (page/bar.js).
+    const castHere = !!window.__xrvpCastHere;
+    const bar = castHere ? { status() {} } : buildBar();
     const host = document.createElement('div');
-    host.style.cssText = `all:initial;position:fixed;top:${BAR_HEIGHT + 16}px;right:16px;z-index:2147483647;`;   // under the browser bar (page/bar.js)
+    host.style.cssText = `all:initial;position:fixed;top:${castHere ? 16 : BAR_HEIGHT + 16}px;right:16px;z-index:2147483647;`;   // under the browser bar
     host.setAttribute('data-xrvp', '');
     const root = host.attachShadow({ mode: 'open' });
     root.innerHTML = `

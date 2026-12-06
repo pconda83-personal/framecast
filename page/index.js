@@ -40,5 +40,14 @@ function pageScript() {
   return FILES.map(f => fs.readFileSync(path.join(__dirname, f), 'utf8')).join('');
 }
 
+// The same player for the extension's Cast here (a tab of your Computer Browser, for sites whose robot
+// check loops in the Framecast Browser): extension/player.js, made by the build (and the tests), not
+// kept in Git. The flag tells the panel it has no browser bar and no app behind it.
+function writeExtensionPlayer(extensionDir) {
+  fs.writeFileSync(path.join(extensionDir, 'player.js'),
+    '// Made from page/*.js by page/index.js writeExtensionPlayer (the build). Do not edit.\nwindow.__xrvpCastHere = true;\n' + pageScript());
+}
+
 module.exports = pageScript;
 module.exports.FILES = FILES;
+module.exports.writeExtensionPlayer = writeExtensionPlayer;

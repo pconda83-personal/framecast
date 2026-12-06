@@ -20,12 +20,29 @@ button shows an amber **!** saying what to do. Press the button again once it's 
 The app opens by itself if it's closed (the helper on this PC). Only if that fails does
 `launch.html` ask you to start it.
 
+## Cast here (sites whose robot check loops)
+
+Some sites' robot checks never pass in the Framecast Browser (they can tell a program runs it). When the
+app sends such a page back (`back.html?why=robot`), the extension remembers the site. From then on the
+button on that site **casts from this tab** instead of opening the page in Framecast:
+
+```
+click ─► Chrome asks once: allow Framecast on this site? ─► player.js registered for the site
+        (document_start, in the page, so it loads before the site's code and catches a video kept
+        off the page) ─► the tab reloads ─► you press play, then Cast in VR on Framecast's panel
+        (the app only starts SteamVR: { kind: 'casthere' })
+```
+
+`player.js` is the app's own page script (`page/*.js`), made by the build (`page/index.js`
+writeExtensionPlayer), not kept in Git. You can take the site permission back on Chrome's extensions page.
+
 ## Files
 
 | File | What it does |
 |---|---|
 | `manifest.json` | Permissions and entry points |
-| `background.js` | Service worker: sends the page to the app, badges, right-click menus, pages coming back from the app |
+| `background.js` | Service worker: sends the page to the app, badges, right-click menus, pages coming back from the app, Cast here |
+| `player.js` | Made by the build: Framecast's player, for Cast here |
 | `back.html` / `back.js` | Opened by the app to send a page back to your Chrome, with the reason |
 | `launch.html` / `launch.js` | "Framecast isn't open": only when the app couldn't be started |
 | `welcome.html` / `welcome.js` | Opens once on first install: get the app (turns to ✓ when it's running), pin the button, play a video |
@@ -35,7 +52,7 @@ The app opens by itself if it's closed (the helper on this PC). Only if that fai
 
 ## Talking to the app
 
-- `POST http://127.0.0.1:<port>/open` with `{ kind: 'page' | 'home', url, t, title, file, ref, protocol }`. `file` is the page's video file when it plays a plain one: the app plays it only if the page hits a robot check in its window.
+- `POST http://127.0.0.1:<port>/open` with `{ kind: 'page' | 'home' | 'casthere', url, t, title, file, ref, protocol }`. `file` is the page's video file when it plays a plain one: the app plays it only if the page hits a robot check in its window.
   The app accepts only its own extension's origin (`app/instance.js`) and checks every field (`app/requests.js`).
   It replies `ok`; anything else means another program has the port, and the extension uses the helper instead.
   **Raise `PROTOCOL` on both sides (background.js, app/instance.js) when the messages change**; the app logs a mismatch.

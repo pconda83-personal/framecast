@@ -241,11 +241,21 @@ async function run(browser, wanted, exe, welcome) {
     focusAppWindow();   // the app's window, in front of your Chrome
   }
 
+  // Cast here (extension/background.js): the video plays in your Computer Browser, so nothing opens
+  // here; the app starts SteamVR for it and logs it.
+  const castHere = req => {
+    forRequest(req.ref);
+    log('cast here: playing in the Computer Browser on', new URL(req.url).hostname, '- starting SteamVR');
+    startSteamVR().then(s => log('SteamVR:', s)).catch(e => log('SteamVR start failed:', e.message));
+  };
+
   const [first] = await browser.pages();  await setup(first);
+  if (wanted && wanted.kind === 'casthere') { castHere(wanted); wanted = null; }
   await openRequest(first, likeAppHome(wanted));
 
   // A new video replaces whatever is open: one tab, any VR session there ends.
   listen(async req => {
+    if (req && req.kind === 'casthere') return castHere(req);
     try {
       const pages = await browser.pages();
       let page = pages[0];

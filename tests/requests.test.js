@@ -81,3 +81,18 @@ test('the native helper passes on everything the extension sent (format, Open in
   assert.deepEqual(requestFromArgs([link]),
     { url: 'https://a.com/v.mp4', t: 12.5, confirm: false, kind: 'video', title: 'Alps', page: 'https://a.com/watch', file: 'https://cdn.a.com/v.mp4', found: '', probe: '', mode: '180sbs', tune: true, picked: true, ref: 'k3f9' });
 });
+
+test('Cast here: only a web page, and nothing else is passed on', () => {
+  assert.deepEqual({ ...cleanRequest({ kind: 'casthere', url: 'https://astalavr.com/v/1', file: 'https://x/v.mp4', ref: 'ab12' }) },
+    { kind: 'casthere', url: 'https://astalavr.com/v/1', t: 0, title: '', page: '', ref: 'ab12' });
+  assert.equal(cleanRequest({ kind: 'casthere', url: 'javascript:alert(1)' }), null);
+});
+
+test('the player in the extension is the page script, with the Cast here flag first', () => {
+  const dir = require('fs').mkdtempSync(require('path').join(require('os').tmpdir(), 'xrvp-player-'));
+  require('../page').writeExtensionPlayer(dir);
+  const made = require('fs').readFileSync(require('path').join(dir, 'player.js'), 'utf8');
+  assert.match(made, /^\/\/ Made from page.*\r?\nwindow\.__xrvpCastHere = true;\n/);
+  assert.ok(made.endsWith(require('../page')()), 'the whole page script follows');
+  require('fs').rmSync(dir, { recursive: true, force: true });
+});
