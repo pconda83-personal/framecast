@@ -49,7 +49,7 @@ Chrome is the way around it.
 ### "This site is checking you're human"
 These checks keep looping in the Framecast window (the site can tell a program runs it), so Framecast
 doesn't try to pass them.
-1. Press **Open in my browser**. Your Chrome comes to the front and Framecast goes to its home screen.
+1. Press **Open in my browser**. The page opens in your own Chrome.
 2. Pass the check there, play the video a few seconds, then press the Framecast button again.
 3. Framecast remembers the site had a check and plays the video your Chrome loaded straight away.
    (This works for sites that play a plain video file. A site that streams in pieces still needs its page.)

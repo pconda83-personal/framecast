@@ -27,7 +27,7 @@
       run: p => window.__xrvpApp && (['robot', 'signin', 'age', 'drm'].includes(p)
         ? window.__xrvpApp('backtochrome', { url: location.href, why: p }) : window.__xrvpApp('openinchrome', location.href)) },
     // Your own Chrome to the front (the tab you cast from is still there), and Framecast goes home.
-    mine:   { label: 'Open in my browser', where: 'chrome', sub: 'Framecast goes back to its home screen.', done: 'Opened in your browser',
+    mine:   { label: 'Open in my browser', where: 'chrome', sub: 'Play the video there, then press the Framecast button.', done: 'Opened in your browser',
       run: () => window.__xrvpApp && window.__xrvpApp('backtomine', location.href) },
     plain:  { label: 'Use the site’s plain player', where: 'here', done: 'Tried the plain player', when: youTubeId,
       run: () => { location.href = 'https://www.youtube.com/embed/' + youTubeId() + '?autoplay=1'; } },

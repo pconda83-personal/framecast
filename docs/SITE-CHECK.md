@@ -1,4 +1,4 @@
-# Site check (2026-12-06 04:33)
+# Site check (2026-12-06 20:42)
 
 Every site and video Framecast recommends, tried by `node scripts/site-check/run.js`: a fresh Chrome
 (not signed in), muted, with Framecast's page script. It checks the page side, not VR itself.

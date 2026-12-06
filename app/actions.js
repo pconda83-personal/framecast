@@ -179,16 +179,14 @@ function makeAppAction({ browser, exe, goHome, openPage, fromChrome = () => fals
       return 'ok';
     }
 
-    // Back to my browser (a robot check that keeps looping here, page/steps.js): Framecast goes home and
-    // your own Chrome comes to the front. A page you sent from there is still in its tab; one opened
-    // from App home opens there.
+    // Open in my browser (a robot check, which loops here, page/steps.js): the page opens in your own
+    // Chrome, in front. Framecast stays as it is (not App home, the owner's call): press the Framecast
+    // button there and it plays the video your Chrome loaded.
     if (action === 'backtomine') {
       const url = webUrl(arg);
       if (!url) return 'bad url';
-      const code = fromChrome() ? await focusOwnChrome() : 2;
-      if (code !== 0) startChrome([url]);
-      log('back to my browser:', new URL(url).hostname, code === 0 ? '(brought Chrome to the front)' : '(opened it there)');
-      try { await goHome(); } catch (e) { log('home failed:', e.message); }
+      startChrome([url]);
+      log('opened in my browser (robot check):', new URL(url).hostname);
       return 'ok';
     }
 
