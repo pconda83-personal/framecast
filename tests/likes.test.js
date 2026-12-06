@@ -20,7 +20,7 @@ global.fetch = async (url, opts) => {
   const sending = opts && opts.method === 'POST';
   if (!sending) asked.push(url);
   if (answer === 200 && sending) got.push(JSON.parse(opts.body));
-  return { ok: answer === 200, status: answer, json: async () => (sending ? {} : listAnswer) };
+  return { ok: answer === 200, status: answer, json: async () => (sending ? {} : structuredClone(listAnswer)) };   // a new list each time, like a real answer
 };
 const likes = require('../app/likes');
 const waiting = () => { try { return Object.keys(JSON.parse(fs.readFileSync(likes.PENDING, 'utf8'))); } catch { return []; } };
@@ -80,3 +80,15 @@ test('Most liked: 18+ videos only while adult sites are turned on (and only then
 });
 
 test.after(() => fs.rmSync(tmp, { recursive: true, force: true }));
+
+test('your own like shows in Most liked and Recently liked at once, not after the next read', async () => {
+  answer = 200;
+  await likes.mostLiked(); await likes.recentlyLiked();   // read once (by the tests above): the next read is an hour away
+  const titles = async read => (await read()).map(v => v.title);
+  await likes.send({ name: 'Mine', url: 'https://youtu.be/ggggggggggg' }, true);
+  const ml = await likes.mostLiked();
+  assert.ok(ml.some(v => v.title === 'Mine' && v.count === 1), 'Most liked: there at once');
+  assert.equal((await titles(likes.recentlyLiked))[0], 'Mine', 'Recently liked: first');
+  await likes.send({ name: 'Mine', url: 'https://youtu.be/ggggggggggg' }, false);
+  assert.ok(!(await titles(likes.mostLiked)).includes('Mine'), 'taken back: gone');
+});

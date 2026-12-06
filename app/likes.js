@@ -59,6 +59,7 @@ async function send({ name, url }, on) {
   await sendPending();
   // adult: tagged so the counter only lists it for people who have adult sites turned on.
   const like = { key: videoKey(url), url, title: name, on, adult: isAdult(url) };
+  showMine(like);
   if (await post(like)) return;
   const waiting = loadPending();
   delete waiting[like.key]; waiting[like.key] = like;   // newest choice for this video, at the end
@@ -83,6 +84,20 @@ async function readList(base, every) {
   return l.list.filter(v => /^https?:\/\//.test(v.url))
     .map(v => ({ ...v, adult: !!v.adult || isAdult(v.url) }))
     .filter(v => shown || !v.adult);
+}
+// Your own like (or un-like) shows in the lists at once: the counter's lists are only read again
+// later (Most liked once an hour), and you'd otherwise wonder where your like went. The next read
+// replaces this with the counter's own numbers.
+function showMine({ key, url, title, on, adult }) {
+  for (const [path, l] of Object.entries(lists)) {
+    const i = l.list.findIndex(v => v.key === key);
+    const count = (i < 0 ? 0 : l.list[i].count) + (on ? 1 : -1);
+    if (i >= 0) l.list.splice(i, 1);
+    if (count <= 0) continue;
+    const v = { ...(i < 0 ? { key, url, title, adult } : l.list[i]), count };
+    if (path.startsWith('/recent')) l.list.unshift(v);   // newest first
+    else { l.list.push(v); l.list.sort((a, b) => b.count - a.count); }   // most liked first
+  }
 }
 const mostLiked = () => readList('/top', TOP_EVERY);
 const recentlyLiked = () => readList('/recent', 10 * 60 * 1000);
