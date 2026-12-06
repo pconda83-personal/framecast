@@ -25,9 +25,9 @@ const PAGES = {
   // A player whose VR button is in its control bar, just below the picture.
   '/vrbar': '<body><div class="video-player" style="width:640px"><video style="display:block;width:640px;height:360px"></video>' +
     '<div style="height:40px"><button aria-label="Enter VR" style="width:40px;height:30px">VR</button></div></div></body>',
-  // A player with its own VR button on the video.
   // DeoVR: no video until you press its own button, which says "Play in VR" only in its text
   '/vrtext': '<title>A film</title><body><div class="_playInVrWrapper_gk64r" style="display:inline-block;width:128px;height:48px">Play in VR</div></body>',
+  // A player with its own VR button on the video.
   '/vrbutton': '<body><div style="position:relative;width:640px;height:360px"><video style="width:640px;height:360px"></video>' +
     '<button aria-label="Enter VR" style="position:absolute;right:8px;bottom:8px;width:40px;height:30px">VR</button></div></body>',
   // Like YouTube during an ad: its Skip button, hidden until the countdown ends. Only a real click
@@ -552,7 +552,9 @@ test('a site VR button: one on the video or its control bar counts, or one that 
     await page.evaluateOnNewDocument(pageScript);
     await page.goto(base + path);
     await page.waitForSelector('[data-xrvp-starting]');
-    await new Promise(r => setTimeout(r, 1600));   // the cover looks once a second
+    // The cover looks once a second: wait for the offer (up to 5 s), or 1.6 s when none should come.
+    if (want === 'flex') await page.waitForFunction(() => getComputedStyle(document.querySelector('[data-xrvp-starting]').shadowRoot.querySelector('.own')).display === 'flex', { timeout: 5000 }).catch(() => {});
+    else await new Promise(r => setTimeout(r, 1600));
     const shown = await page.$eval('[data-xrvp-starting]', c => getComputedStyle(c.shadowRoot.querySelector('.own')).display);
     assert.equal(shown, want, path);
     await page.close();
