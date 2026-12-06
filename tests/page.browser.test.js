@@ -320,6 +320,19 @@ test('the Cast in VR panel: no video, an embedded player, a robot check', { skip
   await page.close();
 });
 
+test('a video file played directly says in the log whether the site let it play (site name only)', { skip }, async () => {
+  for (const [file, want] of [['/clip.webm', /^video file from 127\.0\.0\.1: plays \(\d+x\d+\)$/], ['/no-such.webm', /^video file from 127\.0\.0\.1: refused/]]) {
+    const page = await browser.newPage();
+    await page.evaluateOnNewDocument(() => { window.logged = []; window.__xrvpLog = m => window.logged.push(m); });
+    await page.goto(base + '/app/start.html?' + new URLSearchParams({ video: base + file }));
+    await page.waitForFunction(() => window.logged.some(m => m.startsWith('video file from')), { timeout: 10000 });
+    const line = await page.evaluate(() => window.logged.find(m => m.startsWith('video file from')));
+    assert.match(line, want, file);
+    assert.doesNotMatch(line, /clip|no-such/, 'never the full address');
+    await page.close();
+  }
+});
+
 test('a link from outside the app waits for you to click Open', { skip }, async () => {
   const page = await browser.newPage();
   const target = 'https://example.com/watch?v=1';

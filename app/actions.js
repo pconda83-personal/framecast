@@ -1,4 +1,4 @@
-﻿// The app's buttons (from the page panel, the VR menu and the start page), called by the page as
+// The app's buttons (from the page panel, the VR menu and the start page), called by the page as
 // window.__xrvpApp(action, arg). makeAppAction() gets what it needs from browser.js.
 const path = require('path');
 const { spawn } = require('child_process');

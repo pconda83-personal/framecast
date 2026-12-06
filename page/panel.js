@@ -1,4 +1,4 @@
-﻿// page/panel.js: the "Cast in VR" panel on the page, plus site helpers (robot check, embedded players).
+// page/panel.js: the "Cast in VR" panel on the page, plus site helpers (robot check, embedded players).
 // One part of the page script: page/index.js joins the parts, in order, into one function.
   // ---------- page panel ----------
   // A card on the right of the page (design/prototype: the in-app page panel), in the app's dark glass:

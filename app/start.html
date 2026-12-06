@@ -794,13 +794,17 @@
     v.style.display = 'block';
     document.title = (title || 'Video') + ' – Framecast';
     say('Loading the video from ' + new URL(src).hostname + '…');
+    // For the log (launcher.log): did the site let the file play here? Site name only, never the address.
+    const note = what => window.__xrvpLog && window.__xrvpLog('video file from ' + new URL(src).hostname + ': ' + what);
     v.addEventListener('loadedmetadata', () => {
+      note(`plays (${v.videoWidth}x${v.videoHeight})`);
       if (t > 0 && t < v.duration) v.currentTime = t;
       say(`Playing the site's video file directly: ${v.videoWidth}×${v.videoHeight}` +
         (t > 0 ? `, from ${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}` : '') + '. Press Cast in VR (top right).');
       v.play().catch(() => {});
     }, { once: true });
     v.addEventListener('error', () => {
+      note('refused (' + (['', 'stopped', 'network error', 'can’t be decoded', 'not allowed or not a video'][v.error && v.error.code] || 'error') + ')');
       // The site refused the direct link (or it needs its own player): open the page instead.
       if (page && /^https?:\/\//i.test(page)) { say('The site blocked the direct video link, so the web page is opening instead…'); setTimeout(() => { location.href = page; }, 1500); }
       else say('The video could not be loaded from that address.');

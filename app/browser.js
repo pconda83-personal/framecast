@@ -107,6 +107,8 @@ async function run(browser, wanted, exe, welcome) {
   const playSentFile = async url => {
     if (url && hostOf(url)) robotSites.add(hostOf(url));
     const r = sentWithFile;
+    // Each robot check, for working out which sites a file can rescue (docs/TROUBLESHOOTING.md).
+    if (url) log('robot check on', hostOf(url) + ': from the Computer Browser', fromChrome ? 'yes' : 'no', '| video file sent', r ? 'yes' : 'no');
     sentWithFile = null;
     const [page] = await browser.pages();
     if (!r || !page) return false;
