@@ -32,7 +32,7 @@ headset test, read `launcher.log` with [VR-LOG.md](VR-LOG.md).
 
 | Feature | What you see | Code | Automated test | Headset | Can't do |
 |---|---|---|---|---|---|
-| Steady start | The picture appears once VR is smooth, then the video plays, with no flicker | `page/steady.js` | `vr-buttons.browser.test.js` | 🔜 | |
+| Steady start | The picture appears once VR is smooth, with no flicker. The video waits, paused, until you press A or ▶ (after a restart it plays on) | `page/steady.js` | `vr-buttons.browser.test.js` | 🔜 | |
 | SteamVR menu closed for you | The SteamVR menu you started from closes once, just before VR starts | `page/vr-session.js`, `app/steamvr.js` | `steamvr-log.test.js` | ✅ 2026-12-05 | |
 | Every VR button | Play/pause, back and forward 10 s, the timeline, previous, next, like, favourite, format, size, depth, rotate, room, passthrough, speed, subtitles, pin, help, leave | `page/vr-session.js`, `page/vr-menu.js` | `vr-buttons.browser.test.js` presses each one; a new button without a check fails it | ✅ | |
 | Hide the menu | The eye button hides the menu, paused too, to look around; the trigger brings it back. Format taps go through every format | `page/vr-menu.js`, `page/vr-session.js` | `vr-buttons.browser.test.js` | 🔜 | |

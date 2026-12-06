@@ -20,15 +20,18 @@
     }
   }
 
-  // VR ended without you leaving: SteamVR took it (on the Steam Frame, its own passthrough on ⧉ does).
-  // Ask the app to start VR again on this video, where it is. Not twice within 20 s: then SteamVR (or
-  // you, in SteamVR's menu) means it, and the page's Play in VR is there to start again.
-  let lostAt = -Infinity;
+  // VR ended without you leaving: SteamVR took it. On the Steam Frame every ⧉ press does (its own
+  // passthrough, going on and going off), so VR starts again each time, and the second ⧉ brings the
+  // video back. Not a fourth time within a minute: then something is wrong, and the page's Play in VR
+  // is there to start again.
+  let lost = [];   // when SteamVR ended VR, in the last minute
   function recoverVR() {
     const now = performance.now();
-    if (now - lostAt < 20000) return vlog('VR ended again without you leaving: not starting it again');
-    lostAt = now;
+    lost = lost.filter(t => now - t < 60000);
+    if (lost.length >= 3) return vlog('VR ended without you leaving, 4 times in a minute: not starting it again');
+    lost.push(now);
     vlog('VR ended without you leaving (SteamVR took it): starting it again');
+    sessionStorage.setItem('xrvpResume', '1');   // you were watching: keep playing (see enterVR)
     askApp('vrrestart');
   }
 
@@ -186,12 +189,18 @@
     const ui = { notice: null };
     active = { session, video, auto: true, modeId: () => mode.id, setMode: id => { mode = modeById(id); st.menuDirty = true; } };
     if (window.__xrvpApp) window.__xrvpApp('vrstarted', mode.id).catch(() => {});   // counted for Help improve Framecast (app/usage.js)
-    // The video waits, paused and not drawn, until VR runs smoothly (page/steady.js), then plays.
-    // Play in VR means play, so it plays then even if it was paused before.
+    // The video waits, paused and not drawn, until VR runs smoothly (page/steady.js). Then it shows,
+    // still paused, with the menu: you press A or ▶ when you're ready, and by then it has loaded (it
+    // starting by itself, while still loading, stuttered). After VR restarted on its own (Room or
+    // Passthrough, or SteamVR taking it) you were watching, so it plays on.
+    const resume = sessionStorage.getItem('xrvpResume') === '1';
+    sessionStorage.removeItem('xrvpResume');
+    const wasPlaying = !video.paused;
     video.pause();
     const steady = makeSteadyStart(() => session.visibilityState === 'visible', ms => {
-      vlog('VR steady after', Math.round(ms), 'ms: playing');
-      video.play().catch(() => {});
+      if (resume && wasPlaying) { vlog('VR steady after', Math.round(ms), 'ms: playing on'); video.play().catch(() => {}); return; }
+      vlog('VR steady after', Math.round(ms), 'ms: paused until you press play');
+      showMenu(null); flash('Press A or ▶ to play', 6000);
     });
 
     // Copy the video's picture only when it has a new frame. The headset draws 90 times a second and
@@ -666,6 +675,7 @@
         if (lose) lose.loseContext();
         resolve(st.error);
         // Room / Passthrough pressed in plain VR: start again, see-through (enterVR reads the flag).
+        if (st.restart) sessionStorage.setItem('xrvpResume', '1');   // you were watching: keep playing
         if (st.restart) setTimeout(() => enterVR(video, mode.id).catch(e => { vlog('VR restart failed:', e.message); vreport('vr restart', e); }), 0);
         else if (!endedByUs && !st.error) recoverVR();
       });

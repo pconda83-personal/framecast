@@ -85,8 +85,11 @@ SteamVR → Settings → Controllers → Manage Controller Bindings → Google C
 
 The labels on the controllers: More → Labels on controllers. View ⧉ is SteamVR's own passthrough and Framecast leaves it alone: in a headset test (Beta 43) a ⧉ bound to Framecast still ended VR, because SteamVR acted on it too (2026-12-05).
 After ⧉, Framecast recovers: if SteamVR hands the view back, Framecast closes SteamVR's menu and shows its
-own ("Back in Framecast"); if SteamVR ended VR, the app starts VR again on the same video (once; not if
-it happens again within 20 s). The log says which (`VR back from SteamVR`, `VR ended without you leaving`).
+own ("Back in Framecast"); if SteamVR ended VR, the app starts VR again on the same video, every time (it gives up after
+3 restarts in a minute). The log says which (`VR back from SteamVR`, `VR ended without you leaving`).
+
+VR opens paused, with the menu showing: press A or ▶ to play. After a restart (Passthrough, or ⧉)
+a video that was playing plays on.
 
 ## Headset experiment (2026-12-05): a helper app reads the extra buttons
 
