@@ -14,6 +14,7 @@ function videoKey(url) {
   if (host.endsWith('youtube.com')) {
     const id = u.searchParams.get('v') || (u.pathname.match(/^\/(shorts|embed|live)\/([\w-]{11})/) || [])[2];
     if (id) return 'youtube:' + id;
+    if (u.pathname === '/playlist' && u.searchParams.get('list')) return 'youtube:playlist:' + u.searchParams.get('list');   // each playlist its own
   }
   if (host === 'vimeo.com' && /^\/\d+/.test(u.pathname)) return 'vimeo:' + u.pathname.match(/^\/(\d+)/)[1];
   const query = [...u.searchParams].filter(([k]) => !NOT_THE_VIDEO.test(k)).sort().map(([k, v]) => k + '=' + v).join('&');

@@ -25,9 +25,9 @@ At most twice a day, when it starts or its home page opens, the app asks GitHub'
 
 ### Likes
 
-When you like a video (👍 in the player), the app sends the anonymous like counter, a small service of ours on Cloudflare:
+When you like a video or a site (👍 in the player or on App home), the app sends the anonymous like counter, a small service of ours on Cloudflare:
 
-- the video's web address, its title, and a short key that identifies the video
+- the video's (or site's) web address, its title, and a short key that identifies it. For a site you added yourself, that is the name you gave it. Addresses on your own network (localhost, `.local` names, private addresses such as 192.168.x.x) are never sent.
 - a random ID made by the app when it was installed, so each install can like a video only once. It isn't linked to you, your PC, or any account.
 
 The counter keeps each video's address, title, number of likes and whether it is 18+, and which random IDs liked it. Like any web service, it sees your internet address; it uses it only to limit how many likes one place can send in an hour, as a salted one-way hash that is deleted after at most two hours. A like from an adult (18+) site (one you marked, one that labels itself adult, or a well-known adult site) is sent tagged 18+; the counter lists 18+ videos only to apps that have adult sites turned on. The counter's list of most-liked videos is public: it is the Most liked list in the app. Un-liking a video takes your like back. If a like can't be sent (no internet, or the counter is busy), it waits on your PC (`likes-pending.json`) and is sent later. To keep your likes on your PC only, turn off App home → Settings → **Share my likes**; that also deletes any likes still waiting to be sent.

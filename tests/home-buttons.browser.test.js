@@ -24,10 +24,10 @@ test.after(async () => { if (browser) await browser.close(); });
 
 // The pretend app: records every call, and answers like the real one (app/actions.js) so the page
 // shows everything: a newer version, an error to report, adult sites on with a PIN (or off: adultOff).
-function pretendApp({ adultOff = false, history = [], straight = false, mostliked = [], unlocked = false, likes = [], favs = [], sites = [], videos = [], mysites = [] } = {}) {
+function pretendApp({ adultOff = false, history = [], straight = false, mostliked = [], unlocked = false, likes = [], favs = [], sites = [], videos = [], mysites = [], hosts = [] } = {}) {
   window.calls = [];
   const answers = {
-    settings: { straight }, adult: adultOff ? { on: false, hasPin: false, sites: [] } : { on: true, unlocked, hasPin: true, sites, videos },
+    settings: { straight }, adult: adultOff ? { on: false, hasPin: false, sites, videos } : { on: true, unlocked, hasPin: true, sites, videos, hosts },   // marks are kept while off, as in the app
     update: { current: '1.1.0', channel: 'beta', checks: true, enabled: true, latest: { version: '1.2.0', url: 'https://github.com/o/r/releases/tag/v1.2.0', beta: false } },
     errors: [{ fp: 'f1', where: 'page', message: 'something broke', count: 1, last: '' }],
     extsetup: 'C:\\Framecast\\extension', copyreport: 'ok', favs, history, likes, mostliked, mysites, recentliked: [], thumbs: {},
@@ -254,10 +254,26 @@ test('a site has the lock too: it asks, then the site goes to Private sites, nev
     inPrivate: [...document.querySelectorAll('#adultsites .tile')].map(t => t.href),
     onHome: [...document.querySelectorAll('#home .tile')].some(t => new URL(t.href).hostname.replace(/^www\./, '') === h) }), host);
   assert.equal(got.group, '🔒 Private sites');
-  assert.deepEqual(got.inPrivate, [first.url]);
+  assert.ok(got.inPrivate.includes(first.url), 'the site (and every page of it) is in Private sites');
   assert.equal(got.onHome, false, 'Home never shows a private site');
   const undo = await callsAfter(page, () => page.evaluate(() => document.querySelector('#adultsites .tile .privbtn.on').click()));
   assert.deepEqual(undo[0], ['unmarkadult', host]);
+  await page.close();
+});
+
+test('the lock on a channel hides that channel only; a private site you added keeps Remove; a known adult site you add is private', { skip }, async () => {
+  const channel = { name: 'My channel', url: 'https://www.youtube.com/@somechannel' }, adult = { name: 'Adult', url: 'https://www.vrporn.com/' };
+  let page = await openHome('', { mysites: [channel] });
+  await page.evaluate(() => document.querySelector('#mysites .tile .privbtn').click());
+  assert.equal(await page.evaluate(() => document.getElementById('dlgtitle').textContent), 'Make this site private?', 'not "Make youtube.com private?"');
+  const calls = await callsAfter(page, () => page.evaluate(() => [...document.querySelectorAll('#dlgacts button')].find(b => b.textContent === 'Make private').click()));
+  assert.deepEqual(calls[0], ['markadultvideo', channel], 'its own address, not all of YouTube');
+  await page.close();
+  page = await openHome('', { mysites: [channel, adult], videos: ['youtube.com/@somechannel'], unlocked: true, hosts: ['vrporn.com'] });
+  const got = await page.evaluate(() => ({ mine: [...document.querySelectorAll('#mysites b')].map(b => b.textContent),
+    priv: [...document.querySelectorAll('#adultsites .tile')].map(t => [t.querySelector('b').textContent, !!t.querySelector('.mark')]) }));
+  assert.deepEqual(got.mine, [], 'both are private');
+  assert.deepEqual(got.priv.sort(), [['Adult', true], ['My channel', true]], 'in Private sites, each with Remove');
   await page.close();
 });
 

@@ -56,10 +56,12 @@ async function sendPending() {
 // Sends one like (on) or un-like; if it doesn't get through it waits and is sent again later.
 async function send({ name, url }, on) {
   if (!LIKES_URL || !library.settings().sharelikes) return;   // Settings → Share my likes is off: likes stay on this PC
-  await sendPending();
+  if (!isPublic(url)) return;   // a page on your own network (a NAS, localhost): never shared
   // adult: tagged so the counter only lists it for people who have adult sites turned on.
   const like = { key: videoKey(url), url, title: name, on, adult: isAdult(url) };
-  showMine(like);
+  showMine(like);   // first, so the page sees it when it reads the lists straight after
+  lastLikeAt = Date.now();
+  await sendPending();
   if (await post(like)) return;
   const waiting = loadPending();
   delete waiting[like.key]; waiting[like.key] = like;   // newest choice for this video, at the end
@@ -71,14 +73,24 @@ async function send({ name, url }, on) {
 // 18+ videos only while adult sites are turned on (App home → Settings): then the counter is asked
 // for them too (?adult=1), and any the counter didn't tag but this PC knows are 18+ are tagged here.
 const lists = {};
+let lastLikeAt = 0;   // a read right after a like could beat the like to the counter: the cache is kept then
+// A public web address: not this PC, a .local name or a private network address.
+function isPublic(url) {
+  let h; try { h = new URL(url).hostname.toLowerCase(); } catch { return false; }
+  return !(h === 'localhost' || h.endsWith('.local') || h.endsWith('.localhost') || !h.includes('.') ||
+    /^(127|10)\./.test(h) || /^192\.168\./.test(h) || /^172\.(1[6-9]|2\d|3[01])\./.test(h) || /^169\.254\./.test(h) || h.startsWith('['));
+}
 async function readList(base, every) {
   const shown = library.adult().on, path = base + (shown ? '?adult=1' : '');
   const l = lists[path] || (lists[path] = { at: 0, list: [] });
-  if (LIKES_URL && Date.now() - l.at > every) {
-    sendPending().catch(() => {});   // a good moment to retry likes that were waiting
+  if (LIKES_URL && Date.now() - l.at > every && (!l.at || Date.now() - lastLikeAt > 10000)) {
+    await sendPending().catch(() => {});   // retry likes that were waiting first, so the list has them
     try {
       const r = await fetch(LIKES_URL + path, { signal: AbortSignal.timeout(TIMEOUT) });
-      if (r.ok) Object.assign(l, { at: Date.now(), list: await r.json() });
+      if (r.ok) {
+        Object.assign(l, { at: Date.now(), list: await r.json() });
+        for (const like of Object.values(loadPending())) showMine(like, l, path);   // still waiting: shown as yours
+      }
     } catch (e) { log(path, 'not read from the like counter:', e.message); }
   }
   return l.list.filter(v => /^https?:\/\//.test(v.url))
@@ -88,8 +100,9 @@ async function readList(base, every) {
 // Your own like (or un-like) shows in the lists at once: the counter's lists are only read again
 // later (Most liked once an hour), and you'd otherwise wonder where your like went. The next read
 // replaces this with the counter's own numbers.
-function showMine({ key, url, title, on, adult }) {
-  for (const [path, l] of Object.entries(lists)) {
+// only: one list (with its path) instead of every cached one.
+function showMine({ key, url, title, on, adult }, only, onlyPath) {
+  for (const [path, l] of only ? [[onlyPath, only]] : Object.entries(lists)) {
     const i = l.list.findIndex(v => v.key === key), old = l.list[i];
     const count = (old ? old.count : 0) + (on ? 1 : -1);
     if (old && count > 0 && !on) { l.list[i] = { ...old, count }; continue; }   // taken back: same place

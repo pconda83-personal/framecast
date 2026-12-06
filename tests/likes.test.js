@@ -104,3 +104,9 @@ test('liking something already in the lists changes its count in place of the ri
   await likes.send({ name: 'Two', url: 'https://youtu.be/hhhhhhhhhhh' }, false);   // taken back: 1, same place
   assert.deepEqual((await likes.recentlyLiked()).map(v => v.title), before, 'an un-like does not move it');
 });
+
+test('a like for an address on your own network is never sent', async () => {
+  answer = 200; got.length = 0;
+  for (const url of ['http://nas.local/', 'http://192.168.1.20:8200/', 'http://localhost:3000/v', 'http://mybox/']) await likes.send({ name: 'Mine', url }, true);
+  assert.deepEqual(got, []);
+});
