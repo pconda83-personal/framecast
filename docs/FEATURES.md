@@ -52,6 +52,7 @@ headset test, read `launcher.log` with [VR-LOG.md](VR-LOG.md).
 | Like from App home | 👍 on video tiles, beside the heart: the same Like as in VR. Paste puts a link in the box; Cast opens it and starts VR by itself (Go straight to VR) | `app/start.html` | `home-buttons.browser.test.js` | — | Not on site tiles |
 | Most liked | Anonymous like counts from everyone; 18+ videos (tagged by the app and the counter: `app/adult-hosts.json`) only in their own row with an 18+ badge, while adult sites are on | `app/likes.js`, `cloud/likes` | `likes.test.js` | — | Off with Settings → Share my likes |
 | Adult sites | Hidden every time the app starts; On always needs your 4-digit PIN (chosen with the 18+ agreement the first time); never on the home screen | `app/start.html`, `app/library.js` | `page.browser.test.js` | — | |
+| 18+ only filter | Top likes and History get All / 18+ only while adult sites are on (back to All at every start, and when adult sites go off). Recommended gets an "18+ · most liked by viewers" row then; there's no hand-picked 18+ list. Continue watching and the home shelves never show 18+ | `app/start.html` | `home-buttons.browser.test.js` | 🔜 | |
 | Updates | "Update available" on App home | `app/updates.js` | `updates.test.js` | — | |
 | Error reports | Report it opens a filled-in GitHub issue; Settings → Error log | `app/errors.js` | `errors.test.js` | — | |
 
