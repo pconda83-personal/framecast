@@ -20,7 +20,6 @@ versions) and the like counter; both are optional and carry no personal details.
 flowchart LR
   subgraph YOU["① Your Chrome"]
     EXT["Extension<br/>extension/background.js"]
-    CARD["Card on the page<br/>extension/card.js"]
   end
   subgraph PC["② The app on this PC (Windows)"]
     HOST["Extension helper<br/>app/native-host.js<br/>starts the app if it is closed"]
@@ -34,8 +33,7 @@ flowchart LR
     LIKES["Like counter<br/>cloud/likes (Cloudflare)"]
   end
 
-  EXT --> CARD
-  EXT -- "app open:<br/>127.0.0.1:47810 /ping, /open" --> APP
+  EXT -- "app open:<br/>127.0.0.1:47810 /open" --> APP
   EXT -- "app closed:<br/>native messaging" --> HOST
   HOST -- "starts it" --> APP
   APP -- "opens pages,<br/>adds the page script" --> WIN
@@ -57,28 +55,21 @@ sequenceDiagram
   autonumber
   actor You
   participant EXT as Extension
-  participant CARD as Card (on the page)
   participant APP as App (127.0.0.1:47810)
   participant WIN as App's Chrome window
   participant VR as Headset
 
   You->>EXT: press the toolbar button
-  EXT->>CARD: show the card (#ref)
-  EXT->>APP: GET /ping
-  APP-->>EXT: version, protocol, newer version?
-  EXT->>EXT: find the real video, its format
-  EXT->>CARD: show the video, start a 4-second countdown
-  Note over CARD: You can change the format<br/>or choose "Open in app" first
-  CARD->>EXT: Cast
-  EXT->>APP: POST /open (link, time, format, #ref)
+  EXT->>EXT: pause the page's video, note the time (#ref)
+  EXT->>APP: POST /open (page, time, #ref)
   APP-->>EXT: ok
-  APP->>WIN: open the video
-  WIN->>VR: start WebXR, draw every frame
+  APP->>WIN: open the page (browser bar)
+  WIN->>WIN: find the video and its format, 3-second countdown
+  WIN->>VR: start WebXR, the video paused until you play it
 ```
 
 If the app answers anything but `ok`, another program has the port, so the extension uses the helper
-instead. If the versions differ (`PROTOCOL` in `background.js` and `app/instance.js`), the card says
-which one to update.
+instead. If the versions differ (`PROTOCOL` in `background.js` and `app/instance.js`), the app logs it.
 
 ### How a change gets to people
 
@@ -164,7 +155,7 @@ flowchart LR
 | `page/bar.js` | The browser bar on every page in the Framecast Browser: Back, Forward, Reload, the address, App home, how far the page has got, and the two-browsers tip |
 | `page/steps.js` | What to do when a page can't be cast: the next fix, what was tried, other ways, and where each happens |
 | `page/panel.js` | The Cast in VR panel on the page, and site helpers (robot checks, embedded players) |
-| `extension/` | The Chrome extension (Manifest V3): `card.js` is the glass card it puts on the page when you click it (see `extension/README.md`), `look.js` works out a video's format from its picture (shared with the app's page script), `background.js` finds and sends the video, `launch.html` is the fallback tab, `back.html` brings a page back from the app when it needs your own Chrome, `channel.js` says which app to talk to |
+| `extension/` | The Chrome extension (Manifest V3): `background.js` sends the page you're on to the app (see `extension/README.md`), `launch.html` is the fallback tab, `back.html` brings a page back from the app when it needs your own Chrome, `channel.js` says which app to talk to |
 | `cloud/likes/` | The anonymous like counter (a Cloudflare Worker); not part of the app download |
 | `design/brand/` | The logo; `scripts/make-icons.js` makes every icon from it |
 | `scripts/` | Developer tools: `build-release.js`, `make-store-images.js`, `make-bookmarks.js`, `lint-page.js`, `make-exe.js` |

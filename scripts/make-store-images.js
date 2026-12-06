@@ -1,6 +1,6 @@
 // Makes the pictures of the real app (run after the look changes:  node scripts/make-store-images.js):
 //   store/        Chrome Web Store: screenshot-1-home.png, screenshot-2-vr-menu.png (1280x800), promo-small.png (440x280)
-//   docs/images/  README: home.png, extension-card.png, vr-menu.png
+//   docs/images/  README: home.png, vr-menu.png
 const fs = require('fs');
 const path = require('path');
 const { pathToFileURL } = require('url');
@@ -64,25 +64,7 @@ const frame = (title, sub, body) => `<!DOCTYPE html><meta charset="utf-8"><style
        <span>🎬 Auto format detection</span><span>🏠 See your room around the video</span><span>✋ Grab and drag</span><span>⟳ Rotate, zoom, 3D depth</span></div>`));
   await p.screenshot({ path: store('screenshot-2-vr-menu.png') });
 
-  // 3. The extension's card on a light page (the page shows through the glass), with a pretend
-  //    Chrome that has found a VR180 video. No countdown in the picture.
-  const card = await b.newPage();
-  await card.setViewport({ width: 560, height: 300, deviceScaleFactor: 2 });
-  await card.goto(fileUrl('extension', 'launch.html'));   // any extension-folder page, so card.js can load the font
-  await card.evaluate(() => {
-    document.head.innerHTML = '<meta charset="utf-8">';
-    document.body.style.cssText = 'margin:0;background:#fff;font:15px system-ui,sans-serif;color:#202124;overflow:hidden';
-    document.body.innerHTML = `<div style="margin:24px;height:200px;border-radius:12px;background:linear-gradient(120deg,#7dd3fc,#a7f3d0 45%,#fde68a)"></div>
-      <div style="margin:0 24px;font-weight:600;font-size:18px">Swiss Alps Hike: North Face Trail 8K VR180</div>`;
-    window.chrome = { storage: { local: { get: async () => ({ seenCountdown: true }), set: async () => {} } }, runtime: { getURL: p => p, sendMessage: async () => ({ video: { title: 'Swiss Alps Hike: North Face Trail 8K VR180', mode: '180sbs', by: 'picture' } }) } };
-    window.setTimeout = () => 0;
-  });
-  await card.addScriptTag({ path: path.join(APP, 'extension', 'look.js') });   // as background.js does
-  await card.addScriptTag({ path: path.join(APP, 'extension', 'card.js') });
-  await wait(500);
-  await card.screenshot({ path: readme('extension-card.png') });
-
-  // 4. Small promo tile
+  // 3. Small promo tile
   await p.setViewport({ width: 440, height: 280 });
   await p.setContent(`<!DOCTYPE html><meta charset="utf-8"><style>body{margin:0;width:440px;height:280px;display:flex;align-items:center;gap:22px;padding:0 30px;box-sizing:border-box;
     background:linear-gradient(135deg,#0d1b2a,#1a1030);font:16px system-ui,"Segoe UI",sans-serif;color:#e8e8ea}</style>

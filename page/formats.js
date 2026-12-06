@@ -1,7 +1,7 @@
 // page/formats.js: the video formats (MODES) and working out which one a video is.
 // One part of the page script: page/index.js joins the parts, in order, into one function.
   // ---------- modes ----------
-  const MODES = FORMATS;   // the formats: extension/look.js (shared with the extension)
+  const MODES = FORMATS;   // the formats: page/look.js
   const modeById = id => MODES.find(m => m.id === id) || MODES[0];
 
   // ---------- working out the format ----------
@@ -53,7 +53,7 @@
     return video.__xrvpReadable;
   }
 
-  // The picture check itself (lookAtFrame, layoutFrom, modeFrom) is extension/look.js, shared with the extension's card.
+  // The picture check itself (lookAtFrame, layoutFrom, modeFrom) is page/look.js.
   // Look at a few different moments of the video (one frame can be a black or plain title card).
   function sampleLooks(video) {
     if (!video || video.readyState < 2 || video.seeking || !video.videoWidth) return;

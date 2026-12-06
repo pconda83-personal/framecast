@@ -44,9 +44,7 @@ That's it. Keep the folder where it is (if you move it, start Framecast once fro
 
 ## Watch a video
 
-**From your PC:** play a video in Chrome (Framecast starts SteamVR if it isn't running), and click the Framecast button. A small card shows the format it will open as and sends it after a few seconds (or click **Send now**). Put on your headset: the video is waiting.
-
-<p align="center"><img src="docs/images/extension-card.png" alt="The Framecast card in Chrome: Opening in your headset as 180° 3D, Change format, Send now" width="320"></p>
+**From your PC:** on a video page in Chrome, click the Framecast button. The page opens in Framecast, which finds the video, counts down and starts VR (and SteamVR if it isn't running). Put on your headset: the video is paused, waiting for you.
 
 **From the headset:** open SteamVR's Desktop view, find a video in Framecast (Sites, Recommended, Favourites) or in Chrome, and press **Cast in VR**.
 

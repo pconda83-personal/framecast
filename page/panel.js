@@ -403,8 +403,24 @@
       if (!pictureLayout(v).sure && Date.now() - autoSince <= 8000) return 'working out the format';
       return '';
     };
+    // Many sites load their video only once you press play. While VR waits to start by itself, the
+    // page presses it for you, once each: after 3 s the video itself, after 5 s the site's play button
+    // (when there's no video yet). VR then starts once the video has loaded.
+    const nudged = { video: false, button: false };
+    const PLAY_BUTTONS = 'button[aria-label*="play" i], [role="button"][aria-label*="play" i], .vjs-big-play-button, .jw-display-icon-display, .plyr__control--overlaid, .ytp-large-play-button, [class*="play-button" i], [class*="playButton" i], [class*="big-play" i]';
+    const nudgePlay = why => {
+      const waited = Date.now() - autoSince;
+      if (why === 'the video is loading' && !nudged.video && waited > 3000 && chosen && chosen.paused) {
+        nudged.video = true; vlog('pressing play on the video so it loads'); chosen.play().catch(e => vlog('play refused:', e.message));
+      }
+      if (why === 'no main video yet' && !nudged.button && waited > 5000) {
+        const b = [...document.querySelectorAll(PLAY_BUTTONS)].find(x => x.offsetParent && !host.contains(x));
+        if (b) { nudged.button = true; vlog('pressing the site’s play button so the video loads'); b.click(); }
+      }
+    };
     window.__xrvp.autoReady = () => {
       const why = autoWhy();
+      nudgePlay(why);
       if (why !== lastWhy) { lastWhy = why; if (why) vlog('auto VR waiting:', why); }
       return !why;
     };

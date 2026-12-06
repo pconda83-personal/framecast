@@ -1,5 +1,5 @@
-// The welcome page's step 1: is the Framecast app running? Asks it every few seconds (the same /ping
-// the card uses, background.js), so the step turns to "✓ running" as soon as you start the app.
+// The welcome page's step 1: is the Framecast app running? Asks it every few seconds (its /ping
+// the app answers, app/instance.js), so the step turns to "✓ running" as soon as you start the app.
 // Not running: is it installed? Then it says so and offers Start, not Download (people who set up
 // the app first, then added the extension, were told to download it again).
 const PING = 'http://127.0.0.1:' + CHANNEL.port + '/ping';   // CHANNEL: channel.js

@@ -59,7 +59,7 @@ test('a format picked in the extension is kept only if it is a real one', () => 
 });
 
 test('the formats a request may ask for are the player\'s formats', () => {
-  const page =   /* the one list of formats */ require('fs').readFileSync(require('path').join(__dirname, '..', 'extension', 'look.js'), 'utf8');
+  const page =   /* the one list of formats */ require('fs').readFileSync(require('path').join(__dirname, '..', 'page', 'look.js'), 'utf8');
   const ids = [...page.matchAll(/\{ id: '([^']+)',\s+label:/g)].map(m => m[1]);
   for (const id of ids) assert.equal(cleanRequest({ url: 'https://a.com', mode: id }).mode, id, id);
   assert.equal(ids.length, 8);

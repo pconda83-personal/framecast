@@ -15,7 +15,7 @@ const load = () => { try { return JSON.parse(fs.readFileSync(FILE, 'utf8')); } c
 const save = u => { try { fs.mkdirSync(DATA, { recursive: true }); fs.writeFileSync(FILE, JSON.stringify(u)); } catch {} };
 const day = () => new Date().toISOString().slice(0, 10);   // UTC, like the counter
 
-// A video started in VR, in this format (an id from extension/look.js, like '180sbs').
+// A video started in VR, in this format (an id from page/look.js, like '180sbs').
 function counted(format) {
   if (!library.settings().usage) return;
   const u = load();

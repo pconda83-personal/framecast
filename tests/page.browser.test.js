@@ -50,6 +50,9 @@ const PAGES = {
     '<div style="height:3000px"></div><div class="g-recaptcha" style="width:304px;height:78px"></div></body>',
   '/login': '<title>Mi cuenta</title><body><form><input name="u"><input type="password" name="p"></form></body>',
   '/video': '<title>A video</title><body><video src="/clip.webm" muted autoplay loop playsinline width="1280" height="720"></video></body>',
+  // A site that adds its video only when you press its play button
+  '/clicktoplay': '<title>A film</title><body><button aria-label="Play" id="p">▶</button><script>p.onclick = () => { const v = document.createElement(`video`); ' +
+    'Object.assign(v, { src: `/clip.webm`, muted: true, loop: true, width: 1280, height: 720 }); p.replaceWith(v); };</script></body>',
   '/preview': '<title>Previews</title><body><video src="/clip.webm" muted autoplay loop playsinline width="300" height="250"></video></body>',
 };
 test.before(async () => {
@@ -1118,6 +1121,21 @@ test('short clips and small previews are never the main video; Skip short clips 
   assert.equal(await picked(60), true);
   assert.equal(await picked(70), false, 'shorter than the setting: skipped');
   assert.equal(await picked(0), true, 'Off');
+  await page.close();
+});
+
+test('while VR waits to start by itself, the page presses the site’s play button so the video loads', { skip }, async () => {
+  const page = await open('/clicktoplay', { panel: true });
+  const loaded = await page.evaluate(async () => {
+    for (let i = 0; i < 48; i++) {   // up to 12 s, asked every 250 ms as the app does
+      window.__xrvp.autoReady && window.__xrvp.autoReady();
+      const v = document.querySelector('video');
+      if (v && v.readyState >= 2) return true;
+      await new Promise(r => setTimeout(r, 250));
+    }
+    return false;
+  });
+  assert.equal(loaded, true, 'the play button was pressed and the video loaded');
   await page.close();
 });
 

@@ -8,7 +8,7 @@ const webUrl = s => {
   catch { return null; }
 };
 
-// The video formats a request may ask for (the ids in extension/look.js FORMATS; a test keeps them in step).
+// The video formats a request may ask for (the ids in page/look.js FORMATS; a test keeps them in step).
 const MODE_IDS = ['flat', 'sbs3d', 'tb3d', '180sbs', '180mono', '360mono', '360tb', '360sbs'];
 
 // A click's reference from the extension (for the logs): a few letters and digits, else none.

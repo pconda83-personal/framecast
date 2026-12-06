@@ -9,7 +9,7 @@
     cover.setAttribute('data-xrvp-starting', '');
     cover.style.cssText = 'position:fixed;inset:0;z-index:2147483647';
     const root = cover.attachShadow({ mode: 'open' });
-    const pic = m ? formatPicture(m.id, 40) : '';   // extension/look.js
+    const pic = m ? formatPicture(m.id, 40) : '';   // page/look.js
     root.innerHTML = `<style>
       .all { position: absolute; inset: 0; overflow: hidden; background: #202124; color: #F5F6F8; font: 16px/1.4 "Framecast Inter", "Segoe UI", system-ui, sans-serif;
              display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; }

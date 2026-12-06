@@ -14,7 +14,7 @@ const path = require('path');
 
 const FILES = [
   'begin.js',      // opens the function; top frame only, runs once
-  '../extension/look.js',  // the picture check, shared with the extension's card
+  'look.js',      // the picture check and the formats
   'formats.js',    // MODES and working out a video's format
   'videos.js',     // finding the video on the page; a site's own VR button
   'math.js',       // 3D math helpers, panel hit-testing

@@ -1,8 +1,8 @@
 // End to end, for real: the real Framecast app (launcher.js) and the real extension in a real Chrome,
 // talking over the real port. A video page is served from this PC; the test presses the extension's
 // button and follows the click through both logs:
-//   button → card on the page → countdown → the extension finds the video → the app opens it
-//   Open in app first → the app opens the website to adjust (no VR)
+//   button → the extension pauses the page's video and sends the page → the app opens that page
+//   (in view, where it finds the video and counts down, as Cast on App home does)
 //
 // What it stands in for, and why:
 //   - Pressing the toolbar button: Chrome has no way to click it from a test, so the test calls the
@@ -124,45 +124,24 @@ async function pressButton() {
   const url = base + '/watch?n=' + ++presses;   // its own address, so the button acts on this tab
   await page.goto(url);
   await page.bringToFront();   // Chrome holds back video in background tabs (the welcome page opened on install)
-  await page.waitForFunction(() => document.getElementById('v').readyState >= 1 && document.getElementById('v').duration > 60);
+  await page.waitForFunction(() => document.getElementById('v').currentTime > 1, { timeout: SLOW });
   await extension(async u => {
     const [tab] = await chrome.tabs.query({ url: u });
-    clickButton(tab);   // eslint-disable-line no-undef -- background.js: the button's own function
+    await clickButton(tab);   // eslint-disable-line no-undef -- background.js: the button's own function
   }, url);
-  await page.waitForFunction(() => document.querySelector('[data-framecast-card]'));
-  // This click's reference, from the extension's log (the card keeps it out of the page's reach).
-  const clicked = extLog.filter(l => l.includes('button clicked: showing the card')).at(-1) || '';
+  const clicked = extLog.filter(l => l.includes('button clicked')).at(-1) || '';
   const ref = (/#([a-z0-9]{4}) /.exec(clicked) || [])[1];
   assert.ok(ref, 'the click is logged with a reference');
-  return { page, ref };
+  return { page, url, ref };
 }
-const card = (page, fn) => page.evaluate(new Function('return (' + fn + ')(document.querySelector("[data-framecast-card]").shadowRoot)'));
 
-test('the button → the card → countdown → the app opens the video (followed in both logs)', async t => {
+test('the button → the page opens in the app, from where you were (followed in both logs)', async t => {
   if (skip) return t.skip(skip);
   const { page, ref } = await pressButton();
-  await page.waitForFunction(() => !document.querySelector('[data-framecast-card]').shadowRoot.getElementById('found').hidden, { timeout: SLOW });
-  assert.ok(await card(page, root => root.getElementById('fmt').textContent), 'the card shows a format');
-
-  // Nobody touches the card: it casts by itself after 4 seconds.
-  await until(() => new RegExp('#' + ref + ' opened video').test(appLog()), 'the app to open the video', SLOW);
-  const ours = extLog.filter(l => l.includes('#' + ref)).join('\n');
-  assert.match(ours, /button clicked: showing the card/);
-  assert.match(ours, /card shows/);
-  assert.match(ours, /sent to the app/);
-  assert.match(appLog(), new RegExp('#' + ref + ' .*from extension: video|from extension: video .*#' + ref));
-  assert.doesNotMatch(appLog(), /versions differ/, 'app and extension agree on the version');
-  await page.close();
-});
-
-test('Open in app first: the app opens the website to adjust, without VR', async t => {
-  if (skip) return t.skip(skip);
-  await extension(() => chrome.storage.local.set({ castWay: 'app', seenCountdown: true }));
-  const { page, ref } = await pressButton();
-  await page.waitForFunction(() => !document.querySelector('[data-framecast-card]').shadowRoot.getElementById('found').hidden, { timeout: SLOW });
-  assert.match(await card(page, root => root.getElementById('castlabel').textContent), /^Open in app/);
-  await card(page, root => root.getElementById('send').click());
-  await until(() => new RegExp('#' + ref + ' opened (video|page) .*\\(to adjust\\)').test(appLog()), 'the app to open it to adjust', SLOW);
+  assert.ok(await page.evaluate(() => document.getElementById('v').paused), 'the video in Chrome is paused');
+  await until(() => new RegExp('#' + ref + ' opened page .* at \\d').test(appLog()), 'the app to open the page, at its time', SLOW);
   assert.match(extLog.filter(l => l.includes('#' + ref)).join('\n'), /sent to the app/);
+  assert.match(appLog(), new RegExp('from extension: page .*#' + ref));
+  assert.doesNotMatch(appLog(), /versions differ/, 'app and extension agree on the version');
   await page.close();
 });

@@ -133,6 +133,17 @@ async function run(browser, wanted, exe, welcome) {
 
   // A video file plays on the start page (resuming at t); a web page opens as it is,
   // and the panel jumps its video to t once it loads.
+  // A request from the extension goes the same way as Cast on App home (the owner's call, 2026-12-06):
+  // the page itself, in view with the browser bar and the countdown, not behind the Starting VR cover.
+  // Today's extension only ever sends the page; an older one (with the card) may still send the video
+  // file (the page goes instead: the file loses the site's player, its quality and the DeoVR takeover)
+  // or a format (kept only if you picked it). The wrench (tune), a confirm and App home stay as they are.
+  function likeAppHome(req) {
+    if (!req || req.kind === 'home' || req.confirm || req.tune) return req;
+    const page = req.kind === 'video' && /^https?:\/\//.test(req.page || '') ? { kind: 'page', url: req.page } : {};
+    return { ...req, ...page, visible: true, mode: req.picked ? req.mode : '' };
+  }
+
   async function openRequest(page, req) {
     starting = null;
     forRequest(req && req.ref);   // the app's log lines from here on carry this click's reference
@@ -163,6 +174,7 @@ async function run(browser, wanted, exe, welcome) {
     }
     log('opened', req.kind, req.url, req.t ? 'at ' + req.t + 's' : '', req.tune ? '(to adjust)' : '');
     if (req.tune) { autoRun++; await page.bringToFront(); return; }   // the wrench: you adjust it, then press Cast in VR
+    if (req.visible) { await page.bringToFront().catch(() => {}); focusAppWindow(); }   // in view: the app's window in front of your Chrome
     autoStartVR(page, req.visible);
   }
 
@@ -216,7 +228,7 @@ async function run(browser, wanted, exe, welcome) {
   }
 
   const [first] = await browser.pages();  await setup(first);
-  await openRequest(first, wanted);
+  await openRequest(first, likeAppHome(wanted));
 
   // A new video replaces whatever is open: one tab, any VR session there ends.
   listen(async req => {
@@ -225,7 +237,7 @@ async function run(browser, wanted, exe, welcome) {
       let page = pages[0];
       for (const p of pages.slice(1)) await p.close().catch(() => {});
       if (!page) { page = await browser.newPage(); await setup(page); }
-      await openRequest(page, req);
+      await openRequest(page, likeAppHome(req));
       await page.bringToFront();
       focusAppWindow();
     } catch (e) { log('open failed:', e.message); errors.record('open link', e); }
