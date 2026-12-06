@@ -1,6 +1,6 @@
 // page/controls.js: what each Steam Frame controller button does in the VR player (docs/CONTROLS.md).
 // One part of the page script: page/index.js joins the parts, in order, into one function.
-  // One table drives the labels on the controllers, the help card and the page's Controls list.
+  // One table drives the labels on the controllers, and the page's Controls list.
 
   // Per hand, top to bottom as the buttons sit. part: the controller model's piece the label points at
   // (app/controller-models.js). Trigger and grip are the same on both hands.
@@ -20,8 +20,8 @@
     ],
     left: [
       { key: 'D-pad', part: 'dpad', does: '← start again (twice: previous) · → next · ↑↓ format' },
-      { key: 'Stick', part: 'thumbstick', does: '←→ rotate 90° · ↑↓ bigger / smaller · click: reset' },
-      { key: '⧉', part: 'button_view', does: 'Controls help' },
+      { key: 'Stick', part: 'thumbstick', does: '←→ rotate 90° · ↑↓ larger / smaller screen · click: reset' },
+      { key: '⧉', part: 'button_view', does: 'Labels on / off' },
       ...POINT,
     ],
   };
@@ -32,7 +32,7 @@
   const PAD = { A: 4, B: 5, STICK: 3 };
   // The extra buttons, from the app's helper (app/buttons.js, app/vr-input/actions.json): its action
   // name -> the player's.
-  const HELPER_ACTIONS = { like: 'like', favourite: 'fav', menu: 'menuhold', help: 'help', restart: 'prev', next: 'next', formatnext: 'mode', formatprev: 'modeprev' };
+  const HELPER_ACTIONS = { like: 'like', favourite: 'fav', menu: 'menuhold', help: 'labels', restart: 'prev', next: 'next', formatnext: 'mode', formatprev: 'modeprev' };
 
   // Holding B or ☰ this long opens the Leave VR menu; a shorter press shows / hides the menu.
   const HOLD_MS = 800;
@@ -53,9 +53,8 @@
   }
   const skipStep = (state, now) => (now - state.since >= FASTER_AFTER ? FAST_STEP : SKIP_STEP);
 
-  // The help card's and the page's Controls list rows: [key, what it does], per hand.
+  // The page's Controls list rows: [key, what it does], per hand.
   const HELP_SECTIONS = [
     { title: 'Right controller', rows: CONTROLS.right.map(c => [c.key, c.does]) },
     { title: 'Left controller', rows: CONTROLS.left.filter(c => !POINT.includes(c)).map(c => [c.key, c.does]) },
   ];
-  const HELP_NOTE = 'Change any button in SteamVR → Settings → Controllers → Manage Controller Bindings → Framecast';

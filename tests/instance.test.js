@@ -14,7 +14,7 @@ process.env.XRVP_PORT = '47895';
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { handOver, listen, EXT_PORT, PROTOCOL, extensionOrigin, rememberExtension } = require('../app/instance');
+const { handOver, closeOtherChannels, listen, EXT_PORT, PROTOCOL, extensionOrigin, rememberExtension } = require('../app/instance');
 const { extensionId } = require('../app/setup');
 
 const portFree = port => new Promise(res => {
@@ -93,3 +93,23 @@ test('only our own extensions are remembered for sending pages back', () => {
 });
 
 test.after(() => fs.rmSync(tmp, { recursive: true, force: true }));
+
+test('only one Framecast at a time: the Beta open while the normal app starts is asked to close', async t => {
+  const asked = [];
+  // A pretend Beta: it answers like a running app from another folder (409, and it closes).
+  const beta = http.createServer((req, res) => {
+    let body = ''; req.on('data', c => { body += c; });
+    req.on('end', () => { asked.push(JSON.parse(body)); res.writeHead(409); res.end('closing'); });
+  }).listen(0, '127.0.0.1');
+  t.after(() => close(beta));
+  await new Promise(r => beta.once('listening', r));
+  const ended = require('child_process').spawnSync(process.execPath, ['-e', '']).pid;   // a process that already ended
+  fs.mkdirSync(path.join(tmp, 'Framecast-Beta'), { recursive: true });
+  fs.writeFileSync(path.join(tmp, 'Framecast-Beta', 'instance.json'), JSON.stringify({ port: beta.address().port, token: 't0k', pid: ended }));
+
+  await closeOtherChannels();
+  assert.equal(asked.length, 1);
+  assert.equal(asked[0].token, 't0k');
+  assert.equal(asked[0].from, path.join(__dirname, '..'), 'says which folder is starting, so the Beta closes');
+  assert.match(logText(), /Framecast Beta was open: it closes so only one Framecast runs/);
+});

@@ -7,7 +7,7 @@
   // a body along the pointing direction, a handle under it, a thumbstick on top and a trigger
   // underneath, in the app's colours. It follows each controller's pointing pose (targetRaySpace),
   // whose -Z axis points where the beam goes, so the body lies behind the beam's start, in your hand.
-  // Shown all the time (not in Passthrough, where you see the real ones); the pinned labels
+  // Shown all the time (not in Passthrough, where you see the real ones); the labels
   // (Help → Pin on controllers) float just above it.
 
   // Each part: where it sits (metres, in the pointing pose: x right, y up, -z forward), its size, colour.

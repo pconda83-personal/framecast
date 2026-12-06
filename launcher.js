@@ -11,7 +11,7 @@
 const { log } = require('./app/log');
 const { findBrowser } = require('./app/paths');
 const { requestFromArgs } = require('./app/requests');
-const { handOver } = require('./app/instance');
+const { handOver, closeOtherChannels } = require('./app/instance');
 const { launch, run } = require('./app/browser');
 const errors = require('./app/errors');
 const migrate = require('./app/migrate');
@@ -28,6 +28,8 @@ async function main() {
   if (wanted && wanted.kind !== 'home' && !args.includes('--trusted')) wanted.confirm = true;
   // Already running? Hand the link over and quit.
   if (await handOver(wanted)) { log('handed to running app:', wanted ? wanted.url : '(start page)'); return process.exit(0); }
+  // The other Framecast (Beta or normal) open? It closes: one at a time. Not in tests: that would close yours.
+  if (!process.env.XRVP_TEST) await closeOtherChannels();
 
   // Renamed from XR Video Player: move the old install's data over before anything uses it.
   const moved = migrate.moveOldData();

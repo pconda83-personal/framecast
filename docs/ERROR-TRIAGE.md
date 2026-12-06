@@ -10,7 +10,9 @@ How error reports work, and the instructions Claude follows when asked to **"rev
    its stack, app/Chrome/Node/Windows versions, the channel (`dev`, `integ`, `beta`, `production`) and a
    **fingerprint** (same problem = same fingerprint). Private details are removed first: web addresses become
    site names, the Windows user folder and name become `<user-folder>` / `<user>`. The newest 200 are kept.
-   Problems that aren't bugs (no headset found, a site that blocks VR) are not recorded.
+   Problems that aren't bugs (no headset found, a site that blocks VR) are not recorded, with one exception:
+   every time **Play in VR** is pressed and the player doesn't load, it is recorded as `page: VR didn't load`
+   with the reason (SteamVR not ready, SteamVR took the view away), to see how often VR fails to start.
 2. **The person decides to send it.** The app's home page shows "⚠ Something went wrong" with **Report it**,
    **Copy report** and **Dismiss**; under the tips there is **Report a problem**. Report it opens a GitHub
    issue in their own Chrome, filled in from `.github/ISSUE_TEMPLATE/error-report.yml`, labelled

@@ -42,12 +42,14 @@ const PAGES = {
   '/robot': '<title>Just a moment...</title><body>Checking your browser</body>',
   '/robot-es': '<title>Un momento</title><body>Verificando que eres humano. Marca: No soy un robot</body>',
   '/login': '<title>Mi cuenta</title><body><form><input name="u"><input type="password" name="p"></form></body>',
+  '/video': '<title>A video</title><body><video src="/clip.webm" muted autoplay loop playsinline width="1280" height="720"></video></body>',
 };
 test.before(async () => {
   if (skip) return;
   server = http.createServer((req, res) => {
     const u = new URL(req.url, 'http://x');
     if (PAGES[u.pathname]) { res.writeHead(200, { 'Content-Type': 'text/html' }); return res.end(PAGES[u.pathname]); }
+    if (u.pathname === '/clip.webm') { res.writeHead(200, { 'Content-Type': 'video/webm' }); return res.end(fs.readFileSync(path.join(__dirname, 'fixtures', 'flat-62s.webm'))); }
     const file = path.join(__dirname, '..', 'app', path.basename(u.pathname));
     if (u.pathname.startsWith('/app/') && fs.existsSync(file)) {
       res.writeHead(200, { 'Content-Type': file.endsWith('.js') ? 'text/javascript' : 'text/html' });
@@ -164,7 +166,7 @@ test('pointing at the VR menu finds the right button', { skip }, async () => {
   });
   assert.deepEqual(got.row, ['mode', 'prev', 'back', 'play', 'fwd', 'next', 'more', 'leave']);
   assert.deepEqual(got.icons, ['like', 'fav']);
-  assert.deepEqual(got.more, ['small', 'big', 'room', 'see', 'formats', 'slower', 'pin', 'help']);   // More: the settings
+  assert.deepEqual(got.more, ['small', 'big', 'room', 'see', 'formats', 'slower', 'labels', 'panel']);   // More: the settings (beside Labels: empty)
   assert.deepEqual(got.leave, ['apphome', 'chrome', 'stay']);                                        // ✕: where to go
   assert.deepEqual(got.picks, ['fmt:flat', 'fmt:360sbs']);   // holding Format: every format
   assert.equal(got.bar.id, 'bar');
@@ -219,6 +221,39 @@ const panelButton = page => page.evaluate(() => {
   return root ? { go: root.querySelector('.go:not(.inchrome)').textContent, inChrome: root.querySelector('.inchrome').style.display !== 'none' } : null;
 });
 const waitPanel = (page, check) => page.waitForFunction(check, { timeout: 5000 }).catch(() => {});
+
+test("Play in VR when SteamVR isn't ready: says to restart SteamVR, and logs that VR didn't load", { skip }, async () => {
+  const page = await browser.newPage();
+  page.on('pageerror', e => { throw e; });
+  await page.evaluateOnNewDocument(() => {
+    window.__reports = [];
+    window.__xrvpApp = async () => 'ok';
+    window.__xrvpError = (where, e) => window.__reports.push([where, e.name]);   // the error log
+    // Chrome's answer when SteamVR has no VR to give it.
+    Object.defineProperty(navigator, 'xr', { value: { isSessionSupported: async () => true,
+      requestSession: async () => { throw new DOMException('The specified session configuration is not supported.', 'NotSupportedError'); } } });
+  });
+  await page.evaluateOnNewDocument(pageScript);
+  await page.goto(base + '/video');
+  await page.waitForFunction(() => { const g = document.querySelector('[data-xrvp]')?.shadowRoot?.querySelector('.go'); return g && !g.disabled && /VR/.test(g.textContent); }, { timeout: 15000 });
+  await page.evaluate(() => document.querySelector('[data-xrvp]').shadowRoot.querySelector('.go').click());
+  await page.waitForFunction(() => document.querySelector('[data-xrvp]')?.shadowRoot?.querySelector('.msg')?.dataset.err === '1', { timeout: 15000 });
+  assert.match(await page.evaluate(() => document.querySelector('[data-xrvp]').shadowRoot.querySelector('.msg').textContent), /Restart SteamVR/);
+  assert.deepEqual(await page.evaluate(() => window.__reports), [["VR didn't load", 'NotSupportedError']]);
+  await page.close();
+});
+
+test("the app's own home page gets no Play in VR panel (and no \"site VR button\" from its own buttons)", { skip }, async () => {
+  const page = await browser.newPage();
+  const lines = [];
+  await page.exposeFunction('__xrvpLog', m => lines.push(m));
+  await page.evaluateOnNewDocument(pageScript);
+  await page.goto(require('url').pathToFileURL(path.join(__dirname, '..', 'app', 'start.html')).href);
+  await new Promise(r => setTimeout(r, 1500));   // the panel would be built at once and checked each second
+  assert.equal(await page.evaluate(() => !!document.querySelector('[data-xrvp]')), false);
+  assert.ok(!lines.some(l => /site VR button/.test(l)), lines.join(' | '));
+  await page.close();
+});
 
 test('the Play in VR panel: no video, an embedded player, a robot check', { skip }, async () => {
   let page = await open('/novideo', { panel: true });
@@ -312,17 +347,16 @@ test('the home page offers a newer version, and Download asks the app to open it
   await page.close();
 });
 
-test('Help: the labels switch, and one controls table for the help card, the labels and the helper', { skip }, async () => {
+test("one controls table for the labels, the page's Controls list and the helper; ⧉ switches the labels", { skip }, async () => {
   const page = await open('/blank');
   const actions = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'app', 'vr-input', 'actions.json'), 'utf8'))
     .actions.map(a => a.name.split('/').pop());
   const got = await page.evaluate(names => {
-    const { helpTarget, HELP_W, HELP_H, HELP_SECTIONS, HELPER_ACTIONS, CONTROLS, drawCallout, CALLOUT_W, CALLOUT_H } = window.__xrvp;
+    const { HELP_SECTIONS, HELPER_ACTIONS, CONTROLS, drawCallout, CALLOUT_W, CALLOUT_H } = window.__xrvp;
     const c = document.createElement('canvas'); c.width = CALLOUT_W; c.height = CALLOUT_H;
     drawCallout(c.getContext('2d'), 'A', 'Play / pause', false);   // draws without failing
     return {
-      pin: helpTarget({ u: (HELP_W - 200) / HELP_W, v: 1 - 90 / HELP_H }).id,
-      close: helpTarget({ u: 0.5, v: 0.5 }).id,
+      view: HELPER_ACTIONS.help,
       titles: HELP_SECTIONS.map(s => s.title),
       rightKeys: CONTROLS.right.map(c => c.key),
       leftKeys: CONTROLS.left.map(c => c.key),
@@ -330,7 +364,7 @@ test('Help: the labels switch, and one controls table for the help card, the lab
       parts: [...new Set(Object.values(CONTROLS).flat().map(c => c.part))].sort(),
     };
   }, actions);
-  assert.equal(got.pin, 'pin'); assert.equal(got.close, 'helpclose');
+  assert.equal(got.view, 'labels', '⧉: labels on / off');
   assert.deepEqual(got.titles, ['Right controller', 'Left controller']);
   assert.deepEqual(got.rightKeys, ['Y', 'B', 'X', 'A', 'Stick', '☰', 'Trigger', 'Grip']);
   assert.deepEqual(got.leftKeys, ['D-pad', 'Stick', '⧉', 'Trigger', 'Grip']);
@@ -434,7 +468,7 @@ test('saving a video already saved under another link warns first; History lists
   await page.waitForFunction(() => document.querySelectorAll('#histlist .tile').length === 2);   // the default wait: the build PCs can be slow
   assert.deepEqual(await page.$$eval('#histlist .tile b', bs => bs.map(b => b.textContent)), ['New', 'Old']);
   // The same hike from YouTube: the warning, with the saved one's link; nothing saved yet.
-  await page.evaluate(() => [...document.querySelectorAll('#vrtop .tile')].find(t => /North Face/.test(t.textContent)).querySelector('.heart').click());
+  await page.evaluate(() => [...document.querySelectorAll('#vrrec .tile')].find(t => /North Face/.test(t.textContent)).querySelector('.heart').click());
   await page.waitForFunction(() => document.getElementById('dlg').open);
   assert.equal(await page.$eval('#dlgtitle', e => e.textContent), 'Saved before');
   assert.equal(await page.$eval('#dlgbody a', a => a.href), 'https://other.example/alps');

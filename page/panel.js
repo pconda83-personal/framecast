@@ -283,9 +283,13 @@
           : 'VR stopped: ' + err.message);
       } catch (e) {
         vlog('enter VR failed:', e.name, e.message);
-        if (!(e.name === 'InvalidStateError' && /already an active/i.test(e.message))) vreport('starting VR', e);
-        sayErr(e.name === 'InvalidStateError' && /already an active/i.test(e.message)
-          ? 'The site\'s own VR mode is already running. Leave it first (or keep watching in it).'
+        const siteVR = e.name === 'InvalidStateError' && /already an active/i.test(e.message);
+        // NotSupportedError: Chrome found no VR to start. SteamVR is closed, or stuck after it took
+        // the view away from Chrome; restarting SteamVR fixes it.
+        const noVR = e.name === 'NotSupportedError';
+        vfail(e);   // every failed start is logged (page/vr-session.js)
+        sayErr(siteVR ? 'The site\'s own VR mode is already running. Leave it first (or keep watching in it).'
+          : noVR ? 'SteamVR isn\'t ready for VR. Restart SteamVR (close it and start it again), then press Play in VR.'
           : e.message || String(e));
       }
       refresh();
