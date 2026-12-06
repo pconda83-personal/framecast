@@ -99,14 +99,16 @@
     // videos a different pick only ever came from trying to fix a picture that looked wrong.
     const yt = youTubeFormat().mode;
     if (yt) return yt;
-    const mem = rememberedMode();
-    if (mem && MODES.some(m => m.id === mem)) return mem;
-    if (MODES.some(m => m.id === window.__xrvpGuessMode)) return window.__xrvpGuessMode;   // what the card showed
     let src = '';
     try { src = decodeURIComponent(video.currentSrc || video.src || ''); } catch { src = video.currentSrc || ''; }
     const P = pictureLayout(video);
     const id = modeFrom({ layout: P.layout, wrap: P.wrap, text: (video.dataset.title || '') + ' ' + src + ' ' + document.title,
       ar: video.videoWidth && video.videoHeight ? video.videoWidth / video.videoHeight : 0 });
+    // A format picked before wins, except Flat on a video that clearly says 360° or 180° (like YouTube
+    // above): that pick only ever came from a format box left on Flat (a DeoVR 360° video, 2026-12-06).
+    const mem = rememberedMode();
+    if (mem && MODES.some(m => m.id === mem) && !(mem === 'flat' && /^(360|180)/.test(id || ''))) return mem;
+    if (MODES.some(m => m.id === window.__xrvpGuessMode)) return window.__xrvpGuessMode;   // what the card showed
     if (id) return id;
     const site = siteMode();   // nothing to go on: the format last used on this site
     return site && MODES.some(m => m.id === site) ? site : 'flat';

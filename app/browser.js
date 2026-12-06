@@ -175,12 +175,21 @@ async function run(browser, wanted, exe, welcome) {
     // SteamVR off: start it, and wait up to 90 s for it to see the headset before pressing Cast in VR.
     const steam = await startSteamVR();
     const until = Date.now() + (steam === 'started' || steam === 'starting' ? 90000 : 30000);
+    let noHeadset = 0;   // when the video was ready but SteamVR didn't see the headset yet (0: not so)
     while (run === autoRun && Date.now() < until) {
       await new Promise(r => setTimeout(r, 250));   // check often: VR starts the moment the video is ready
       if (run !== autoRun) return;
       const ready = await page.evaluate(() => window.__xrvp && (window.__xrvp.session ? 'in vr' : !!(window.__xrvp.autoReady && window.__xrvp.autoReady()))).catch(() => false);
       if (ready === 'in vr') { starting = null; log('auto VR: VR is already on'); return; }   // started another way (Go straight to VR, you)
-      if (ready && steam !== 'running' && !(await page.evaluate(() => navigator.xr.isSessionSupported('immersive-vr')).catch(() => false))) continue;   // SteamVR still starting
+      if (ready && steam !== 'running' && !(await page.evaluate(() => navigator.xr.isSessionSupported('immersive-vr')).catch(() => false))) {
+        // SteamVR still starting, or the headset is off or asleep: after 5 s say so, so the wait isn't a mystery
+        if (!noHeadset) noHeadset = Date.now();
+        else if (noHeadset > 0 && Date.now() - noHeadset > 5000) {
+          noHeadset = -1; log('auto VR: the video is ready; waiting for SteamVR to see the headset');
+          await page.evaluate(() => window.__xrvp.needsYou && window.__xrvp.needsYou('The video is ready. Waiting for SteamVR to see your headset: turn it on and put it on (it may be asleep). VR starts as soon as SteamVR shows it ready.')).catch(() => {});
+        }
+        continue;
+      }
       if (ready && countdown) {
         const go = await page.evaluate(() => window.__xrvp.castSoon()).catch(() => false);
         if (run !== autoRun) return;
@@ -194,11 +203,14 @@ async function run(browser, wanted, exe, welcome) {
     }
     if (run !== autoRun) return;
     starting = null;
-    log('auto VR: no main video found in time; showing the panel to sort it out');
-    await page.evaluate(() => {
+    // The video was ready but the headset never showed up: say that, not "no video"
+    log(noHeadset ? 'auto VR: the video is ready but SteamVR never saw the headset' : 'auto VR: no main video found in time; showing the panel to sort it out');
+    await page.evaluate(headset => {
       if (window.__xrvp.hideStarting) window.__xrvp.hideStarting();
-      if (window.__xrvp.needsYou) window.__xrvp.needsYou('We couldn’t start this video in VR by ourselves. Play it here or pick it in the list, check the format, then press Cast in VR.');
-    }).catch(() => {});
+      if (window.__xrvp.needsYou) window.__xrvp.needsYou(headset
+        ? 'The video is ready, but SteamVR doesn’t see your headset. Turn it on and put it on (it may be asleep), wait until SteamVR shows it ready, then press Cast in VR.'
+        : 'We couldn’t start this video in VR by ourselves. Play it here or pick it in the list, check the format, then press Cast in VR.');
+    }, !!noHeadset).catch(() => {});
     await page.bringToFront().catch(() => {});
     focusAppWindow();   // the app's window, in front of your Chrome
   }

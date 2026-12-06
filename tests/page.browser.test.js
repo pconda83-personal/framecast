@@ -619,6 +619,23 @@ test("the extension's format: a guess is used once, a choice is remembered", { s
   await page.close();
 });
 
+test('a saved Flat gives way on a page that says it is 360°; other saved formats still win', { skip }, async () => {
+  const page = await open('/blank');
+  const result = await page.evaluate(() => {
+    const v = document.createElement('video');
+    document.title = '360° VR Gameplay in 360 VR Video';
+    const key = 'xrvpMode:' + location.origin + location.pathname + location.search;
+    localStorage.setItem(key, 'flat');
+    const flat = window.__xrvp.guessMode(v);
+    localStorage.setItem(key, '360tb');
+    const other = window.__xrvp.guessMode(v);
+    localStorage.removeItem(key); document.title = '';
+    return { flat, other };
+  });
+  assert.deepEqual(result, { flat: '360mono', other: '360tb' });
+  await page.close();
+});
+
 // Every button on the Cast in VR panel (page/panel.js), with a pretend app recording what each asks it
 // to do. A last check fails if a button is added to the panel without a line here.
 const PANEL_BUTTONS = {
