@@ -4,6 +4,8 @@
   // The video the user last started themselves (a play right after a click or key press).
   // Ads and preview loops start on their own, so this is the best sign of "the one I'm watching".
   let userPlayed = null, userPlayedAt = 0;
+  // Skip short clips (App home → Settings): asked from the app once per page (isPreview below).
+  if (window.__xrvpApp) window.__xrvpApp('settings').then(s => { if (s && 'minclip' in s) window.__xrvpMinClip = s.minclip; }).catch(() => {});
   const onPlay = e => {
     const ua = navigator.userActivation;
     if (e.target instanceof HTMLMediaElement && (!ua || ua.isActive)) { userPlayed = e.target; userPlayedAt = Date.now(); }
@@ -74,7 +76,16 @@
     return null;
   }
 
+  // A hover preview or an ad, never the main video, even when you started it: shorter than the
+  // shortest clip setting (App home → Settings, 0-60 s; 30 s at first), or shown small on the page
+  // (under 400 px wide). On adult sites these were cast in place of the film (300x250, 1-3 s long:
+  // launcher.log, 2026-12-06). The shown size, not the video's own: YouTube can start at 144p.
+  const isPreview = v => {
+    const min = window.__xrvpMinClip ?? 30, w = v.getBoundingClientRect().width;
+    return (isFinite(v.duration) && v.duration > 0 && v.duration < min) || (w > 0 && w < 400);
+  };
   function pickVideo(list = listVideos()) {
+    list = list.filter(v => !isPreview(v));
     if (!list.length) return null;
     return list.slice().sort((a, b) => score(b) - score(a))[0];
   }

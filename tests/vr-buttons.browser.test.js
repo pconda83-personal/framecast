@@ -73,7 +73,7 @@ function fakeXR() {
   window.__xrvpApp = async (a, arg) => {
     window.__calls.push([a, arg]);
     if (a === 'controllermodel') return (window.__models || {})[arg] || null;   // none: the simple shapes
-    return { saved: { like: false, fav: false }, like: true, fav: true, next: 'ok', previous: 'none', vrcheck: '' }[a] ?? 'ok';
+    return { saved: { like: false, fav: false }, like: true, fav: true, next: 'ok', previous: 'none', vrcheck: '', isadult: false }[a] ?? 'ok';
   };
 }
 
@@ -122,6 +122,14 @@ const settle = ms => new Promise(r => setTimeout(r, ms));
 
 // What each button must do. Each check gets the page; every button in the menu must have one here.
 const CHECKS = {
+  async adult18(page) {   // More → Private video: tells the app, and shows On
+    await press(page, 'adult18');
+    assert.equal((await peek(page)).adult18, true);
+    assert.deepEqual((await calls(page, 'markadultvideo')).at(-1)[1].on, true);
+    await press(page, 'adult18');
+    assert.equal((await peek(page)).adult18, false);
+    assert.deepEqual((await calls(page, 'markadultvideo')).at(-1)[1].on, false);
+  },
   async play(page) {
     const before = (await peek(page)).paused;
     await press(page, 'play'); await settle(200);
@@ -277,7 +285,7 @@ test('VR started again on its own (SteamVR took it, Room / Passthrough): the vid
   await page.close();
 });
 
-test("recovery: the site's player dying opens the page again at the same moment; failing again straight away, twice, ends VR", { skip }, async () => {
+test("recovery: the site's player dying opens the page again at the same moment (saying so first); at most once every 5 minutes", { skip }, async () => {
   const page = await startVR();
   await seekTo(page, 12);   // waits until it's there (a slow machine took a while)
   await settle(1500);
@@ -296,6 +304,35 @@ test("recovery: the site's player dying opens the page again at the same moment;
       may(200000, '/b')];                                     // a different video
   });
   assert.deepEqual(answers, [true, true, true, true, true, false, true]);
+  assert.ok(await page.evaluate(() => window.__logs.some(l => /opening it again/.test(l))));
+  // Opening it again restarts VR, so: once, then not again for 5 minutes.
+  const reopens = await page.evaluate(() => {
+    const may = t => window.__xrvp.mayRecover(t, '/c', 'reopen');
+    return [may(1000), may(61000), may(299000), may(302000)];
+  });
+  assert.deepEqual(reopens, [true, false, false, true]);
+  await page.close();
+});
+
+test("recovery on YouTube: the player is loaded again inside VR (no restart), and the video plays on", { skip }, async () => {
+  const page = await startVR();
+  // YouTube's player: loadVideoById loads the video again into the same <video>.
+  await page.evaluate(() => {
+    history.replaceState(null, '', '/watch?v=abcdefghijk');
+    const p = Object.assign(document.createElement('div'), { id: 'movie_player' });
+    p.loadVideoById = ({ startSeconds }) => { window.__loaded = startSeconds; const v = document.querySelector('video'); v.src = '/v.webm'; v.currentTime = startSeconds; v.play(); };
+    document.body.append(p);
+  });
+  await seekTo(page, 12);
+  await page.evaluate(() => document.querySelector('video').play());
+  await settle(1500);
+  await page.evaluate(() => { const v = document.querySelector('video'); v.removeAttribute('src'); v.load(); });   // the player empties
+  await page.waitForFunction(() => window.__logs.some(l => /reloaded it in VR/.test(l)), { timeout: 15000 });
+  const t = await page.evaluate(() => window.__loaded);
+  assert.ok(t >= 11 && t <= 14, 'loaded again at the moment it stopped, t = ' + t);
+  assert.equal((await calls(page, 'reopen')).length, 0, 'VR was not restarted');
+  assert.equal(await page.evaluate(() => window.__session.ended), false);
+  assert.equal((await peek(page)).paused, false, 'it plays on');
   await page.close();
 });
 

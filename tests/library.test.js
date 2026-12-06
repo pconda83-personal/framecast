@@ -65,6 +65,23 @@ test('marking: your mark wins over a detected label, and a site you unmark is no
   assert.equal(library.adult().sites.length, 0);
 });
 
+test('Skip short clips: seconds, kept within 0-60; 30 at first', () => {
+  assert.equal(library.settings().minclip, 30);
+  assert.equal(library.setSetting({ name: 'minclip', value: 45 }).minclip, 45);
+  assert.equal(library.setSetting({ name: 'minclip', value: 500 }).minclip, 60);
+  assert.equal(library.setSetting({ name: 'minclip', value: -3 }).minclip, 0);
+  library.setSetting({ name: 'minclip', value: 30 });
+});
+
+test('private videos: one video is marked by its key (any link to it), and unmarked again', () => {
+  library.markAdultVideo({ name: 'Beach', url: 'https://www.youtube.com/watch?v=ioVU8ZIrVl4' });
+  assert.deepEqual(library.adult().videos, ['youtube:ioVU8ZIrVl4']);
+  library.markAdultVideo({ url: 'https://youtu.be/ioVU8ZIrVl4?t=30' });   // the same video: still one mark
+  assert.equal(library.adult().videos.length, 1);
+  library.markAdultVideo({ url: 'https://youtu.be/ioVU8ZIrVl4' }, false);
+  assert.deepEqual(library.adult().videos, []);
+});
+
 test('one video, one place: another link to a saved video counts as the same; History never repeats', () => {
   library.toggle('favs', { name: 'Alps', url: 'https://www.youtube.com/watch?v=abcdefghijk' });
   assert.equal(library.has('favs', 'https://youtu.be/abcdefghijk?t=30'), true);

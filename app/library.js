@@ -52,11 +52,14 @@ function installId() {
 
 // Settings: straight = "Go straight to VR" (picking a video skips its page), off by default;
 // usage = "Help improve Framecast", the anonymous daily counts (app/usage.js), on unless turned off.
-const SETTINGS = { straight: true, usage: true, sharelikes: true, errorlog: true };
+// minclip = "Skip clips shorter than" (seconds, 0-60): previews and ads are never cast (page/videos.js).
+const SETTINGS = { straight: true, usage: true, sharelikes: true, errorlog: true, minclip: 30 };
 const settings = () => ({ ...SETTINGS, ...load().settings });
 function setSetting({ name, value } = {}) {
   if (!(name in SETTINGS)) return settings();
-  const lib = load(); lib.settings = { ...lib.settings, [name]: !!value }; save(lib);
+  // minclip is a number of seconds, kept within 0-60; the others are on / off.
+  value = name === 'minclip' ? Math.min(60, Math.max(0, Math.round(Number(value) || 0))) : !!value;
+  const lib = load(); lib.settings = { ...lib.settings, [name]: value }; save(lib);
   return settings();
 }
 
@@ -82,9 +85,11 @@ function step(by) {
 // Only a salted hash of the PIN is kept.
 // sites: [{ name, url, host, how }], how = 'marked' (by you) or 'detected' (the site's adult label).
 // cleared: hosts you unmarked, so a detected label doesn't mark them again.
+// videos: [{ key, name, url }], single videos you marked 18+ (on a site that isn't all adult, such
+// as YouTube). Hidden the same way as an 18+ site's videos.
 let shown = false;   // in memory only: every start begins hidden
 const pinHash = (pin, salt) => crypto.scryptSync(String(pin), salt, 32).toString('hex');
-const adultOf = lib => ({ pin: null, sites: [], cleared: [], ...lib.adult });
+const adultOf = lib => ({ pin: null, sites: [], cleared: [], videos: [], ...lib.adult });
 const pinRight = (a, pin) => !!a.pin && /^\d{4}$/.test(String(pin)) &&
   crypto.timingSafeEqual(Buffer.from(pinHash(pin, a.pin.salt), 'hex'), Buffer.from(a.pin.hash, 'hex'));
 
@@ -92,7 +97,7 @@ const pinRight = (a, pin) => !!a.pin && /^\d{4}$/.test(String(pin)) &&
 // unlocked is the same as on (kept for the home page's older name).
 function adult() {
   const a = adultOf(load());
-  return { on: shown, unlocked: shown, agreed: !!a.agreedAt, hasPin: !!a.pin, sites: a.sites };
+  return { on: shown, unlocked: shown, agreed: !!a.agreedAt, hasPin: !!a.pin, sites: a.sites, videos: a.videos.map(v => v.key) };
 }
 // Changes and saves the adult settings with fn(settings).
 function changeAdult(fn) { const lib = load(); lib.adult = adultOf(lib); fn(lib.adult); save(lib); return adult(); }
@@ -128,6 +133,14 @@ const markAdult = ({ name, url } = {}, how = 'marked') => changeAdult(a => {
   if (!a.sites.some(x => x.host === host)) a.sites.push({ name: String(name || host).slice(0, 100), url: new URL(url).origin + '/', host, how });
   else if (how === 'marked') a.sites.find(x => x.host === host).how = 'marked';   // your mark wins over a detected one
 });
+// Marks one video as 18+ (on: true) or takes your mark off (on: false).
+const markAdultVideo = ({ name, url } = {}, on = true) => changeAdult(a => {
+  url = webUrl(url);
+  if (!url) return;
+  const key = videoKey(url);
+  a.videos = a.videos.filter(v => v.key !== key);
+  if (on) a.videos = [...a.videos, { key, name: String(name || url).slice(0, 300), url }].slice(-MAX_ITEMS);
+});
 const unmarkAdult = host => changeAdult(a => { a.sites = a.sites.filter(x => x.host !== host); a.cleared = [...a.cleared, String(host)].slice(-MAX_ITEMS); });
 
-module.exports = { installId, list, has, toggle, watched, clearHistory, settings, setSetting, setQueue, step, adult, setAdult, setPin, unlock, markAdult, unmarkAdult };
+module.exports = { installId, list, has, toggle, watched, clearHistory, settings, setSetting, setQueue, step, adult, setAdult, setPin, unlock, markAdult, unmarkAdult, markAdultVideo };

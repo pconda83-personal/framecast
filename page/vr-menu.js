@@ -213,6 +213,7 @@
       stepper('slower', 'faster', 'Speed', s => `${s.rate || 1}×`, cx(2), 210, COL),
       row('subs', 'Subtitles', s => (s.subsOff ? 'None' : onOff(s.subs)), cx(2), 330, COL, { on: s => s.subs, off: s => s.subsOff }),
       row('labels', 'Labels on controllers', s => (s.labels ? 'On' : 'Off'), cx(0), 490, COL, { on: s => s.labels }),
+      row('adult18', 'Private video', s => onOff(s.adult18), cx(1), 490, COL, { on: s => s.adult18 }),
     ] },
     leave: { w: 830, h: 440, title: 'Leave VR and go to…', note: 'video pauses', items: [
       { id: 'apphome', label: 'App home', x: 36, y: 110, w: 369, h: 180, r: 42, tile: true },

@@ -50,6 +50,7 @@ const PAGES = {
     '<div style="height:3000px"></div><div class="g-recaptcha" style="width:304px;height:78px"></div></body>',
   '/login': '<title>Mi cuenta</title><body><form><input name="u"><input type="password" name="p"></form></body>',
   '/video': '<title>A video</title><body><video src="/clip.webm" muted autoplay loop playsinline width="1280" height="720"></video></body>',
+  '/preview': '<title>Previews</title><body><video src="/clip.webm" muted autoplay loop playsinline width="300" height="250"></video></body>',
 };
 test.before(async () => {
   if (skip) return;
@@ -173,7 +174,7 @@ test('pointing at the VR menu finds the right button', { skip }, async () => {
   });
   assert.deepEqual(got.row, ['mode', 'prev', 'back', 'play', 'fwd', 'next', 'more', 'leave']);
   assert.deepEqual(got.icons, ['like', 'fav']);
-  assert.deepEqual(got.more, ['small', 'big', 'room', 'see', 'formats', 'slower', 'labels', 'panel']);   // More: the settings (beside Labels: empty)
+  assert.deepEqual(got.more, ['small', 'big', 'room', 'see', 'formats', 'slower', 'labels', 'adult18']);   // More: the settings (beside Labels: Private video)
   assert.deepEqual(got.leave, ['apphome', 'chrome', 'stay']);                                        // ✕: where to go
   assert.deepEqual(got.picks, ['fmt:flat', 'fmt:360sbs']);   // holding Format: every format
   assert.equal(got.bar.id, 'bar');
@@ -573,7 +574,7 @@ test('Starting VR: a site with its own VR mode gets Open in Chrome straight away
   const shown = await page.$eval('[data-xrvp-starting]', c => getComputedStyle(c.shadowRoot.querySelector('.own')).display);
   assert.equal(shown, 'flex', 'the Open in Chrome offer shows');
   await page.$eval('[data-xrvp-starting]', c => c.shadowRoot.querySelector('.own button').click());
-  const calls = await page.evaluate(() => window.calls.filter(c => c[0] !== 'font'));
+  const calls = await page.evaluate(() => window.calls.filter(c => c[0] !== 'font' && c[0] !== 'settings'));
   assert.deepEqual(calls.map(c => c[0]), ['stopstarting', 'openinchrome']);
   assert.match(calls[1][1], /\/blank$/, 'this page opens in your Chrome');
   assert.equal(await page.$('[data-xrvp-starting]'), null, 'the cover goes');
@@ -620,6 +621,7 @@ const PANEL_BUTTONS = {
   moretoggle: { shows: root => root.querySelector('.more').style.display === '' && root.querySelector('.moretoggle').textContent === 'Less' },
   helpbtn:  { shows: root => root.querySelector('.helpbox').style.display === '' },
   x:        { shows: root => root.querySelector('.full').style.display === 'none' && root.querySelector('.mini').style.display === '' },
+  adult18:  { shows: root => /Private ✓/.test(root.querySelector('.adult18').textContent) },   // Make this video private
 };
 
 test('every Cast in VR panel button does its job', { skip }, async t => {
@@ -628,7 +630,7 @@ test('every Cast in VR panel button does its job', { skip }, async t => {
       const page = await browser.newPage();
       await page.evaluateOnNewDocument(() => {
         window.calls = [];
-        window.__xrvpApp = async (action, arg) => { if (action !== 'starting' && action !== 'font' && action !== 'thumb') window.calls.push([action, arg === undefined ? null : arg]); return null; };
+        window.__xrvpApp = async (action, arg) => { if (!['starting', 'font', 'thumb', 'isadult', 'settings'].includes(action)) window.calls.push([action, arg === undefined ? null : arg]); return null; };
       });
       await page.evaluateOnNewDocument(pageScript);
       if (want.goes === 'BACK') await page.goto(base + '/blank');
@@ -1003,5 +1005,20 @@ test('YouTube says the format: cube-map 360° is 360° 2D on a cube, VR180 is 18
   assert.deepEqual(got.tb, { mode: '360tb', cube: false, guess: '360tb' });
   assert.deepEqual(got.pano, { mode: '360mono', cube: false, guess: '360mono' });
   assert.equal(got.normal.mode, null, 'a normal video: YouTube says nothing, the usual guessing decides');
+  await page.close();
+});
+
+test('short clips and small previews are never the main video; Skip short clips sets how short (0-60 s)', { skip }, async () => {
+  let page = await open('/preview');
+  await page.waitForFunction(() => document.querySelector('video').readyState >= 1);
+  assert.equal(await page.evaluate(() => window.__xrvp.pickVideo()), null, 'shown 300 px wide: a preview');
+  await page.close();
+  page = await open('/video');   // the test clip is 62 s long, shown 1280 px wide
+  await page.waitForFunction(() => document.querySelector('video').readyState >= 1);
+  const picked = min => page.evaluate(m => { window.__xrvpMinClip = m; return !!window.__xrvp.pickVideo(); }, min);
+  assert.equal(await picked(30), true, '62 s is longer than 30 s');
+  assert.equal(await picked(60), true);
+  assert.equal(await picked(70), false, 'shorter than the setting: skipped');
+  assert.equal(await picked(0), true, 'Off');
   await page.close();
 });

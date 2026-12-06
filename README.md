@@ -65,7 +65,7 @@ Netflix, Disney+ and other copy-protected services can't be shown in VR.
 **Does it send anything about me?** What you watch stays on your PC. The only thing that ever leaves it is a
 like you give a video, sent anonymously to count it in Top likes. See the [privacy policy](PRIVACY.md).
 
-**Something isn't working.** Framecast's home screen has **Help → Report a problem**, which fills in a GitHub issue for you
+**Something isn't working.** Start with the [troubleshooting guide](docs/TROUBLESHOOTING.md): what to do for each problem, including the ones Framecast can't fix. Framecast's home screen has **Help → Report a problem**, which fills in a GitHub issue for you
 to check and send. You can also [open an issue](../../issues) yourself.
 
 **How do I uninstall it?** Settings → Apps → Installed apps → **Framecast** → Uninstall. It removes everything it added,

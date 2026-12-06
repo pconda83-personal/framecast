@@ -83,7 +83,7 @@ SteamVR → Settings → Controllers → Manage Controller Bindings → Google C
 | Y | Left lower button (B/Y) |
 | Menu ☰ | Right touchpad press |
 
-The labels on the controllers: the tag icon at the top of the player (blue when on), or More → Labels on controllers. View ⧉ is SteamVR's own passthrough and Framecast leaves it alone: in a headset test (Beta 43) a ⧉ bound to Framecast still ended VR, because SteamVR acted on it too (2026-12-05).
+The labels on the controllers: the tag icon at the top of the player (blue when on), or More → Labels on controllers. More → Private video makes this video private (hidden until private videos are on). View ⧉ is SteamVR's own passthrough and Framecast leaves it alone: in a headset test (Beta 43) a ⧉ bound to Framecast still ended VR, because SteamVR acted on it too (2026-12-05).
 After ⧉, Framecast recovers: if SteamVR hands the view back, Framecast shows its
 own ("Back in Framecast"); if SteamVR ended VR, the app starts VR again on the same video, every time (it gives up after
 3 restarts in a minute). The log says which (`VR back from SteamVR`, `VR ended without you leaving`).

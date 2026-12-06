@@ -123,18 +123,30 @@
     const sessionDone = new AbortController();
     session.addEventListener('end', () => sessionDone.abort());
     quality = keepBestQuality(video, sessionDone.signal, { onStepDown: text => flash(text, 5000, true) });   // say why, in VR
-    // The site's player died (page/recover.js): open the page again at the same moment and start VR
-    // there. If it keeps failing straight away (page/recover.js), or on a page that can't be opened
-    // again, end VR and say why.
-    watchPlayer(video, sessionDone.signal, (at, why) => {
+    // The site's player died (page/recover.js): reload it here, inside VR; if that can't work, open
+    // the page again at the same moment and start VR there (at most once every 5 minutes); after
+    // that, end VR and say to open it in your Chrome.
+    watchPlayer(video, sessionDone.signal, async (at, why, playing) => {
       vlog('site player stopped at', at.toFixed(1), 's:', why);
-      if (!/^https?:$/.test(location.protocol) || !mayRecover()) {
-        st.error = expected(`The site stopped the video (${why}). Try again in a few minutes.`);
-        session.end().catch(() => {});
-        return;
+      if (mayRecover(Date.now(), undefined, 'here') && document.getElementById('movie_player')) {
+        flash('The site stopped the video. Reloading it…', 15000);   // you see why the picture froze
+        if (await reloadInPlace(video, at, playing)) { vlog('reloaded it in VR at', at.toFixed(1), 's'); flash('Video back', 1500); return true; }
+        vlog("reloading it in VR didn't work");
       }
-      vlog('opening it again at', at.toFixed(1), 's, then VR');
-      askApp('reopen', { url: location.href, t: Math.floor(at), mode: mode.id });
+      if (!active || active.session !== session) return false;   // VR ended meanwhile
+      if (/^https?:$/.test(location.protocol) && mayRecover(Date.now(), undefined, 'reopen')) {
+        vlog('opening it again at', at.toFixed(1), 's, then VR');
+        // Say it before VR closes, so the restart isn't a surprise; the new session says it's back.
+        flash('The site stopped the video. Restarting VR to reload it…', 4000);
+        await new Promise(r => setTimeout(r, 2000));
+        if (playing) sessionStorage.setItem('xrvpResume', '1');   // you were watching: keep playing
+        sessionStorage.setItem('xrvpReloaded', '1');
+        askApp('reopen', { url: location.href, t: Math.floor(at), mode: mode.id });
+        return false;
+      }
+      st.error = Object.assign(expected("This site keeps stopping the video in the Framecast browser. Open it in your Chrome, where you're signed in, then press the Framecast button."), { wantChrome: true });
+      session.end().catch(() => {});
+      return false;
     });
     // The pointer beams, in the app's look: soft white that fades in from the controller and glows at
     // the tip; the app's blue when it's on a button. Drawn while the menu shows.
@@ -162,6 +174,9 @@
     }
     // Labels beside the controller buttons: On (the default) or Off, remembered.
     let labelsOn = localStorage.getItem('xrvpLabels') !== '0';
+    // Is this video private (More → Private video; its 18+ mark)? Asked from the app once VR starts.
+    let adult18 = false;
+    askApp('isadult', location.href).then(on => { adult18 = !!on; st.menuDirty = true; }).catch(() => {});
     loadInter().then(() => { callouts.clear(); st.menuDirty = true; });   // redraw in Inter once it's here
     // The sheet open above the bar (More, Leave or Formats), or none; drawn with the bar.
     const sheetCanvas = document.createElement('canvas');
@@ -199,9 +214,12 @@
     // Passthrough, or SteamVR taking it) you were watching, so it plays on.
     const resume = sessionStorage.getItem('xrvpResume') === '1';
     sessionStorage.removeItem('xrvpResume');
+    const reloaded = sessionStorage.getItem('xrvpReloaded') === '1';   // VR restarted to reload a stopped video
+    sessionStorage.removeItem('xrvpReloaded');
     const wasPlaying = !video.paused;
     video.pause();
     const steady = makeSteadyStart(() => session.visibilityState === 'visible', ms => {
+      if (reloaded) flash('Reloaded: back where you were', 3000);
       if (resume && wasPlaying) { vlog('VR steady after', Math.round(ms), 'ms: playing on'); video.play().catch(() => {}); return; }
       vlog('VR steady after', Math.round(ms), 'ms: paused until you press play');
       showMenu(null); flash('Press A or ▶ to play', 6000);
@@ -313,6 +331,11 @@
       else if (id === 'leavehold') st.sheet = 'leave';   // held B / ☰: the Leave VR menu (✕ toggles it, above)
       else if (id === 'subs') captions.toggle();             // the site's own subtitles switch
       else if (id === 'slower' || id === 'faster') video.playbackRate = Math.min(2, Math.max(0.5, video.playbackRate + (id === 'faster' ? 0.25 : -0.25)));
+      else if (id === 'adult18') {   // makes this video private (its 18+ mark), or not (app/library.js)
+        adult18 = !adult18;
+        askApp('markadultvideo', { name: document.title, url: location.href, on: adult18 });
+        say(adult18 ? 'Private: hidden until you turn on private videos' : 'Not private');
+      }
       else if (id === 'labels') { labelsOn = !labelsOn; localStorage.setItem('xrvpLabels', labelsOn ? '1' : '0'); say(labelsOn ? 'Labels on' : 'Labels off'); }
       else if (id === 'room' && canSee) {   // background passthrough: your room behind the video (right bumper, or Room in More)
         view.room = !view.room; localStorage.setItem('xrvpRoom', view.room ? '1' : '0');
@@ -337,7 +360,7 @@
     };
     // For tests (tests/vr-buttons.browser.test.js): press a button by its id, and read what it changed.
     active.press = doAction;
-    active.peek = () => ({ mode: mode.id, menu: !!st.menu, sheet: st.sheet, labels: labelsOn, zoom: view.zoom, depth: view.depth,
+    active.peek = () => ({ mode: mode.id, menu: !!st.menu, sheet: st.sheet, labels: labelsOn, adult18, zoom: view.zoom, depth: view.depth,
       rot: view.rot, room: view.room, see: view.see, width: screen.width, subs: captions.on(), toast: st.toast && st.toast.words, flash: st.flash });
 
     // Place the menu in front of where the user is looking, below eye level.
@@ -614,7 +637,7 @@
         const s = {
           notice: ui.notice, paused: video.paused, modeLabel: mode.short, hover: st.hover, sphere: mode.kind === 'sphere', stereo: !!mode.stereo, zoom: view.zoom, depth: view.depth, yaw: view.yaw, rot: view.rot, kind: mode.kind, canSee: canSee || canSwitch, room: view.room, see: view.see,
           subs: captions.on(), subsOff: !captions.available(),
-          modeId: mode.id, saved: st.saved, flash: st.flash, title: pageTitle, rate: video.playbackRate, labels: labelsOn, size: screen.width / 6.5,
+          modeId: mode.id, saved: st.saved, flash: st.flash, title: pageTitle, rate: video.playbackRate, labels: labelsOn, adult18, size: screen.width / 6.5,
           time: video.currentTime, duration: video.duration,
           fraction: isFinite(video.duration) && video.duration > 0 ? video.currentTime / video.duration : 0,
         };

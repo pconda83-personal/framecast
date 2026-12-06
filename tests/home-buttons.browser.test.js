@@ -24,10 +24,10 @@ test.after(async () => { if (browser) await browser.close(); });
 
 // The pretend app: records every call, and answers like the real one (app/actions.js) so the page
 // shows everything: a newer version, an error to report, adult sites on with a PIN (or off: adultOff).
-function pretendApp({ adultOff = false, history = [], straight = false, mostliked = [], unlocked = false, likes = [], favs = [], sites = [] } = {}) {
+function pretendApp({ adultOff = false, history = [], straight = false, mostliked = [], unlocked = false, likes = [], favs = [], sites = [], videos = [] } = {}) {
   window.calls = [];
   const answers = {
-    settings: { straight }, adult: adultOff ? { on: false, hasPin: false, sites: [] } : { on: true, unlocked, hasPin: true, sites },
+    settings: { straight }, adult: adultOff ? { on: false, hasPin: false, sites: [] } : { on: true, unlocked, hasPin: true, sites, videos },
     update: { current: '1.1.0', channel: 'beta', checks: true, enabled: true, latest: { version: '1.2.0', url: 'https://github.com/o/r/releases/tag/v1.2.0', beta: false } },
     errors: [{ fp: 'f1', where: 'page', message: 'something broke', count: 1, last: '' }],
     extsetup: 'C:\\Framecast\\extension', copyreport: 'ok', favs, history, likes, mostliked, recentliked: [], thumbs: {},
@@ -70,6 +70,7 @@ const BUTTONS = {
   copyreport:    { calls: [['copyreport', 'f1']] },
   dismiss:       { calls: [['dismiss', 'f1']] },
   reportproblem: { calls: [['report', null]] },
+  troubleshoot:  { calls: [['openinchrome', 'https://github.com/pconda83-personal/framecast/blob/main/docs/TROUBLESHOOTING.md']] },   // the guide, in your Chrome
   donate:        { calls: [['openinchrome', 'https://github.com/sponsors/pconda83-personal']] },
   contactask:    { calls: [['openinchrome', 'https://github.com/pconda83-personal/framecast/discussions/new/choose']] },
   contactbug:    { calls: [['openinchrome', 'https://github.com/pconda83-personal/framecast/issues/new/choose']] },
@@ -232,18 +233,18 @@ test('Most liked: 18+ videos have their own row with an 18+ badge, only while ad
     top3: [...document.querySelectorAll('#hometop b')].map(b => b.textContent) }));
   let page = await openHome('', { mostliked, unlocked: true });
   let got = await look(page);
-  assert.ok(got.groups.includes('Most liked · 18+'), 'on: its own row');
+  assert.ok(got.groups.includes('Most liked · private'), 'on: its own row');
   assert.deepEqual(got.badges, ['Grown-up'], 'with the badge');
   assert.ok(!got.top3.includes('Grown-up'), 'never on the home shelf');
   await page.close();
   page = await openHome('', { mostliked, unlocked: false });
   got = await look(page);
-  assert.ok(!got.groups.includes('Most liked · 18+'), 'off: no 18+ row');
+  assert.ok(!got.groups.includes('Most liked · private'), 'off: no 18+ row');
   assert.deepEqual(got.badges, []);
   await page.close();
 });
 
-test('All / 18+ only: in Top likes and History while adult sites are on; Continue watching stays clean', { skip }, async () => {
+test('All / Private only: in Top likes and History while adult sites are on; Continue watching stays clean', { skip }, async () => {
   const beach = { name: 'Beach', url: 'https://www.youtube.com/watch?v=ioVU8ZIrVl4' }, grown = { name: 'Grown-up', url: 'https://vrporn.com/v/1' };
   const opts = { history: [beach, grown], sites: [{ host: 'vrporn.com', how: 'marked', name: 'VR', url: 'https://vrporn.com/' }],
     mostliked: [{ title: 'Beach', url: beach.url, count: 3, adult: false }, { title: 'Grown-up', url: grown.url, count: 9, adult: true }] };
@@ -258,11 +259,11 @@ test('All / 18+ only: in Top likes and History while adult sites are on; Continu
   let got = await look(page);
   assert.deepEqual(got.filters, [true, true], 'shown on Top likes and History');
   assert.deepEqual(got.history.sort(), ['Beach', 'Grown-up'], 'All: everything');
-  assert.ok(got.rec.includes('18+ · most liked by viewers'), 'Recommended has the 18+ row');
+  assert.ok(got.rec.includes('Private · most liked by viewers'), 'Recommended has the 18+ row');
   await page.evaluate(() => document.querySelector('#history .adultfilter [data-only18="1"]').click());
   got = await look(page);
   assert.deepEqual(got.history, ['Grown-up'], '18+ only: History');
-  assert.deepEqual(got.top, ['Most liked · 18+'], '18+ only: Top likes');
+  assert.deepEqual(got.top, ['Most liked · private'], '18+ only: Top likes');
   assert.deepEqual(got.cont, ['Beach'], 'Continue watching never shows 18+');
   await page.close();
 
@@ -270,6 +271,30 @@ test('All / 18+ only: in Top likes and History while adult sites are on; Continu
   got = await look(page);
   assert.deepEqual(got.filters, [false, false], 'adult sites off: no filter');
   assert.deepEqual(got.history, ['Beach']);
-  assert.ok(!got.rec.includes('18+ · most liked by viewers'));
+  assert.ok(!got.rec.includes('Private · most liked by viewers'));
+  await page.close();
+});
+
+test('Private: a video you make private leaves every list until private videos are on; then Not private undoes it', { skip }, async () => {
+  const beach = { name: 'Beach', url: 'https://www.youtube.com/watch?v=ioVU8ZIrVl4' }, alps = { name: 'Alps', url: 'https://www.youtube.com/watch?v=abcdefghijk' };
+  const history = () => page.evaluate(() => [...document.querySelectorAll('#histlist b')].map(b => b.textContent).sort());
+  // Off: the Private button on a tile asks first, then tells the app.
+  let page = await openHome('', { history: [beach, alps] });
+  assert.deepEqual(await history(), ['Alps', 'Beach']);
+  await page.evaluate(() => [...document.querySelectorAll('#histlist .tile')].find(t => t.textContent.includes('Beach')).querySelector('.mark').click());
+  assert.equal(await page.evaluate(() => document.getElementById('dlgtitle').textContent), 'Make this video private?');
+  const calls = await callsAfter(page, () => page.evaluate(() => [...document.querySelectorAll('#dlgacts button')].find(b => b.textContent === 'Make private').click()));
+  assert.deepEqual(calls[0], ['markadultvideo', { name: 'Beach', url: beach.url }]);
+  await page.close();
+  // A private video (the app says so) is hidden while private videos are off...
+  page = await openHome('', { history: [beach, alps], videos: ['youtube:ioVU8ZIrVl4'], unlocked: false });
+  assert.deepEqual(await history(), ['Alps']);
+  await page.close();
+  // ...and with them on it is in Private only, with Not private to undo it.
+  page = await openHome('', { history: [beach, alps], videos: ['youtube:ioVU8ZIrVl4'], unlocked: true });
+  await page.evaluate(() => document.querySelector('#history .adultfilter [data-only18="1"]').click());
+  assert.deepEqual(await history(), ['Beach']);
+  const undo = await callsAfter(page, () => page.evaluate(() => document.querySelector('#histlist .tile .mark').click()));
+  assert.deepEqual(undo[0], ['markadultvideo', { name: 'Beach', url: beach.url, on: false }]);
   await page.close();
 });
