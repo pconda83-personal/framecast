@@ -484,6 +484,10 @@ test('controls: the helper buttons (X, Y, ☰, bumpers, D-pad) do their jobs; th
     await btn('passthrough'); await settle(50);
     assert.equal((await peek(page)).room, !was, 'right bumper: passthrough around the video, on / off');
     assert.equal((await peek(page)).flash, was ? 'Passthrough off' : 'Passthrough on', 'says so');
+    const menu = (await peek(page)).menu;
+    await page.evaluate(() => window.__session.dispatchEvent(Object.assign(new Event('select'), { inputSource: window.__session.inputSources[0] })));   // Chrome's click that comes with it
+    await settle(50);
+    assert.equal((await peek(page)).menu, menu, "the click Chrome adds to a bumper press doesn't show or hide the menu");
     await btn('passthrough'); await settle(50); }
   await hideMenu(page);
   await btn('menu'); await btn('menu', false); await settle(50);

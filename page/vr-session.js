@@ -162,6 +162,7 @@
       holds: {},   // B / ☰ held down: { at, warned, fired } (hold = Leave VR)
       sticks: {},  // each stick direction's repeat state (page/controls.js stickRepeat)
       toast: null, // the press message while the menu is hidden: { words, until, at }
+      bumperAt: -Infinity,   // when a bumper was last pressed (Chrome's click that comes with it is ignored)
     };
     const ui = { notice: null };
     active = { session, video, auto: true, modeId: () => mode.id, setMode: id => { mode = modeById(id); st.menuDirty = true; } };
@@ -338,6 +339,10 @@
 
     session.addEventListener('select', e => {
       if (wasDrag(e)) return;                               // that was a drag, not a click
+      // Chrome also counts a bumper press as a click (seen on the Steam Frame): the helper's bumper
+      // press came just before, so this one isn't the trigger. Without this, each bumper press
+      // also showed or hid the menu.
+      if (performance.now() - st.bumperAt < BUMPER_CLICK_MS) return vlog('click ignored: bumper');
       const held = st.hold && st.hold.src === e.inputSource && st.hold.opened;
       st.hold = null;
       if (held) return;                                     // the long press already opened the list
@@ -441,6 +446,7 @@
     // The extra buttons, from the app's helper (app/buttons.js): action name, pressed or let go.
     window.__xrvp.onButton = (action, down) => {
       if (!active) return;
+      if (action === 'labels' || action === 'passthrough') st.bumperAt = performance.now();   // see the click handler
       const id = HELPER_ACTIONS[action];
       if (!id) return vlog('control: unknown button action', action);
       if (id === 'menuhold') return holdButton('☰', down, performance.now());

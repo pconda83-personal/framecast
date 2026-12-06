@@ -37,6 +37,8 @@
 
   // Holding B or ☰ this long opens the Leave VR menu; a shorter press shows / hides the menu.
   const HOLD_MS = 800;
+  // Chrome's click that comes with a bumper press arrives up to about 0.4 s after it: clicks this soon are ignored.
+  const BUMPER_CLICK_MS = 1000;
   // Stick timing: skipping repeats while held (first after REPEAT_FIRST, then every REPEAT_NEXT);
   // after FASTER_AFTER of holding it skips FAST_STEP seconds at a time. Volume changes VOLUME_STEP every VOLUME_EVERY.
   const REPEAT_FIRST = 500, REPEAT_NEXT = 300, FASTER_AFTER = 2000, SKIP_STEP = 10, FAST_STEP = 30;
