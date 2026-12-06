@@ -53,7 +53,8 @@ function installId() {
 // Settings: straight = "Go straight to VR" (picking a video skips its page), off by default;
 // usage = "Help improve Framecast", the anonymous daily counts (app/usage.js), on unless turned off.
 // minclip = "Skip clips shorter than" (seconds, 0-60): previews and ads are never cast (page/videos.js).
-const SETTINGS = { straight: true, usage: true, sharelikes: true, errorlog: true, minclip: 30 };
+// browsertip = the "two browsers" tip on the page bar was read (page/bar.js), so it shows only once.
+const SETTINGS = { straight: true, usage: true, sharelikes: true, errorlog: true, minclip: 30, browsertip: false };
 const settings = () => ({ ...SETTINGS, ...load().settings });
 function setSetting({ name, value } = {}) {
   if (!(name in SETTINGS)) return settings();

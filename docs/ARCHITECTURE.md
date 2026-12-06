@@ -148,7 +148,7 @@ flowchart LR
 | `app/uninstall.ps1` | Removes everything setup added |
 | `page/index.js` | Joins the page script's parts, in order, into one function (they share one scope) |
 | `page/formats.js` | The formats (`MODES`) and working out which one a video is |
-| `page/videos.js` | Finding the video on the page; a site's own VR button |
+| `page/videos.js` | Finding the video on the page (also one a site draws itself, off the page); a site's own VR button; the sites whose player Framecast takes over (DeoVR, AirPano videos) |
 | `page/math.js` | 3D math and pointing at panels |
 | `page/renderer.js` | WebGL: the video as a screen or a 180°/360° sphere |
 | `page/controllers.js` | Your controllers, drawn in VR: the Steam Frame model, or simple shapes without it |
@@ -161,6 +161,8 @@ flowchart LR
 | `page/recover.js` | When the site's player dies in VR (YouTube's "Something went wrong"), opens the page again at that moment and restarts VR (the `reopen` action) |
 | `page/steady.js` | The video waits, paused, until VR runs smoothly, so the start doesn't flicker |
 | `page/vr-session.js` | Starting VR, controllers, the frame loop |
+| `page/bar.js` | The browser bar on every page in the Framecast Browser: Back, Forward, Reload, the address, App home, how far the page has got, and the two-browsers tip |
+| `page/steps.js` | What to do when a page can't be cast: the next fix, what was tried, other ways, and where each happens |
 | `page/panel.js` | The Cast in VR panel on the page, and site helpers (robot checks, embedded players) |
 | `extension/` | The Chrome extension (Manifest V3): `card.js` is the glass card it puts on the page when you click it (see `extension/README.md`), `look.js` works out a video's format from its picture (shared with the app's page script), `background.js` finds and sends the video, `launch.html` is the fallback tab, `back.html` brings a page back from the app when it needs your own Chrome, `channel.js` says which app to talk to |
 | `cloud/likes/` | The anonymous like counter (a Cloudflare Worker); not part of the app download |

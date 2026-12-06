@@ -10,6 +10,25 @@
     const ua = navigator.userActivation;
     if (e.target instanceof HTMLMediaElement && (!ua || ua.isActive)) { userPlayed = e.target; userPlayedAt = Date.now(); }
   };
+  // Videos a site plays off the page and draws itself (DeoVR draws its picture on a canvas, so its
+  // <video> is never on the page). Caught as they start playing, so Framecast can take them over.
+  const offPage = new Set();
+  const sitePlay = HTMLMediaElement.prototype.play;
+  HTMLMediaElement.prototype.play = function () {
+    if (this instanceof HTMLVideoElement && !this.isConnected) offPage.add(this);
+    return sitePlay.apply(this, arguments);
+  };
+
+  // Sites whose own player Framecast takes over, instead of using their VR button:
+  //   play: their play button, pressed for you so the video starts and can be caught (DeoVR)
+  //   embedded: their video is a YouTube player in the page, opened on YouTube itself (AirPano)
+  //   path: only these pages (AirPano's 360° photos are no video: they keep their own VR button)
+  const TAKE_OVER = { 'deovr.com': { play: '[class*="firstPlayBtn"]' }, 'airpano.com': { embedded: true, path: /^\/360video\// } };
+  const takeOver = () => { const s = TAKE_OVER[location.hostname.replace(/^www\./, '')]; return s && (!s.path || s.path.test(location.pathname)) ? s : null; };
+  // A YouTube player's address (youtube.com/embed/ID) as its YouTube page, where Framecast knows how to
+  // keep the best quality and recover a stopped player; '' if it isn't one.
+  const youTubeWatch = url => { const id = (String(url).match(/youtube(?:-nocookie)?\.com\/embed\/([\w-]{11})/) || [])[1]; return id ? 'https://www.youtube.com/watch?v=' + id : ''; };
+
   function collectVideos(doc, out, depth = 0) {
     if (!doc || depth > 4) return;
     if (!doc.__xrvpHooked) { doc.__xrvpHooked = true; doc.addEventListener('play', onPlay, true); }
@@ -21,7 +40,8 @@
   function listVideos() {
     const vids = [];
     collectVideos(document, vids);
-    return vids.filter(v => v.isConnected && (v.readyState > 0 || v.currentSrc));
+    offPage.forEach(v => { if (v.isConnected || v.ended || !v.currentSrc) offPage.delete(v); else vids.push(v); });   // on the page now, or done with
+    return vids.filter(v => v.readyState > 0 || v.currentSrc);
   }
   function onScreenArea(v) {
     const r = v.getBoundingClientRect();
@@ -49,6 +69,7 @@
   // or whose video has no size yet, skip the check.
   function findSiteVRButton() {
     const main = pickVideo();
+    if (takeOver() || (main && !main.isConnected)) return null;   // Framecast plays this site's video itself
     const player = main && (main.closest('[class*="player" i], [id*="player" i]') || main.parentElement || main);
     const mv = player && player.getBoundingClientRect(), sized = mv && mv.width > 0 && mv.height > 0;
     const onVideo = r => !sized || (r.left < mv.right && r.right > mv.left && r.top < mv.bottom && r.bottom > mv.top);

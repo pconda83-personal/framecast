@@ -93,7 +93,8 @@ async function run(browser, wanted, exe, welcome) {
     const [page] = await browser.pages();
     if (page) { await openRequest(page, { kind: 'home' }); await page.bringToFront(); }
   };
-  // extra: { t, mode, picked } to start at a moment in a given format (the page's 'reopen').
+  // extra: { t, mode, picked } to start at a moment in a given format (the page's 'reopen');
+  // { visible: true } to show the page while it loads, with no Starting VR cover (a tile on App home).
   const openPage = async (url, extra = {}) => {
     const [page] = await browser.pages();
     if (page) await openRequest(page, { kind: 'page', url, t: 0, ...extra });
@@ -148,7 +149,9 @@ async function run(browser, wanted, exe, welcome) {
       log('asked before opening a link to', new URL(req.url).hostname);
       return;
     }
-    if (!req.tune) starting = { mode: req.mode || '', ownVR: ownVR(req.url) };   // the page shows Starting VR… until VR starts (page/starting.js)
+    // The page shows Starting VR… until VR starts (page/starting.js). Not for a page opened from App
+    // home: that one loads in view, with the browser bar saying how far it has got (page/bar.js).
+    if (!req.tune && !req.visible) starting = { mode: req.mode || '', ownVR: ownVR(req.url) && new URL(req.url).hostname };
     if (req.kind === 'video') {
       const q = new URLSearchParams({ video: req.url, t: String(req.t), title: req.title, page: req.page || '', mode: req.mode || '', picked: req.picked ? '1' : '' });
       await page.goto(START + '?' + q.toString());
@@ -160,13 +163,14 @@ async function run(browser, wanted, exe, welcome) {
     }
     log('opened', req.kind, req.url, req.t ? 'at ' + req.t + 's' : '', req.tune ? '(to adjust)' : '');
     if (req.tune) { autoRun++; await page.bringToFront(); return; }   // the wrench: you adjust it, then press Cast in VR
-    autoStartVR(page);
+    autoStartVR(page, req.visible);
   }
 
   // Waits (up to 30 s) for the page's main video, then presses Cast in VR for you. The press comes
   // from the app as a real user gesture, which Chrome requires before it starts VR.
+  // countdown: the page counts down first and you can cancel (a page opened in view from App home).
   let autoRun = 0;
-  async function autoStartVR(page) {
+  async function autoStartVR(page, countdown) {
     const run = ++autoRun;
     // SteamVR off: start it, and wait up to 90 s for it to see the headset before pressing Cast in VR.
     const steam = await startSteamVR();
@@ -177,6 +181,11 @@ async function run(browser, wanted, exe, welcome) {
       const ready = await page.evaluate(() => window.__xrvp && (window.__xrvp.session ? 'in vr' : !!(window.__xrvp.autoReady && window.__xrvp.autoReady()))).catch(() => false);
       if (ready === 'in vr') { starting = null; log('auto VR: VR is already on'); return; }   // started another way (Go straight to VR, you)
       if (ready && steam !== 'running' && !(await page.evaluate(() => navigator.xr.isSessionSupported('immersive-vr')).catch(() => false))) continue;   // SteamVR still starting
+      if (ready && countdown) {
+        const go = await page.evaluate(() => window.__xrvp.castSoon()).catch(() => false);
+        if (run !== autoRun) return;
+        if (!go) { log('auto VR: you stopped the countdown'); return; }
+      }
       if (ready) {
         const ok = await page.evaluate(() => window.__xrvp.autoGo()).catch(e => { log('auto VR failed:', e.message); return false; });
         log(ok ? 'started VR automatically' : 'auto VR: not ready after all');

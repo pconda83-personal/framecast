@@ -23,10 +23,17 @@
       '18歳以上', '已满18', 'старше 18'].join('|')),
   };
 
+  // A page with no video this long after it loaded says "No video found" (sites may add theirs late).
+  const NO_VIDEO_MS = 10000;
+  // Seconds counted down before a video cast by itself (Go straight to VR from App home), so you see
+  // its page and can stop it.
+  const CAST_COUNTDOWN = 3;
+
   function buildPanel() {
     loadInter();
+    const bar = buildBar();   // page/bar.js
     const host = document.createElement('div');
-    host.style.cssText = 'all:initial;position:fixed;top:16px;right:16px;z-index:2147483647;';
+    host.style.cssText = `all:initial;position:fixed;top:${BAR_HEIGHT + 16}px;right:16px;z-index:2147483647;`;   // under the browser bar (page/bar.js)
     host.setAttribute('data-xrvp', '');
     const root = host.attachShadow({ mode: 'open' });
     root.innerHTML = `
@@ -36,12 +43,27 @@
              background: rgba(18,20,26,.88); -webkit-backdrop-filter: blur(24px); backdrop-filter: blur(24px);
              border: 1px solid rgba(255,255,255,.14); box-shadow: 0 24px 60px rgba(0,0,0,.45); }
         button, select { font: inherit; color: inherit; cursor: pointer; margin: 0; }
-        .go { height: 48px; border: 0; border-radius: 12px; background: #3E7BFA; font-size: 15px; font-weight: 600;
+        .go, .sp-next { height: 48px; border: 0; border-radius: 12px; background: #3E7BFA; font-size: 15px; font-weight: 600;
               box-shadow: inset 0 1px 0 rgba(255,255,255,.18), 0 1px 2px rgba(0,0,0,.3); }
-        .go:hover { background: #5A8FFB; }
-        /* Shown first, in amber, when the site's player broke ("Something went wrong"): the fix */
-        .reload { height: 52px; border: 0; border-radius: 12px; background: #F59E0B; color: #17130A; font-size: 16px; font-weight: 700; }
-        .reload:hover { background: #FBB53C; }
+        .go:hover, .sp-next:hover { background: #5A8FFB; }
+        /* Cast in VR lights up when the video is ready */
+        .go.ready { animation: pulse 1.6s ease-in-out infinite; }
+        @keyframes pulse { 50% { box-shadow: 0 0 0 6px rgba(62,123,250,.35); } }
+        .countdown { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 12px; background: rgba(62,123,250,.18); font-weight: 600; }
+        .countdown span { flex: 1; }
+        /* The steps when a page can't be cast (page/steps.js) */
+        .p.wide { width: 340px; }   /* room for the steps' "where" tags */
+        .steps { display: flex; flex-direction: column; gap: 8px; }
+        .sp-head { display: flex; gap: 10px; } .sp-head b { font-size: 14px; }
+        .warnicon { flex: none; width: 28px; height: 28px; border-radius: 8px; background: rgba(245,158,11,.2); color: #FCD34D; font-weight: 800;
+                    display: flex; align-items: center; justify-content: center; }
+        .sp-why, .sp-sub { color: rgba(245,246,248,.7); font-size: 12px; }
+        .sp-where { font-size: 10.5px; font-weight: 700; letter-spacing: .04em; color: rgba(245,246,248,.6); display: flex; align-items: center; gap: 6px; }
+        .sp-tried { color: rgba(245,246,248,.6); font-size: 12px; } .sp-tried:empty { display: none; }
+        .sp-other { display: flex; align-items: center; justify-content: space-between; gap: 8px; text-align: left; }
+        .where { display: inline-flex; align-items: center; gap: 5px; font-size: 10.5px; font-weight: 600; color: rgba(245,246,248,.6); white-space: nowrap; }
+        .wt { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+        .wt.here { background: #3E7BFA; } .wt.chrome { box-sizing: border-box; border: 2px solid #C9CDD3; border-top-width: 4px; border-radius: 3px; }
         .go:disabled { background: rgba(255,255,255,.08); color: rgba(245,246,248,.6); box-shadow: none; cursor: default; }
         /* A message about this page sits in the card, under Cast in VR */
         .msg { border-radius: 12px; padding: 9px 11px; background: rgba(245,158,11,.14); border: 1px solid rgba(245,158,11,.45); font-size: 12px; }
@@ -59,16 +81,17 @@
         .mini { width: auto; padding: 10px 16px; border-radius: 999px; font-weight: 700; cursor: pointer; }
       </style>
       <div class="p full">
-        <button class="reload" style="display:none" title="Load this page again: the site's player stopped">↻ Refresh video</button>
+        <div class="steps" style="display:none"></div>
         <button class="go">▶ Cast in VR</button>
+        <div class="countdown" style="display:none"><span>Casting in 3…</span><button class="sb stopcast">Cancel</button></div>
         <div class="msg" style="display:none"></div>
-        <button class="sb wide inchrome" style="display:none" title="Open this page in your normal Chrome">Open in my Chrome</button>
+        <button class="sb wide inchrome" style="display:none" title="Open this page in your Computer Browser, where you're signed in">Open in Computer Browser</button>
         <div class="label vidlabel" style="display:none">Video</div>
         <select class="vid" title="Which video on the page to show in VR" style="display:none"></select>
-        <div class="label">Format in VR</div>
+        <div class="label fmtlabel">Format in VR</div>
         <select class="mode">${MODES.map(m => `<option value="${m.id}">${m.label}</option>`).join('')}</select>
         <div class="more" style="display:none">
-          <div class="row"><button class="sb helpbtn" title="Show the VR controls">Controls</button><button class="sb tochrome" title="Go back to your normal Chrome (this app stays open)">Back to Chrome</button></div>
+          <div class="row"><button class="sb helpbtn" title="Show the VR controls">Controls</button><button class="sb tochrome" title="Go back to your Computer Browser (this app stays open)">Back to Computer Browser</button></div>
           <div class="helpbox" style="display:none"><table>${HELP_ROWS.map(([k, v]) => `<tr><td><b>${k}</b></td><td>${v}</td></tr>`).join('')}</table></div>
           <button class="sb wide straight" title="On: a video you pick opens in your headset right away. The same switch as App home → Settings">Go straight to VR: On</button>
           <button class="sb wide adult18" title="Hide this video until private videos are turned on (with your PIN)">Make this video private</button>
@@ -85,7 +108,8 @@
     const $ = s => root.querySelector(s);
     const full = $('.full'), mini = $('.mini'), msg = $('.msg'), sel = $('.mode'), go = $('.go'), vsel = $('.vid');
     let userPicked = false, lastVideo = null;
-    let chosen = null, chosenByUser = false, videos = [], lastVrBtn = null, shownBroken = false;
+    let chosen = null, chosenByUser = false, videos = [], lastVrBtn = null, tookOver = '';
+    const steps = makeSteps($('.steps'));   // page/steps.js
 
     // Outline a video on the page for a moment so you can see which one is selected.
     function flash(v) {
@@ -115,15 +139,26 @@
 
     const say = t => { msg.textContent = t; msg.style.display = t ? '' : 'none'; };
     const note = t => { msg.dataset.err = '1'; say(t); setTimeout(() => { msg.dataset.err = ''; say(''); }, 3000); };
+    const openPanel = () => { full.style.display = ''; mini.style.display = 'none'; };
     // Casting couldn't finish by itself (app/browser.js autoStartVR): open the panel with what went
-    // wrong, so you can fix it here (pick the video, the format) and press Cast in VR.
-    // The site's player broke (YouTube: "Something went wrong"): then Refresh video is the answer.
-    const playerBroken = () => { const e = document.querySelector('.ytp-error'); return !!(e && e.offsetParent); };
-    const BROKEN_MSG = "The video didn't load (the site's player stopped). Press Refresh video.";
-    window.__xrvp.needsYou = t => { full.style.display = ''; mini.style.display = 'none'; msg.dataset.err = '1'; say(playerBroken() ? BROKEN_MSG : t); };
+    // wrong, so you can fix it here (pick the video, the format) and press Cast in VR. If the page has
+    // a problem, its steps say what to do instead.
+    window.__xrvp.needsYou = t => { openPanel(); if ($('.steps').style.display === 'none') { msg.dataset.err = '1'; say(t); } };
+
+    // Go straight to VR from App home: a short countdown on the page first, which you can cancel.
+    // The app asks, then presses Cast in VR itself (a real click, which Chrome needs to start VR).
+    // Answers true to go ahead, false if you cancelled.
+    window.__xrvp.castSoon = () => new Promise(done => {
+      const box = $('.countdown'), label = box.querySelector('span');
+      let n = CAST_COUNTDOWN;
+      const tick = () => { label.textContent = `Casting in ${n}…`; };
+      const finish = ok => { clearInterval(timer); box.style.display = 'none'; done(ok); };
+      openPanel(); tick(); box.style.display = '';
+      const timer = setInterval(() => { if (--n > 0) tick(); else finish(true); }, 1000);
+      $('.stopcast').onclick = () => { vlog('countdown cancelled'); finish(false); };
+    });
 
     $('.back').addEventListener('click', () => history.back());
-    $('.reload').addEventListener('click', () => { vlog('Refresh video pressed'); location.reload(); });
     $('.moretoggle').addEventListener('click', () => {
       const box = $('.more'), open = box.style.display === 'none';
       box.style.display = open ? '' : 'none';
@@ -183,10 +218,30 @@
       if (!window.__xrvpApp || thumbDone === pageUrl || window.__xrvp.hideStarting || document.hidden) return;
       if (v ? v.paused || v.currentTime < 2 || !v.videoWidth : Date.now() - pageSince < 4000) return;
       thumbDone = pageUrl;
-      const r = v && v.getBoundingClientRect();
+      const r = v && v.isConnected && v.getBoundingClientRect();   // a video drawn off the page (DeoVR): the whole page
       host.style.visibility = 'hidden';
       window.__xrvpApp('thumb', { url: pageUrl, rect: r ? { x: r.x, y: r.y, width: r.width, height: r.height } : null })
         .catch(() => {}).finally(() => { host.style.visibility = ''; });
+    }
+
+    // The bar and the panel say how the page is doing: the steps when it has a problem (p), else
+    // Loading page → Finding video → Video ready, when Cast in VR lights up.
+    let loadedUrl = location.href, loadedAt = Date.now(), lastShown = null;
+    function showState(p, v) {
+      const shown = steps.show(active ? null : p);
+      if (shown && shown !== lastShown) { openPanel(); vlog('steps shown:', shown); }   // once per problem, even if you hid the panel
+      lastShown = shown;
+      full.classList.toggle('wide', !!shown);
+      go.style.display = sel.style.display = $('.fmtlabel').style.display = shown ? 'none' : '';
+      $('.inchrome').style.display = !shown && window.__xrvpWantChrome ? '' : 'none';   // WantChrome: the site kept stopping the video (page/recover.js)
+      const ready = !!v && v.readyState >= 2;
+      go.classList.toggle('ready', ready && !active && $('.countdown').style.display === 'none');
+      if (active) bar.status(3, 'In VR', 'ok');
+      else if (shown) bar.status(2, PROBLEMS[shown].chip, 'warn');
+      else if (p) bar.status(1, 'Waiting for you…', 'busy');   // you chose to sort it out on the page
+      else if (!v && !embed && document.readyState !== 'complete') bar.status(0, 'Loading page…', 'busy');
+      else if (!ready && !embed) bar.status(1, 'Finding video…', 'busy');
+      else bar.status(3, ready ? 'Video ready' : 'Video in a frame', 'ok');
     }
 
     function refresh() {
@@ -207,17 +262,17 @@
       // A player embedded from another site (a YouTube player in a blog, say): with browser security
       // on, the app can't reach inside it, but it can open that player on its own page.
       embed = v || active ? null : findEmbeddedPlayer();
-      go.disabled = !(v || embed) || !!active;
-      // The site's player broke (YouTube: "Something went wrong. Refresh or try again later"): Refresh
-      // video comes first, and the panel opens (once) so you see it, even if you had hidden it.
-      const broken = !active && playerBroken();
-      $('.reload').style.display = broken ? '' : 'none';
-      if (broken && !shownBroken) {
-        shownBroken = true;
-        full.style.display = ''; mini.style.display = 'none';
-        msg.dataset.err = '1'; say(BROKEN_MSG);
-        vlog('site player error on the page: showing Refresh video');
+      // A site whose player Framecast takes over (page/videos.js): start its player so its video can be
+      // caught, or open its YouTube player on YouTube. Once per page.
+      const site = takeOver();
+      if (site && !v && !active && tookOver !== location.href) {
+        const play = site.play && document.querySelector(site.play);
+        const yt = site.embedded && embed && youTubeWatch(embed);
+        if (play || yt) { tookOver = location.href; vlog('taking over the site’s player:', play ? 'pressing its play' : 'opening its YouTube video'); }
+        if (play) play.click();
+        if (yt) { location.href = yt; return; }
       }
+      go.disabled = !(v || embed) || !!active;
       go.textContent = active ? 'In VR…' : v ? '▶ Cast in VR' : embed ? '▶ Open the embedded video' : 'Pick a video to cast in VR';
       // Sent from the Chrome extension with a time: jump there once the video can seek.
       const seekEnd = v ? (isFinite(v.duration) ? v.duration : (v.seekable.length ? v.seekable.end(v.seekable.length - 1) : 0)) : 0;
@@ -244,20 +299,25 @@
         : v ? null
         : passwordBox || NEEDS_WORDS.signin.test(head) ? 'signin'
         : NEEDS_WORDS.age.test(head) ? 'age' : null;
-      $('.inchrome').style.display = need || window.__xrvpWantChrome ? '' : 'none';   // WantChrome: the site kept stopping the video (page/recover.js)
+      // Wait 5 seconds first (not for a protected video): many checks pass by themselves, and pages settle.
       if (!need) window.__xrvpNeedSince = 0;
-      else {
-        // Wait 5 seconds first (not for a protected video): many checks pass by themselves, and pages
-        // settle. Then, if you were casting (the Starting VR cover is up), the page goes back to your Chrome.
-        const since = window.__xrvpNeedSince || (window.__xrvpNeedSince = Date.now() - (need === 'drm' ? 5000 : 0));
-        if (!window.__xrvpNeedLogged) { window.__xrvpNeedLogged = true; vlog('needs your own Chrome (' + need + '):', location.hostname); }
-        if (Date.now() - since > 5000 && window.__xrvpApp && window.__xrvp.hideStarting && !window.__xrvpNeedSent) {
-          window.__xrvpNeedSent = true;
-          window.__xrvpApp('backtochrome', { url: location.href, why: need }).catch(() => {});
-        } else if (!msg.dataset.err) say({ robot: 'This site is checking whether you are a person…', signin: 'This site wants you to sign in.',
-          age: 'This site wants to confirm your age.', drm: 'This video is protected, so it can’t play in VR.' }[need]);
-        if (need !== 'drm') return;
+      const since = need ? window.__xrvpNeedSince || (window.__xrvpNeedSince = Date.now() - (need === 'drm' ? 5000 : 0)) : 0;
+      const needNow = need && Date.now() - since > 5000 ? need : null;
+      if (need && !window.__xrvpNeedLogged) { window.__xrvpNeedLogged = true; vlog('needs your own Chrome (' + need + '):', location.hostname); }
+      // Sent from the extension (the Starting VR cover is up): the page goes back to your Computer Browser.
+      if (needNow && window.__xrvpApp && window.__xrvp.hideStarting && !window.__xrvpNeedSent) {
+        window.__xrvpNeedSent = true;
+        window.__xrvpApp('backtochrome', { url: location.href, why: need }).catch(() => {});
       }
+      // The site's player broke (YouTube: "Something went wrong"): reload once by ourselves first.
+      const broken = !active && !!siteError();
+      if (broken && steps.reloadOnce()) return;
+      // No video at all a while after the page loaded, and nothing else to use (a player in a frame,
+      // the site's own VR button).
+      if (location.href !== loadedUrl) { loadedUrl = location.href; loadedAt = Date.now(); }
+      const novideo = !active && !v && !embed && document.readyState === 'complete' && Date.now() - loadedAt > NO_VIDEO_MS && !findSiteVRButton();
+      showState(broken ? 'broken' : needNow || (novideo ? 'novideo' : null), v);
+      if (need && need !== 'drm') return;
 
       takeThumb(v);
 
@@ -297,7 +357,7 @@
 
     go.addEventListener('click', async () => {
       const v = chosen;
-      if (!v && embed) { vlog('opening embedded player from', new URL(embed).hostname); location.href = embed; return; }
+      if (!v && embed) { vlog('opening embedded player from', new URL(embed).hostname); location.href = youTubeWatch(embed) || embed; return; }
       if (!v) return;
       vlog('chosen video', describe(v, videos.indexOf(v)), 'score', score(v).toFixed(1), 'of', videos.length);
       { const P = pictureLayout(v); vlog('format', sel.value, 'picture', P.layout, 'sbs', P.sbs && P.sbs.toFixed(2), 'tb', P.tb && P.tb.toFixed(2), 'wrap', JSON.stringify(P.wrap || {})); }

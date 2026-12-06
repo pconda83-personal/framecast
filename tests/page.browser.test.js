@@ -229,6 +229,14 @@ const panelButton = page => page.evaluate(() => {
   return root ? { go: root.querySelector('.go:not(.inchrome)').textContent, inChrome: root.querySelector('.inchrome').style.display !== 'none' } : null;
 });
 const waitPanel = (page, check) => page.waitForFunction(check, { timeout: 5000 }).catch(() => {});
+// The error steps on the panel (page/steps.js): the next fix and its "where" line, or null when none show.
+const stepsShown = page => page.evaluate(() => {
+  const box = document.querySelector('[data-xrvp]')?.shadowRoot?.querySelector('.steps');
+  return box && box.style.display !== 'none' ? { next: box.querySelector('.sp-next').textContent, where: box.querySelector('.sp-where').textContent,
+    tried: box.querySelector('.sp-tried').innerText, other: [...box.querySelectorAll('[data-fix]')].map(b => b.dataset.fix) } : null;
+});
+// Problems are shown after a short wait (a robot check: 5 s, as many pass by themselves).
+const waitSteps = page => page.waitForFunction(() => document.querySelector('[data-xrvp]')?.shadowRoot?.querySelector('.steps')?.style.display === '', { timeout: 9000 }).catch(() => {});
 
 test("Cast in VR when SteamVR isn't ready: says to restart SteamVR, and logs that VR didn't load", { skip }, async () => {
   const page = await browser.newPage();
@@ -293,16 +301,19 @@ test('the Cast in VR panel: no video, an embedded player, a robot check', { skip
   assert.equal((await panelButton(page)).go, '▶ Open the embedded video');
   await page.close();
 
-  // A robot check in English or another language, and a sign-in page known by its password box
+  // A robot check in English or another language, and a sign-in page known by its password box: the
+  // steps say to open it in your Computer Browser first
   for (const p of ['/robot', '/robot-es', '/robot-box', '/login']) {
     page = await open(p, { panel: true });
-    await waitPanel(page, () => document.querySelector('[data-xrvp]')?.shadowRoot?.querySelector('.inchrome')?.style.display === '');
-    assert.equal((await panelButton(page)).inChrome, true, p + ': Open in my Chrome is offered');
+    await waitSteps(page);
+    const got = await stepsShown(page);
+    assert.equal(got && got.next, 'Open in Computer Browser', p + ': Open in Computer Browser is the first step');
+    assert.match(got.where, /STEP 1 · In Computer Browser/);
     await page.close();
   }
   page = await open('/quiet-captcha', { panel: true });
-  await new Promise(r => setTimeout(r, 1500));
-  assert.equal((await panelButton(page)).inChrome, false, 'an invisible or far-down reCAPTCHA is not a robot check');
+  await new Promise(r => setTimeout(r, 6500));
+  assert.equal(await stepsShown(page), null, 'an invisible or far-down reCAPTCHA is not a robot check');
   await page.close();
 });
 
@@ -562,11 +573,11 @@ test('a site VR button: one on the video or its control bar counts, or one that 
   }
 });
 
-test('Starting VR: a site with its own VR mode gets Open in Chrome straight away', { skip }, async () => {
+test('Starting VR: a site with its own VR mode gets Open in Computer Browser straight away', { skip }, async () => {
   const page = await browser.newPage();
   await page.evaluateOnNewDocument(() => {
     window.__xrvpNoPanel = true; window.calls = [];
-    window.__xrvpApp = async (a, arg) => { if (a === 'starting') return { mode: '', ownVR: true }; window.calls.push([a, arg]); return 'ok'; };
+    window.__xrvpApp = async (a, arg) => { if (a === 'starting') return { mode: '', ownVR: location.hostname }; window.calls.push([a, arg]); return 'ok'; };
   });
   await page.evaluateOnNewDocument(pageScript);
   await page.goto(base + '/blank');
@@ -615,7 +626,7 @@ const PANEL_BUTTONS = {
   apphome:  { calls: [['home', null]] },
   tochrome: { calls: [['chrome', null]] },
   quit:     { calls: [['close', null]] },
-  reload:   { goes: 'PAGE' },   // Refresh video: loads this page again
+  stopcast: { own: 'the countdown test' },   // Cancel on the countdown: needs a countdown running
   go:       { page: '/embed', goes: 'https://player.invalid/embed/1' },   // no video of its own: opens the embedded player
   back:     { goes: 'BACK' },
   moretoggle: { shows: root => root.querySelector('.more').style.display === '' && root.querySelector('.moretoggle').textContent === 'Less' },
@@ -627,7 +638,7 @@ const PANEL_BUTTONS = {
 
 test('every Cast in VR panel button does its job', { skip }, async t => {
   for (const [name, want] of Object.entries(PANEL_BUTTONS)) {
-    await t.test(name, async () => {
+    await t.test(name, { skip: want.own && 'tested in ' + want.own }, async () => {
       const page = await browser.newPage();
       await page.evaluateOnNewDocument(() => {
         window.calls = [];
@@ -658,23 +669,92 @@ test('every Cast in VR panel button does its job', { skip }, async t => {
   }
 });
 
-test("the site's player broke: Refresh video shows first, the hidden panel opens, and the message says to refresh", { skip }, async () => {
+// Like YouTube when its player broke: the error stays after a reload, as it can on the real site.
+PAGES['/broken'] = '<title>Broken</title><body><div class="ytp-error" style="width:400px;height:200px">Something went wrong. Refresh or try again later.</div></body>';
+
+test("the site's player broke: it reloads once by itself, then the steps open the hidden panel and never offer a fix twice", { skip }, async () => {
   const page = await browser.newPage();
+  page.on('pageerror', e => { throw e; });
+  await page.evaluateOnNewDocument(() => { window.__xrvpApp = async () => null; });
   await page.evaluateOnNewDocument(pageScript);
-  await page.goto(base + '/novideo');
-  const panel = () => page.evaluate(() => { const r = document.querySelector('[data-xrvp]').shadowRoot;
-    return { reload: r.querySelector('.reload').style.display !== 'none', open: r.querySelector('.full').style.display !== 'none', msg: r.querySelector('.msg').textContent }; });
+  await page.goto(base + '/broken');
+  await page.evaluate(() => sessionStorage.clear());
+  const loads = [];
+  page.on('load', () => loads.push(Date.now()));
+  await waitSteps(page);
+  assert.ok(loads.length >= 1, 'reloaded once by itself');
+  let got = await stepsShown(page);
+  assert.equal(got.next, '↻ Reload');
+  assert.match(got.tried, /Reloaded once by itself/);
+  assert.deepEqual(got.other, ['chrome', 'back']);   // no plain player: not a YouTube video
+  assert.equal(await page.evaluate(() => document.querySelector('[data-xrvp]').shadowRoot.querySelector('.go').style.display), 'none', 'Cast in VR makes way for the steps');
+  // You press Reload: the next step is your Computer Browser, and Reload isn't offered again
+  await Promise.all([page.waitForNavigation(), page.evaluate(() => document.querySelector('[data-xrvp]').shadowRoot.querySelector('.sp-next').click())]);
+  await waitSteps(page);
+  got = await stepsShown(page);
+  assert.equal(got.next, 'Open in Computer Browser');
+  assert.match(got.where, /STEP 2 · In Computer Browser/);
+  assert.deepEqual(got.other, ['back']);
+  assert.match(got.tried, /Reloaded once by itself\s+✓ You reloaded the page/);
+  // You hid the panel; auto VR gave up: the panel opens, and the steps stay instead of its message
+  await page.evaluate(() => { const r = document.querySelector('[data-xrvp]').shadowRoot; r.querySelector('.x').click(); window.__xrvp.needsYou('We couldn’t start this video in VR by ourselves.'); });
+  assert.deepEqual(await page.evaluate(() => { const r = document.querySelector('[data-xrvp]').shadowRoot; return [r.querySelector('.full').style.display, r.querySelector('.msg').style.display]; }), ['', 'none']);
+  await page.close();
+});
+
+test('a page with no video says so after a while, with "Pick a video" first', { skip }, async () => {
+  const page = await open('/novideo', { panel: true });
+  await page.waitForFunction(() => document.querySelector('[data-xrvp]')?.shadowRoot?.querySelector('.steps')?.style.display === '', { timeout: 15000 });
+  const got = await stepsShown(page);
+  assert.equal(got.next, 'Pick a video on this page');
+  assert.deepEqual(got.other, ['reload', 'chrome', 'back']);
+  // Picking one is yours to do on the page: the steps go, and the bar waits for you
+  await page.evaluate(() => document.querySelector('[data-xrvp]').shadowRoot.querySelector('.sp-next').click());
+  assert.equal(await stepsShown(page), null);
+  await page.waitForFunction(() => /Waiting for you/.test(document.querySelector('[data-xrvp-bar]').shadowRoot.querySelector('.chip').textContent), { timeout: 3000 });
+  await page.close();
+});
+
+test('the browser bar: how far the page has got, its buttons, the address, and the two-browsers tip once', { skip }, async () => {
+  const page = await browser.newPage();
+  page.on('pageerror', e => { throw e; });
+  await page.evaluateOnNewDocument(() => {
+    window.calls = [];
+    window.__xrvpApp = async (a, arg) => { if (['home', 'setsetting'].includes(a)) window.calls.push([a, arg === undefined ? null : arg]); return a === 'settings' ? { browsertip: false } : null; };
+  });
+  await page.evaluateOnNewDocument(pageScript);
+  await page.goto(base + '/video');
+  const bar = () => page.evaluate(() => { const r = document.querySelector('[data-xrvp-bar]').shadowRoot;
+    return { chip: r.querySelector('.chip').textContent, url: r.querySelector('input').value, tip: r.querySelector('.tip').classList.contains('on') }; });
+  await page.waitForFunction(() => /Video ready/.test(document.querySelector('[data-xrvp-bar]')?.shadowRoot?.querySelector('.chip')?.textContent), { timeout: 8000 });
+  let got = await bar();
+  assert.equal(got.url, base + '/video');
+  assert.ok(got.tip, 'the tip shows the first time');
+  assert.ok(await page.evaluate(() => document.querySelector('[data-xrvp]').shadowRoot.querySelector('.go').classList.contains('ready')), 'Cast in VR lights up');
+  const click = sel => page.evaluate(s => document.querySelector('[data-xrvp-bar]').shadowRoot.querySelector(s).click(), sel);
+  await click('.gotit');
+  await click('.home');
+  assert.deepEqual(await page.evaluate(() => window.calls), [['setsetting', { name: 'browsertip', value: true }], ['home', null]]);
+  assert.equal((await bar()).tip, false);
+  await click('.mark');
+  assert.equal((await bar()).tip, true, 'the Framecast mark shows it again');
+  // A typed address opens here (https added); a word that isn't an address goes nowhere
+  const type = text => page.evaluate(t => { const i = document.querySelector('[data-xrvp-bar]').shadowRoot.querySelector('input'); i.value = t; i.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' })); }, text);
+  await type('hello');
+  assert.equal(page.url(), base + '/video');
+  const [asked] = await Promise.all([page.waitForRequest(r => r.isNavigationRequest(), { timeout: 5000 }).catch(() => null), type('example.invalid/watch')]);
+  assert.equal(asked && asked.url(), 'https://example.invalid/watch');
+  await page.close();
+});
+
+test('the countdown before casting by itself: it goes ahead, or Cancel stops it', { skip }, async () => {
+  const page = await open('/blank', { panel: true });
   await waitPanel(page, () => document.querySelector('[data-xrvp]')?.shadowRoot?.querySelector('.go'));
-  assert.equal((await panel()).reload, false, 'not while the player is fine');
-  await page.evaluate(() => document.querySelector('[data-xrvp]').shadowRoot.querySelector('.x').click());   // you hid the panel
-  await page.evaluate(() => document.body.append(Object.assign(document.createElement('div'), { className: 'ytp-error', textContent: 'Something went wrong. Refresh or try again later.' })));
-  await waitPanel(page, () => document.querySelector('[data-xrvp]').shadowRoot.querySelector('.reload').style.display !== 'none');
-  let got = await panel();
-  assert.ok(got.open, 'the panel opens so you see it');
-  assert.match(got.msg, /Press Refresh video/);
-  await page.evaluate(() => window.__xrvp.needsYou('We couldn’t start this video in VR by ourselves.'));   // auto VR gave up
-  got = await panel();
-  assert.match(got.msg, /Press Refresh video/, 'the refresh message wins');
+  const ahead = await page.evaluate(() => window.__xrvp.castSoon());
+  assert.equal(ahead, true);
+  const stopped = await page.evaluate(() => { const p = window.__xrvp.castSoon(); document.querySelector('[data-xrvp]').shadowRoot.querySelector('.stopcast').click(); return p; });
+  assert.equal(stopped, false);
+  assert.equal(await page.evaluate(() => document.querySelector('[data-xrvp]').shadowRoot.querySelector('.countdown').style.display), 'none');
   await page.close();
 });
 
@@ -1021,5 +1101,28 @@ test('short clips and small previews are never the main video; Skip short clips 
   assert.equal(await picked(60), true);
   assert.equal(await picked(70), false, 'shorter than the setting: skipped');
   assert.equal(await picked(0), true, 'Off');
+  await page.close();
+});
+
+// A player that draws its video itself, like DeoVR: the <video> is never on the page.
+PAGES['/drawn'] = '<title>A film · VR180 3D</title><body><canvas width="640" height="360"></canvas><script>' +
+  'const v = document.createElement("video"); v.muted = true; v.loop = true; v.src = "/clip.webm"; v.play();</script></body>';
+// Like AirPano: the video is a YouTube player in the page.
+PAGES['/ytembed'] = '<title>Lupins</title><body><iframe src="https://www.youtube.com/embed/9xiHPKzYSgo?autoplay=1" width="640" height="360" allow="autoplay; fullscreen"></iframe></body>';
+
+test('taking over a site’s player: a video drawn off the page is found, and its VR button is not pointed out', { skip }, async () => {
+  const page = await open('/drawn', { panel: true });
+  await waitPanel(page, () => /Cast in VR/.test(document.querySelector('[data-xrvp]')?.shadowRoot?.querySelector('.go')?.textContent || ''));
+  const got = await page.evaluate(() => { const v = window.__xrvp.pickVideo(); return { found: !!v, onPage: v && v.isConnected, go: document.querySelector('[data-xrvp]').shadowRoot.querySelector('.go').disabled }; });
+  assert.deepEqual(got, { found: true, onPage: false, go: false });
+  await page.close();
+});
+
+test('taking over a site’s player: a YouTube player in the page opens on YouTube itself', { skip }, async () => {
+  const page = await open('/ytembed', { panel: true });
+  await waitPanel(page, () => /embedded/.test(document.querySelector('[data-xrvp]')?.shadowRoot?.querySelector('.go')?.textContent || ''));
+  const [asked] = await Promise.all([page.waitForRequest(r => r.isNavigationRequest() && r.frame() === page.mainFrame(), { timeout: 5000 }).catch(() => null),
+    page.evaluate(() => document.querySelector('[data-xrvp]').shadowRoot.querySelector('.go').click())]);
+  assert.equal(asked && asked.url(), 'https://www.youtube.com/watch?v=9xiHPKzYSgo');
   await page.close();
 });

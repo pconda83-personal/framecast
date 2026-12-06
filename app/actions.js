@@ -114,8 +114,9 @@ function makeAppAction({ browser, exe, goHome, openPage, starting = () => null, 
       if (forget && !arg.value) require('fs').rmSync(forget, { force: true });
       return library.setSetting(arg);
     }
-    // Go straight to VR: open a page and start VR there without waiting on its Cast in VR button.
-    if (action === 'play') { const url = webUrl(arg); if (url) await openPage(url); return url ? 'ok' : 'bad url'; }
+    // Go straight to VR (a tile on App home): open the page in view, then cast it after a short
+    // countdown on the page, so you see it load and can stop it.
+    if (action === 'play') { const url = webUrl(arg); if (url) await openPage(url, { visible: true }); return url ? 'ok' : 'bad url'; }
     // The site's player died in VR (page/recover.js): open the page again at that moment, in the same
     // format, and start VR there. Not awaited: the page asking is the one being replaced.
     if (action === 'reopen') {

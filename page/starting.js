@@ -38,8 +38,8 @@
       <div class="muted">The video opens around you in a moment.</div>
       <div class="fmt">${m ? pic + m.short : 'Finding the format'}</div>
       <div class="bar"><div></div></div>
-      <div class="own"><span>This site has its own VR player. Open it in Chrome, then press its VR button.</span>
-        <button type="button">Open in Chrome</button></div>
+      <div class="own"><span>This site has its own VR player. Open it in your Computer Browser, then press its VR button.</span>
+        <button type="button">Open in Computer Browser</button></div>
     </div>`;
     // The site's own VR mode: known in advance (ownVR, from the app), or spotted once its player loads.
     const own = root.querySelector('.own');
@@ -49,7 +49,9 @@
       if (window.__xrvp.hideStarting) window.__xrvp.hideStarting();
     });
     const offer = () => own.classList.add('on');
-    if (ownVR) offer();
+    // ownVR: the site's address; not once the page went elsewhere (AirPano → YouTube), nor for a site
+    // whose player Framecast takes over (page/videos.js)
+    if (ownVR && location.hostname === ownVR && !takeOver()) offer();
     else {
       const look = setInterval(() => {
         if (!cover.isConnected) return clearInterval(look);
