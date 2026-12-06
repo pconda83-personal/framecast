@@ -622,6 +622,7 @@ const PANEL_BUTTONS = {
   helpbtn:  { shows: root => root.querySelector('.helpbox').style.display === '' },
   x:        { shows: root => root.querySelector('.full').style.display === 'none' && root.querySelector('.mini').style.display === '' },
   adult18:  { shows: root => /Private ✓/.test(root.querySelector('.adult18').textContent) },   // Make this video private
+  straight: { calls: [['setsetting', { name: 'straight', value: true }]] },   // Go straight to VR (the pretend app says Off)
 };
 
 test('every Cast in VR panel button does its job', { skip }, async t => {
