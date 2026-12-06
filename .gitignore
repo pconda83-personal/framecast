@@ -17,3 +17,6 @@ dist/
 
 # Valve controller model, converted locally from their CAD (scripts/site-controllers/convert.js)
 scripts/site-controllers/valve/
+
+# Site check raw results (scripts/site-check): the report is docs/SITE-CHECK.md
+scripts/site-check/site-check.json
