@@ -70,6 +70,8 @@
         <div class="more" style="display:none">
           <div class="row"><button class="sb helpbtn" title="Show the VR controls">Controls</button><button class="sb tochrome" title="Go back to your normal Chrome (this app stays open)">Back to Chrome</button></div>
           <div class="helpbox" style="display:none"><table>${HELP_ROWS.map(([k, v]) => `<tr><td><b>${k}</b></td><td>${v}</td></tr>`).join('')}</table></div>
+          <button class="sb wide straight" title="On: a video you pick opens in your headset right away. The same switch as App home → Settings">Go straight to VR: On</button>
+          <button class="sb wide adult18" title="Hide this video until private videos are turned on (with your PIN)">Make this video private</button>
           <button class="sb wide quit" title="Close Framecast">Close Framecast</button>
         </div>
         <div class="row">
@@ -135,6 +137,25 @@
     $('.inchrome').addEventListener('click', () => window.__xrvpApp ? window.__xrvpApp('openinchrome', location.href) : note('Only works in the Framecast app.'));
     $('.apphome').addEventListener('click', () => window.__xrvpApp ? window.__xrvpApp('home') : note('Only works in the Framecast app.'));
     $('.tochrome').addEventListener('click', () => window.__xrvpApp ? window.__xrvpApp('chrome') : note('Only works in the Framecast app.'));
+    // Go straight to VR (app/library.js settings): the same switch as App home → Settings.
+    const straightBtn = $('.straight');
+    const showStraight = s => { if (s && 'straight' in s) { straightBtn.dataset.on = s.straight ? '1' : ''; straightBtn.textContent = 'Go straight to VR: ' + (s.straight ? 'On' : 'Off'); } };
+    if (window.__xrvpApp) window.__xrvpApp('settings').then(showStraight).catch(() => {});
+    straightBtn.addEventListener('click', async () => {
+      if (!window.__xrvpApp) return note('Only works in the Framecast app.');
+      showStraight(await window.__xrvpApp('setsetting', { name: 'straight', value: !straightBtn.dataset.on }));
+    });
+    // Is this video private (its 18+ mark in app/library.js): asked when the panel opens, then switched by the button.
+    const adultBtn = $('.adult18');
+    const showAdult = on => { adultBtn.dataset.on = on ? '1' : ''; adultBtn.textContent = on ? 'Private ✓ (press to undo)' : 'Make this video private'; };
+    if (window.__xrvpApp) window.__xrvpApp('isadult', location.href).then(showAdult).catch(() => {});
+    adultBtn.addEventListener('click', async () => {
+      if (!window.__xrvpApp) return note('Only works in the Framecast app.');
+      const on = !adultBtn.dataset.on;
+      await window.__xrvpApp('markadultvideo', { name: document.title, url: location.href, on });
+      vlog(on ? 'made this video private' : 'this video is no longer private');
+      showAdult(on);
+    });
     $('.quit').addEventListener('click', () => window.__xrvpApp ? window.__xrvpApp('close') : note('Only works in the Framecast app.'));
 
     // The biggest visible player frame from another site, as an http(s) address, or null.
@@ -223,7 +244,7 @@
         : v ? null
         : passwordBox || NEEDS_WORDS.signin.test(head) ? 'signin'
         : NEEDS_WORDS.age.test(head) ? 'age' : null;
-      $('.inchrome').style.display = need ? '' : 'none';
+      $('.inchrome').style.display = need || window.__xrvpWantChrome ? '' : 'none';   // WantChrome: the site kept stopping the video (page/recover.js)
       if (!need) window.__xrvpNeedSince = 0;
       else {
         // Wait 5 seconds first (not for a protected video): many checks pass by themselves, and pages
@@ -285,6 +306,7 @@
       try {
         go.disabled = true; go.textContent = 'Starting VR…';
         const err = await enterVR(v, sel.value);
+        if (err && err.wantChrome) window.__xrvpWantChrome = true;   // shows Open in my Chrome
         if (err) sayErr(err.name === 'SecurityError'
           ? 'This site blocks other code from reading its video (or it is DRM-protected), so it cannot be shown in VR.'
           : 'VR stopped: ' + err.message);

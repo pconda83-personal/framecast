@@ -139,6 +139,9 @@ function makeAppAction({ browser, exe, goHome, openPage, starting = () => null, 
     if (action === 'unlock') return library.unlock(arg);
     if (action === 'markadult') return library.markAdult(arg, 'marked');
     if (action === 'unmarkadult') return library.unmarkAdult(arg);
+    // One video (App home, the page's panel, More in VR): arg { name, url, on }. 'isadult' answers for a link.
+    if (action === 'markadultvideo') return library.markAdultVideo(arg, !arg || arg.on !== false);
+    if (action === 'isadult') return likes.isAdult(arg);
     if (action === 'detected') { log('adult label found on', arg && arg.url); return library.markAdult(arg, 'detected'); }
 
     // Up next: the home page says which list a video came from; the player's previous/next move along it.

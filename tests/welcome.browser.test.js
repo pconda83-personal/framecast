@@ -44,3 +44,21 @@ test('step 1: Download until the app runs, then "running"; each change logged on
   ]);
   await page.close();
 });
+
+test('step 1: installed but not open: says so and offers Start (not Download); Start asks the helper', { skip }, async () => {
+  const page = await browser.newPage();
+  await page.evaluateOnNewDocument(() => {
+    window.__sent = [];
+    // The helper the app set up on this PC (Chrome's native messaging): it answers the check.
+    window.chrome = { runtime: { sendNativeMessage: async (host, msg) => { window.__sent.push([host, msg]); return { ok: true, installed: !!msg.check }; } } };
+  });
+  await page.setRequestInterception(true);
+  page.on('request', r => (r.url().endsWith('/ping') ? r.abort('connectionrefused') : r.continue()));   // not running
+  await page.goto(WELCOME);
+  await page.waitForFunction(() => !document.getElementById('appclosed').hidden, { timeout: 10000 });
+  assert.equal(await page.evaluate(() => document.getElementById('getapp').hidden), true, 'no Download');
+  await page.evaluate(() => document.getElementById('startapp').click());
+  const sent = await page.evaluate(() => window.__sent);
+  assert.deepEqual(sent.map(([, m]) => m), [{ check: true }, {}], 'checked once, then started');
+  await page.close();
+});

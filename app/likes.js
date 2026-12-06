@@ -20,12 +20,14 @@ const savePending = p => { try { fs.mkdirSync(DATA, { recursive: true }); fs.wri
 
 const ADULT_HOSTS = require('./adult-hosts.json').hosts;
 
-// Is this link 18+: on a site you marked 18+ (or that labels itself adult), or a well-known adult site?
+// Is this link 18+: a video you marked 18+, on a site you marked 18+ (or that labels itself adult),
+// or on a well-known adult site?
 // false for a link that isn't a web address.
 function isAdult(url) {
   let host;
   try { host = new URL(url).hostname.replace(/^www\./, ''); } catch { return false; }
-  return library.adult().sites.some(s => host === s.host) || ADULT_HOSTS.some(h => host === h || host.endsWith('.' + h));
+  const a = library.adult();
+  return a.videos.includes(videoKey(url)) || a.sites.some(s => host === s.host) || ADULT_HOSTS.some(h => host === h || host.endsWith('.' + h));
 }
 
 // Posts one like (on) or un-like to the counter. true if it was counted; false to try again later

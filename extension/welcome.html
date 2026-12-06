@@ -30,6 +30,11 @@
       <h2>Get the Framecast app</h2>
       <!-- welcome.js shows one of these two, and switches when the app starts -->
       <p class="ok" id="appok" hidden>✓ Framecast is running on this PC</p>
+      <div id="appclosed" hidden>
+        <p class="ok">✓ Framecast is installed on this PC</p>
+        <p class="muted">It isn’t open right now. Start it, or just play a video and click the Framecast button: it starts by itself.</p>
+        <button class="button" id="startapp" type="button">Start Framecast</button>
+      </div>
       <div id="getapp">
         <p class="muted">The button sends videos to the free Framecast app, which plays them in SteamVR. Windows 10 or 11.</p>
         <a class="button" href="https://github.com/pconda83-personal/framecast/releases" target="_blank" rel="noopener">Download Framecast</a>
