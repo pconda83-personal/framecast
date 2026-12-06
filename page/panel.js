@@ -392,9 +392,10 @@
         const noVR = e.name === 'NotSupportedError';
         vfail(e);   // every failed start is logged (page/vr-session.js)
         sayErr(siteVR ? 'The site\'s own VR mode is already running. Leave it first (or keep watching in it).'
-          // Cast here (your Computer Browser): Chrome said a headset is there but refused VR, which there
-          // means VR isn't allowed for this site (the Framecast Browser allows it everywhere).
-          : noVR && window.__xrvpCastHere ? 'Chrome didn’t allow VR on this site. Click the icon left of the address → Site settings → Virtual reality → Allow, then press Cast in VR.'
+          // Cast here (your Computer Browser): Chrome sees the headset but SteamVR won't start a session for
+          // it. Chrome connects to SteamVR when it starts, so a browser left open across a SteamVR restart
+          // keeps a broken link; restarting the browser fixed it (headset test, 2026-12-06).
+          : noVR && window.__xrvpCastHere ? 'Your browser couldn’t start VR. Close every window of it and open it again (keep SteamVR running), then press Cast in VR.'
           : noVR ? 'SteamVR isn\'t ready for VR. Restart SteamVR (close it and start it again), then press Cast in VR.'
           : e.message || String(e));
       }
