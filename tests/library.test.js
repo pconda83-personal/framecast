@@ -23,6 +23,14 @@ test('likes are kept apart from favourites; bad links and kinds are refused', ()
   assert.equal(library.toggle('history', { name: 'x', url: 'https://a.com' }), false);
 });
 
+test('your own sites (Sites → Add a site) are a list of their own', () => {
+  const s = { name: 'My channel', url: 'https://example.com/' };
+  assert.equal(library.toggle('mysites', s), true);
+  assert.deepEqual(library.list('mysites'), [s]);
+  assert.equal(library.list('favs').length, 0);
+  assert.equal(library.toggle('mysites', s), false);
+});
+
 test('next and previous move along the list a video came from, and stop at its ends', () => {
   library.setQueue(['https://a.com/1', 'https://a.com/2', 'file:///C:/x'], 0);   // the file link is dropped
   assert.equal(library.step(1), 'https://a.com/2');

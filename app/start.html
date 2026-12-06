@@ -21,6 +21,8 @@
 
   /* Sidebar */
   nav { padding: 22px 14px; display: flex; flex-direction: column; gap: 2px; border-right: 1px solid var(--line); backdrop-filter: blur(40px); }
+  /* The menu stays put while the page scrolls, so the version (its last line) is always in view at the bottom left */
+  nav { position: sticky; top: 0; height: 100vh; box-sizing: border-box; overflow-y: auto; }
   .brand { display: flex; align-items: center; gap: 10px; padding: 0 10px 14px; font-size: 19px; font-weight: 700; }
   .brand small { display: block; font-size: 12px; font-weight: 400; color: var(--t2); }
   .brand .logo { width: 46px; }   /* logo.svg: made from design/brand by scripts/make-icons.js */
@@ -94,6 +96,8 @@
   .mark { position: absolute; top: 8px; left: 8px; height: 30px; padding: 0 9px; border-radius: 999px; border: 0; cursor: pointer;
           background: rgba(0,0,0,.45); color: #fff; font-size: 12px; font-weight: 700; opacity: 0; }
   .tile:hover .mark { opacity: 1; }
+  .mark.rm { left: auto; right: 84px; }
+  .addsite input { display: block; width: 100%; box-sizing: border-box; margin: 6px 0; padding: 9px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--glass); color: var(--t1); font: inherit; }   /* Remove, on a site you added (beside Like and the heart) */
 
   /* Dialogs: the 18+ agreement, PIN entry, Mark as 18+ */
   dialog { border: 1px solid var(--line); border-radius: 20px; padding: 22px; max-width: 420px; background: var(--bg); color: var(--t1); }
@@ -105,7 +109,16 @@
   .steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
   ol { margin: 6px 0 0; padding-left: 20px; } li { margin: 6px 0; }
   table { border-collapse: collapse; } td { padding: 5px 16px 5px 0; vertical-align: top; }
-  .adultfilter { margin: 0 0 14px; }   /* All / 18+ only: Top likes and History, while adult sites are on */
+  /* Show private, and Only private under it: switches in the left menu */
+  nav button[hidden] { display: none; }
+  nav .tog { justify-content: space-between; }
+  nav .tog > span:first-child { display: flex; align-items: center; gap: 12px; }
+  nav .tog.junior { padding-left: 42px; font-size: 13px; }
+  .knob { width: 30px; height: 18px; border-radius: 999px; background: rgba(127,127,127,.35); position: relative; flex: none; transition: background .15s; }
+  .knob::after { content: ''; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: #fff; transition: left .15s; }
+  .tog[aria-checked="true"] .knob { background: var(--acc); }
+  .tog[aria-checked="true"] .knob::after { left: 14px; }
+  .pagehead { display: flex; align-items: center; justify-content: space-between; gap: 16px; }   /* a page title with a button on the right */
   .seg button { margin-right: 6px; } .seg button.on { background: var(--acc); color: #fff; }
 </style>
 <script src="vr-videos.js"></script>
@@ -123,6 +136,8 @@
   <div class="navsec">Library</div>
   <button data-view="favs"><svg class="i" viewBox="0 0 24 24"><path d="M12 20s-7-4.5-9-9a4.5 4.5 0 0 1 9-3 4.5 4.5 0 0 1 9 3c-2 4.5-9 9-9 9z"/></svg>Favourites</button>
   <button data-view="history"><svg class="i" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-18 0a9 9 0 1 1 18 0M12 7v5l3 2"/></svg>History</button>
+  <button type="button" class="tog" id="navprivate" role="switch" aria-checked="false" title="Show private videos in every list (asks for your PIN)"><span><svg class="i" viewBox="0 0 24 24"><path d="M5 11h14v10H5zM8 11V7a4 4 0 0 1 8 0v4"/></svg>Show private</span><span class="knob"></span></button>
+  <button type="button" class="tog junior" id="navonly" role="switch" aria-checked="false" hidden title="Show only private videos"><span>Only private</span><span class="knob"></span></button>
   <div class="navsec">App</div>
   <button data-view="start"><svg class="i" viewBox="0 0 24 24"><path d="M7 4 20 12 7 20z"/></svg>Get started</button>
   <button data-view="help"><svg class="i" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-18 0a9 9 0 1 1 18 0M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14M12 17.5v.01"/></svg>Help</button>
@@ -167,6 +182,8 @@
     </div>
     <video id="v" controls></video>
 
+    <!-- Home is always public: private videos are only in the tabs (Top likes, History, Favourites) -->
+    <p class="muted privnote" id="privnote" hidden>🔒 Private videos never show on Home. Find them in Top likes, History and Favourites.</p>
     <!-- Shelves: Continue watching first (only when there is History), then Sites (small), Recommended and Top likes (large) -->
     <div class="shelf" id="contshelf" hidden><div class="shelf-h"><h2>Continue watching</h2><button type="button" class="seeall" data-go="history">See all ›</button></div>
       <div class="grid" id="homecont"></div></div>
@@ -199,12 +216,12 @@
       <div class="grid big" id="homerecent"></div></div>
   </section>
 
-  <section id="sites" hidden><h1>Sites</h1><p class="sub">Places with VR video that play well in your headset</p><div id="vrsites"></div><div id="adultsites"></div></section>
+  <section id="sites" hidden><div class="pagehead"><h1>Sites</h1><button type="button" class="btn" id="addsite">Add a site</button></div><p class="sub">Places with VR video that play well in your headset. 👍 a site to recommend it to everyone; ♡ keeps it for you.</p><div id="mysites"></div><div id="vrsites"></div><div id="adultsites"></div></section>
   <section id="recommended" hidden><h1>Recommended</h1><p class="sub">The sharpest VR videos we know (8K uploads)</p><div id="vrrec"></div></section>
-  <section id="top" hidden><h1>Top likes</h1><p class="sub">What Framecast viewers like most. Press 👍 on a video to add yours.</p><div class="seg adultfilter" hidden><button type="button" class="alt" data-only18="0">All</button><button type="button" class="alt" data-only18="1">Private only</button></div><div id="vrtop"></div></section>
+  <section id="top" hidden><h1>Top likes</h1><p class="sub">What Framecast viewers like most. Press 👍 on a video to add yours.</p><div id="vrtop"></div></section>
   <section id="favs" hidden><h1>Favourites</h1><p class="sub">Tap the heart on any site or video. Kept on this PC.</p><div class="grid" id="favlist"></div></section>
-  <section id="history" hidden><h1>History</h1><p class="sub">Videos you played in VR, newest first. Kept on this PC.</p>
-    <div><button type="button" class="alt" id="clearhistory">Clear history</button></div><div class="seg adultfilter" hidden><button type="button" class="alt" data-only18="0">All</button><button type="button" class="alt" data-only18="1">Private only</button></div><div class="grid" id="histlist"></div></section>
+  <section id="history" hidden><div class="pagehead"><h1>History</h1><button type="button" class="btn alt" id="clearhistory">Clear history</button></div>
+    <p class="sub">Videos you played in VR, newest first. Kept on this PC.</p><div class="grid" id="histlist"></div></section>
 
   <section id="start" hidden>
     <h1>Get started</h1><p class="sub">Set it up once, then watch any web video in VR in two clicks</p>
@@ -344,7 +361,14 @@
 
   // Favourites: sites and videos you hearted, as [{ name, url }]. In the app they live in its library
   // (app/library.js), shared with the player's ♡; opened on its own, this page keeps them itself.
-  let favList = [], likeList = [];
+  let favList = [], likeList = [], mySites = [];   // mySites: sites you added (Sites → Add a site)
+  // A site, not a video: one of ours, one you added or made private, or any site's front page.
+  function isSiteUrl(url) {
+    let u; try { u = new URL(url); } catch { return false; }
+    if (u.pathname.length <= 1 && !u.search) return true;
+    const ours = typeof VR_SITES === 'undefined' ? [] : VR_SITES.flatMap(g => g.items).map(([, s]) => s);
+    return [...ours, ...mySites.map(x => x.url), ...adultState.sites.map(x => x.url)].some(s => videoKey(s) === videoKey(url));
+  }
   const isFav = url => favList.some(f => videoKey(f.url) === videoKey(url));   // any link to the same video (video-key.js)
   const isLiked = url => likeList.some(f => videoKey(f.url) === videoKey(url));
   let historyList = [], mostLiked = [], recentlyLiked = [], prefs = { straight: true, usage: true, sharelikes: true, errorlog: true };   // prefs: the app's settings (app/library.js)
@@ -362,6 +386,8 @@
     if (!Array.isArray(favList)) favList = [];   // a pretend app in the tests answers 'ok' to everything
     likeList = app ? await app('likes') : [];
     if (!Array.isArray(likeList)) likeList = [];
+    mySites = app ? await app('mysites') : [];
+    if (!Array.isArray(mySites)) mySites = [];
     renderAll();
   }
   async function toggleFav(name, url, sure = false) {
@@ -423,11 +449,11 @@
     heart.title = isFav(url) ? 'Remove from Favourites' : 'Save to Favourites';
     heart.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); toggleFav(name, url); });
     a.append(thumb, title, sub, heart);
-    // Like (👍) on a video, the same as Like in VR: counted in Most liked when Share my likes is on.
-    // Not on a site (the Sites list, or one you marked 18+): only videos are liked. A site also never
-    // goes straight to VR (the click above).
-    const isSite = mark || (typeof VR_SITES !== 'undefined' && VR_SITES.some(g => g.items.some(([, s]) => s === url)));
-    if (app && !isSite) {
+    // Like (👍), the same as Like in VR: counted in Most liked when Share my likes is on (shared with
+    // everyone; the heart is only yours). Sites can be liked too: they're listed apart, in Most liked
+    // sites. A site never goes straight to VR (the click above).
+    const isSite = mark || isSiteUrl(url);
+    if (app) {
       const like = Object.assign(document.createElement('button'), { className: 'heart likebtn' + (isLiked(url) ? ' on' : ''), innerHTML: iconSvg('like', isLiked(url)),
         title: isLiked(url) ? 'Liked: tap to take back' : 'Like' });
       like.setAttribute('aria-pressed', String(isLiked(url)));
@@ -444,79 +470,84 @@
       m.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); marked ? app('markadultvideo', { name, url, on: false }).then(loadAdult) : confirmMarkVideo(name, url); });
       a.append(m);
     }
+    if (mark === 'mine' && app) {   // a site you added: Remove takes it off My sites
+      const r = Object.assign(document.createElement('button'), { className: 'mark rm', textContent: 'Remove', title: 'Take it off My sites' });
+      r.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); app('mysite', { name, url, on: false }).then(loadFavs); });
+      a.append(r);
+    }
     if (mark && app) {
-      const m = Object.assign(document.createElement('button'), { className: 'mark', textContent: mark === 'mark' ? 'Private' : 'Not private',
-        title: mark === 'mark' ? 'Make this site private' : 'Not private: show it in Sites again' });
-      m.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); mark === 'mark' ? confirmMark(name, url) : app('unmarkadult', hostOf(url)).then(loadAdult); });
+      const m = Object.assign(document.createElement('button'), { className: 'mark', textContent: mark !== 'unmark' ? 'Private' : 'Not private',
+        title: mark !== 'unmark' ? 'Make this site private' : 'Not private: show it in Sites again' });
+      m.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); mark !== 'unmark' ? confirmMark(name, url) : app('unmarkadult', hostOf(url)).then(loadAdult); });
       a.append(m);
     }
     return a;
   }
-  // Tiles for a row of [name, url] pairs, without the same video twice, and without adult sites
-  // (adult: a row of 18+ videos, shown only while adult sites are on, each with an 18+ badge).
-  const tiles = (items, mark, adult = false) => {
-    items = items.filter(([, u], i) => (adult || !isAdult(u)) && items.findIndex(([, x]) => videoKey(x) === videoKey(u)) === i);
+  // Tiles for a row of [name, url] pairs, without the same video twice, and only what's shown
+  // (shown: below), the first n. A private one has a Private badge. Home (onHome) is always public only.
+  const tiles = (items, mark, n = Infinity, onHome = false) => {
+    items = items.filter(([, u], i) => (onHome ? !isPrivate(u) : shown(u)) && items.findIndex(([, x]) => videoKey(x) === videoKey(u)) === i).slice(0, n);
     return items.map(([n, u]) => {
       const t = tile(n, u, items.map(i => i[1]), mark);
-      if (adult) t.append(Object.assign(document.createElement('span'), { className: 'badge18', textContent: 'Private' }));
+      if (isPrivate(u)) t.append(Object.assign(document.createElement('span'), { className: 'badge18', textContent: 'Private' }));
       return t;
     });
   };
-  const grid = (items, mark, adult) => { const g = document.createElement('div'); g.className = 'grid'; g.append(...tiles(items, mark, adult)); return g; };
+  // Groups with a title each; a group with nothing shown is left out.
   function fillGroups(boxId, groups, mark) {
     const box = $(boxId); box.textContent = '';
     for (const g of groups) {
-      const h = document.createElement('p'); h.className = 'group'; h.textContent = g.group;
-      box.append(h, grid(g.items, mark, g.adult));
+      const t = tiles(g.items, mark);
+      if (!t.length) continue;
+      const grid = document.createElement('div'); grid.className = 'grid'; grid.append(...t);
+      box.append(Object.assign(document.createElement('p'), { className: 'group', textContent: g.group }), grid);
     }
   }
+  // A home shelf: its first n public tiles, hidden when it has none.
+  const fillShelf = (id, items, n) => { const t = tiles(items, null, n, true); $(id).replaceChildren(...t); $(id).closest('.shelf').hidden = !t.length; };
+  const empty = text => [Object.assign(document.createElement('p'), { className: 'muted', textContent: text })];
   // Draws every list again (after a heart changes).
   function renderAll() {
     if (typeof VR_SITES === 'undefined') return;
-    fillGroups('vrsites', VR_SITES, 'mark');
-    // Most liked, from the counter (app/likes.js): 18+ videos come only while adult sites are on,
-    // in their own row with a badge.
-    const liked18 = mostLiked.filter(v => v.adult), likedAll = mostLiked.filter(v => !v.adult);
-    // All / 18+ only (Top likes and History): shown only while adult sites are on; All at every start.
-    const only18 = adultState.unlocked && adultOnly;
-    for (const f of document.querySelectorAll('.adultfilter')) {
-      f.hidden = !adultState.unlocked;
-      for (const b of f.children) b.classList.toggle('on', (b.dataset.only18 === '1') === only18);
-    }
-    const group18 = adultState.unlocked && liked18.length ? [{ group: 'Most liked · private', items: liked18.map(v => [v.title, v.url]), adult: true }] : [];
-    // Recommended for adults: what Framecast viewers liked most (there's no hand-picked 18+ list)
-    fillGroups('vrrec', [...VR_TOP, ...group18.map(g => ({ ...g, group: 'Private · most liked by viewers' }))]);
-    fillGroups('vrtop', [...(likedAll.length && !only18 ? [{ group: 'Most liked', items: likedAll.map(v => [v.title, v.url]) }] : []), ...group18]);
-    if (!$('vrtop').children.length) $('vrtop').append(Object.assign(document.createElement('p'), { className: 'muted', textContent: only18 ? 'No private likes yet.' : 'No likes yet. Press 👍 on a video you enjoy.' }));
+    // Liked videos the app knows are private (app/likes.js), as well as the ones isAdult knows
+    privateKeys = new Set([...mostLiked, ...recentlyLiked].filter(v => v.adult).map(v => videoKey(v.url)));
     $('adultsites').textContent = '';
-    if (adultState.unlocked && adultState.sites.length) {   // the 18+ group: under Sites only
+    if (adultState.unlocked && adultState.sites.length) {   // sites you made private: their own group, under Sites
       const urls = adultState.sites.map(x => x.url), g = document.createElement('div');
       g.className = 'grid'; g.append(...adultState.sites.map(x => tile(x.name, x.url, urls, 'unmark')));
       $('adultsites').append(Object.assign(document.createElement('p'), { className: 'group', textContent: 'Private' }), g);
     }
-    const myFavs = favList.filter(f => adultState.unlocked || !isAdult(f.url));   // adult favourites only when unlocked
-    const seen = historyList.filter(h => (adultState.unlocked || !isAdult(h.url)) && (!only18 || isAdult(h.url))).reverse();
-    // Home: Continue watching (newest 4, only when there are any), 6 sites, 3 recommended, 3 most liked (when there are any)
-    const cont = historyList.filter(h => !isAdult(h.url)).reverse().slice(0, 4);   // never 18+, whatever the filter
-    $('contshelf').hidden = !cont.length;
-    $('homecont').replaceChildren(...cont.map(h => tile(h.name, h.url, cont.map(x => x.url))));
+    // Most liked holds sites and videos: sites go to Sites (Most liked sites), videos everywhere else
+    const liked = mostLiked.filter(v => !isSiteUrl(v.url)).map(v => [v.title, v.url]);
+    fillGroups('mysites', [{ group: 'My sites', items: mySites.map(x => [x.name, x.url]) }], 'mine');
+    fillGroups('vrsites', [{ group: 'Most liked sites', items: mostLiked.filter(v => isSiteUrl(v.url)).map(v => [v.title, v.url]) }, ...VR_SITES], 'mark');
+    // Recommended: our picks, then what viewers liked that's private (there's no hand-picked private list)
+    fillGroups('vrrec', [...VR_TOP, { group: 'Private · most liked by viewers', items: liked.filter(([, u]) => isPrivate(u)) }]);
+    fillGroups('vrtop', [{ group: 'Most liked', items: liked }]);
+    if (!$('vrtop').children.length) $('vrtop').append(...empty(adultOnly ? 'No private likes yet.' : 'No likes yet. Press 👍 on a video you enjoy.'));
+    // Home: Continue watching (newest 4), 6 sites, 3 recommended, 3 most liked, 3 you liked lately.
+    // Never private, whatever the menu switches say: the note says where they are while Show private is on.
+    $('privnote').hidden = !adultState.unlocked;
+    const seen = historyList.map(h => [h.name, h.url]).reverse();
+    fillShelf('homecont', seen, 4);
     const sites = VR_SITES.flatMap(g => g.items), hosts = sites.map(([, u]) => hostOf(u));
     const oneEach = sites.filter((x, i) => hosts.indexOf(hosts[i]) === i);   // a different site in each card first
-    $('homesites').replaceChildren(...tiles([...oneEach, ...sites.filter(x => !oneEach.includes(x))].slice(0, 6)));
-    $('homerec').replaceChildren(...tiles(VR_TOP.flatMap(g => g.items).slice(0, 3)));
-    $('topshelf').hidden = !likedAll.length;
-    $('hometop').replaceChildren(...tiles(likedAll.slice(0, 3).map(v => [v.title, v.url])));
-    const recent = recentlyLiked.filter(v => !v.adult).slice(0, 3).map(v => [v.title, v.url]);
-    $('recentshelf').hidden = !recent.length;
-    $('homerecent').replaceChildren(...tiles(recent));
-    $('histlist').replaceChildren(...(seen.length || !only18 ? seen.map(h => tile(h.name, h.url, seen.map(x => x.url))) : [Object.assign(document.createElement('p'), { className: 'muted', textContent: 'No private videos in your history.' })]));
-    $('favlist').replaceChildren(...(myFavs.length ? myFavs.map(f => tile(f.name, f.url, myFavs.map(x => x.url))) : [Object.assign(document.createElement('p'), { className: 'muted', textContent: 'Nothing here yet.' })]));
+    fillShelf('homesites', [...oneEach, ...sites.filter(x => !oneEach.includes(x))], 6);
+    fillShelf('homerec', VR_TOP.flatMap(g => g.items), 3);
+    fillShelf('hometop', liked, 3);
+    fillShelf('homerecent', recentlyLiked.filter(v => !isSiteUrl(v.url)).map(v => [v.title, v.url]), 3);
+    const hist = tiles(seen), favs = tiles(favList.map(f => [f.name, f.url]));
+    $('histlist').replaceChildren(...(hist.length ? hist : empty(adultOnly ? 'No private videos in your history.' : 'Nothing here yet.')));
+    $('favlist').replaceChildren(...(favs.length ? favs : empty(adultOnly ? 'No private favourites.' : 'Nothing here yet.')));
   }
 
   // ---------- Adult (18+) sites (app/library.js keeps the settings, PIN and marks) ----------
   let adultState = { on: false, hasPin: false, unlocked: false, sites: [], videos: [] };
-  let adultOnly = false;   // the All / 18+ only filter: never remembered, so 18+ never shows by default
-  for (const b of document.querySelectorAll('.adultfilter button')) b.addEventListener('click', () => { adultOnly = b.dataset.only18 === '1'; renderAll(); });
+  let adultOnly = false;   // Only private (left menu): never remembered, so it's off at every start
+  let privateKeys = new Set();   // set by renderAll
+  // Private videos show (mixed in with the rest) only while Show private is on; Only private hides the rest.
+  const isPrivate = url => isAdult(url) || privateKeys.has(videoKey(url));
+  const shown = url => adultState.unlocked ? !adultOnly || isPrivate(url) : !isPrivate(url);
   const hostOf = u => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return ''; } };
   // Our own lists are checked by hand: a detected label doesn't hide them, only your own mark does.
   const CURATED = new Set([...VR_SITES, ...VR_TOP].flatMap(g => g.items).map(([, u]) => hostOf(u)));
@@ -531,6 +562,8 @@
     if (got && Array.isArray(got.sites)) adultState = got;
     if (!adultState.unlocked) adultOnly = false;   // adult sites off: the filter goes back to All
     $('adultoff').classList.toggle('on', !adultState.on); $('adulton').classList.toggle('on', adultState.on);
+    $('navprivate').setAttribute('aria-checked', String(adultState.unlocked));
+    $('navonly').hidden = !adultState.unlocked; $('navonly').setAttribute('aria-checked', String(adultOnly));
     $('pinrow').hidden = !adultState.on;
     $('pinline').textContent = 'They\'re hidden each time the app starts. Turning them on asks for your PIN.';
     loadFavs();
@@ -576,6 +609,8 @@
     box.addEventListener('keydown', e => { if (e.key === 'Enter') $('dlgacts').lastChild.click(); });
     box.focus();
   });
+  $('navprivate').addEventListener('click', () => (adultState.unlocked ? $('adultoff') : $('adulton')).click());
+  $('navonly').addEventListener('click', () => { adultOnly = !adultOnly; $('navonly').setAttribute('aria-checked', String(adultOnly)); renderAll(); });
   $('adultoff').addEventListener('click', () => app && adultState.on && app('setadult', { on: false }).then(loadAdult));
   $('setpin').addEventListener('click', () => {
     const box = pinBox();
@@ -588,6 +623,21 @@
     'It\'s hidden from Sites, Top likes and Favourites right away. When private videos are on, it shows in the Private group.',
     [['Cancel', () => {}, true], ['Make private', () => app('markadult', { name, url }).then(loadAdult)]]);
 
+  // Sites → Add a site: a name and an address, kept in My sites (app/library.js).
+  $('addsite').addEventListener('click', () => {
+    if (!app) return;
+    const name = Object.assign(document.createElement('input'), { placeholder: 'Name, e.g. My VR channel' });
+    const url = Object.assign(document.createElement('input'), { placeholder: 'Address, e.g. https://example.com', type: 'url' });
+    const body = document.createElement('div'); body.className = 'addsite'; body.append(name, url);
+    dialog('Add a site', 'It goes in My sites, at the top of Sites.', [['Cancel', () => {}, true], ['Add', async () => {
+      let link = url.value.trim();
+      if (link && !/^https?:\/\//i.test(link)) link = 'https://' + link;   // example.com works too
+      try { new URL(link); } catch { url.focus(); return false; }
+      await app('mysite', { name: name.value.trim() || hostOf(link), url: link });
+      loadFavs();
+    }]], body);
+    name.focus();
+  });
   const confirmMarkVideo = (name, url) => dialog('Make this video private?',
     `"${name}" is hidden from every list right away. It shows again when you turn on private videos (with your PIN).`,
     [['Cancel', () => {}, true], ['Make private', () => app('markadultvideo', { name, url }).then(loadAdult)]]);

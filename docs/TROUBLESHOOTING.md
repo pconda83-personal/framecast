@@ -91,8 +91,13 @@ window to use the site's VR mode.
 
 ### A video shows in my lists that I want hidden
 Make it private: the **lock** beside 👍 and ♡ on its tile in App home, **Make this video private** in the panel,
-or **More → Private video** in VR. Private videos show only when you turn on **Settings →
-Private videos** with your PIN.
+or **More → Private video** in VR. Private videos show only when you turn on **Show private** in
+the left menu (or **Settings → Private videos**) with your PIN.
+
+### I turned on Show private but Home has no private videos
+That's on purpose: Home only ever shows public videos. Find private ones in **Top likes**,
+**History** and **Favourites**, marked **Private**. Turn on **Only private** under Show private to see
+nothing else.
 
 ### I forgot my PIN
 The PIN can't be recovered or reset in the app, so private videos stay hidden.

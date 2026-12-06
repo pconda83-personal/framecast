@@ -94,7 +94,12 @@ function makeAppAction({ browser, exe, goHome, openPage, starting = () => null, 
     }
 
     // Favourites and likes (app/library.js), shared by the home page and the player.
-    if (action === 'favs' || action === 'likes' || action === 'history') return library.list(action);
+    if (action === 'favs' || action === 'likes' || action === 'history' || action === 'mysites') return library.list(action);
+    // Your own sites (App home → Sites → Add a site): add one, or take it off (on: false)
+    if (action === 'mysite') {
+      const on = !arg || arg.on !== false;
+      return library.has('mysites', arg && arg.url) === on ? on : library.toggle('mysites', arg);
+    }
     if (action === 'fav') return library.toggle('favs', arg);
     if (action === 'like') { const on = library.toggle('likes', arg); likes.send(arg, on); return on; }   // also counted anonymously (app/likes.js)
     if (action === 'mostliked') return likes.mostLiked();

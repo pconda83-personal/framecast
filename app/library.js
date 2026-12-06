@@ -16,15 +16,15 @@ const MAX_HISTORY = 200;
 const load = () => { try { return JSON.parse(fs.readFileSync(FILE, 'utf8')); } catch { return {}; } };
 const save = lib => { try { fs.mkdirSync(DATA, { recursive: true }); fs.writeFileSync(FILE, JSON.stringify(lib, null, 2)); } catch { /* read-only disk: keep going */ } };
 
-// Favourites, likes or history as [{ name, url }], newest last.
+// Favourites, likes, history or your own sites (mysites) as [{ name, url }], newest last.
 function list(kind) { return load()[kind] || []; }
 // Is this video (any link to it) in the list?
 const has = (kind, url) => list(kind).some(i => videoKey(i.url) === videoKey(url));
 
-// Adds the video if it isn't there, removes it if it is. Returns true when it's now in the list.
+// Adds the video (or site) if it isn't there, removes it if it is. Returns true when it's now in the list.
 function toggle(kind, { name, url } = {}) {
   url = webUrl(url);
-  if (!url || !['favs', 'likes'].includes(kind)) return false;
+  if (!url || !['favs', 'likes', 'mysites'].includes(kind)) return false;
   const lib = load(), items = lib[kind] || [], key = videoKey(url);
   const on = !items.some(i => videoKey(i.url) === key);
   lib[kind] = on ? [...items, { name: String(name || url).slice(0, 300), url }].slice(-MAX_ITEMS) : items.filter(i => videoKey(i.url) !== key);
