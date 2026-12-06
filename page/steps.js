@@ -11,7 +11,7 @@
     age:     { chip: 'Age check', title: 'This site wants to confirm your age', why: 'Your Computer Browser may have done that already.', fixes: ['chrome', 'here', 'back'] },
     // A robot check loops in Framecast's window (the site can tell a program drives it), so the one way
     // out is your own browser; Framecast then plays the video your browser loaded (the owner's call, 2026-12-06).
-    robot:   { chip: 'Robot check', title: 'This site is checking you’re human', why: 'Open it in your own browser, play the video there, then press the Framecast button again.', fixes: ['mine'] },
+    robot:   { chip: 'Robot check', title: 'This site is checking you’re human', why: 'It won’t pass in the Framecast Browser. Open it in your Computer Browser, play the video there, then press the Framecast button.', fixes: ['mine'] },
     drm:     { chip: 'Protected video', title: 'This video is protected', why: 'Protected videos can’t be shown in VR, but you can watch it in your Computer Browser.', fixes: ['chrome', 'back'] },
   };
 
@@ -27,7 +27,7 @@
       run: p => window.__xrvpApp && (['robot', 'signin', 'age', 'drm'].includes(p)
         ? window.__xrvpApp('backtochrome', { url: location.href, why: p }) : window.__xrvpApp('openinchrome', location.href)) },
     // Your own Chrome to the front (the tab you cast from is still there), and Framecast goes home.
-    mine:   { label: 'Open in my browser', where: 'chrome', sub: 'Play the video there, then press the Framecast button.', done: 'Opened in your browser',
+    mine:   { label: 'Open in Computer Browser', where: 'chrome', sub: 'Play the video there, then press the Framecast button.', done: 'Opened in your Computer Browser',
       run: () => window.__xrvpApp && window.__xrvpApp('backtomine', location.href) },
     plain:  { label: 'Use the site’s plain player', where: 'here', done: 'Tried the plain player', when: youTubeId,
       run: () => { location.href = 'https://www.youtube.com/embed/' + youTubeId() + '?autoplay=1'; } },

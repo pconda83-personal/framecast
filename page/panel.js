@@ -1,4 +1,4 @@
-// page/panel.js: the "Cast in VR" panel on the page, plus site helpers (robot check, embedded players).
+﻿// page/panel.js: the "Cast in VR" panel on the page, plus site helpers (robot check, embedded players).
 // One part of the page script: page/index.js joins the parts, in order, into one function.
   // ---------- page panel ----------
   // A card on the right of the page (design/prototype: the in-app page panel), in the app's dark glass:
@@ -315,7 +315,7 @@
         window.__xrvpApp('robotfile', location.href).catch(() => {});
       }
       // Sent from your own Chrome (the extension): the page goes back there for you to do it. Not a
-      // robot check: that waits for you to press Open in my browser (page/steps.js).
+      // robot check: that waits for you to press Open in Computer Browser (page/steps.js).
       if (needNow && need !== 'robot' && window.__xrvpApp && fromChrome && !window.__xrvpNeedSent) {
         window.__xrvpNeedSent = true;
         window.__xrvpApp('backtochrome', { url: location.href, why: need }).catch(() => {});

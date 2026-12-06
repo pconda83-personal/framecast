@@ -1,4 +1,4 @@
-// The app's buttons (from the page panel, the VR menu and the start page), called by the page as
+﻿// The app's buttons (from the page panel, the VR menu and the start page), called by the page as
 // window.__xrvpApp(action, arg). makeAppAction() gets what it needs from browser.js.
 const path = require('path');
 const { spawn } = require('child_process');
@@ -179,7 +179,7 @@ function makeAppAction({ browser, exe, goHome, openPage, fromChrome = () => fals
       return 'ok';
     }
 
-    // Open in my browser (a robot check, which loops here, page/steps.js): Framecast goes to App home,
+    // Open in Computer Browser (a robot check, which loops here, page/steps.js): Framecast goes to App home,
     // then the page opens in your own Chrome, in front, so you don't have to find it. Press the
     // Framecast button there and the app plays the video your Chrome loaded.
     if (action === 'backtomine') {
@@ -188,7 +188,7 @@ function makeAppAction({ browser, exe, goHome, openPage, fromChrome = () => fals
       try { await goHome(); } catch (e) { log('home failed:', e.message); }
       startChrome([url]);
       setTimeout(() => focusOwnChrome().catch(() => {}), 1500);   // in front of the app's window once it has opened
-      log('opened in my browser (robot check):', new URL(url).hostname);
+      log('opened in your Computer Browser (robot check):', new URL(url).hostname);
       return 'ok';
     }
 
