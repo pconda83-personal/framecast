@@ -1,5 +1,5 @@
 // The page script and home page in a real (hidden) Chrome: format guessing, the VR menu, the video
-// drawing, the Play in VR panel, and the "Open this link?" card. Skipped if Chrome isn't installed.
+// drawing, the Cast in VR panel, and the "Open this link?" card. Skipped if Chrome isn't installed.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('fs');
@@ -25,6 +25,8 @@ const PAGES = {
   // A player whose VR button is in its control bar, just below the picture.
   '/vrbar': '<body><div class="video-player" style="width:640px"><video style="display:block;width:640px;height:360px"></video>' +
     '<div style="height:40px"><button aria-label="Enter VR" style="width:40px;height:30px">VR</button></div></div></body>',
+  // DeoVR: no video until you press its own button, which says "Play in VR" only in its text
+  '/vrtext': '<title>A film</title><body><div class="_playInVrWrapper_gk64r" style="display:inline-block;width:128px;height:48px">Play in VR</div></body>',
   // A player with its own VR button on the video.
   '/vrbutton': '<body><div style="position:relative;width:640px;height:360px"><video style="width:640px;height:360px"></video>' +
     '<button aria-label="Enter VR" style="position:absolute;right:8px;bottom:8px;width:40px;height:30px">VR</button></div></body>',
@@ -41,6 +43,11 @@ const PAGES = {
   '/embed': '<title>Blog</title><body><iframe src="https://player.invalid/embed/1" width="640" height="360" allow="autoplay; fullscreen"></iframe></body>',
   '/robot': '<title>Just a moment...</title><body>Checking your browser</body>',
   '/robot-es': '<title>Un momento</title><body>Verificando que eres humano. Marca: No soy un robot</body>',
+  // A real check box on screen; and an ordinary page with Google's invisible reCAPTCHA frame and one
+  // in a comment form far below (DeoVR, AirPano), which is no robot check.
+  '/robot-box': '<title>Hold on</title><body><iframe src="/recaptcha/api2/anchor" width="304" height="78"></iframe></body>',
+  '/quiet-captcha': '<title>A film</title><body><p>Watch the film.</p><iframe src="/recaptcha/api2/aframe" width="0" height="0" style="display:none"></iframe>' +
+    '<div style="height:3000px"></div><div class="g-recaptcha" style="width:304px;height:78px"></div></body>',
   '/login': '<title>Mi cuenta</title><body><form><input name="u"><input type="password" name="p"></form></body>',
   '/video': '<title>A video</title><body><video src="/clip.webm" muted autoplay loop playsinline width="1280" height="720"></video></body>',
 };
@@ -64,7 +71,7 @@ test.before(async () => {
 });
 test.after(async () => { if (browser) await browser.close(); if (server) server.close(); });
 
-// A page with the page script added, like the app does. panel: show the Play in VR panel.
+// A page with the page script added, like the app does. panel: show the Cast in VR panel.
 async function open(pathName, { panel = false } = {}) {
   const page = await browser.newPage();
   page.on('pageerror', e => { throw e; });
@@ -222,7 +229,7 @@ const panelButton = page => page.evaluate(() => {
 });
 const waitPanel = (page, check) => page.waitForFunction(check, { timeout: 5000 }).catch(() => {});
 
-test("Play in VR when SteamVR isn't ready: says to restart SteamVR, and logs that VR didn't load", { skip }, async () => {
+test("Cast in VR when SteamVR isn't ready: says to restart SteamVR, and logs that VR didn't load", { skip }, async () => {
   const page = await browser.newPage();
   page.on('pageerror', e => { throw e; });
   await page.evaluateOnNewDocument(() => {
@@ -243,7 +250,26 @@ test("Play in VR when SteamVR isn't ready: says to restart SteamVR, and logs tha
   await page.close();
 });
 
-test("the app's own home page gets no Play in VR panel (and no \"site VR button\" from its own buttons)", { skip }, async () => {
+test('Cast in VR with SteamVR off: the app is asked to start it, and the message says what to do', { skip }, async () => {
+  for (const [answer, words] of [['started', /Starting SteamVR/], ['missing', /isn't installed/]]) {
+    const page = await browser.newPage();
+    await page.evaluateOnNewDocument(answer => {
+      window.__asked = [];
+      window.__xrvpApp = async action => { window.__asked.push(action); return action === 'startsteamvr' ? answer : 'ok'; };
+      Object.defineProperty(navigator, 'xr', { value: { isSessionSupported: async () => false } });   // no headset: SteamVR off
+    }, answer);
+    await page.evaluateOnNewDocument(pageScript);
+    await page.goto(base + '/video');
+    await page.waitForFunction(() => { const g = document.querySelector('[data-xrvp]')?.shadowRoot?.querySelector('.go'); return g && !g.disabled && /VR/.test(g.textContent); }, { timeout: 15000 });
+    await page.evaluate(() => document.querySelector('[data-xrvp]').shadowRoot.querySelector('.go').click());
+    await page.waitForFunction(() => document.querySelector('[data-xrvp]')?.shadowRoot?.querySelector('.msg')?.dataset.err === '1', { timeout: 15000 });
+    assert.match(await page.evaluate(() => document.querySelector('[data-xrvp]').shadowRoot.querySelector('.msg').textContent), words);
+    assert.ok((await page.evaluate(() => window.__asked)).includes('startsteamvr'));
+    await page.close();
+  }
+});
+
+test("the app's own home page gets no Cast in VR panel (and no \"site VR button\" from its own buttons)", { skip }, async () => {
   const page = await browser.newPage();
   const lines = [];
   await page.exposeFunction('__xrvpLog', m => lines.push(m));
@@ -255,10 +281,10 @@ test("the app's own home page gets no Play in VR panel (and no \"site VR button\
   await page.close();
 });
 
-test('the Play in VR panel: no video, an embedded player, a robot check', { skip }, async () => {
+test('the Cast in VR panel: no video, an embedded player, a robot check', { skip }, async () => {
   let page = await open('/novideo', { panel: true });
   await waitPanel(page, () => document.querySelector('[data-xrvp]')?.shadowRoot?.querySelector('.go'));
-  assert.deepEqual(await panelButton(page), { go: 'No video on page', inChrome: false });
+  assert.deepEqual(await panelButton(page), { go: 'Pick a video to cast in VR', inChrome: false });
   await page.close();
 
   page = await open('/embed', { panel: true });
@@ -267,12 +293,16 @@ test('the Play in VR panel: no video, an embedded player, a robot check', { skip
   await page.close();
 
   // A robot check in English or another language, and a sign-in page known by its password box
-  for (const p of ['/robot', '/robot-es', '/login']) {
+  for (const p of ['/robot', '/robot-es', '/robot-box', '/login']) {
     page = await open(p, { panel: true });
     await waitPanel(page, () => document.querySelector('[data-xrvp]')?.shadowRoot?.querySelector('.inchrome')?.style.display === '');
     assert.equal((await panelButton(page)).inChrome, true, p + ': Open in my Chrome is offered');
     await page.close();
   }
+  page = await open('/quiet-captcha', { panel: true });
+  await new Promise(r => setTimeout(r, 1500));
+  assert.equal((await panelButton(page)).inChrome, false, 'an invisible or far-down reCAPTCHA is not a robot check');
+  await page.close();
 });
 
 test('a link from outside the app waits for you to click Open', { skip }, async () => {
@@ -347,7 +377,29 @@ test('the home page offers a newer version, and Download asks the app to open it
   await page.close();
 });
 
-test("one controls table for the labels, the page's Controls list and the helper; ⧉ switches the labels", { skip }, async () => {
+test('the labels beside a controller: no two lines ever cross', { skip }, async () => {
+  const page = await open('/blank');
+  const crossings = await page.evaluate(() => {
+    const { labelRows } = window.__xrvp;
+    // Segments a-b and c-d cross when each one's ends are on opposite sides of the other.
+    const side = (p, q, r) => Math.sign((q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]));
+    const cross = ([a, b], [c, d]) => side(a, b, c) * side(a, b, d) < 0 && side(c, d, a) * side(c, d, b) < 0;
+    let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    let bad = 0;
+    for (let t = 0; t < 200; t++) {   // 200 random controllers, 3 to 9 buttons each
+      const buttons = Array.from({ length: 3 + Math.floor(rnd() * 7) }, () => [rnd() * 0.08 - 0.04, rnd() * 0.1 - 0.05]);
+      const rows = labelRows(buttons, 0.05, 0.03);
+      const lines = buttons.map((b, i) => [b, [0.05, rows[i]]]);
+      for (let i = 0; i < lines.length; i++) for (let j = i + 1; j < lines.length; j++) if (cross(lines[i], lines[j])) bad++;
+      if (new Set(rows).size !== rows.length) bad++;   // one label per row
+    }
+    return bad;
+  });
+  assert.equal(crossings, 0);
+  await page.close();
+});
+
+test("one controls table for the labels, the page's Controls list and the helper; the bumpers: the two passthroughs", { skip }, async () => {
   const page = await open('/blank');
   const actions = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'app', 'vr-input', 'actions.json'), 'utf8'))
     .actions.map(a => a.name.split('/').pop());
@@ -356,7 +408,8 @@ test("one controls table for the labels, the page's Controls list and the helper
     const c = document.createElement('canvas'); c.width = CALLOUT_W; c.height = CALLOUT_H;
     drawCallout(c.getContext('2d'), 'A', 'Play / pause', false);   // draws without failing
     return {
-      view: HELPER_ACTIONS.help,
+      bumpers: [HELPER_ACTIONS.fullpassthrough, HELPER_ACTIONS.passthrough],
+      view: HELPER_ACTIONS.help || HELPER_ACTIONS.labels,
       titles: HELP_SECTIONS.map(s => s.title),
       rightKeys: CONTROLS.right.map(c => c.key),
       leftKeys: CONTROLS.left.map(c => c.key),
@@ -364,13 +417,14 @@ test("one controls table for the labels, the page's Controls list and the helper
       parts: [...new Set(Object.values(CONTROLS).flat().map(c => c.part))].sort(),
     };
   }, actions);
-  assert.equal(got.view, 'labels', '⧉: labels on / off');
+  assert.deepEqual(got.bumpers, ['see', 'room'], 'left bumper: full passthrough; right bumper: background passthrough (Room)');
+  assert.equal(got.view, undefined, "⧉ is SteamVR's (its own passthrough): Framecast gives it no job");
   assert.deepEqual(got.titles, ['Right controller', 'Left controller']);
-  assert.deepEqual(got.rightKeys, ['Y', 'B', 'X', 'A', 'Stick', '☰', 'Trigger', 'Grip']);
-  assert.deepEqual(got.leftKeys, ['D-pad', 'Stick', '⧉', 'Trigger', 'Grip']);
+  assert.deepEqual(got.rightKeys, ['Y', 'B', 'X', 'A', 'Stick', '☰', 'Bumper', 'Trigger', 'Grip']);
+  assert.deepEqual(got.leftKeys, ['D-pad', 'Stick', 'Bumper', 'Trigger', 'Grip']);
   assert.deepEqual(got.unhandled, [], 'every helper action (app/vr-input/actions.json) has a job in the player');
   // The Steam Frame model's names for these buttons (frame_controller_*.json components).
-  assert.deepEqual(got.parts, ['button_a', 'button_b', 'button_grip', 'button_menu', 'button_view', 'button_x', 'button_y', 'dpad', 'thumbstick', 'trigger']);
+  assert.deepEqual(got.parts, ['bumper', 'button_a', 'button_b', 'button_grip', 'button_menu', 'button_x', 'button_y', 'dpad', 'thumbstick', 'trigger']);
   await page.close();
 });
 
@@ -491,14 +545,16 @@ test('Starting VR: a cover hides the page while the app starts VR, and goes when
   await page.close();
 });
 
-test('a site VR button: one on the video or its control bar counts, a link to a video titled VR180 does not', { skip }, async () => {
-  for (const [path, want] of [['/vrlink', 'none'], ['/vrbutton', 'flex'], ['/vrbar', 'flex']]) {
+test('a site VR button: one on the video or its control bar counts, or one that says Play in VR; a link to a video titled VR180 does not', { skip }, async () => {
+  for (const [path, want] of [['/vrlink', 'none'], ['/vrbutton', 'flex'], ['/vrbar', 'flex'], ['/vrtext', 'flex']]) {
     const page = await browser.newPage();
     await page.evaluateOnNewDocument(() => { window.__xrvpNoPanel = true; window.__xrvpApp = async a => (a === 'starting' ? { mode: '', ownVR: false } : 'ok'); });
     await page.evaluateOnNewDocument(pageScript);
     await page.goto(base + path);
     await page.waitForSelector('[data-xrvp-starting]');
-    await new Promise(r => setTimeout(r, 1600));   // the cover looks once a second
+    // The cover looks once a second: wait for the offer (up to 5 s), or 1.6 s when none should come.
+    if (want === 'flex') await page.waitForFunction(() => getComputedStyle(document.querySelector('[data-xrvp-starting]').shadowRoot.querySelector('.own')).display === 'flex', { timeout: 5000 }).catch(() => {});
+    else await new Promise(r => setTimeout(r, 1600));
     const shown = await page.$eval('[data-xrvp-starting]', c => getComputedStyle(c.shadowRoot.querySelector('.own')).display);
     assert.equal(shown, want, path);
     await page.close();
@@ -551,15 +607,14 @@ test("the extension's format: a guess is used once, a choice is remembered", { s
   await page.close();
 });
 
-// Every button on the Play in VR panel (page/panel.js), with a pretend app recording what each asks it
+// Every button on the Cast in VR panel (page/panel.js), with a pretend app recording what each asks it
 // to do. A last check fails if a button is added to the panel without a line here.
 const PANEL_BUTTONS = {
   inchrome: { calls: [['openinchrome', 'PAGE']] },
   apphome:  { calls: [['home', null]] },
   tochrome: { calls: [['chrome', null]] },
   quit:     { calls: [['close', null]] },
-  copy:     { clip: 'PAGE' },
-  paste:    { goes: 'https://example.com/pasted' },
+  reload:   { goes: 'PAGE' },   // Refresh video: loads this page again
   go:       { page: '/embed', goes: 'https://player.invalid/embed/1' },   // no video of its own: opens the embedded player
   back:     { goes: 'BACK' },
   moretoggle: { shows: root => root.querySelector('.more').style.display === '' && root.querySelector('.moretoggle').textContent === 'Less' },
@@ -567,14 +622,13 @@ const PANEL_BUTTONS = {
   x:        { shows: root => root.querySelector('.full').style.display === 'none' && root.querySelector('.mini').style.display === '' },
 };
 
-test('every Play in VR panel button does its job', { skip }, async t => {
+test('every Cast in VR panel button does its job', { skip }, async t => {
   for (const [name, want] of Object.entries(PANEL_BUTTONS)) {
     await t.test(name, async () => {
       const page = await browser.newPage();
       await page.evaluateOnNewDocument(() => {
-        window.calls = []; window.copied = null;
+        window.calls = [];
         window.__xrvpApp = async (action, arg) => { if (action !== 'starting' && action !== 'font' && action !== 'thumb') window.calls.push([action, arg === undefined ? null : arg]); return null; };
-        window.__xrvpClipboard = async (how, text) => { if (how === 'write') { window.copied = text; return 'ok'; } return 'https://example.com/pasted'; };
       });
       await page.evaluateOnNewDocument(pageScript);
       if (want.goes === 'BACK') await page.goto(base + '/blank');
@@ -587,18 +641,38 @@ test('every Play in VR panel button does its job', { skip }, async t => {
         await Promise.all([page.waitForNavigation({ timeout: 5000 }).catch(() => {}), click()]);
         assert.equal(page.url(), base + '/blank');
       } else if (want.goes) {   // it navigates there (the address asked for; it needn't load)
-        const [asked] = await Promise.all([page.waitForRequest(r => r.isNavigationRequest() && r.url() === want.goes, { timeout: 5000 }).catch(() => null), click()]);
-        assert.ok(asked, 'went to ' + want.goes);
+        const to = want.goes === 'PAGE' ? at : want.goes;
+        const [asked] = await Promise.all([page.waitForRequest(r => r.isNavigationRequest() && r.url() === to, { timeout: 5000 }).catch(() => null), click()]);
+        assert.ok(asked, 'went to ' + to);
       } else {
         await click(); await new Promise(r => setTimeout(r, 150));
         const sub = v => v === 'PAGE' ? at : v;
         if (want.calls) assert.deepEqual(await page.evaluate(() => window.calls), want.calls.map(([a, g]) => [a, sub(g)]));
-        if (want.clip) assert.equal(await page.evaluate(() => window.copied), sub(want.clip));
         if (want.shows) assert.equal(await page.evaluate(`(${want.shows})(document.querySelector('[data-xrvp]').shadowRoot)`), true);
       }
       await page.close();
     });
   }
+});
+
+test("the site's player broke: Refresh video shows first, the hidden panel opens, and the message says to refresh", { skip }, async () => {
+  const page = await browser.newPage();
+  await page.evaluateOnNewDocument(pageScript);
+  await page.goto(base + '/novideo');
+  const panel = () => page.evaluate(() => { const r = document.querySelector('[data-xrvp]').shadowRoot;
+    return { reload: r.querySelector('.reload').style.display !== 'none', open: r.querySelector('.full').style.display !== 'none', msg: r.querySelector('.msg').textContent }; });
+  await waitPanel(page, () => document.querySelector('[data-xrvp]')?.shadowRoot?.querySelector('.go'));
+  assert.equal((await panel()).reload, false, 'not while the player is fine');
+  await page.evaluate(() => document.querySelector('[data-xrvp]').shadowRoot.querySelector('.x').click());   // you hid the panel
+  await page.evaluate(() => document.body.append(Object.assign(document.createElement('div'), { className: 'ytp-error', textContent: 'Something went wrong. Refresh or try again later.' })));
+  await waitPanel(page, () => document.querySelector('[data-xrvp]').shadowRoot.querySelector('.reload').style.display !== 'none');
+  let got = await panel();
+  assert.ok(got.open, 'the panel opens so you see it');
+  assert.match(got.msg, /Press Refresh video/);
+  await page.evaluate(() => window.__xrvp.needsYou('We couldn’t start this video in VR by ourselves.'));   // auto VR gave up
+  got = await panel();
+  assert.match(got.msg, /Press Refresh video/, 'the refresh message wins');
+  await page.close();
 });
 
 test('every button on the panel has a line in this test', () => {
@@ -655,6 +729,30 @@ test('the VR log: covered only for a moment is not a problem, and SteamVR is not
   });
   assert.match(out.lines.join('\n'), /VR visibility -> visible at [\d.]+ s \(covered 0\.\d s\)/);
   assert.deepEqual(out.asked, ['vrended']);
+  await page.close();
+});
+
+test('the VR log: SteamVR handing the view back later on is reported (onBack); early on it is not', { skip }, async () => {
+  const page = await open('/blank');
+  const backs = await page.evaluate(async () => {
+    window.__xrvpLog = () => {}; window.__xrvpApp = async () => '';
+    const real = performance.now.bind(performance); let skew = 0;
+    performance.now = () => real() + skew;   // pretend time passes
+    const cover = async session => {
+      session.visibilityState = 'visible-blurred'; session.dispatchEvent(new Event('visibilitychange'));
+      await new Promise(r => setTimeout(r, 50));
+      session.visibilityState = 'visible'; session.dispatchEvent(new Event('visibilitychange'));
+    };
+    let n = 0;
+    const session = Object.assign(new EventTarget(), { visibilityState: 'visible' });
+    const vrlog = window.__xrvp.makeVRLog(session, document.createElement('video'), { onBack: () => n++ });
+    await cover(session);                  // in the first 15 s: SteamVR switching over at the start
+    const early = n;
+    skew = 16000; await cover(session);    // later: SteamVR's passthrough on ⧉, then back
+    vrlog.end(); performance.now = real;
+    return { early, later: n };
+  });
+  assert.deepEqual(backs, { early: 0, later: 1 });
   await page.close();
 });
 

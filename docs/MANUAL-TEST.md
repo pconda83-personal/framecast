@@ -37,7 +37,7 @@ Send a video with the Framecast button in Chrome (the card counts down, then the
 | Check | Pass | Log lines |
 |---|---|---|
 | It starts | VR within about 10 s of the countdown | `starting VR automatically`, `VR session started` |
-| No flicker at the start | The picture appears once, steady; no switching between the SteamVR menu and the video | `VR steady after … ms: playing` (under 1000 ms is good) |
+| No flicker at the start | The picture appears once, steady; no switching between the SteamVR menu and the video | `VR steady after … ms: paused until you press play` (under 1000 ms is good) |
 | Right format | Not stretched, not doubled, the horizon level | `format 360mono …` names what it picked |
 | Smooth | No judder when you turn your head | `timing …: frames 85–90, late 0–3` (a few late at the start is fine) |
 | Sharp | Not blurry | `quality: asked YouTube for highres` (8K) or the video's best, like `hd2160` (4K); `quality: stepped down from highres to hd2160 because …` means it lowered it, and says why (VR falling behind, video frames dropped, or internet too slow); VR shows it too |
@@ -65,7 +65,9 @@ Each press shows a short message in front of you. The log line for each is in th
 | D-pad ← (once, then twice quickly) | Back to the start; twice: previous video | `button: restart` |
 | D-pad → | Next video | `button: next` |
 | D-pad ↑ / ↓ | Next / previous format | `button: formatnext` |
-| ⧉ View | The labels on the controllers go off, and on again | `button: help`, `control: Labels off` |
+| Right bumper | Your room shows behind the video, then goes again (the first time: a blink while VR restarts); the menu doesn't flash | `button: passthrough`, `control: Background passthrough on` |
+| Left bumper | The video hides and you see only your room; again: the video is back; the menu doesn't flash | `button: fullpassthrough`, `control: Full passthrough: video hidden` |
+| More → Labels on controllers | The labels on the controllers go off, and on again | `click labels` |
 | Menu open | A label beside each button on both controllers | — |
 | SteamVR → Controller Bindings | "Framecast" is listed with these defaults | — |
 

@@ -1,5 +1,5 @@
 // Framecast: the app's entry point.
-// Opens a dedicated Chrome/Edge window and adds the "Play in VR" panel (the page script in page/)
+// Opens a dedicated Chrome/Edge window and adds the "Cast in VR" panel (the page script in page/)
 // to every page it shows. The work is in app/:
 //   paths.js     where things are          instance.js  single instance, local ports
 //   log.js       launcher.log              requests.js  checking links passed in

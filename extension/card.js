@@ -15,7 +15,7 @@
   // How Cast opens a video (chosen under Change format, remembered in chrome.storage.local 'castWay'):
   //   vr:  straight into VR      app: the website in the Framecast app first, to adjust before VR
   const WAYS = [
-    { id: 'vr',  label: 'Play in VR',        cast: 'Cast',        title: 'Play it in your headset right away' },
+    { id: 'vr',  label: 'Cast in VR',        cast: 'Cast',        title: 'Play it in your headset right away' },
     { id: 'app', label: 'Open in app first', cast: 'Open in app', title: 'Open the website in the Framecast app, to adjust before VR' },
   ];
   const WRENCH = '<svg class="i" viewBox="0 0 24 24"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94z"/></svg>';
@@ -163,7 +163,7 @@
     requestAnimationFrame(() => requestAnimationFrame(() => { $('count').style.width = '0'; }));
   }
 
-  // Change format: every format as a button, then how Cast opens it (Play in VR / Open in app first).
+  // Change format: every format as a button, then how Cast opens it (Cast in VR / Open in app first).
   // Picking a format shows it and closes the list; picking a way is remembered. The countdown stays stopped.
   function togglePicks() {
     stopCountdown();

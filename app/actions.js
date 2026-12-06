@@ -6,7 +6,7 @@ const { ROOT } = require('./paths');
 const { log, currentRef } = require('./log');
 const { webUrl } = require('./requests');
 const { clipboard, focusAppWindow, focusOwnChrome } = require('./windows');
-const { openSteamVRDesktop, hideSteamVRMenu } = require('./steamvr');
+const { openSteamVRDesktop, hideSteamVRMenu, startSteamVR } = require('./steamvr');
 const steamvrLog = require('./steamvr-log');
 const errors = require('./errors');
 const updates = require('./updates');
@@ -109,7 +109,7 @@ function makeAppAction({ browser, exe, goHome, openPage, starting = () => null, 
       if (forget && !arg.value) require('fs').rmSync(forget, { force: true });
       return library.setSetting(arg);
     }
-    // Go straight to VR: open a page and start VR there without waiting on its Play in VR button.
+    // Go straight to VR: open a page and start VR there without waiting on its Cast in VR button.
     if (action === 'play') { const url = webUrl(arg); if (url) await openPage(url); return url ? 'ok' : 'bad url'; }
     // The site's player died in VR (page/recover.js): open the page again at that moment, in the same
     // format, and start VR there. Not awaited: the page asking is the one being replaced.
@@ -118,6 +118,16 @@ function makeAppAction({ browser, exe, goHome, openPage, starting = () => null, 
       if (!url) return 'bad url';
       log('player stopped: opening it again at', t + 's');
       openPage(url, { t, mode, picked: !!mode }).catch(e => log('reopen failed:', e.message));
+      return 'ok';
+    }
+
+    // VR ended without the user leaving (SteamVR took it, page/vr-session.js recoverVR): start it again
+    // on that page, as the app does for a new video (a real user gesture, which Chrome needs).
+    if (action === 'vrrestart' && page) {
+      setTimeout(async () => {
+        const ok = await page.evaluate(() => !window.__xrvp.session && window.__xrvp.autoGo()).catch(() => false);
+        log(ok ? 'VR started again after SteamVR ended it' : 'VR not started again (already on, or the video is not ready)');
+      }, 1000);   // let SteamVR finish switching first
       return 'ok';
     }
 
@@ -212,6 +222,7 @@ function makeAppAction({ browser, exe, goHome, openPage, starting = () => null, 
     }
     if (action === 'chrome' || action === 'dashboard') await openSteamVRDesktop();
     if (action === 'hidedash') { await hideSteamVRMenu(); return 'ok'; }
+    if (action === 'startsteamvr') return startSteamVR();   // Cast in VR found no headset
     if (action === 'close') setTimeout(() => browser.close().catch(() => process.exit(0)), 300);
     return 'ok';
   };

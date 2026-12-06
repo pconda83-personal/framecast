@@ -80,7 +80,7 @@ function fakeXR() {
 // A page with the pretend headset and the page script, its video playing, and VR started.
 // room: Room was left on last time, so VR starts see-through (the button checks need that);
 // otherwise VR starts plain.
-async function startVR({ room = true, models = null, mode = 'flat', cubeMap = false } = {}) {
+async function startVR({ room = true, models = null, mode = 'flat', cubeMap = false, play = true } = {}) {
   const page = await browser.newPage();
   page.on('pageerror', e => { throw e; });
   await page.evaluateOnNewDocument(fakeXR);
@@ -104,6 +104,8 @@ async function startVR({ room = true, models = null, mode = 'flat', cubeMap = fa
   }, mode);
   // The build machine's software graphics can take a while for the first VR start: wait for it, up to 30 s.
   await page.waitForFunction(() => window.__xrvp.vrActive() && window.__logs.some(l => /VR steady after/.test(l)), { timeout: 30000 });
+  // VR opens paused (you press play): play: press it, as most checks need a playing video.
+  if (play) await page.evaluate(() => document.querySelector('video').play());
   return page;
 }
 const press = (page, id, frac) => page.evaluate((i, f) => { window.__xrvp.vrActive().press(i, f); }, id, frac);
@@ -197,7 +199,7 @@ const CHECKS = {
   async slower(page) { await press(page, 'slower'); assert.equal((await peek(page)).rate, 0.75); await press(page, 'faster'); },
   async faster(page) { await press(page, 'faster'); assert.equal((await peek(page)).rate, 1.25); await press(page, 'slower'); },
   async subs(page) { await press(page, 'subs'); assert.equal((await peek(page)).subs, true); await press(page, 'subs'); assert.equal((await peek(page)).subs, false); },
-  async labels(page) {   // On / Off, remembered
+  async labels(page) {   // the tag on the player and More → Labels: On / Off, remembered
     const was = (await peek(page)).labels;
     await press(page, 'labels');
     assert.equal((await peek(page)).labels, !was);
@@ -252,11 +254,26 @@ for (const [id, [call, arg]] of Object.entries(LEAVING)) {
   });
 }
 
-test('steady start: the video waits, paused, until VR runs smoothly, then plays', { skip }, async () => {
+test('steady start: VR opens with the video paused and the menu showing; you press play', { skip }, async () => {
+  const page = await startVR({ play: false });
+  await settle(100);
+  const out = await page.evaluate(() => ({ steady: window.__logs.find(l => /VR steady after/.test(l)), paused: document.querySelector('video').paused }));
+  assert.match(out.steady, /VR steady after \d+ ms: paused until you press play/);
+  assert.equal(out.paused, true, 'waits for you');
+  const p = await peek(page);
+  assert.equal(p.menu, true, 'the menu shows, with its Play button');
+  assert.equal(p.flash, 'Press A or ▶ to play');
+  await page.close();
+});
+
+test('VR started again on its own (SteamVR took it, Room / Passthrough): the video plays on', { skip }, async () => {
   const page = await startVR();
-  const out = await page.evaluate(() => ({ steady: window.__logs.find(l => /VR steady after/.test(l)), playing: !document.querySelector('video').paused }));
-  assert.match(out.steady, /VR steady after \d+ ms: playing/);
-  assert.equal(out.playing, true);
+  await page.evaluate(() => window.__session.dispatchEvent(new Event('end')));   // SteamVR ends it
+  await settle(100);
+  await page.evaluate(() => { window.__logs.length = 0; window.__vrDone = window.__xrvp.enterVR(document.querySelector('video'), 'flat'); });   // as the app does (vrrestart)
+  await page.waitForFunction(() => window.__logs.some(l => /VR steady after/.test(l)), { timeout: 30000 });
+  assert.ok(await page.evaluate(() => window.__logs.some(l => /VR steady after \d+ ms: playing on/.test(l))));
+  assert.equal((await peek(page)).paused, false);
   await page.close();
 });
 
@@ -463,7 +480,7 @@ test('controls: left stick rotates (remembered for this video) and sizes; a stic
   await page.close();
 });
 
-test('controls: the helper buttons (X, Y, ☰, ⧉, D-pad) do their jobs; the helper runs only during VR', { skip }, async () => {
+test('controls: the helper buttons (X, Y, ☰, bumpers, D-pad) do their jobs; the helper runs only during VR', { skip }, async () => {
   const page = await startVR();
   assert.deepEqual((await calls(page, 'buttons')).map(c => c[1]), ['on'], 'helper started with VR');
   const btn = (a, down = true) => page.evaluate((a, d) => window.__xrvp.onButton(a, d), a, down);
@@ -475,10 +492,20 @@ test('controls: the helper buttons (X, Y, ☰, ⧉, D-pad) do their jobs; the he
   await btn('like'); await btn('favourite'); await btn('next'); await settle(100);
   assert.equal((await calls(page, 'like')).length, 1); assert.equal((await calls(page, 'fav')).length, 1);
   assert.equal((await calls(page, 'next')).length, 1);
-  { const was = (await peek(page)).labels;
-    await btn('help'); await settle(50);
-    assert.equal((await peek(page)).labels, !was, '⧉: the labels on the controllers, on / off');
-    await btn('help'); await settle(50); }
+  { const was = (await peek(page)).room;
+    await btn('passthrough'); await settle(50);
+    assert.equal((await peek(page)).room, !was, 'right bumper: passthrough around the video, on / off');
+    assert.equal((await peek(page)).flash, was ? 'Background passthrough off' : 'Background passthrough on', 'says so');
+    const menu = (await peek(page)).menu;
+    await page.evaluate(() => window.__session.dispatchEvent(Object.assign(new Event('select'), { inputSource: window.__session.inputSources[0] })));   // Chrome's click that comes with it
+    await settle(50);
+    assert.equal((await peek(page)).menu, menu, "the click Chrome adds to a bumper press doesn't show or hide the menu");
+    await btn('passthrough'); await settle(50); }
+  { const was = (await peek(page)).see;
+    await btn('fullpassthrough'); await settle(50);
+    assert.equal((await peek(page)).see, !was, 'left bumper: full passthrough, the video hidden / shown');
+    assert.equal((await peek(page)).flash, was ? 'Video back' : 'Full passthrough: video hidden', 'says so');
+    await btn('fullpassthrough'); await settle(50); }
   await hideMenu(page);
   await btn('menu'); await btn('menu', false); await settle(50);
   assert.equal((await peek(page)).menu, true, '☰: the menu');
@@ -487,6 +514,20 @@ test('controls: the helper buttons (X, Y, ☰, ⧉, D-pad) do their jobs; the he
   await page.evaluate(() => window.__session.end()); await settle(100);
   assert.deepEqual((await calls(page, 'buttons')).map(c => c[1]), ['on', 'off'], 'helper stopped with VR');
   await page.close();
+});
+
+test('VR ended by SteamVR (not by you or Framecast): the app is asked to start it again, up to 3 times a minute; ended by Framecast: not', { skip }, async () => {
+  const page = await startVR();
+  await page.evaluate(() => window.__session.dispatchEvent(new Event('end')));   // SteamVR ends it (its passthrough on ⧉)
+  await settle(100);
+  assert.equal((await calls(page, 'vrrestart')).length, 1, 'start again');
+  assert.ok(await page.evaluate(() => window.__logs.some(l => /VR ended without you leaving/.test(l))), 'logged');
+  await page.close();
+  const page2 = await startVR();
+  await page2.evaluate(() => window.__session.end());   // Framecast ends it (Leave, an error...)
+  await settle(100);
+  assert.equal((await calls(page2, 'vrrestart')).length, 0);
+  await page2.close();
 });
 
 test("SteamVR takes the view right after VR starts: VR ends, says to restart SteamVR, logs that VR didn't load", { skip }, async () => {

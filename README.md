@@ -21,7 +21,13 @@ Free and open source, for Windows and Steam Frame. Built around its controllers 
 
 ## Install (about 5 minutes)
 
-You need **Windows 10 or 11**, **SteamVR** with a headset, and **Google Chrome** (or Microsoft Edge). Nothing else: the download includes everything.
+You need:
+
+- **Windows 10 or 11**
+- **[SteamVR](https://store.steampowered.com/app/250820/SteamVR/)** (free on Steam) and a **Steam Frame**. Framecast needs SteamVR to show anything in the headset; it starts SteamVR for you if it isn't running.
+- **Google Chrome** (or Microsoft Edge)
+
+Nothing else: the download includes everything.
 
 1. **Download.** Open the [Releases page](../../releases), and under the newest release click
    **`Framecast-<version>-windows.zip`** (not the ones with *Beta* or *extension* in the name, unless you're testing).
@@ -38,11 +44,11 @@ That's it. Keep the folder where it is (if you move it, start Framecast once fro
 
 ## Watch a video
 
-**From your PC:** start SteamVR, play a video in Chrome, and click the Framecast button. A small card shows the format it will open as and sends it after a few seconds (or click **Send now**). Put on your headset: the video is waiting.
+**From your PC:** play a video in Chrome (Framecast starts SteamVR if it isn't running), and click the Framecast button. A small card shows the format it will open as and sends it after a few seconds (or click **Send now**). Put on your headset: the video is waiting.
 
 <p align="center"><img src="docs/images/extension-card.png" alt="The Framecast card in Chrome: Opening in your headset as 180° 3D, Change format, Send now" width="320"></p>
 
-**From the headset:** open SteamVR's Desktop view, find a video in Framecast (Sites, Recommended, Favourites) or in Chrome, and press **Play in VR**.
+**From the headset:** open SteamVR's Desktop view, find a video in Framecast (Sites, Recommended, Favourites) or in Chrome, and press **Cast in VR**.
 
 **In VR:** pull the trigger to show the menu, point and pull to press a button. Hold **Format** to pick from every format.
 **More** holds the settings (size, 3D depth, rotate, room, speed) and **Controls** lists every control; **Pin on controllers** puts labels on your controllers. **✕** takes you back to the app home or to Chrome.
@@ -87,7 +93,7 @@ Where things are:
 |---|---|
 | `launcher.js` | the app's entry point (short; the work is in `app/`) |
 | `app/` | the Windows side: starting Chrome, the app's buttons, single instance, SteamVR helpers, first-run setup, the extension's helper, the app home page (`start.html`) and uninstaller |
-| `page/` | the page script added to every page in the app: the Play in VR panel, format detection and the whole VR view |
+| `page/` | the page script added to every page in the app: the Cast in VR panel, format detection and the whole VR view |
 | `extension/` | the Chrome extension |
 | `scripts/` | developer tools: release build, store images, bookmarks file |
 | `store/` | Chrome Web Store listing text and images |

@@ -1,8 +1,8 @@
-// page/panel.js: the "Play in VR" panel on the page, plus site helpers (robot check, embedded players).
+// page/panel.js: the "Cast in VR" panel on the page, plus site helpers (robot check, embedded players).
 // One part of the page script: page/index.js joins the parts, in order, into one function.
   // ---------- page panel ----------
   // A card on the right of the page (design/prototype: the in-app page panel), in the app's dark glass:
-  //   Play in VR (big), then any message about this page, the video (if there are several), the format,
+  //   Cast in VR (big), then any message about this page, the video (if there are several), the format,
   //   and a row of Back / More / Home / Hide. More holds the rarer things (links, controls, closing).
   // It collapses to a small "VR" pill. All of it lives in a shadow root, so the page can't restyle it.
   // Words on a page that needs your own Chrome (lower case), in English, Spanish, French, German,
@@ -39,8 +39,11 @@
         .go { height: 48px; border: 0; border-radius: 12px; background: #3E7BFA; font-size: 15px; font-weight: 600;
               box-shadow: inset 0 1px 0 rgba(255,255,255,.18), 0 1px 2px rgba(0,0,0,.3); }
         .go:hover { background: #5A8FFB; }
+        /* Shown first, in amber, when the site's player broke ("Something went wrong"): the fix */
+        .reload { height: 52px; border: 0; border-radius: 12px; background: #F59E0B; color: #17130A; font-size: 16px; font-weight: 700; }
+        .reload:hover { background: #FBB53C; }
         .go:disabled { background: rgba(255,255,255,.08); color: rgba(245,246,248,.6); box-shadow: none; cursor: default; }
-        /* A message about this page sits in the card, under Play in VR */
+        /* A message about this page sits in the card, under Cast in VR */
         .msg { border-radius: 12px; padding: 9px 11px; background: rgba(245,158,11,.14); border: 1px solid rgba(245,158,11,.45); font-size: 12px; }
         .label { font-size: 11px; color: rgba(245,246,248,.6); margin-bottom: -6px; }
         select { width: 100%; height: 36px; padding: 0 10px; border-radius: 10px; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.12); }
@@ -56,7 +59,8 @@
         .mini { width: auto; padding: 10px 16px; border-radius: 999px; font-weight: 700; cursor: pointer; }
       </style>
       <div class="p full">
-        <button class="go">▶ Play in VR</button>
+        <button class="reload" style="display:none" title="Load this page again: the site's player stopped">↻ Refresh video</button>
+        <button class="go">▶ Cast in VR</button>
         <div class="msg" style="display:none"></div>
         <button class="sb wide inchrome" style="display:none" title="Open this page in your normal Chrome">Open in my Chrome</button>
         <div class="label vidlabel" style="display:none">Video</div>
@@ -64,23 +68,22 @@
         <div class="label">Format in VR</div>
         <select class="mode">${MODES.map(m => `<option value="${m.id}">${m.label}</option>`).join('')}</select>
         <div class="more" style="display:none">
-          <div class="row"><button class="sb paste" title="Open the link you copied on this PC">Paste link</button><button class="sb copy" title="Copy this page's address">Copy link</button></div>
           <div class="row"><button class="sb helpbtn" title="Show the VR controls">Controls</button><button class="sb tochrome" title="Go back to your normal Chrome (this app stays open)">Back to Chrome</button></div>
           <div class="helpbox" style="display:none"><table>${HELP_ROWS.map(([k, v]) => `<tr><td><b>${k}</b></td><td>${v}</td></tr>`).join('')}</table></div>
           <button class="sb wide quit" title="Close Framecast">Close Framecast</button>
         </div>
         <div class="row">
           <button class="sb back" title="Back to the previous page">← Back</button>
-          <button class="sb moretoggle" title="Links, controls and more">More</button>
+          <button class="sb moretoggle" title="Controls and more">More</button>
           <button class="sb apphome" title="App home: your VR sites and favourites">⌂ Home</button>
           <button class="sb x" title="Hide this panel">Hide</button>
         </div>
       </div>
-      <div class="p mini" style="display:none" title="Show the Framecast panel">▶ Framecast: Play in VR</div>`;
+      <div class="p mini" style="display:none" title="Show the Framecast panel">▶ Framecast: Cast in VR</div>`;
     const $ = s => root.querySelector(s);
     const full = $('.full'), mini = $('.mini'), msg = $('.msg'), sel = $('.mode'), go = $('.go'), vsel = $('.vid');
     let userPicked = false, lastVideo = null;
-    let chosen = null, chosenByUser = false, videos = [], lastVrBtn = null;
+    let chosen = null, chosenByUser = false, videos = [], lastVrBtn = null, shownBroken = false;
 
     // Outline a video on the page for a moment so you can see which one is selected.
     function flash(v) {
@@ -111,20 +114,14 @@
     const say = t => { msg.textContent = t; msg.style.display = t ? '' : 'none'; };
     const note = t => { msg.dataset.err = '1'; say(t); setTimeout(() => { msg.dataset.err = ''; say(''); }, 3000); };
     // Casting couldn't finish by itself (app/browser.js autoStartVR): open the panel with what went
-    // wrong, so you can fix it here (pick the video, the format) and press Play in VR.
-    window.__xrvp.needsYou = t => { full.style.display = ''; mini.style.display = 'none'; msg.dataset.err = '1'; say(t); };
+    // wrong, so you can fix it here (pick the video, the format) and press Cast in VR.
+    // The site's player broke (YouTube: "Something went wrong"): then Refresh video is the answer.
+    const playerBroken = () => { const e = document.querySelector('.ytp-error'); return !!(e && e.offsetParent); };
+    const BROKEN_MSG = "The video didn't load (the site's player stopped). Press Refresh video.";
+    window.__xrvp.needsYou = t => { full.style.display = ''; mini.style.display = 'none'; msg.dataset.err = '1'; say(playerBroken() ? BROKEN_MSG : t); };
 
-    const clipRead = async () => window.__xrvpClipboard ? window.__xrvpClipboard('read')
-      : navigator.clipboard.readText().catch(() => '');
-    const clipWrite = async t => window.__xrvpClipboard ? window.__xrvpClipboard('write', t)
-      : navigator.clipboard.writeText(t).then(() => 'ok', () => '');
-    $('.paste').addEventListener('click', async () => {
-      const text = String(await clipRead() || '');
-      const link = (text.match(/https?:\/\/\S+/i) || [])[0];
-      if (!link) return note('The clipboard has no link. Copy a web address first.');
-      location.href = link;
-    });
     $('.back').addEventListener('click', () => history.back());
+    $('.reload').addEventListener('click', () => { vlog('Refresh video pressed'); location.reload(); });
     $('.moretoggle').addEventListener('click', () => {
       const box = $('.more'), open = box.style.display === 'none';
       box.style.display = open ? '' : 'none';
@@ -139,9 +136,6 @@
     $('.apphome').addEventListener('click', () => window.__xrvpApp ? window.__xrvpApp('home') : note('Only works in the Framecast app.'));
     $('.tochrome').addEventListener('click', () => window.__xrvpApp ? window.__xrvpApp('chrome') : note('Only works in the Framecast app.'));
     $('.quit').addEventListener('click', () => window.__xrvpApp ? window.__xrvpApp('close') : note('Only works in the Framecast app.'));
-    $('.copy').addEventListener('click', async () => {
-      note((await clipWrite(location.href)) ? 'Link copied.' : 'Could not copy the link.');
-    });
 
     // The biggest visible player frame from another site, as an http(s) address, or null.
     let embed = null;
@@ -193,7 +187,17 @@
       // on, the app can't reach inside it, but it can open that player on its own page.
       embed = v || active ? null : findEmbeddedPlayer();
       go.disabled = !(v || embed) || !!active;
-      go.textContent = active ? 'In VR…' : v ? '▶ Play in VR' : embed ? '▶ Open the embedded video' : 'No video on page';
+      // The site's player broke (YouTube: "Something went wrong. Refresh or try again later"): Refresh
+      // video comes first, and the panel opens (once) so you see it, even if you had hidden it.
+      const broken = !active && playerBroken();
+      $('.reload').style.display = broken ? '' : 'none';
+      if (broken && !shownBroken) {
+        shownBroken = true;
+        full.style.display = ''; mini.style.display = 'none';
+        msg.dataset.err = '1'; say(BROKEN_MSG);
+        vlog('site player error on the page: showing Refresh video');
+      }
+      go.textContent = active ? 'In VR…' : v ? '▶ Cast in VR' : embed ? '▶ Open the embedded video' : 'Pick a video to cast in VR';
       // Sent from the Chrome extension with a time: jump there once the video can seek.
       const seekEnd = v ? (isFinite(v.duration) ? v.duration : (v.seekable.length ? v.seekable.end(v.seekable.length - 1) : 0)) : 0;
       if (window.__xrvpResumeAt && v && v.readyState >= 1 && seekEnd > window.__xrvpResumeAt) {
@@ -208,7 +212,10 @@
       // Spotted first by things that look the same in every language (the check box's frame, a password
       // box), then by the page's words (English, plus the most common other languages: NEEDS_WORDS).
       const head = (document.title + ' ' + (document.body ? document.body.innerText.slice(0, 1500) : '')).toLowerCase();
-      const checkBox = !!document.querySelector('iframe[src*="challenges.cloudflare.com"], iframe[src*="/recaptcha/"], iframe[src*="hcaptcha.com"], iframe[src*="captcha-delivery.com"], iframe[src*="arkoselabs.com"], #challenge-form, .cf-turnstile, .g-recaptcha, .h-captcha, #px-captcha');
+      // Only a check you can see on the first screen counts: many ordinary pages load Google's invisible
+      // reCAPTCHA (a hidden frame) or have one in a comment form further down (DeoVR, AirPano: 2026-12-05).
+      const onScreen = el => { const r = el.getBoundingClientRect(); return r.width >= 60 && r.height >= 40 && r.top < innerHeight && r.bottom > 0 && getComputedStyle(el).visibility !== 'hidden'; };
+      const checkBox = [...document.querySelectorAll('iframe[src*="challenges.cloudflare.com"], iframe[src*="/recaptcha/"], iframe[src*="hcaptcha.com"], iframe[src*="captcha-delivery.com"], iframe[src*="arkoselabs.com"], #challenge-form, .cf-turnstile, .g-recaptcha, .h-captcha, #px-captcha')].some(onScreen);
       const passwordBox = [...document.querySelectorAll('input[type=password]')].some(i => i.offsetWidth > 0);
       const need = active ? null
         : checkBox || NEEDS_WORDS.robot.test(head) ? 'robot'
@@ -248,7 +255,7 @@
       go.title = v && v.videoWidth ? `Video found: ${v.videoWidth}×${v.videoHeight}` : '';
       if (!active && !msg.dataset.err && vrBtn) {
         say('⚠ This player has its own VR button (outlined in orange). Click it before playing: it starts the site\'s own VR mode in SteamVR. ' +
-            'If that doesn\'t work, use ▶ Play in VR instead, but not both at once.');
+            'If that doesn\'t work, use ▶ Cast in VR instead, but not both at once.');
       } else if (!active && !msg.dataset.err) say(low
         ? (videos.length > 1
           ? `The selected video is only ${v.videoWidth}×${v.videoHeight}. Press play on the main video, or pick it in the first list.`
@@ -289,7 +296,7 @@
         const noVR = e.name === 'NotSupportedError';
         vfail(e);   // every failed start is logged (page/vr-session.js)
         sayErr(siteVR ? 'The site\'s own VR mode is already running. Leave it first (or keep watching in it).'
-          : noVR ? 'SteamVR isn\'t ready for VR. Restart SteamVR (close it and start it again), then press Play in VR.'
+          : noVR ? 'SteamVR isn\'t ready for VR. Restart SteamVR (close it and start it again), then press Cast in VR.'
           : e.message || String(e));
       }
       refresh();
@@ -305,7 +312,7 @@
       if (err) return 'the site shows an error: ' + err;
       if (!v) return 'no main video yet';
       if (active) return 'already in VR';
-      if (go.disabled) return 'Play in VR is unavailable';
+      if (go.disabled) return 'Cast in VR is unavailable';
       if (v.readyState < 2) return 'the video is loading';
       if (v.videoHeight < 480) return `the picture is small (${v.videoHeight}p)`;
       if (v.mediaKeys) return 'the video is protected (DRM)';                  // it goes back to Chrome instead

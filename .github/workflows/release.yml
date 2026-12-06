@@ -108,6 +108,9 @@ jobs:
           cat > notes.md <<EOF
           **Framecast $BASE**: watch any web video in your VR headset (Windows, SteamVR, Chrome).
 
+          **You need:** Windows 10 or 11, [SteamVR](https://store.steampowered.com/app/250820/SteamVR/) (free on Steam)
+          with a Steam Frame, and Google Chrome or Microsoft Edge. Framecast starts SteamVR for you if it isn't running.
+
           ### Install (about 5 minutes)
           1. Download **\`Framecast-$BASE-windows.zip\`** below (not the *extension* ZIP: that one is for the Chrome Web Store).
           2. Unzip it anywhere (right-click → *Extract All*) and double-click **Framecast**.

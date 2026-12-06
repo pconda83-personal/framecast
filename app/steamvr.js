@@ -1,7 +1,7 @@
-// SteamVR helpers: show the desktop view in the headset, and close the SteamVR menu.
+// SteamVR helpers: start SteamVR, show the desktop view in the headset, and close the SteamVR menu.
 const fs = require('fs');
 const path = require('path');
-const { execFile, execFileSync } = require('child_process');
+const { execFile, execFileSync, spawn } = require('child_process');
 const { log } = require('./log');
 
 
@@ -46,4 +46,27 @@ function hideSteamVRMenu() {
     err => { log('SteamVR menu', err ? 'close failed: ' + err.message : 'closed'); resolve(); }));
 }
 
-module.exports = { openSteamVRDesktop, hideSteamVRMenu, findVrcmd, DESKTOP_VIEW };
+// Is SteamVR running? Its server, vrserver.exe, runs while it's on.
+function steamVRRunning() {
+  return new Promise(resolve => execFile('tasklist', ['/FI', 'IMAGENAME eq vrserver.exe', '/NH'], { windowsHide: true, timeout: 5000 },
+    (err, out) => resolve(!err && /vrserver\.exe/i.test(out))));
+}
+const startDetached = exe => spawn(exe, [], { detached: true, stdio: 'ignore' }).unref();
+
+// Starts SteamVR if it isn't running, with its own vrstartup.exe (it starts Steam too if needed).
+// Answers 'running' (already on), 'started', 'starting' (started in the last minute: not again),
+// or 'missing' (SteamVR isn't installed). The options are for tests.
+let startedAt = -Infinity;
+async function startSteamVR({ isRunning = steamVRRunning, vrcmd = VRCMD, run = startDetached, now = Date.now() } = {}) {
+  if (process.env.XRVP_TEST && run === startDetached) return 'running';   // tests never start the real SteamVR
+  if (await isRunning()) return 'running';
+  if (now - startedAt < 60000) return 'starting';
+  const exe = vrcmd && path.join(path.dirname(vrcmd), 'vrstartup.exe');
+  if (!exe || !fs.existsSync(exe)) { log('SteamVR not found: it needs installing from Steam'); return 'missing'; }
+  log('SteamVR was not running: starting it');
+  startedAt = now;
+  run(exe);
+  return 'started';
+}
+
+module.exports = { openSteamVRDesktop, hideSteamVRMenu, startSteamVR, findVrcmd, DESKTOP_VIEW };

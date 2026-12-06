@@ -17,7 +17,7 @@ const W = 1600, H = 860, SCALE = 2;   // picture size (the render is twice that,
 
 // Where each button is on Valve's model, read off its face (mm: x across, y along, the head up).
 // r: radius; pill: half width and height; arm: the D-pad's half arm width and arm length.
-// wordInLabel: its blue word goes above its label (the triggers are underneath, out of sight).
+// wordInLabel: its blue word goes above its label, not on the button (the triggers and bumpers, on the front, out of sight).
 // level: its label sits this far below the button (above, if less than 0), the dots just beside the words (the triggers).
 // below: its label sits at least this far below the button (px), so it's near the button, not up top.
 // z: how high its badge sits (mm; default: on top of the button; edge: low on the side).
@@ -30,11 +30,13 @@ const BUTTONS = {
     b: { at: [23.9, -3.1], r: 4.5, key: 'B' }, a: { at: [15, -12], r: 4.5, key: 'A' },
     menu: { at: [-0.6, 9.5], pill: [5, 2.3], key: '☰', side: 'top' }, stick: { at: [-13.1, -10.1], r: 8.7, side: 'below' },
     trigger: { at: [-24, 22], z: -14, word: 'TRIGGERS', wordInLabel: true, level: -55 }, grip: { at: [-18.8, -40.8], edge: true, word: 'GRIP', below: 160 },
+    bumper: { at: [13, 30], z: -4, word: 'BUMPER', wordInLabel: true, side: 'out' },   // a bar across the front, above the trigger: the line meets its outer end
   },
   L: {
     dpad: { at: [-15, -3.25], arm: [4.4, 12.5] },   // coloured blue; its four ends below get the labels
     dup: { at: [-15, 5.5], side: 'out' }, ddown: { at: [-15, -12], side: 'out' },
-    dleft: { at: [-23.75, -3.25], side: 'out' }, dright: { at: [-6.25, -3.25], side: 'out' }, view: { at: [0.6, 9.5], pill: [5, 2.3], key: '⧉', side: 'top' },
+    dleft: { at: [-23.75, -3.25], side: 'out' }, dright: { at: [-6.25, -3.25], side: 'out' },
+    bumper: { at: [-13, 30], z: -4, word: 'BUMPER', wordInLabel: true, side: 'out' },
     stick: { at: [13.1, -10.1], r: 8.7, side: 'below' },
     trigger: { at: [24, 22], z: -14, word: 'TRIGGERS', wordInLabel: true, level: -55 }, grip: { at: [16.9, -40.8], edge: true, word: 'GRIP', below: 160 },
   },
@@ -47,12 +49,12 @@ const ICONS = {
   fav: 'M12 20s-7-4.5-9-9a4.5 4.5 0 0 1 9-3 4.5 4.5 0 0 1 9 3c-2 4.5-9 9-9 9z',
 };
 const LABELS = {
-  R: { trigger: ['Point and click', ''], y: ['Favourite', '', 'fav'], x: ['Like', '', 'like'], b: ['Show / hide menu', 'hold: leave VR'],
+  R: { trigger: ['Point and click', ''], bumper: ['Background passthrough', ''], y: ['Favourite', '', 'fav'], x: ['Like', '', 'like'], b: ['Show / hide menu', 'hold: leave VR'],
     a: ['Play / pause', ''], menu: ['Show / hide menu', 'hold: leave VR'],
     stick: { up: '🔊 Volume up', down: '🔉 Volume down', left: '⏪ 10 s', right: '10 s ⏩', click: ['Reset view', 'Click stick'] },
     grip: ['Hold to look around', 'grips'] },
   L: { trigger: ['Point and click', ''], dup: ['↑ Next format', ''], ddown: ['↓ Previous format', ''], dleft: ['← Start over', 'twice: previous video'], dright: ['→ Next video', ''],
-    view: ['Labels on / off', ''], stick: { up: 'Larger screen', down: 'Smaller screen', left: '⟲ Turn 90°', right: '⟳ Turn 90°', click: ['Reset view', 'Click stick'] }, grip: ['Hold to look around', 'grips'] },
+    bumper: ['Full passthrough', 'hide / show video'], stick: { up: 'Larger screen', down: 'Smaller screen', left: '⟲ Turn 90°', right: '⟳ Turn 90°', click: ['Reset view', 'Click stick'] }, grip: ['Hold to look around', 'grips'] },
 };
 
 // Runs in the page: draw both controllers with lighting, and report where each button landed.
@@ -278,12 +280,15 @@ function svg(spots) {
   const widest = list => Math.max(...list.map(it => Math.max(it.words[0].length * 10.5, (it.words[1] || '').length * 7.8)));
   const leftX = dotX.left - 16 - widest(columns.left), rightX = dotX.right + 16 + widest(columns.right);
   for (const [name, list] of Object.entries(columns)) for (const it of list) {
-    const inLabel = it.links.find(l => l.b.wordInLabel);
-    if (inLabel) text.push(badge(inLabel.b.word, name === 'middle' ? W / 2 : 0, it.y - 26));
     const y = it.y;
     // Left column: left-aligned (the D-pad's arrows line up); right column: right-aligned, its mirror;
     // the middle: centred.
     const tx = name === 'middle' ? W / 2 : name === 'left' ? leftX : rightX;
+    const inLabel = it.links.find(l => l.b.wordInLabel);
+    if (inLabel) {   // its blue word above the label, lined up with it
+      const bw = inLabel.b.word.length * 9 + 18;
+      text.push(badge(inLabel.b.word, name === 'middle' ? W / 2 : name === 'left' ? tx + bw / 2 : tx - bw / 2, it.y - 26));
+    }
     const anchor = name === 'middle' ? 'middle' : name === 'left' ? 'start' : 'end';
     text.push(`<text x="${tx.toFixed(0)}" y="${(y + 7).toFixed(0)}" text-anchor="${anchor}" class="tt">${esc(it.words[0])}</text>`);
     if (it.words[2]) {   // its icon, just before the words (their width estimated: about 9.6 px a letter)

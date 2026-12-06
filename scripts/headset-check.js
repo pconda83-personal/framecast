@@ -16,7 +16,7 @@
 // The report goes to the console and to headset-check.log beside launcher.log.
 const fs = require('fs');
 const path = require('path');
-const puppeteer = require('puppeteer-core');
+const { sleep, appLog: findLog, logSize, logSince, connect, findVRPage, playWhenSteady } = require('./playback-test/framecast');
 
 const args = process.argv.slice(2);
 const beta = args.includes('--beta');
@@ -28,28 +28,8 @@ const VIDEOS = links.length ? links : [
   'https://www.youtube.com/watch?v=vpMNkolKO40',
 ];
 
-const DATA = path.join(process.env.LOCALAPPDATA, beta ? 'Framecast-Beta' : 'Framecast');
-const sleep = ms => new Promise(r => setTimeout(r, ms));
 const report = [];
 const say = line => { console.log(line); report.push(line); };
-
-// The app's folder (where launcher.log is), from the setup it recorded.
-function appLog() {
-  try { return path.join(JSON.parse(fs.readFileSync(path.join(DATA, 'setup.json'), 'utf8')).dir, 'launcher.log'); }
-  catch { return null; }
-}
-const logSince = (file, from) => { try { return fs.readFileSync(file, 'utf8').slice(from); } catch { return ''; } };
-const logSize = file => { try { return fs.statSync(file).size; } catch { return 0; } };
-
-// The tab with VR running (the page script's session), waiting up to ms for one.
-async function findVRPage(browser, ms) {
-  for (const end = Date.now() + ms; Date.now() < end; await sleep(500)) {
-    for (const p of await browser.pages()) {
-      if (await p.evaluate(() => !!(window.__xrvp && window.__xrvp.session)).catch(() => false)) return p;
-    }
-  }
-  return null;
-}
 
 // One video, start to end. Returns the list of problems ([] = passed).
 async function checkVideo(home, url, log) {
@@ -61,7 +41,7 @@ async function checkVideo(home, url, log) {
   let page = await findVRPage(home.browser(), 30000);
   if (!page) return ['VR did not start within 30 s'];
   say(`  VR started after ${((Date.now() - t0) / 1000).toFixed(1)} s`);
-  await page.evaluate(() => { const v = window.__xrvp.vrActive && window.__xrvp.vrActive(); if (v) v.video.muted = true; });
+  await playWhenSteady(page, log, from);   // VR opens paused until you press play
 
   // Shown? Moving? Watched once a second for the whole time.
   const sample = () => page.evaluate(() => {
@@ -128,13 +108,9 @@ async function checkVideo(home, url, log) {
 }
 
 (async () => {
-  let port;
-  try { port = fs.readFileSync(path.join(DATA, 'profile', 'DevToolsActivePort'), 'utf8').split('\n')[0].trim(); }
-  catch { console.error(`Open Framecast${beta ? ' Beta' : ''} first (its window must be open).`); process.exit(2); }
-  const browser = await puppeteer.connect({ browserURL: 'http://127.0.0.1:' + port, defaultViewport: null })
-    .catch(() => { console.error(`Framecast${beta ? ' Beta' : ''} isn't running. Open it first.`); process.exit(2); });
+  const browser = await connect(beta);
   const [home] = await browser.pages();
-  const log = appLog();
+  const log = findLog(beta);
   say(`Headset check, ${new Date().toISOString()}, Framecast${beta ? ' Beta' : ''}, ${seconds} s a video`);
   if (!(await home.evaluate(() => navigator.xr.isSessionSupported('immersive-vr')).catch(() => false))) {
     say('FAIL: Chrome sees no headset. Start SteamVR and wake the Steam Frame.');

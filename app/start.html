@@ -103,6 +103,7 @@
   .steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
   ol { margin: 6px 0 0; padding-left: 20px; } li { margin: 6px 0; }
   table { border-collapse: collapse; } td { padding: 5px 16px 5px 0; vertical-align: top; }
+  .adultfilter { margin: 0 0 14px; }   /* All / 18+ only: Top likes and History, while adult sites are on */
   .seg button { margin-right: 6px; } .seg button.on { background: var(--acc); color: #fff; }
 </style>
 <script src="vr-videos.js"></script>
@@ -135,7 +136,7 @@
       <svg class="i" viewBox="0 0 24 24"><path d="M17 11a6 6 0 1 1-12 0a6 6 0 1 1 12 0M15.5 15.5 20 20"/></svg>
       <input id="url" type="text" placeholder="Paste a video link or type a site, e.g. youtube.com" autofocus>
       <button type="button" id="paste" class="btn alt" title="Put the link you copied on this PC in the box">Paste</button>
-      <button class="btn" title="Open it and play it in VR">Cast</button>
+      <button class="btn" title="Open it and cast it in VR">Cast</button>
     </form>
     <p id="pmsg" class="pmsg"></p>
 
@@ -198,10 +199,10 @@
 
   <section id="sites" hidden><h1>Sites</h1><p class="sub">Places with VR video that play well in your headset</p><div id="vrsites"></div><div id="adultsites"></div></section>
   <section id="recommended" hidden><h1>Recommended</h1><p class="sub">The sharpest VR videos we know (8K uploads)</p><div id="vrrec"></div></section>
-  <section id="top" hidden><h1>Top likes</h1><p class="sub">What Framecast viewers like most. Press 👍 on a video to add yours.</p><div id="vrtop"></div></section>
+  <section id="top" hidden><h1>Top likes</h1><p class="sub">What Framecast viewers like most. Press 👍 on a video to add yours.</p><div class="seg adultfilter" hidden><button type="button" class="alt" data-only18="0">All</button><button type="button" class="alt" data-only18="1">18+ only</button></div><div id="vrtop"></div></section>
   <section id="favs" hidden><h1>Favourites</h1><p class="sub">Tap the heart on any site or video. Kept on this PC.</p><div class="grid" id="favlist"></div></section>
   <section id="history" hidden><h1>History</h1><p class="sub">Videos you played in VR, newest first. Kept on this PC.</p>
-    <div><button type="button" class="alt" id="clearhistory">Clear history</button></div><div class="grid" id="histlist"></div></section>
+    <div><button type="button" class="alt" id="clearhistory">Clear history</button></div><div class="seg adultfilter" hidden><button type="button" class="alt" data-only18="0">All</button><button type="button" class="alt" data-only18="1">18+ only</button></div><div class="grid" id="histlist"></div></section>
 
   <section id="start" hidden>
     <h1>Get started</h1><p class="sub">Set it up once, then watch any web video in VR in two clicks</p>
@@ -211,11 +212,11 @@
       <li>Add the browser button (Home → Add the browser button) and pin it next to the address bar</li></ol></div>
     <div class="steps">
       <div class="card glass"><b>2 · Start at your PC</b><ol>
-        <li>Start SteamVR (or turn on your Steam Frame)</li><li>Play the video in Chrome, on any site</li>
+        <li>Turn on your Steam Frame (Framecast starts SteamVR if it isn’t running)</li><li>Play the video in Chrome, on any site</li>
         <li>Click the Framecast button in Chrome's toolbar</li><li>Put on your headset: the video is waiting around you</li></ol></div>
       <div class="card glass"><b>… or start in the headset</b><ol>
         <li>Open SteamVR's Desktop view</li><li>Find the video in Chrome or here (Sites, Recommended, Favourites)</li>
-        <li>Press Play in VR, or the Framecast button in Chrome</li><li>The video opens around you</li></ol></div>
+        <li>Press Cast in VR, or the Framecast button in Chrome</li><li>The video opens around you</li></ol></div>
     </div>
     <div class="card glass"><b>Framecast only links to videos</b><span class="muted">Every video belongs to its owner and the site that hosts it.
       Framecast doesn't host, copy or download anything: it opens the site's own page and shows it in VR, so the site's rules, ads and sign-ins still apply.</span></div>
@@ -245,7 +246,7 @@
       <tr><td>Right stick</td><td>Turn and tilt the view (180° / 360°)</td></tr>
       <tr><td>Click right stick</td><td>Face the front of the video again</td></tr>
       <tr><td>Hold trigger or grip + move</td><td>Grab the picture and drag it</td></tr></table></div>
-    <div class="card glass"><b>Good to know</b><span class="muted">SteamVR starts by itself when you press Play in VR.
+    <div class="card glass"><b>Good to know</b><span class="muted">SteamVR starts by itself when you press Cast in VR.
       Protected videos (Netflix, Disney+ and similar) can't be shown in VR. On YouTube, set Quality to the highest number first (2160p = 4K, 4320p = 8K).</span></div>
     <div class="card glass"><b>Something not working?</b><span class="muted">Opens a GitHub issue in your Chrome; the newest error the app noticed is filled in.</span>
       <div style="margin-top:10px"><button type="button" id="reportproblem">Report a problem</button></div></div>
@@ -305,7 +306,7 @@
   applyTheme();
 
   // Cast: opening an address typed or pasted at the top. With Go straight to VR on (the default), the app
-  // opens it and starts VR by itself, as a tile does: no Play in VR to press. (A site's home page has
+  // opens it and starts VR by itself, as a tile does: no Cast in VR to press. (A site's home page has
   // no video to start, so it just opens.)
   const open = u => {
     u = (u || '').trim();
@@ -394,7 +395,9 @@
     a.addEventListener('click', e => {
       if (!app) return;
       app('queue', { urls: list, at: list.indexOf(url) });
-      if (prefs.straight) { e.preventDefault(); app('play', url); }   // Go straight to VR
+      // Go straight to VR is for videos. A site opens as a page, with the Framecast panel, so you can
+      // find a video on it and press Cast in VR (starting VR on a site's home page can't work).
+      if (prefs.straight && !isSite) { e.preventDefault(); app('play', url); }   // isSite: below
     });
     const yt = (url.match(/[?&]v=([\w-]{11})/) || [])[1];
     const thumb = document.createElement('div');
@@ -415,7 +418,8 @@
     heart.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); toggleFav(name, url); });
     a.append(thumb, title, sub, heart);
     // Like (👍) on a video, the same as Like in VR: counted in Most liked when Share my likes is on.
-    // Not on a site (the Sites list, or one you marked 18+): only videos are liked.
+    // Not on a site (the Sites list, or one you marked 18+): only videos are liked. A site also never
+    // goes straight to VR (the click above).
     const isSite = mark || (typeof VR_SITES !== 'undefined' && VR_SITES.some(g => g.items.some(([, s]) => s === url)));
     if (app && !isSite) {
       const like = Object.assign(document.createElement('button'), { className: 'heart likebtn' + (isLiked(url) ? ' on' : ''), innerHTML: iconSvg('like', isLiked(url)),
@@ -457,10 +461,17 @@
     // Most liked, from the counter (app/likes.js): 18+ videos come only while adult sites are on,
     // in their own row with a badge.
     const liked18 = mostLiked.filter(v => v.adult), likedAll = mostLiked.filter(v => !v.adult);
-    fillGroups('vrrec', VR_TOP);
-    fillGroups('vrtop', [...(likedAll.length ? [{ group: 'Most liked', items: likedAll.map(v => [v.title, v.url]) }] : []),
-      ...(adultState.unlocked && liked18.length ? [{ group: 'Most liked · 18+', items: liked18.map(v => [v.title, v.url]), adult: true }] : [])]);
-    if (!$('vrtop').children.length) $('vrtop').append(Object.assign(document.createElement('p'), { className: 'muted', textContent: 'No likes yet. Press 👍 on a video you enjoy.' }));
+    // All / 18+ only (Top likes and History): shown only while adult sites are on; All at every start.
+    const only18 = adultState.unlocked && adultOnly;
+    for (const f of document.querySelectorAll('.adultfilter')) {
+      f.hidden = !adultState.unlocked;
+      for (const b of f.children) b.classList.toggle('on', (b.dataset.only18 === '1') === only18);
+    }
+    const group18 = adultState.unlocked && liked18.length ? [{ group: 'Most liked · 18+', items: liked18.map(v => [v.title, v.url]), adult: true }] : [];
+    // Recommended for adults: what Framecast viewers liked most (there's no hand-picked 18+ list)
+    fillGroups('vrrec', [...VR_TOP, ...group18.map(g => ({ ...g, group: '18+ · most liked by viewers' }))]);
+    fillGroups('vrtop', [...(likedAll.length && !only18 ? [{ group: 'Most liked', items: likedAll.map(v => [v.title, v.url]) }] : []), ...group18]);
+    if (!$('vrtop').children.length) $('vrtop').append(Object.assign(document.createElement('p'), { className: 'muted', textContent: only18 ? 'No 18+ likes yet.' : 'No likes yet. Press 👍 on a video you enjoy.' }));
     $('adultsites').textContent = '';
     if (adultState.unlocked && adultState.sites.length) {   // the 18+ group: under Sites only
       const urls = adultState.sites.map(x => x.url), g = document.createElement('div');
@@ -468,9 +479,9 @@
       $('adultsites').append(Object.assign(document.createElement('p'), { className: 'group', textContent: '18+' }), g);
     }
     const myFavs = favList.filter(f => adultState.unlocked || !isAdult(f.url));   // adult favourites only when unlocked
-    const seen = historyList.filter(h => adultState.unlocked || !isAdult(h.url)).reverse();
+    const seen = historyList.filter(h => (adultState.unlocked || !isAdult(h.url)) && (!only18 || isAdult(h.url))).reverse();
     // Home: Continue watching (newest 4, only when there are any), 6 sites, 3 recommended, 3 most liked (when there are any)
-    const cont = seen.filter(h => !isAdult(h.url)).slice(0, 4);
+    const cont = historyList.filter(h => !isAdult(h.url)).reverse().slice(0, 4);   // never 18+, whatever the filter
     $('contshelf').hidden = !cont.length;
     $('homecont').replaceChildren(...cont.map(h => tile(h.name, h.url, cont.map(x => x.url))));
     const sites = VR_SITES.flatMap(g => g.items), hosts = sites.map(([, u]) => hostOf(u));
@@ -482,12 +493,14 @@
     const recent = recentlyLiked.filter(v => !v.adult).slice(0, 3).map(v => [v.title, v.url]);
     $('recentshelf').hidden = !recent.length;
     $('homerecent').replaceChildren(...tiles(recent));
-    $('histlist').replaceChildren(...seen.map(h => tile(h.name, h.url, seen.map(x => x.url))));
+    $('histlist').replaceChildren(...(seen.length || !only18 ? seen.map(h => tile(h.name, h.url, seen.map(x => x.url))) : [Object.assign(document.createElement('p'), { className: 'muted', textContent: 'No 18+ videos in your history.' })]));
     $('favlist').replaceChildren(...(myFavs.length ? myFavs.map(f => tile(f.name, f.url, myFavs.map(x => x.url))) : [Object.assign(document.createElement('p'), { className: 'muted', textContent: 'Nothing here yet.' })]));
   }
 
   // ---------- Adult (18+) sites (app/library.js keeps the settings, PIN and marks) ----------
   let adultState = { on: false, hasPin: false, unlocked: false, sites: [] };
+  let adultOnly = false;   // the All / 18+ only filter: never remembered, so 18+ never shows by default
+  for (const b of document.querySelectorAll('.adultfilter button')) b.addEventListener('click', () => { adultOnly = b.dataset.only18 === '1'; renderAll(); });
   const hostOf = u => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return ''; } };
   // Our own lists are checked by hand: a detected label doesn't hide them, only your own mark does.
   const CURATED = new Set([...VR_SITES, ...VR_TOP].flatMap(g => g.items).map(([, u]) => hostOf(u)));
@@ -498,6 +511,7 @@
   async function loadAdult() {
     const got = app && await app('adult');
     if (got && Array.isArray(got.sites)) adultState = got;
+    if (!adultState.unlocked) adultOnly = false;   // adult sites off: the filter goes back to All
     $('adultoff').classList.toggle('on', !adultState.on); $('adulton').classList.toggle('on', adultState.on);
     $('pinrow').hidden = !adultState.on;
     $('pinline').textContent = 'They\'re hidden each time the app starts. Turning them on asks for your PIN.';
@@ -682,7 +696,7 @@
     v.addEventListener('loadedmetadata', () => {
       if (t > 0 && t < v.duration) v.currentTime = t;
       say(`Playing the site's video file directly: ${v.videoWidth}×${v.videoHeight}` +
-        (t > 0 ? `, from ${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}` : '') + '. Press Play in VR (top right).');
+        (t > 0 ? `, from ${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}` : '') + '. Press Cast in VR (top right).');
       v.play().catch(() => {});
     }, { once: true });
     v.addEventListener('error', () => {

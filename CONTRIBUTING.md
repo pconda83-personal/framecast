@@ -27,7 +27,7 @@ To try changes without a headset you only need Chrome; the VR part needs SteamVR
 | How a video's format is guessed | `page/formats.js` |
 | What the VR menu shows or does | `page/vr-menu.js` (drawing) and `page/vr-session.js` (what buttons do) |
 | Controller buttons and sticks | `page/vr-session.js` |
-| The Play in VR panel on pages | `page/panel.js` |
+| The Cast in VR panel on pages | `page/panel.js` |
 | The app home page | `app/start.html`, site lists in `app/vr-videos.js` |
 | An app button (home, back to Chrome…) | `app/actions.js` |
 | What the extension sends | `extension/background.js` |
@@ -79,13 +79,13 @@ npm run lint
 
 - `npm test` runs everything in `tests/` with Node's own test runner (no extra tools). The `*.browser.test.js`
   files open a hidden Chrome to check the page script: format guessing, the VR menu, drawing the video, the
-  Play in VR panel and the home page. They are skipped if Chrome isn't installed.
+  Cast in VR panel and the home page. They are skipped if Chrome isn't installed.
 - `tests/e2e.test.js` runs **the real app and the real extension together**: it serves a video page, presses
   the extension's button, and follows that click through both logs until the app opens the video (and, with
   "Open in app first", the website). The app runs hidden, on a test port, with a temporary data folder, so a
   Framecast you have open is left alone. If it fails, its message says which step didn't happen.
 - **Every button is tested.** `tests/home-buttons.browser.test.js` (App home), `tests/page.browser.test.js`
-  (the Play in VR panel) and `tests/card.browser.test.js` (the extension's card) click each button and check
+  (the Cast in VR panel) and `tests/card.browser.test.js` (the extension's card) click each button and check
   what it does; `tests/actions-log.test.js` checks each app action is written to `launcher.log`. Add a button
   without a test and the test run fails, naming it: add a line for it in that file.
 - `npm run lint` checks the code for mistakes (ESLint, `eslint.config.js`). The page script is checked joined

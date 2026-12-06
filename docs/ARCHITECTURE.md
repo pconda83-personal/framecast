@@ -4,7 +4,7 @@ Framecast plays web videos in a VR headset (SteamVR on Windows). It has two halv
 
 - **The Chrome extension** (`extension/`): a button in your own Chrome that sends the video you are watching.
 - **The app** (`launcher.js`, `app/`, `page/`): a Windows program that opens its own Chrome window,
-  adds a "Play in VR" panel to every page, and shows the video in the headset through **WebXR**
+  adds a "Cast in VR" panel to every page, and shows the video in the headset through **WebXR**
   (the browser's built-in VR support), which SteamVR displays.
 
 There is no server of our own (only the small like counter) and no build step: plain JavaScript, run by Node.js, and a Chrome driven with
@@ -110,7 +110,7 @@ flowchart LR
 4. **The app opens it** in its own Chrome window (`app/browser.js`, `openRequest`): a video file plays on the app
    home page (`app/start.html`); a web page opens as it is.
 5. **The page script finds the video and starts VR** (`page/`): it works out the format (flat, 3D, 180°, 360°),
-   and the app presses Play in VR for you once the video is ready (`autoStartVR`), because Chrome only starts VR
+   and the app presses Cast in VR for you once the video is ready (`autoStartVR`), because Chrome only starts VR
    after a real click or key press.
 6. **In the headset** (`page/vr-session.js`): the video is drawn every frame by WebGL (`page/renderer.js`) as a
    screen or a sphere; the controllers point at a menu drawn on a canvas (`page/vr-menu.js`).
@@ -161,7 +161,7 @@ flowchart LR
 | `page/recover.js` | When the site's player dies in VR (YouTube's "Something went wrong"), opens the page again at that moment and restarts VR (the `reopen` action) |
 | `page/steady.js` | The video waits, paused, until VR runs smoothly, so the start doesn't flicker |
 | `page/vr-session.js` | Starting VR, controllers, the frame loop |
-| `page/panel.js` | The Play in VR panel on the page, and site helpers (robot checks, embedded players) |
+| `page/panel.js` | The Cast in VR panel on the page, and site helpers (robot checks, embedded players) |
 | `extension/` | The Chrome extension (Manifest V3): `card.js` is the glass card it puts on the page when you click it (see `extension/README.md`), `look.js` works out a video's format from its picture (shared with the app's page script), `background.js` finds and sends the video, `launch.html` is the fallback tab, `back.html` brings a page back from the app when it needs your own Chrome, `channel.js` says which app to talk to |
 | `cloud/likes/` | The anonymous like counter (a Cloudflare Worker); not part of the app download |
 | `design/brand/` | The logo; `scripts/make-icons.js` makes every icon from it |

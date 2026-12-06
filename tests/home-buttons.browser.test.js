@@ -24,10 +24,10 @@ test.after(async () => { if (browser) await browser.close(); });
 
 // The pretend app: records every call, and answers like the real one (app/actions.js) so the page
 // shows everything: a newer version, an error to report, adult sites on with a PIN (or off: adultOff).
-function pretendApp({ adultOff = false, history = [], straight = false, mostliked = [], unlocked = false, likes = [], favs = [] } = {}) {
+function pretendApp({ adultOff = false, history = [], straight = false, mostliked = [], unlocked = false, likes = [], favs = [], sites = [] } = {}) {
   window.calls = [];
   const answers = {
-    settings: { straight }, adult: adultOff ? { on: false, hasPin: false, sites: [] } : { on: true, unlocked, hasPin: true, sites: [] },
+    settings: { straight }, adult: adultOff ? { on: false, hasPin: false, sites: [] } : { on: true, unlocked, hasPin: true, sites },
     update: { current: '1.1.0', channel: 'beta', checks: true, enabled: true, latest: { version: '1.2.0', url: 'https://github.com/o/r/releases/tag/v1.2.0', beta: false } },
     errors: [{ fp: 'f1', where: 'page', message: 'something broke', count: 1, last: '' }],
     extsetup: 'C:\\Framecast\\extension', copyreport: 'ok', favs, history, likes, mostliked, recentliked: [], thumbs: {},
@@ -184,12 +184,22 @@ test('App home uses the same Like and heart shapes as the VR player', () => {
   }
 });
 
-test('with Go straight to VR on, Cast starts the video in VR: no Play in VR to press', { skip }, async () => {
+test('with Go straight to VR on, Cast starts the video in VR: no Cast in VR to press', { skip }, async () => {
   const page = await openHome('', { straight: true });
   await clickId(page, 'paste');
   const calls = await callsAfter(page, () => page.evaluate(() => document.querySelector('#f .btn:not(.alt)').click()));
   assert.deepEqual(calls.find(c => c[0] === 'play'), ['play', 'https://example.com/watch?v=1']);
   assert.ok(page.url().startsWith('file:'), 'the app opens it, not this page');
+  await page.close();
+});
+
+test('with Go straight to VR on, a site opens as a page (panel, no auto VR); a video still plays in VR', { skip }, async () => {
+  const page = await openHome('', { straight: true });
+  await page.evaluate(() => document.addEventListener('click', e => e.preventDefault()));   // stay on this page
+  const site = await callsAfter(page, () => page.evaluate(() => document.querySelector('#vrsites .tile').click()));
+  assert.ok(!site.some(c => c[0] === 'play'), 'a site is not played: ' + JSON.stringify(site));
+  const video = await callsAfter(page, () => page.evaluate(() => document.querySelector('#vrrec .tile').click()));
+  assert.ok(video.some(c => c[0] === 'play'), 'a video goes straight to VR');
   await page.close();
 });
 
@@ -230,5 +240,36 @@ test('Most liked: 18+ videos have their own row with an 18+ badge, only while ad
   got = await look(page);
   assert.ok(!got.groups.includes('Most liked · 18+'), 'off: no 18+ row');
   assert.deepEqual(got.badges, []);
+  await page.close();
+});
+
+test('All / 18+ only: in Top likes and History while adult sites are on; Continue watching stays clean', { skip }, async () => {
+  const beach = { name: 'Beach', url: 'https://www.youtube.com/watch?v=ioVU8ZIrVl4' }, grown = { name: 'Grown-up', url: 'https://vrporn.com/v/1' };
+  const opts = { history: [beach, grown], sites: [{ host: 'vrporn.com', how: 'marked', name: 'VR', url: 'https://vrporn.com/' }],
+    mostliked: [{ title: 'Beach', url: beach.url, count: 3, adult: false }, { title: 'Grown-up', url: grown.url, count: 9, adult: true }] };
+  const look = page => page.evaluate(() => ({
+    filters: [...document.querySelectorAll('.adultfilter')].map(f => !f.hidden),
+    history: [...document.querySelectorAll('#histlist b')].map(b => b.textContent),
+    top: [...document.querySelectorAll('#vrtop .group')].map(g => g.textContent),
+    rec: [...document.querySelectorAll('#vrrec .group')].map(g => g.textContent),
+    cont: [...document.querySelectorAll('#homecont b')].map(b => b.textContent) }));
+
+  let page = await openHome('', { ...opts, unlocked: true });
+  let got = await look(page);
+  assert.deepEqual(got.filters, [true, true], 'shown on Top likes and History');
+  assert.deepEqual(got.history.sort(), ['Beach', 'Grown-up'], 'All: everything');
+  assert.ok(got.rec.includes('18+ · most liked by viewers'), 'Recommended has the 18+ row');
+  await page.evaluate(() => document.querySelector('#history .adultfilter [data-only18="1"]').click());
+  got = await look(page);
+  assert.deepEqual(got.history, ['Grown-up'], '18+ only: History');
+  assert.deepEqual(got.top, ['Most liked · 18+'], '18+ only: Top likes');
+  assert.deepEqual(got.cont, ['Beach'], 'Continue watching never shows 18+');
+  await page.close();
+
+  page = await openHome('', { ...opts, unlocked: false });
+  got = await look(page);
+  assert.deepEqual(got.filters, [false, false], 'adult sites off: no filter');
+  assert.deepEqual(got.history, ['Beach']);
+  assert.ok(!got.rec.includes('18+ · most liked by viewers'));
   await page.close();
 });

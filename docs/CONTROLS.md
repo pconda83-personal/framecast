@@ -1,7 +1,7 @@
 # VR controls (agreed 2026-12-05, built in Beta 38)
 
 Framecast ships these default controls. Anyone can change them in
-**SteamVR → Settings → Controllers → Manage Controller Bindings → Framecast** (X, Y, Menu, View, D-pad:
+**SteamVR → Settings → Controllers → Manage Controller Bindings → Framecast** (X, Y, Menu, bumpers, D-pad:
 read by the app's helper, `app/buttons.js`) and **→ Google Chrome** (A, B, sticks, trigger, grip: Chrome passes those to the page).
 
 ## Rules
@@ -28,6 +28,7 @@ That's all: other buttons reach Framecast only if they're bound to one of these 
 | Stick ↑↓ | Stick | Volume |
 | Stick click | Stick | Reset: face front, normal size and tilt |
 | Trigger | Trigger | Point and click; with the menu hidden, show it |
+| Bumper | Bumper | Background passthrough: your room behind the video, or none (as Room in More). The first time in a video that started without it, VR restarts see-through (a blink) |
 | Grip (hold and move) | Grip | Drag: look around, or move the screen |
 
 ### Left hand (works out of the box)
@@ -37,6 +38,7 @@ That's all: other buttons reach Framecast only if they're bound to one of these 
 | Stick ←→ | Stick | Rotate the video 90° left / right (for phone videos filmed sideways). Remembered per video; the screen keeps a sensible size; reset doesn't undo it |
 | Stick ↑↓ | Stick | Larger / smaller screen (zoom, in 180° / 360°) |
 | Stick click | Stick | Reset (same as right) |
+| Bumper | Bumper | Full passthrough: the video hides and you see only your room; again: the video is back (as Passthrough in More) |
 | Trigger, grip | Trigger, grip | Same as right |
 
 ### Empty by default: bind in SteamVR to use
@@ -81,7 +83,13 @@ SteamVR → Settings → Controllers → Manage Controller Bindings → Google C
 | Y | Left lower button (B/Y) |
 | Menu ☰ | Right touchpad press |
 
-View ⧉ switches the labels on the controllers on and off.
+The labels on the controllers: the tag icon at the top of the player (blue when on), or More → Labels on controllers. View ⧉ is SteamVR's own passthrough and Framecast leaves it alone: in a headset test (Beta 43) a ⧉ bound to Framecast still ended VR, because SteamVR acted on it too (2026-12-05).
+After ⧉, Framecast recovers: if SteamVR hands the view back, Framecast shows its
+own ("Back in Framecast"); if SteamVR ended VR, the app starts VR again on the same video, every time (it gives up after
+3 restarts in a minute). The log says which (`VR back from SteamVR`, `VR ended without you leaving`).
+
+VR opens paused, with the menu showing: press A or ▶ to play. After a restart (Passthrough, or ⧉)
+a video that was playing plays on.
 
 ## Headset experiment (2026-12-05): a helper app reads the extra buttons
 
@@ -101,5 +109,5 @@ So the plan changes:
 Every Frame button except Steam reaches Framecast through the helper, so these work out of the box:
 - **X** 👍 like, **Y** ♡ favourite, **D-pad** (← start again / twice: previous, → next, ↑↓ format).
 - **Menu ☰** (right): show / hide the menu; hold: the Leave VR menu (same as B).
-- **View ⧉** (left): the labels on the controllers, on / off (also in More).
-- **Bumpers:** not used yet.
+- **View ⧉** (left): the labels on the controllers, on / off (also in More). *Changed 2026-12-05: ⧉ is SteamVR's (it ended VR even when bound to Framecast); labels only in More.*
+- **Bumpers:** *since 2026-12-05:* left: full passthrough (the video hidden); right: background passthrough (your room behind the video).

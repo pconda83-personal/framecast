@@ -65,7 +65,7 @@ test('SteamVR files: actions, Frame default bindings and the app manifest agree'
   const by = Object.fromEntries(binds.bindings['/actions/player'].sources.map(s => [s.inputs.click.output.split('/').pop(), s.path]));
   assert.deepEqual(by, {
     like: '/user/hand/right/input/x', favourite: '/user/hand/right/input/y', menu: '/user/hand/right/input/menu',
-    help: '/user/hand/left/input/view', restart: '/user/hand/left/input/dpad_left', next: '/user/hand/left/input/dpad_right',
+    passthrough: '/user/hand/right/input/bumper', fullpassthrough: '/user/hand/left/input/bumper', restart: '/user/hand/left/input/dpad_left', next: '/user/hand/left/input/dpad_right',
     formatnext: '/user/hand/left/input/dpad_up', formatprev: '/user/hand/left/input/dpad_down',
   });
 });

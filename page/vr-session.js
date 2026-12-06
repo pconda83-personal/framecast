@@ -6,7 +6,7 @@
   // Problems that are not bugs (no headset, a site that blocks VR) are marked expected and skipped.
   const vreport = (where, e) => { try { if (e && !e.expected && window.__xrvpError) window.__xrvpError(where, { name: e.name, message: e.message, stack: e.stack }); } catch {} };
   const expected = message => Object.assign(new Error(message), { expected: true });
-  // You pressed Play in VR and the player didn't load. Always kept, bug or not (SteamVR not ready,
+  // You pressed Cast in VR and the player didn't load. Always kept, bug or not (SteamVR not ready,
   // SteamVR took the view), so the error log shows how often VR fails to load and why.
   const vfail = e => vreport("VR didn't load", { name: e.name, message: e.message, stack: e.stack });
 
@@ -20,15 +20,34 @@
     }
   }
 
+  // VR ended without you leaving: SteamVR took it. On the Steam Frame every ⧉ press does (its own
+  // passthrough, going on and going off), so VR starts again each time, and the second ⧉ brings the
+  // video back. Not a fourth time within a minute: then something is wrong, and the page's Cast in VR
+  // is there to start again.
+  let lost = [];   // when SteamVR ended VR, in the last minute
+  function recoverVR() {
+    const now = performance.now();
+    lost = lost.filter(t => now - t < 60000);
+    if (lost.length >= 3) return vlog('VR ended without you leaving, 4 times in a minute: not starting it again');
+    lost.push(now);
+    vlog('VR ended without you leaving (SteamVR took it): starting it again');
+    sessionStorage.setItem('xrvpResume', '1');   // you were watching: keep playing (see enterVR)
+    askApp('vrrestart');
+  }
+
   async function enterVR(video, modeId) {
     if (active) return;
     sampleLooks(video);
-    vlog('Play in VR clicked; mode', modeId, 'video', video.videoWidth + 'x' + video.videoHeight);
+    vlog('Cast in VR clicked; mode', modeId, 'video', video.videoWidth + 'x' + video.videoHeight);
     if (!navigator.xr) throw new Error('WebXR is not available in this browser.');
     // SteamVR just started, or the headset was asleep: Chrome says "no headset" for a few seconds.
     // Wait up to 4 s for it (Chrome only lets VR start within a few seconds of your click).
-    if (!(await waitForHeadset(4000)))
-      throw expected("SteamVR isn't ready. Start SteamVR and put on the headset (it may be asleep), then press Play in VR again.");
+    if (!(await waitForHeadset(4000))) {
+      const steam = await askApp('startsteamvr');   // the app starts SteamVR if it's off
+      if (steam === 'missing') throw expected("SteamVR isn't installed. Install it from Steam (it's free), then press Cast in VR again.");
+      if (steam === 'started' || steam === 'starting') throw expected('Starting SteamVR. Put on the headset, wait until SteamVR shows, then press Cast in VR again.');
+      throw expected("SteamVR isn't ready. Start SteamVR and put on the headset (it may be asleep), then press Cast in VR again.");
+    }
 
     // A session left over from an earlier failed start would block a new one.
     if (window.__xrvp.session) { try { await window.__xrvp.session.end(); } catch {} window.__xrvp.session = null; }
@@ -52,6 +71,10 @@
     }
     if (!session) session = await navigator.xr.requestSession('immersive-vr');
     window.__xrvp.session = session;
+    // Every end Framecast asks for goes through here, so an end that didn't is SteamVR's (see recoverVR).
+    let endedByUs = false;
+    const chromeEnd = session.end.bind(session);
+    session.end = () => { endedByUs = true; return chromeEnd(); };
     if (window.__xrvp.hideStarting) window.__xrvp.hideStarting();   // VR is on: the Starting VR cover can go
     session.addEventListener('end', () => { if (window.__xrvp.session === session) window.__xrvp.session = null; });
     const canSee = session.environmentBlendMode === 'alpha-blend' || session.environmentBlendMode === 'additive';
@@ -61,12 +84,15 @@
     let quality = null;   // set below (keepBestQuality); the log tells it each second how VR is keeping up
     const vrlog = makeVRLog(session, video, {
       onProblem: () => {
-        st.error = expected("SteamVR didn't show the video. Restart SteamVR, then press Play in VR again.");
+        st.error = expected("SteamVR didn't show the video. Restart SteamVR, then press Cast in VR again.");
         vfail(st.error);
         session.end().catch(() => {});
         askApp('dashboard');
       },
       onSecond: s => quality && quality.second(s),
+      // SteamVR covered the player (its passthrough on ⧉, its menu) and handed the view back: close
+      // whatever of SteamVR's may still be in front, and show the menu so you can see you're back.
+      onBack: () => { vlog('VR back from SteamVR: showing our menu'); showMenu(null); flash('Back in Framecast', 2000); },
     });
     let gl, ref, r;
     try {
@@ -162,16 +188,23 @@
       holds: {},   // B / ☰ held down: { at, warned, fired } (hold = Leave VR)
       sticks: {},  // each stick direction's repeat state (page/controls.js stickRepeat)
       toast: null, // the press message while the menu is hidden: { words, until, at }
+      bumperAt: -Infinity,   // when a bumper was last pressed (Chrome's click that comes with it is ignored)
     };
     const ui = { notice: null };
     active = { session, video, auto: true, modeId: () => mode.id, setMode: id => { mode = modeById(id); st.menuDirty = true; } };
     if (window.__xrvpApp) window.__xrvpApp('vrstarted', mode.id).catch(() => {});   // counted for Help improve Framecast (app/usage.js)
-    // The video waits, paused and not drawn, until VR runs smoothly (page/steady.js), then plays.
-    // Play in VR means play, so it plays then even if it was paused before.
+    // The video waits, paused and not drawn, until VR runs smoothly (page/steady.js). Then it shows,
+    // still paused, with the menu: you press A or ▶ when you're ready, and by then it has loaded (it
+    // starting by itself, while still loading, stuttered). After VR restarted on its own (Room or
+    // Passthrough, or SteamVR taking it) you were watching, so it plays on.
+    const resume = sessionStorage.getItem('xrvpResume') === '1';
+    sessionStorage.removeItem('xrvpResume');
+    const wasPlaying = !video.paused;
     video.pause();
     const steady = makeSteadyStart(() => session.visibilityState === 'visible', ms => {
-      vlog('VR steady after', Math.round(ms), 'ms: playing');
-      video.play().catch(() => {});
+      if (resume && wasPlaying) { vlog('VR steady after', Math.round(ms), 'ms: playing on'); video.play().catch(() => {}); return; }
+      vlog('VR steady after', Math.round(ms), 'ms: paused until you press play');
+      showMenu(null); flash('Press A or ▶ to play', 6000);
     });
 
     // Copy the video's picture only when it has a new frame. The headset draws 90 times a second and
@@ -281,8 +314,15 @@
       else if (id === 'subs') captions.toggle();             // the site's own subtitles switch
       else if (id === 'slower' || id === 'faster') video.playbackRate = Math.min(2, Math.max(0.5, video.playbackRate + (id === 'faster' ? 0.25 : -0.25)));
       else if (id === 'labels') { labelsOn = !labelsOn; localStorage.setItem('xrvpLabels', labelsOn ? '1' : '0'); say(labelsOn ? 'Labels on' : 'Labels off'); }
-      else if (id === 'room' && canSee) { view.room = !view.room; localStorage.setItem('xrvpRoom', view.room ? '1' : '0'); }
-      else if (id === 'see' && canSee) view.see = !view.see;
+      else if (id === 'room' && canSee) {   // background passthrough: your room behind the video (right bumper, or Room in More)
+        view.room = !view.room; localStorage.setItem('xrvpRoom', view.room ? '1' : '0');
+        if (quiet) say(view.room ? 'Background passthrough on' : 'Background passthrough off');
+      }
+      else if (id === 'see' && canSee) {   // full passthrough: the video hidden (left bumper, or Passthrough in More)
+        view.see = !view.see;
+        if (quiet) say(view.see ? 'Full passthrough: video hidden' : 'Video back');
+      }
+      else if ((id === 'room' || id === 'see') && quiet && !canSwitch) say("Passthrough isn't available on this headset");   // the bumpers
       // In plain VR: restart VR see-through, with Room or Passthrough on (pressing a VR button counts
       // as a click, so Chrome lets VR start again). The video carries on from where it is.
       else if ((id === 'room' || id === 'see') && canSwitch) {
@@ -334,6 +374,10 @@
 
     session.addEventListener('select', e => {
       if (wasDrag(e)) return;                               // that was a drag, not a click
+      // Chrome also counts a bumper press as a click (seen on the Steam Frame): the helper's bumper
+      // press came just before, so this one isn't the trigger. Without this, each bumper press
+      // also showed or hid the menu.
+      if (performance.now() - st.bumperAt < BUMPER_CLICK_MS) return vlog('click ignored: bumper');
       const held = st.hold && st.hold.src === e.inputSource && st.hold.opened;
       st.hold = null;
       if (held) return;                                     // the long press already opened the list
@@ -394,8 +438,11 @@
         const toYou = nrm([head.x - mid[0], head.y - mid[1], head.z - mid[2]]);
         const right = nrm(cross([0, 1, 0], toYou)), up = cross(toYou, right);
         const side = hand === 'right' ? 1 : -1;
+        // Each button's label row, so no two lines cross (page/vr-menu.js labelRows).
+        const flat = q => [0, 1, 2].reduce((t, j) => [t[0] + (q[j] - mid[j]) * right[j] * side, t[1] + (q[j] - mid[j]) * up[j]], [0, 0]);   // [toward the column, up]
+        const rowOf = labelRows(points.map(flat), LABEL_GAP_M, LABEL_ROW_M);
         items.forEach((c, i) => {
-          const k = ((items.length - 1) / 2 - i) * LABEL_ROW_M;
+          const k = rowOf[i];
           const edge = [0, 1, 2].map(j => mid[j] + right[j] * side * LABEL_GAP_M + up[j] * k);   // where the line meets the label
           const key = hand + ' ' + c.key;
           let tex = callouts.get(key);
@@ -434,6 +481,7 @@
     // The extra buttons, from the app's helper (app/buttons.js): action name, pressed or let go.
     window.__xrvp.onButton = (action, down) => {
       if (!active) return;
+      if (action === 'passthrough' || action === 'fullpassthrough') st.bumperAt = performance.now();   // see the click handler
       const id = HELPER_ACTIONS[action];
       if (!id) return vlog('control: unknown button action', action);
       if (id === 'menuhold') return holdButton('☰', down, performance.now());
@@ -631,7 +679,9 @@
         if (lose) lose.loseContext();
         resolve(st.error);
         // Room / Passthrough pressed in plain VR: start again, see-through (enterVR reads the flag).
+        if (st.restart) sessionStorage.setItem('xrvpResume', '1');   // you were watching: keep playing
         if (st.restart) setTimeout(() => enterVR(video, mode.id).catch(e => { vlog('VR restart failed:', e.message); vreport('vr restart', e); }), 0);
+        else if (!endedByUs && !st.error) recoverVR();
       });
       session.requestAnimationFrame(onFrame);
     });

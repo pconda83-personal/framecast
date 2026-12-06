@@ -26,13 +26,13 @@ headset test, read `launcher.log` with [VR-LOG.md](VR-LOG.md).
 | Go straight to VR | Picking a video starts VR by itself (on by default) | `app/browser.js` (`autoStartVR`) | `e2e.test.js` | ✅ | Sites with their own VR player: you're offered Open in Chrome |
 | Format found for you | Flat, 3D, 180° and 360° are worked out from the picture | `page/formats.js`, `extension/look.js` | `page.browser.test.js` | ✅ | Unusual layouts: pick it in the Format list |
 | YouTube's own format and cube map | On YouTube, the format comes from YouTube's player (360°, 3D 360°, VR180); its cube-map 360° videos (MESH) are drawn on a cube, with no lines at the seams | `page/formats.js` (`youTubeFormat`), `page/renderer.js` (`cubeMap`) | `page.browser.test.js`, `vr-buttons.browser.test.js` | 🔜 | YouTube's VR180 layout not yet checked in the headset; 3D cube maps not handled |
-| Waits for SteamVR | If SteamVR is still starting, Play in VR waits up to 4 s, then explains what to do | `page/vr-session.js` (`waitForHeadset`) | — | 🔜 | Can't wait longer: Chrome only starts VR within a few seconds of a click |
+| Waits for SteamVR | If SteamVR is still starting, Cast in VR waits up to 4 s, then explains what to do | `page/vr-session.js` (`waitForHeadset`) | — | 🔜 | Can't wait longer: Chrome only starts VR within a few seconds of a click |
 
 ## Watching
 
 | Feature | What you see | Code | Automated test | Headset | Can't do |
 |---|---|---|---|---|---|
-| Steady start | The picture appears once VR is smooth, then the video plays, with no flicker | `page/steady.js` | `vr-buttons.browser.test.js` | 🔜 | |
+| Steady start | The picture appears once VR is smooth, with no flicker. The video waits, paused, until you press A or ▶ (after a restart it plays on) | `page/steady.js` | `vr-buttons.browser.test.js` | 🔜 | |
 | SteamVR menu closed for you | The SteamVR menu you started from closes once, just before VR starts | `page/vr-session.js`, `app/steamvr.js` | `steamvr-log.test.js` | ✅ 2026-12-05 | |
 | Every VR button | Play/pause, back and forward 10 s, the timeline, previous, next, like, favourite, format, size, depth, rotate, room, passthrough, speed, subtitles, pin, help, leave | `page/vr-session.js`, `page/vr-menu.js` | `vr-buttons.browser.test.js` presses each one; a new button without a check fails it | ✅ | |
 | Hide the menu | The eye button hides the menu, paused too, to look around; the trigger brings it back. Format taps go through every format | `page/vr-menu.js`, `page/vr-session.js` | `vr-buttons.browser.test.js` | 🔜 | |
@@ -40,8 +40,9 @@ headset test, read `launcher.log` with [VR-LOG.md](VR-LOG.md).
 | Subtitles | More → Subtitles shows the site's subtitles under the picture | `page/captions.js` | `page.browser.test.js` | 🔜 | Only when the video has subtitles |
 | Best quality, kept smooth | YouTube plays its best, 8K included, in VR; if the headset falls behind, one step lower at a time (not below 720p) | `page/quality.js` | `page.browser.test.js` | ✅ 2026-12-05 (4K smooth; 8K dropped to 57 frames a second on one test: the step-down handles that) | Slow internet may pause to load. YouTube only |
 | Recovers when the site's player dies | If YouTube shows "Something went wrong", VR comes back at the same moment by itself | `page/recover.js`, `app/actions.js` (`reopen`) | `vr-buttons.browser.test.js` | 🔜 | Stops after two tries in 5 minutes and says why |
+| Refresh video | Outside VR, when the site's player breaks (YouTube's "Something went wrong"), the Cast in VR panel opens with a big amber ↻ Refresh video first, and says to press it | `page/panel.js` | `page.browser.test.js` | 🔜 | The panel's Paste link / Copy link were removed (2026-12-05) |
 | Your controllers in VR | The real Steam Frame controllers (Valve's models, read from your SteamVR install) follow your hands all the time. A label beside each button says what it does (switch them On / Off in Help or More) | `app/controller-models.js`, `page/controllers.js`, `page/renderer.js` (`drawModel`) | `controller-models.test.js`, `vr-buttons.browser.test.js` | 🔜 | Not shown in Passthrough (you see the real ones). Simple shapes if SteamVR's model files aren't found |
-| Every controller button | Right hand: A play/pause, B or ☰ menu (hold: leave VR), X 👍, Y ♡, stick skip/volume. Left: D-pad start again/next/format, stick rotate 90°/size, ⧉ labels on / off. Each press says what it did. Change any in SteamVR → Controller Bindings → Framecast | `page/controls.js`, `page/vr-session.js`, `app/buttons.js`, `app/vr-input/` | `vr-buttons.browser.test.js`, `buttons.test.js`, `page.browser.test.js` | 🔜 | Bumpers unused. The Steam button stays SteamVR's. X, Y, Menu, View and D-pad need SteamVR running on this PC |
+| Every controller button | Right hand: A play/pause, B or ☰ menu (hold: leave VR), X 👍, Y ♡, stick skip/volume. Left: D-pad start again/next/format, stick rotate 90°/size, bumper full passthrough (video hidden). Right bumper: background passthrough. Labels on the controllers: in More. Each press says what it did. Change any in SteamVR → Controller Bindings → Framecast | `page/controls.js`, `page/vr-session.js`, `app/buttons.js`, `app/vr-input/` | `vr-buttons.browser.test.js`, `buttons.test.js`, `page.browser.test.js` | 🔜 | ⧉ is SteamVR's own passthrough (it ends VR); Framecast leaves it alone. The Steam button stays SteamVR's. X, Y, Menu, the bumpers and D-pad need SteamVR running on this PC |
 | Grab the picture, room, passthrough | Drag with your hand; see your room around the screen | `page/vr-session.js` | `vr-buttons.browser.test.js` | ✅ | |
 
 ## The app and your library
@@ -52,6 +53,7 @@ headset test, read `launcher.log` with [VR-LOG.md](VR-LOG.md).
 | Like from App home | 👍 on video tiles, beside the heart: the same Like as in VR. Paste puts a link in the box; Cast opens it and starts VR by itself (Go straight to VR) | `app/start.html` | `home-buttons.browser.test.js` | — | Not on site tiles |
 | Most liked | Anonymous like counts from everyone; 18+ videos (tagged by the app and the counter: `app/adult-hosts.json`) only in their own row with an 18+ badge, while adult sites are on | `app/likes.js`, `cloud/likes` | `likes.test.js` | — | Off with Settings → Share my likes |
 | Adult sites | Hidden every time the app starts; On always needs your 4-digit PIN (chosen with the 18+ agreement the first time); never on the home screen | `app/start.html`, `app/library.js` | `page.browser.test.js` | — | |
+| 18+ only filter | Top likes and History get All / 18+ only while adult sites are on (back to All at every start, and when adult sites go off). Recommended gets an "18+ · most liked by viewers" row then; there's no hand-picked 18+ list. Continue watching and the home shelves never show 18+ | `app/start.html` | `home-buttons.browser.test.js` | 🔜 | |
 | Updates | "Update available" on App home | `app/updates.js` | `updates.test.js` | — | |
 | Error reports | Report it opens a filled-in GitHub issue; Settings → Error log | `app/errors.js` | `errors.test.js` | — | |
 
@@ -61,6 +63,8 @@ headset test, read `launcher.log` with [VR-LOG.md](VR-LOG.md).
 |---|---|---|---|
 | VR log | One line a second for 30 s, visibility, stalls, a summary per session | `page/vr-log.js` | `page.browser.test.js` |
 | Headset check | Casts real YouTube videos to the Steam Frame through the running app, presses Play/Pause and ±10 s, and writes PASS/FAIL to `headset-check.log` | `scripts/headset-check.js` | run by hand: `node scripts/headset-check.js --beta` |
+| Playback test | Plays each video in `scripts/playback-test/videos.json` in the headset for 60 s and measures speed, frames shown and dropped (and whether drops only happen while the page is hidden), stalls, pauses, late headset frames and quality step-downs. Adds results to `playback-results.jsonl` beside launcher.log, to compare runs | `scripts/playback-test/run.js` | run by hand: `node scripts/playback-test/run.js` (not in the app) |
+| Starts SteamVR | When a video is opened for VR, or Cast in VR finds no headset, Framecast starts SteamVR if it's off (its own vrstartup.exe) and waits for the headset; says so if SteamVR isn't installed | `app/steamvr.js` (`startSteamVR`), `app/browser.js` | `steamvr-start.test.js`, `page.browser.test.js` | 🔜 | |
 | SteamVR's side | SteamVR's own lines about each start, and the problem named ("Chrome lost the VR view: restart SteamVR") | `app/steamvr-log.js` | `steamvr-log.test.js` |
 
 ## Known open problems
