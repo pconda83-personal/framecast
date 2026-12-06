@@ -347,7 +347,29 @@ test('the home page offers a newer version, and Download asks the app to open it
   await page.close();
 });
 
-test("one controls table for the labels, the page's Controls list and the helper; ⧉ switches the labels", { skip }, async () => {
+test('the labels beside a controller: no two lines ever cross', { skip }, async () => {
+  const page = await open('/blank');
+  const crossings = await page.evaluate(() => {
+    const { labelRows } = window.__xrvp;
+    // Segments a-b and c-d cross when each one's ends are on opposite sides of the other.
+    const side = (p, q, r) => Math.sign((q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]));
+    const cross = ([a, b], [c, d]) => side(a, b, c) * side(a, b, d) < 0 && side(c, d, a) * side(c, d, b) < 0;
+    let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    let bad = 0;
+    for (let t = 0; t < 200; t++) {   // 200 random controllers, 3 to 9 buttons each
+      const buttons = Array.from({ length: 3 + Math.floor(rnd() * 7) }, () => [rnd() * 0.08 - 0.04, rnd() * 0.1 - 0.05]);
+      const rows = labelRows(buttons, 0.05, 0.03);
+      const lines = buttons.map((b, i) => [b, [0.05, rows[i]]]);
+      for (let i = 0; i < lines.length; i++) for (let j = i + 1; j < lines.length; j++) if (cross(lines[i], lines[j])) bad++;
+      if (new Set(rows).size !== rows.length) bad++;   // one label per row
+    }
+    return bad;
+  });
+  assert.equal(crossings, 0);
+  await page.close();
+});
+
+test("one controls table for the labels, the page's Controls list and the helper; the bumpers: labels and passthrough", { skip }, async () => {
   const page = await open('/blank');
   const actions = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'app', 'vr-input', 'actions.json'), 'utf8'))
     .actions.map(a => a.name.split('/').pop());
@@ -356,7 +378,7 @@ test("one controls table for the labels, the page's Controls list and the helper
     const c = document.createElement('canvas'); c.width = CALLOUT_W; c.height = CALLOUT_H;
     drawCallout(c.getContext('2d'), 'A', 'Play / pause', false);   // draws without failing
     return {
-      view: HELPER_ACTIONS.help,
+      bumpers: [HELPER_ACTIONS.labels, HELPER_ACTIONS.passthrough],
       titles: HELP_SECTIONS.map(s => s.title),
       rightKeys: CONTROLS.right.map(c => c.key),
       leftKeys: CONTROLS.left.map(c => c.key),
@@ -364,13 +386,13 @@ test("one controls table for the labels, the page's Controls list and the helper
       parts: [...new Set(Object.values(CONTROLS).flat().map(c => c.part))].sort(),
     };
   }, actions);
-  assert.equal(got.view, 'labels', '⧉: labels on / off');
+  assert.deepEqual(got.bumpers, ['labels', 'room'], 'left bumper: labels on / off; right bumper: passthrough (Room)');
   assert.deepEqual(got.titles, ['Right controller', 'Left controller']);
-  assert.deepEqual(got.rightKeys, ['Y', 'B', 'X', 'A', 'Stick', '☰', 'Trigger', 'Grip']);
-  assert.deepEqual(got.leftKeys, ['D-pad', 'Stick', '⧉', 'Trigger', 'Grip']);
+  assert.deepEqual(got.rightKeys, ['Y', 'B', 'X', 'A', 'Stick', '☰', 'Bumper', 'Trigger', 'Grip']);
+  assert.deepEqual(got.leftKeys, ['D-pad', 'Stick', 'Bumper', 'Trigger', 'Grip']);
   assert.deepEqual(got.unhandled, [], 'every helper action (app/vr-input/actions.json) has a job in the player');
   // The Steam Frame model's names for these buttons (frame_controller_*.json components).
-  assert.deepEqual(got.parts, ['button_a', 'button_b', 'button_grip', 'button_menu', 'button_view', 'button_x', 'button_y', 'dpad', 'thumbstick', 'trigger']);
+  assert.deepEqual(got.parts, ['bumper', 'button_a', 'button_b', 'button_grip', 'button_menu', 'button_x', 'button_y', 'dpad', 'thumbstick', 'trigger']);
   await page.close();
 });
 

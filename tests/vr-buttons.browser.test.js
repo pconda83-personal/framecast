@@ -463,7 +463,7 @@ test('controls: left stick rotates (remembered for this video) and sizes; a stic
   await page.close();
 });
 
-test('controls: the helper buttons (X, Y, ☰, ⧉, D-pad) do their jobs; the helper runs only during VR', { skip }, async () => {
+test('controls: the helper buttons (X, Y, ☰, bumpers, D-pad) do their jobs; the helper runs only during VR', { skip }, async () => {
   const page = await startVR();
   assert.deepEqual((await calls(page, 'buttons')).map(c => c[1]), ['on'], 'helper started with VR');
   const btn = (a, down = true) => page.evaluate((a, d) => window.__xrvp.onButton(a, d), a, down);
@@ -476,9 +476,15 @@ test('controls: the helper buttons (X, Y, ☰, ⧉, D-pad) do their jobs; the he
   assert.equal((await calls(page, 'like')).length, 1); assert.equal((await calls(page, 'fav')).length, 1);
   assert.equal((await calls(page, 'next')).length, 1);
   { const was = (await peek(page)).labels;
-    await btn('help'); await settle(50);
-    assert.equal((await peek(page)).labels, !was, '⧉: the labels on the controllers, on / off');
-    await btn('help'); await settle(50); }
+    await btn('labels'); await settle(50);
+    assert.equal((await peek(page)).labels, !was, 'left bumper: the labels on the controllers, on / off');
+    assert.equal((await peek(page)).flash, was ? 'Labels off' : 'Labels on', 'says so');
+    await btn('labels'); await settle(50); }
+  { const was = (await peek(page)).room;
+    await btn('passthrough'); await settle(50);
+    assert.equal((await peek(page)).room, !was, 'right bumper: passthrough around the video, on / off');
+    assert.equal((await peek(page)).flash, was ? 'Passthrough off' : 'Passthrough on', 'says so');
+    await btn('passthrough'); await settle(50); }
   await hideMenu(page);
   await btn('menu'); await btn('menu', false); await settle(50);
   assert.equal((await peek(page)).menu, true, '☰: the menu');

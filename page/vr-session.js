@@ -281,8 +281,12 @@
       else if (id === 'subs') captions.toggle();             // the site's own subtitles switch
       else if (id === 'slower' || id === 'faster') video.playbackRate = Math.min(2, Math.max(0.5, video.playbackRate + (id === 'faster' ? 0.25 : -0.25)));
       else if (id === 'labels') { labelsOn = !labelsOn; localStorage.setItem('xrvpLabels', labelsOn ? '1' : '0'); say(labelsOn ? 'Labels on' : 'Labels off'); }
-      else if (id === 'room' && canSee) { view.room = !view.room; localStorage.setItem('xrvpRoom', view.room ? '1' : '0'); }
+      else if (id === 'room' && canSee) {   // your room around the video (right bumper, or Room in More)
+        view.room = !view.room; localStorage.setItem('xrvpRoom', view.room ? '1' : '0');
+        if (quiet) say(view.room ? 'Passthrough on' : 'Passthrough off');
+      }
       else if (id === 'see' && canSee) view.see = !view.see;
+      else if (id === 'room' && quiet && !canSwitch) say("Passthrough isn't available on this headset");   // right bumper
       // In plain VR: restart VR see-through, with Room or Passthrough on (pressing a VR button counts
       // as a click, so Chrome lets VR start again). The video carries on from where it is.
       else if ((id === 'room' || id === 'see') && canSwitch) {
@@ -394,8 +398,11 @@
         const toYou = nrm([head.x - mid[0], head.y - mid[1], head.z - mid[2]]);
         const right = nrm(cross([0, 1, 0], toYou)), up = cross(toYou, right);
         const side = hand === 'right' ? 1 : -1;
+        // Each button's label row, so no two lines cross (page/vr-menu.js labelRows).
+        const flat = q => [0, 1, 2].reduce((t, j) => [t[0] + (q[j] - mid[j]) * right[j] * side, t[1] + (q[j] - mid[j]) * up[j]], [0, 0]);   // [toward the column, up]
+        const rowOf = labelRows(points.map(flat), LABEL_GAP_M, LABEL_ROW_M);
         items.forEach((c, i) => {
-          const k = ((items.length - 1) / 2 - i) * LABEL_ROW_M;
+          const k = rowOf[i];
           const edge = [0, 1, 2].map(j => mid[j] + right[j] * side * LABEL_GAP_M + up[j] * k);   // where the line meets the label
           const key = hand + ' ' + c.key;
           let tex = callouts.get(key);

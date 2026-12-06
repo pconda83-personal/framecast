@@ -65,7 +65,8 @@ Each press shows a short message in front of you. The log line for each is in th
 | D-pad ← (once, then twice quickly) | Back to the start; twice: previous video | `button: restart` |
 | D-pad → | Next video | `button: next` |
 | D-pad ↑ / ↓ | Next / previous format | `button: formatnext` |
-| ⧉ View | The labels on the controllers go off, and on again | `button: help`, `control: Labels off` |
+| Left bumper | The labels on the controllers go off, and on again | `button: labels`, `control: Labels off` |
+| Right bumper | Your room shows around the video, then goes again (the first time: a blink while VR restarts) | `button: passthrough`, `control: Passthrough on` |
 | Menu open | A label beside each button on both controllers | — |
 | SteamVR → Controller Bindings | "Framecast" is listed with these defaults | — |
 

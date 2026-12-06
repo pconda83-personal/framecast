@@ -13,7 +13,11 @@
       "type": "boolean"
     },
     {
-      "name": "/actions/player/in/help",
+      "name": "/actions/player/in/labels",
+      "type": "boolean"
+    },
+    {
+      "name": "/actions/player/in/passthrough",
       "type": "boolean"
     },
     {
@@ -52,7 +56,8 @@
       "/actions/player/in/like": "Like (👍)",
       "/actions/player/in/favourite": "Favourite (♡)",
       "/actions/player/in/menu": "Menu (hold: leave VR)",
-      "/actions/player/in/help": "Controls help",
+      "/actions/player/in/labels": "Labels on the controllers, on / off",
+      "/actions/player/in/passthrough": "Passthrough around the video, on / off",
       "/actions/player/in/restart": "Start again (twice: previous video)",
       "/actions/player/in/next": "Next video",
       "/actions/player/in/formatnext": "Next format",

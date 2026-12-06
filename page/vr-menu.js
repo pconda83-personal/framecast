@@ -259,6 +259,20 @@
   // One small label per button (page/controls.js), floating beside the controller with a line to the
   // button. Shown always while Labels on controllers is On (More, or ⧉).
   const CALLOUT_W = 1000, CALLOUT_H = 104;
+  // Which row each button's label goes in, so no two lines cross (as on the homepage's controller picture).
+  // buttons: [toward the label column, up] for each (metres, from the controller's middle); the column is
+  // gap away, its rows row apart and centred. From the top row down, each row takes the button that leaves
+  // every other button below its line, so the next lines all run underneath. Returns each button's row height.
+  function labelRows(buttons, gap, row) {
+    const rows = [], left = buttons.map((b, i) => i);
+    for (let n = 0; n < buttons.length; n++) {
+      const k = ((buttons.length - 1) / 2 - n) * row;
+      const climb = i => Math.atan2(buttons[i][1] - k, gap - buttons[i][0]);
+      const pick = left.reduce((b, i) => (climb(i) > climb(b) ? i : b));
+      rows[pick] = k; left.splice(left.indexOf(pick), 1);
+    }
+    return rows;
+  }
   // A blue key ("A") and what it does, on a dark pill; right: pill against the right edge (for labels
   // on the left of the left controller, so the line meets the pill's near end).
   function drawCallout(ctx, key, does, right) {
