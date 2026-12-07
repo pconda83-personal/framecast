@@ -42,7 +42,7 @@
     host.style.cssText = `all:initial;position:fixed;top:${castHere ? 16 : BAR_HEIGHT + 16}px;right:16px;z-index:2147483647;`;   // under the browser bar
     host.setAttribute('data-xrvp', '');
     const root = host.attachShadow({ mode: 'open' });
-    root.innerHTML = `
+    root.innerHTML = html(`
       <style>
         .p { box-sizing: border-box; width: 300px; padding: 14px; border-radius: 18px; display: flex; flex-direction: column; gap: 10px;
              font: 13px/1.35 "Framecast Inter", "Segoe UI", system-ui, sans-serif; color: #F5F6F8;
@@ -111,7 +111,7 @@
           <button class="sb x" title="Hide this panel">Hide</button>
         </div>
       </div>
-      <div class="p mini" style="display:none" title="Show the Framecast panel">▶ Framecast: Cast in VR</div>`;
+      <div class="p mini" style="display:none" title="Show the Framecast panel">▶ Framecast: Cast in VR</div>`);
     const $ = s => root.querySelector(s);
     const full = $('.full'), mini = $('.mini'), msg = $('.msg'), sel = $('.mode'), go = $('.go'), vsel = $('.vid');
     let userPicked = false, lastVideo = null;
@@ -265,7 +265,7 @@
       const v = chosen;
       vsel.style.display = $('.vidlabel').style.display = videos.length > 1 ? '' : 'none';
       if (vsel !== root.activeElement) {
-        vsel.innerHTML = videos.map((x, i) => `<option value="${i}">${describe(x, i)}</option>`).join('');
+        vsel.innerHTML = html(videos.map((x, i) => `<option value="${i}">${describe(x, i)}</option>`).join(''));
         if (v) vsel.value = String(videos.indexOf(v));
       }
       // A player embedded from another site (a YouTube player in a blog, say): with browser security

@@ -65,11 +65,11 @@
       if (!showing) return;
       const P = PROBLEMS[p], left = P.fixes.filter(k => !s.tried.includes(k) && (!FIXES[k].when || FIXES[k].when()));
       const next = left[0] || 'report', F = FIXES[next], step = s.tried.length + 1;
-      box.innerHTML = `<div class="sp-head"><span class="warnicon">!</span><div><b>${P.title}</b><div class="sp-why">${P.why}</div></div></div>
+      box.innerHTML = html(`<div class="sp-head"><span class="warnicon">!</span><div><b>${P.title}</b><div class="sp-why">${P.why}</div></div></div>
         <div class="sp-where">${left.length ? 'STEP ' + step : 'LAST STEP'} · ${whereTag(F.where)}</div>
         <button class="sp-next">${F.label}</button>${F.sub ? `<div class="sp-sub">${F.sub}</div>` : ''}
         <div class="sp-tried">${s.said.map(t => `<div>✓ ${t}</div>`).join('')}</div>
-        ${left.length > 1 ? '<div class="label">Other ways</div>' + left.slice(1).map(k => `<button class="sb wide sp-other" data-fix="${k}">${FIXES[k].label}${whereTag(FIXES[k].where, true)}</button>`).join('') : ''}`;
+        ${left.length > 1 ? '<div class="label">Other ways</div>' + left.slice(1).map(k => `<button class="sb wide sp-other" data-fix="${k}">${FIXES[k].label}${whereTag(FIXES[k].where, true)}</button>`).join('') : ''}`);
       box.querySelector('.sp-next').addEventListener('click', () => tryFix(next, p));
       box.querySelectorAll('[data-fix]').forEach(b => b.addEventListener('click', () => tryFix(b.dataset.fix, p)));
     }

@@ -15,7 +15,7 @@
     host.setAttribute('data-xrvp-bar', '');
     const root = host.attachShadow({ mode: 'open' });
     const icon = d => `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg>`;
-    root.innerHTML = `<style>
+    root.innerHTML = html(`<style>
         .bar { height: ${BAR_HEIGHT}px; display: flex; align-items: center; gap: 6px; padding: 0 10px; box-sizing: border-box;
                background: #17191F; color: #F5F6F8; font: 13px/1 "Framecast Inter", "Segoe UI", system-ui, sans-serif; }
         button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; margin: 0; }
@@ -66,7 +66,7 @@
         </div>
         <div class="dim">If a site wants you to sign in, open the video in your Computer Browser and press the Framecast button there.</div>
         <button class="gotit">Got it</button>
-      </div>`;
+      </div>`);
     const $ = s => root.querySelector(s);
     const input = $('input'), chipEl = $('.chip'), prog = $('.prog');
     input.value = location.href;
@@ -108,7 +108,7 @@
         if (input !== root.activeElement) input.value = location.href;
         $('.fwd').disabled = false;   // the browser doesn't say whether there is a page ahead
         chipEl.className = 'chip' + (kind === 'warn' || kind === 'ok' ? ' ' + kind : '');
-        chipEl.innerHTML = (kind === 'busy' ? '<span class="spin"></span>' : '') + text;
+        chipEl.innerHTML = html((kind === 'busy' ? '<span class="spin"></span>' : '') + text);
         root.querySelectorAll('.prog i').forEach((i, k) => { i.className = k < step ? 'on' : k === step ? 'now' : ''; });
         prog.classList.toggle('bad', kind === 'warn');
         prog.style.opacity = step === 3 ? 0 : 1;

@@ -63,6 +63,8 @@ test.before(async () => {
   if (skip) return;
   server = http.createServer((req, res) => {
     const u = new URL(req.url, 'http://x');
+    // /strict: a page that, like YouTube, lets scripts write HTML only through a named policy (Trusted Types).
+    if (u.pathname === '/strict') { res.writeHead(200, { 'Content-Type': 'text/html', 'Content-Security-Policy': "require-trusted-types-for 'script'" }); return res.end(PAGES['/video']); }
     if (PAGES[u.pathname]) { res.writeHead(200, { 'Content-Type': 'text/html' }); return res.end(PAGES[u.pathname]); }
     if (u.pathname === '/clip.webm') { res.writeHead(200, { 'Content-Type': 'video/webm' }); return res.end(fs.readFileSync(path.join(__dirname, 'fixtures', 'flat-62s.webm'))); }
     const file = path.join(__dirname, '..', 'app', path.basename(u.pathname));
@@ -269,6 +271,17 @@ test('Cast in VR when the window lost SteamVR: the app restarts it, or (just res
     assert.deepEqual(await page.evaluate(() => window.__reports), [["VR didn't load", 'NotSupportedError']]);
     await page.close();
   }
+});
+
+test('a page that only allows HTML through a named policy (YouTube, in your own Chrome) still gets the panel', { skip }, async () => {
+  const page = await browser.newPage();
+  const errors = [];
+  page.on('pageerror', e => errors.push(e.message));
+  await page.evaluateOnNewDocument(pageScript);   // no setBypassCSP: the page's rules stay on, as in Cast here
+  await page.goto(base + '/strict');
+  await page.waitForFunction(() => document.querySelector('[data-xrvp]')?.shadowRoot?.querySelector('.go'), { timeout: 15000 });
+  assert.deepEqual(errors, []);
+  await page.close();
 });
 
 test('Cast in VR with SteamVR off: the app is asked to start it, and the message says what to do', { skip }, async () => {
