@@ -179,6 +179,17 @@ function makeAppAction({ browser, exe, goHome, openPage, fromChrome = () => fals
       return 'ok';
     }
 
+    // Framecast's window lost its link to SteamVR (page/panel.js): only restarting this Chrome mends it.
+    // The app starts again with the page (at arg.t) and this copy closes. Not twice in 2 minutes: then
+    // the page says to close and reopen Framecast, so a headset that's really off doesn't loop.
+    if (action === 'restartwindow') {
+      const url = webUrl(arg && arg.url);
+      if (!url) return 'bad url';
+      if (Date.now() - restartedAt() < 120000) { log('lost SteamVR again soon after a restart: not restarting'); return 'recent'; }
+      restartApp({ kind: 'page', url, t: Math.max(0, Number(arg.t) || 0) });
+      return 'restarting';
+    }
+
     // Open in Computer Browser (a robot check, which loops here, page/steps.js): Framecast goes to App home,
     // then the page opens in your own Chrome, in front, so you don't have to find it. Press the
     // Framecast button there and the app plays the video your Chrome loaded.
@@ -251,4 +262,25 @@ function makeAppAction({ browser, exe, goHome, openPage, fromChrome = () => fals
   };
 }
 
-module.exports = { makeAppAction, SKIP_AD };
+// When the app last restarted its window (restartwindow), kept in a file so the new copy knows it too.
+const RESTARTED = () => path.join(require('./paths').DATA, 'restarted.json');
+function restartedAt() { try { return JSON.parse(require('fs').readFileSync(RESTARTED(), 'utf8')).at || 0; } catch { return 0; } }
+// Starts a new copy of the app with this request (it waits for this one to end), then closes this one.
+function restartApp(req) {
+  const { linkFromMessage } = require('./requests');
+  const { CHANNEL } = require('./channel');
+  require('fs').writeFileSync(RESTARTED(), JSON.stringify({ at: Date.now() }));
+  log('lost SteamVR: restarting the window with', new URL(req.url).hostname, 'at', Math.round(req.t) + 's');
+  spawn(process.execPath, restartArgs(linkFromMessage(req, CHANNEL.scheme)),
+    { detached: true, stdio: 'ignore', windowsHide: true, cwd: path.join(__dirname, '..') }).unref();
+  setTimeout(() => process.exit(0), 300);   // the window closes with this process; the new copy opens its own
+}
+
+// What the new copy is started with: like the extension's helper (app/native-host.js), "Framecast.exe"
+// runs the app when given no flag; from source, Node runs launcher.js.
+function restartArgs(link) {
+  const args = [link, '--trusted', '--after=' + process.pid];
+  return require('node:sea').isSea() ? args : [path.join(__dirname, '..', 'launcher.js'), ...args];
+}
+
+module.exports = { makeAppAction, SKIP_AD, restartArgs };

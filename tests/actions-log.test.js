@@ -47,4 +47,22 @@ test('VR ended by SteamVR: the app presses Cast in VR on that page again, a mome
   assert.match(logText(), /VR started again after SteamVR ended it/);
 });
 
+// Lost SteamVR (page/panel.js): the app restarts its window, but not twice in 2 minutes, and only
+// for a web address. These cases stop before anything starts, so the test app keeps running.
+test('restart the window: refused for a bad link, and soon after the last restart', async () => {
+  assert.equal(await act('restartwindow', { url: 'javascript:alert(1)' }), 'bad url');
+  const { DATA } = require('../app/paths');
+  fs.mkdirSync(DATA, { recursive: true });
+  fs.writeFileSync(path.join(DATA, 'restarted.json'), JSON.stringify({ at: Date.now() - 60000 }));
+  assert.equal(await act('restartwindow', { url: 'https://example.com/v', t: 12 }), 'recent');
+  assert.match(logText(), /lost SteamVR again soon after a restart/);
+});
+
+test('restart the window: the new copy gets the page, --trusted, and waits for this one', () => {
+  const { restartArgs } = require('../app/actions');
+  const args = restartArgs('framecast-beta:open?url=x');
+  assert.match(args[0], /launcher\.js$/, 'from source, Node runs launcher.js');
+  assert.deepEqual(args.slice(1), ['framecast-beta:open?url=x', '--trusted', '--after=' + process.pid]);
+});
+
 test.after(() => fs.rmSync(tmp, { recursive: true, force: true }));

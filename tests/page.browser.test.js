@@ -245,25 +245,30 @@ const stepsShown = page => page.evaluate(() => {
 // Problems are shown after a short wait (a robot check: 5 s, as many pass by themselves).
 const waitSteps = page => page.waitForFunction(() => document.querySelector('[data-xrvp]')?.shadowRoot?.querySelector('.steps')?.style.display === '', { timeout: 9000 }).catch(() => {});
 
-test("Cast in VR when SteamVR isn't ready: says to restart SteamVR, and logs that VR didn't load", { skip }, async () => {
-  const page = await browser.newPage();
-  page.on('pageerror', e => { throw e; });
-  await page.evaluateOnNewDocument(() => {
-    window.__reports = [];
-    window.__xrvpApp = async () => 'ok';
-    window.__xrvpError = (where, e) => window.__reports.push([where, e.name]);   // the error log
-    // Chrome's answer when SteamVR has no VR to give it.
-    Object.defineProperty(navigator, 'xr', { value: { isSessionSupported: async () => true,
-      requestSession: async () => { throw new DOMException('The specified session configuration is not supported.', 'NotSupportedError'); } } });
-  });
-  await page.evaluateOnNewDocument(pageScript);
-  await page.goto(base + '/video');
-  await page.waitForFunction(() => { const g = document.querySelector('[data-xrvp]')?.shadowRoot?.querySelector('.go'); return g && !g.disabled && /VR/.test(g.textContent); }, { timeout: 15000 });
-  await page.evaluate(() => document.querySelector('[data-xrvp]').shadowRoot.querySelector('.go').click());
-  await page.waitForFunction(() => document.querySelector('[data-xrvp]')?.shadowRoot?.querySelector('.msg')?.dataset.err === '1', { timeout: 15000 });
-  assert.match(await page.evaluate(() => document.querySelector('[data-xrvp]').shadowRoot.querySelector('.msg').textContent), /Restart SteamVR/);
-  assert.deepEqual(await page.evaluate(() => window.__reports), [["VR didn't load", 'NotSupportedError']]);
-  await page.close();
+test('Cast in VR when the window lost SteamVR: the app restarts it, or (just restarted) says to reopen Framecast', { skip }, async () => {
+  for (const [answer, words] of [['restarting', /Restarting it, then back to this video/], ['recent', /Close Framecast and open it again/]]) {
+    const page = await browser.newPage();
+    page.on('pageerror', e => { throw e; });
+    await page.evaluateOnNewDocument(answer => {
+      window.__reports = [];
+      window.__asked = [];
+      window.__xrvpApp = async (action, arg) => { window.__asked.push([action, arg]); return action === 'restartwindow' ? answer : 'ok'; };
+      window.__xrvpError = (where, e) => window.__reports.push([where, e.name]);   // the error log
+      // Chrome's answer after SteamVR cut it off.
+      Object.defineProperty(navigator, 'xr', { value: { isSessionSupported: async () => true,
+        requestSession: async () => { throw new DOMException('The specified session configuration is not supported.', 'NotSupportedError'); } } });
+    }, answer);
+    await page.evaluateOnNewDocument(pageScript);
+    await page.goto(base + '/video');
+    await page.waitForFunction(() => { const g = document.querySelector('[data-xrvp]')?.shadowRoot?.querySelector('.go'); return g && !g.disabled && /VR/.test(g.textContent); }, { timeout: 15000 });
+    await page.evaluate(() => document.querySelector('[data-xrvp]').shadowRoot.querySelector('.go').click());
+    await page.waitForFunction(() => document.querySelector('[data-xrvp]')?.shadowRoot?.querySelector('.msg')?.dataset.err === '1', { timeout: 15000 });
+    assert.match(await page.evaluate(() => document.querySelector('[data-xrvp]').shadowRoot.querySelector('.msg').textContent), words);
+    const restart = (await page.evaluate(() => window.__asked)).find(([a]) => a === 'restartwindow');
+    assert.equal(restart && restart[1].url, base + '/video', 'the app reopens this page');
+    assert.deepEqual(await page.evaluate(() => window.__reports), [["VR didn't load", 'NotSupportedError']]);
+    await page.close();
+  }
 });
 
 test('Cast in VR with SteamVR off: the app is asked to start it, and the message says what to do', { skip }, async () => {

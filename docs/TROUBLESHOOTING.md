@@ -31,6 +31,13 @@ Framecast starts SteamVR when you press Cast in VR.
 2. Press **Cast in VR** again.
 3. Still nothing? Close SteamVR, start it again, then press Cast in VR.
 
+### "SteamVR isn't ready" again and again, even after restarting SteamVR
+SteamVR sometimes cuts a browser off just after VR starts. That browser then can't start VR again
+until it restarts; restarting SteamVR doesn't help.
+- **Framecast Browser:** Framecast restarts its window by itself and reopens the video where you were.
+  If it happens again within 2 minutes, it asks you to close Framecast and open it again.
+- **Computer Browser (Cast here):** press **Restart my browser** (keep SteamVR running), then Cast in VR.
+
 ## The video won't start
 
 ### "Something went wrong" (YouTube) or the picture freezes

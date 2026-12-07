@@ -390,17 +390,23 @@
       } catch (e) {
         vlog('enter VR failed:', e.name, e.message);
         const siteVR = e.name === 'InvalidStateError' && /already an active/i.test(e.message);
-        // NotSupportedError: Chrome found no VR to start. SteamVR is closed, or stuck after it took
-        // the view away from Chrome; restarting SteamVR fixes it.
+        // NotSupportedError: Chrome found no VR to start, after SteamVR cut it off (restarting SteamVR
+        // doesn't mend it; restarting the browser does).
         const noVR = e.name === 'NotSupportedError';
         vfail(e);   // every failed start is logged (page/vr-session.js)
+        // This Chrome lost its link to SteamVR (only a browser restart mends it). In the Framecast Browser
+        // the app restarts its own window and reopens this page, at this moment, once in a while.
+        if ((noVR || e.lostSteamVR) && !window.__xrvpCastHere && window.__xrvpApp) {
+          const r = await window.__xrvpApp('restartwindow', { url: location.href, t: v.currentTime || 0 }).catch(() => null);
+          if (r === 'restarting') { sayErr('Framecast’s window lost its link to SteamVR. Restarting it, then back to this video…'); return; }
+        }
         sayErr(siteVR ? 'The site\'s own VR mode is already running. Leave it first (or keep watching in it).'
           // Cast here (your Computer Browser): Chrome sees the headset but SteamVR won't start a session for
           // it. Chrome connects to SteamVR when it starts, so a browser left open across a SteamVR restart
           // keeps a broken link; restarting the browser fixed it (headset test, 2026-12-06).
-          : noVR && window.__xrvpCastHere ? 'Your browser couldn’t start VR. Restart it (keep SteamVR running), then press Cast in VR.'
-          : noVR ? 'SteamVR isn\'t ready for VR. Restart SteamVR (close it and start it again), then press Cast in VR.'
-          : e.message || String(e), noVR && !!window.__xrvpCastHere);
+          : (noVR || e.lostSteamVR) && window.__xrvpCastHere ? 'Your browser couldn’t start VR. Restart it (keep SteamVR running), then press Cast in VR.'
+          : noVR || e.lostSteamVR ? 'Framecast’s window lost its link to SteamVR. Close Framecast and open it again, then press Cast in VR.'
+          : e.message || String(e), (noVR || !!e.lostSteamVR) && !!window.__xrvpCastHere);
       }
       refresh();
     });
