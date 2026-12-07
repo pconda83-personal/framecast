@@ -152,12 +152,12 @@ async function clickButton(tab) {
 // the site keeps off the page, as astalavr does), the tab reloaded if the player isn't in it yet. The
 // app starts SteamVR. Then you press play on the site, and Cast in VR on Framecast's panel.
 async function castHere(tab) {
-  await clearNotice(tab);
   const origin = new URL(tab.url).origin, id = 'casthere-' + site(tab.url), relay = 'castrelay-' + site(tab.url);
   let allowed = false;
   try { allowed = await chrome.permissions.request({ origins: [origin + '/*'] }); }
   catch (e) { log(tab, 'cast here: could not ask for permission', { why: e.message }); }
   if (!allowed) return flash(tab, 'problem', 'Framecast needs your OK for this site to cast from here: press the button again');
+  await clearNotice(tab);   // after Chrome's question: it's asked only straight after your click, before any wait
   // The player in the page, and beside it relay.js, which carries its questions to the app (askApp below).
   const have = (await chrome.scripting.getRegisteredContentScripts({ ids: [id, relay] })).map(s => s.id);
   const add = [

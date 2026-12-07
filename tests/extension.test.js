@@ -13,6 +13,7 @@ function loadExtension({ time = 0, file = '', frames = true, probe = null, appOp
   const sent = [], tabs = [], helper = [], registered = [], reloaded = [], asked = [], actions = [], args = [];
   const local = {};
   let click, message, installed;   // the toolbar button's, the messages' and install's handlers
+  let gesture = false;   // Chrome asks its permission only straight after a click, before anything is waited for
   const store = {}, badge = {};
   const chrome = {
     action: { onClicked: { addListener(f) { click = f; } }, setBadgeText: async ({ text }) => { badge.text = text; },
@@ -21,7 +22,7 @@ function loadExtension({ time = 0, file = '', frames = true, probe = null, appOp
       onMessage: { addListener(f) { message = f; } }, getURL: p => 'chrome-extension://id/' + p,
       sendNativeMessage: async (host, m) => { helper.push(m); throw new Error('Specified native messaging host not found.'); } },
     contextMenus: { onClicked: { addListener() {} }, removeAll() {} },
-    permissions: { request: async p => { asked.push(...p.origins); return allow; }, contains: async p => allow && p.origins.every(o => asked.includes(o)) },
+    permissions: { request: async p => { if (!gesture) throw new Error('This function must be called during a user gesture'); asked.push(...p.origins); return allow; }, contains: async p => allow && p.origins.every(o => asked.includes(o)) },
     scripting: {
       getRegisteredContentScripts: async ({ ids }) => registered.filter(r => ids.includes(r.id)),
       registerContentScripts: async list => { registered.push(...list); },
@@ -44,7 +45,7 @@ function loadExtension({ time = 0, file = '', frames = true, probe = null, appOp
   const ctx = vm.createContext({ chrome, fetch, URL, URLSearchParams, setTimeout() {}, console: { ...console, info: (...a) => logs.push(a.join(' ')) } });
   ctx.importScripts = f => vm.runInContext(ext(f).replace('const CHANNEL', 'var CHANNEL'), ctx);   // as a service worker does
   vm.runInContext(ext('background.js') + '\n;this.__t = { openInFramecast };', ctx);
-  return { ...ctx.__t, sent, helper, logs, tabs, badge, registered, reloaded, asked, actions, args, click: t => click(t),
+  return { ...ctx.__t, sent, helper, logs, tabs, badge, registered, reloaded, asked, actions, args, click: t => { gesture = true; queueMicrotask(() => { gesture = false; }); return click(t); },
     message: (msg, t) => message(msg, { tab: t }, () => {}), installed: d => installed(d),
     ask: (msg, t) => new Promise(r => { if (!message(msg, { tab: t }, r)) r(undefined); }) };
 }
