@@ -18,6 +18,9 @@ const thumbs = require('./thumbs');
 const { controllerModel } = require('./controller-models');
 const buttons = require('./buttons');
 
+// How long a window may take to answer after VR before the app calls it frozen (tests make it short).
+const FROZEN_MS = Number(process.env.XRVP_FROZEN_MS) || 10000;
+
 // YouTube's Skip ad button (the same names as SKIP_AD in page/ads.js).
 const SKIP_AD = '.ytp-skip-ad-button, .ytp-ad-skip-button, .ytp-ad-skip-button-modern';
 
@@ -33,8 +36,25 @@ function makeAppAction({ browser, exe, goHome, openPage, fromChrome = () => fals
   let vrWatch = null;
   const watcher = () => vrWatch || (vrWatch = steamvrLog.makeWatcher());
 
+  // After you leave VR, Chrome sometimes hangs: in the headset test (2026-12-06) the window froze for a
+  // minute, then SteamVR crashed. 3 s after leaving, the app asks the window for a tiny picture; no picture
+  // within 10 s means it's frozen, so the app restarts it on the page you were on (to: {url, t}; null: App
+  // home). Not twice in 2 minutes, like restartwindow below.
+  function watchAfterVR(to) {
+    setTimeout(async () => {
+      const drawn = (async () => {
+        const [p] = await browser.pages();
+        await p.screenshot({ type: 'jpeg', quality: 1, clip: { x: 0, y: 0, width: 8, height: 8 } });
+      })().then(() => true, () => true);   // an error is an answer: only silence means frozen
+      if (await Promise.race([drawn, new Promise(r => setTimeout(() => r(false), FROZEN_MS))])) return;
+      if (Date.now() - restartedAt() < 120000) { log('window froze after VR, soon after a restart: not restarting'); return; }
+      log('window froze after VR: restarting it');
+      restartApp(to ? { kind: 'page', ...to } : { kind: 'home' });
+    }, 3000).unref();
+  }
+
   // page: the tab that asked (puppeteer Page), for actions that answer later.
-  return async (action, arg, page) => {
+  const appAction = async (action, arg, page) => {
     if (action === 'fromchrome') return fromChrome();   // asked by every page as it loads: not logged
     if (action === 'robotfile') return playSentFile(webUrl(arg));  // a robot check: remember the site; its video file instead
     if (action === 'font') return interFont();       // Inter, for the page script's cover and VR panels
@@ -86,7 +106,17 @@ function makeAppAction({ browser, exe, goHome, openPage, fromChrome = () => fals
     if (action === 'home') {
       try { await goHome(); } catch (e) { log('home failed:', e.message); }
       focusAppWindow();
-      if (arg === 'fromvr') await openSteamVRDesktop();
+      if (arg === 'fromvr') { await openSteamVRDesktop(); watchAfterVR(null); }
+      return 'ok';
+    }
+
+    // Leave VR to the Framecast Browser (the VR menu's tile): the app's window stays on the page you
+    // were watching, in front, and the headset shows the desktop so you see it.
+    if (action === 'browser') {
+      focusAppWindow();
+      await openSteamVRDesktop();
+      const url = webUrl(arg && arg.url);
+      watchAfterVR(url && { url, t: Math.max(0, Number(arg.t) || 0) });
       return 'ok';
     }
 
@@ -260,6 +290,8 @@ function makeAppAction({ browser, exe, goHome, openPage, fromChrome = () => fals
     if (action === 'close') setTimeout(() => browser.close().catch(() => process.exit(0)), 300);
     return 'ok';
   };
+  appAction.watchAfterVR = watchAfterVR;   // for tests
+  return appAction;
 }
 
 // When the app last restarted its window (restartwindow), kept in a file so the new copy knows it too.
@@ -270,7 +302,7 @@ function restartApp(req) {
   const { linkFromMessage } = require('./requests');
   const { CHANNEL } = require('./channel');
   require('fs').writeFileSync(RESTARTED(), JSON.stringify({ at: Date.now() }));
-  log('lost SteamVR: restarting the window with', new URL(req.url).hostname, 'at', Math.round(req.t) + 's');
+  log('restarting the window with', req.url ? new URL(req.url).hostname + ' at ' + Math.round(req.t) + 's' : 'App home');
   spawn(process.execPath, restartArgs(linkFromMessage(req, CHANNEL.scheme)),
     { detached: true, stdio: 'ignore', windowsHide: true, cwd: path.join(__dirname, '..') }).unref();
   setTimeout(() => process.exit(0), 300);   // the window closes with this process; the new copy opens its own

@@ -217,7 +217,7 @@
     ] },
     leave: { w: 830, h: 440, title: 'Leave VR and go to…', note: 'video pauses', items: [
       { id: 'apphome', label: 'App home', x: 36, y: 110, w: 369, h: 180, r: 42, tile: true },
-      { id: 'chrome', label: 'Chrome browser', x: 425, y: 110, w: 369, h: 180, r: 42, tile: true },
+      { id: 'chrome', label: 'Framecast Browser', x: 425, y: 110, w: 369, h: 180, r: 42, tile: true },
       { id: 'stay', label: 'Keep watching', x: 36, y: 316, w: 758, h: 88, r: 44, ghost: true, outline: true, center: true },
     ] },
     formats: { w: 1240, h: 140 + Math.ceil(MODES.length / 4) * 106, title: 'Pick a format', note: 'how the video was filmed',

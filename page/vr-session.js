@@ -320,7 +320,7 @@
       else if (id === 'hide') { st.menu = null; st.sheet = null; return; }   // until the trigger opens it again
       else if (id === 'more' || id === 'leave' || id === 'formats') st.sheet = st.sheet === id ? null : id;   // open / close a sheet
       else if (id === 'stay') st.sheet = null;
-      else if (id === 'chrome') { session.end(); if (window.__xrvpApp) window.__xrvpApp('chrome'); return; }
+      else if (id === 'chrome') { session.end(); if (window.__xrvpApp) window.__xrvpApp('browser', { url: location.href, t: video.currentTime || 0 }); return; }   // the Framecast Browser, on this page
       else if (id === 'apphome') { session.end(); if (window.__xrvpApp) window.__xrvpApp('home', 'fromvr'); return; }
       else if (id === 'rotate' || id === 'rotr' || id === 'rotl') {   // a quarter turn; rotl: the other way
         view.rot = (view.rot + (id === 'rotl' ? 3 : 1)) % 4; saveRot();

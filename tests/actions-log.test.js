@@ -7,6 +7,7 @@ const path = require('path');
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'xrvp-actions-'));
 process.env.LOCALAPPDATA = tmp;
 process.env.XRVP_LOG = path.join(tmp, 'test.log');
+process.env.XRVP_FROZEN_MS = '300';   // a frozen window is noticed quickly here
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -56,6 +57,17 @@ test('restart the window: refused for a bad link, and soon after the last restar
   fs.writeFileSync(path.join(DATA, 'restarted.json'), JSON.stringify({ at: Date.now() - 60000 }));
   assert.equal(await act('restartwindow', { url: 'https://example.com/v', t: 12 }), 'recent');
   assert.match(logText(), /lost SteamVR again soon after a restart/);
+});
+
+// After VR: a window that draws is left alone; one that doesn't answer is frozen (restarted, but here
+// just restarted above, so it's only logged and this test app keeps running).
+test('after leaving VR: a frozen window is noticed, a working one left alone', async () => {
+  const shot = { pages: async () => [{ screenshot: async () => Buffer.alloc(1) }] };
+  makeAppAction({ browser: shot, exe: 'x', goHome: async () => {}, openPage: async () => {} }).watchAfterVR(null);
+  const frozen = { pages: () => new Promise(() => {}) };   // never answers
+  makeAppAction({ browser: frozen, exe: 'x', goHome: async () => {}, openPage: async () => {} }).watchAfterVR({ url: 'https://example.com/v', t: 5 });
+  await new Promise(r => setTimeout(r, 3000 + 300 + 200));
+  assert.equal((logText().match(/window froze after VR/g) || []).length, 1, 'only the frozen one');
 });
 
 test('restart the window: the new copy gets the page, --trusted, and waits for this one', () => {

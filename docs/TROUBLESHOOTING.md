@@ -82,6 +82,11 @@ short video you want is skipped.
 
 ## In VR
 
+### Framecast's window freezes after I leave VR
+Chrome sometimes hangs just after VR ends (and can take SteamVR down with it). Framecast checks its
+window a few seconds after you leave VR; if it's frozen, Framecast restarts it on the page you were on.
+If SteamVR also asks to restart, restart it, then press Cast in VR.
+
 ### The video plays badly (stutters or drops)
 - Framecast lowers the quality by itself when your PC can't keep up, and says so in VR.
 - Close other programs, games especially.

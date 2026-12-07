@@ -227,7 +227,7 @@ const CHECKS = {
 // These two end VR, so they are checked last, each in its own session.
 const LEAVING = {
   apphome: ['home', 'fromvr'],
-  chrome: ['chrome', undefined],
+  chrome: ['browser', a => /\/watch$/.test(a.url) && a.t >= 0],   // the Framecast Browser, on this page
 };
 // Every id you can press in VR: the bar and each sheet.
 // Every id you can press in VR: the bar, each sheet, and the help card.
@@ -257,7 +257,8 @@ for (const [id, [call, arg]] of Object.entries(LEAVING)) {
     await page.waitForFunction(() => window.__session.ended);
     const c = await calls(page, call);
     assert.equal(c.length, 1);
-    assert.equal(c[0][1] ?? undefined, arg);   // "no value" comes back from the page as null
+    if (typeof arg === 'function') assert.ok(arg(c[0][1]), JSON.stringify(c[0][1]));
+    else assert.equal(c[0][1] ?? undefined, arg);   // "no value" comes back from the page as null
     await page.close();
   });
 }
