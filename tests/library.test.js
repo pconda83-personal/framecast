@@ -105,4 +105,7 @@ test('settings: Go straight to VR is off until turned on; unknown settings are i
   assert.equal(library.settings().straight, false);
   assert.equal(library.setSetting({ name: 'straight', value: true }).straight, true);
   assert.equal('evil' in library.setSetting({ name: 'evil', value: true }), false);
+  assert.equal(library.settings().countdown, 5, 'Go straight to VR counts down 5 s at first');
+  assert.equal(library.setSetting({ name: 'countdown', value: 99 }).countdown, 30);
+  assert.equal(library.setSetting({ name: 'countdown', value: 1 }).countdown, 3);
 });

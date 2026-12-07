@@ -280,8 +280,9 @@
       <div class="seg" id="theme" style="margin-top:10px"><button type="button" class="alt" data-theme="system">Match Windows</button><button type="button" class="alt" data-theme="light">Light</button><button type="button" class="alt" data-theme="dark">Dark</button></div></div>
     <div class="card glass"><b>Updates</b><span class="muted" id="updateline">Looks for a new version twice a day.</span>
       <div id="updatebox" style="margin-top:10px"></div></div>
-    <div class="card glass"><b>Go straight to VR</b><span class="muted">A video you pick or play starts in your headset after a 3-second countdown you can stop.</span>
-      <div class="seg" style="margin-top:10px"><button type="button" class="alt" id="straightoff">Off</button><button type="button" class="alt" id="straighton">On</button></div></div>
+    <div class="card glass"><b>Go straight to VR</b><span class="muted">A video you pick, or press the Framecast button on, starts in your headset after a countdown you can stop.</span>
+      <div class="seg" style="margin-top:10px"><button type="button" class="alt" id="straightoff">Off</button><button type="button" class="alt" id="straighton">On</button></div>
+      <div style="margin-top:10px;display:flex;align-items:center;gap:12px"><span class="muted">Countdown</span><input type="range" id="countdown" min="3" max="30" step="1" style="flex:1"><b id="countdownval"></b></div></div>
     <div class="card glass"><b>Skip short clips</b><span class="muted">Clips shorter than this are previews or ads, so they're never cast.</span>
       <div style="margin-top:10px;display:flex;align-items:center;gap:12px"><input type="range" id="minclip" min="0" max="60" step="5" style="flex:1"><b id="minclipval"></b></div></div>
     <div class="card glass"><b>Help improve Framecast</b><span class="muted">Sends anonymous counts once a day, never what you watch. <a href="https://github.com/pconda83-personal/framecast/blob/main/PRIVACY.md#usage-counts-help-improve-framecast" id="usagewhat">What&rsquo;s sent</a></span>
@@ -671,7 +672,9 @@
     const got = app && await app(change ? 'setsetting' : 'settings', change);
     if (got && 'straight' in got) prefs = got;
     $('straightoff').classList.toggle('on', !prefs.straight); $('straighton').classList.toggle('on', prefs.straight);
+    $('countdown').disabled = !prefs.straight;   // the countdown is Go straight to VR's: set only while it's on
     $('minclip').value = prefs.minclip ?? 30; $('minclipval').textContent = clipText(prefs.minclip ?? 30);
+    $('countdown').value = prefs.countdown ?? 5; $('countdownval').textContent = (prefs.countdown ?? 5) + ' s';
     for (const [name, id] of [['usage', 'usage'], ['sharelikes', 'likes'], ['errorlog', 'log']]) {
       $(id + 'off').classList.toggle('on', prefs[name] === false); $(id + 'on').classList.toggle('on', prefs[name] !== false);
     }
@@ -680,6 +683,8 @@
   const clipText = s => (+s ? s + ' s' : 'Off');
   $('minclip').addEventListener('input', () => { $('minclipval').textContent = clipText($('minclip').value); });
   $('minclip').addEventListener('change', () => loadPrefs({ name: 'minclip', value: +$('minclip').value }));
+  $('countdown').addEventListener('input', () => { $('countdownval').textContent = $('countdown').value + ' s'; });
+  $('countdown').addEventListener('change', () => loadPrefs({ name: 'countdown', value: +$('countdown').value }));
   $('straighton').addEventListener('click', () => loadPrefs({ name: 'straight', value: true }));
   $('straightoff').addEventListener('click', () => loadPrefs({ name: 'straight', value: false }));
   $('usageon').addEventListener('click', () => loadPrefs({ name: 'usage', value: true }));

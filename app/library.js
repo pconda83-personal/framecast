@@ -53,13 +53,15 @@ function installId() {
 // Settings: straight = "Go straight to VR" (a video you pick or play casts by itself after a countdown), off by default;
 // usage = "Help improve Framecast", the anonymous daily counts (app/usage.js), on unless turned off.
 // minclip = "Skip clips shorter than" (seconds, 0-60): previews and ads are never cast (page/videos.js).
+// countdown = Go straight to VR's countdown before casting (seconds, 3-30), which you can cancel.
 // browsertip = the "two browsers" tip on the page bar was read (page/bar.js), so it shows only once.
-const SETTINGS = { straight: false, usage: true, sharelikes: true, errorlog: true, minclip: 30, browsertip: false };
+const SETTINGS = { straight: false, countdown: 5, usage: true, sharelikes: true, errorlog: true, minclip: 30, browsertip: false };
 const settings = () => ({ ...SETTINGS, ...load().settings });
 function setSetting({ name, value } = {}) {
   if (!(name in SETTINGS)) return settings();
-  // minclip is a number of seconds, kept within 0-60; the others are on / off.
-  value = name === 'minclip' ? Math.min(60, Math.max(0, Math.round(Number(value) || 0))) : !!value;
+  // minclip and countdown are seconds, kept within their range; the others are on / off.
+  const RANGE = { minclip: [0, 60], countdown: [3, 30] };
+  value = RANGE[name] ? Math.min(RANGE[name][1], Math.max(RANGE[name][0], Math.round(Number(value) || 0))) : !!value;
   const lib = load(); lib.settings = { ...lib.settings, [name]: value }; save(lib);
   return settings();
 }

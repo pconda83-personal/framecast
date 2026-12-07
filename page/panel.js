@@ -28,15 +28,20 @@
 
   // A page with no video this long after it loaded says "No video found" (sites may add theirs late).
   const NO_VIDEO_MS = 10000;
-  // Seconds counted down before a video casts by itself (Go straight to VR), so you can stop it. Short:
-  // in your own Chrome, VR may start only within a few seconds of your click on play.
-  const CAST_COUNTDOWN = 3;
+  // Seconds counted down before a video casts by itself (Go straight to VR), so you can stop it:
+  // Settings → Go straight to VR → Countdown (3-30), this until the app has answered.
+  const CAST_COUNTDOWN = 5;
 
   function buildPanel() {
     loadInter();
     // Cast here (the extension put this script in a tab of your Computer Browser, which has its own
     // toolbar): no browser bar. Otherwise the bar across the top of the Framecast Browser (page/bar.js).
     const castHere = !!window.__xrvpCastHere;
+    // The switches' icons: the VR player's own (page/vr-menu.js). body fills when on; top (the lock's shackle) never does.
+    const tgIcon = (body, top = '') => `<svg viewBox="0 0 24 24" aria-hidden="true"><path class="b" d="${body}"/>${top ? `<path d="${top}"/>` : ''}</svg>`;
+    // The app's settings the panel uses: Go straight to VR and its countdown.
+    let prefs = {};
+    const prefsLoaded = (window.__xrvpApp ? window.__xrvpApp('settings') : Promise.resolve(null)).then(s => { prefs = s || {}; }).catch(() => {});
     const bar = castHere ? { status() {} } : buildBar();
     const host = document.createElement('div');
     host.style.cssText = `all:initial;position:fixed;top:${castHere ? 16 : BAR_HEIGHT + 16}px;right:16px;z-index:2147483647;`;   // under the browser bar
@@ -66,7 +71,6 @@
         .sp-why, .sp-sub { color: rgba(245,246,248,.7); font-size: 12px; }
         .sp-where { font-size: 10.5px; font-weight: 700; letter-spacing: .04em; color: rgba(245,246,248,.6); display: flex; align-items: center; gap: 6px; }
         .sp-tried { color: rgba(245,246,248,.6); font-size: 12px; } .sp-tried:empty { display: none; }
-        .sp-other { display: flex; align-items: center; justify-content: space-between; gap: 8px; text-align: left; }
         .where { display: inline-flex; align-items: center; gap: 5px; font-size: 10.5px; font-weight: 600; color: rgba(245,246,248,.6); white-space: nowrap; }
         .wt { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
         .wt.here { background: #3E7BFA; } .wt.chrome { box-sizing: border-box; border: 2px solid #C9CDD3; border-top-width: 4px; border-radius: 3px; }
@@ -83,7 +87,8 @@
         /* Favourite, Like, Private: this video's three switches, blue when on */
         .tg { flex: 1; height: 54px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
               border-radius: 12px; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.12); font-size: 12px; font-weight: 600; }
-        .tg .ic { font-size: 18px; line-height: 1; }
+        .tg svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+        .tg.on svg .b { fill: currentColor; }   /* filled when on, as in VR and on App home */
         .tg:hover { background: rgba(255,255,255,.16); }
         .tg.on { background: rgba(62,123,250,.28); border-color: #3E7BFA; }
         .mini { width: auto; padding: 10px 16px; border-radius: 999px; font-weight: 700; cursor: pointer; }
@@ -93,9 +98,9 @@
         <button class="go">▶ Cast in VR</button>
         <div class="countdown" style="display:none"><span>Casting in 3…</span><button class="sb stopcast">Cancel</button></div>
         <div class="row">
-          <button class="tg fav" title="Save to your favourites (App home)"><span class="ic">♡</span>Favourite</button>
-          <button class="tg like" title="Like this video"><span class="ic">👍</span>Like</button>
-          <button class="tg adult18" title="Hide this video until private videos are turned on (with your PIN)"><span class="ic">🔒</span>Private</button>
+          <button class="tg fav" title="Save to your favourites (App home)">${tgIcon(ICONS.fav)}Favourite</button>
+          <button class="tg like" title="Like this video">${tgIcon(SOLID.likeon)}Like</button>
+          <button class="tg adult18" title="Hide this video until private videos are turned on (with your PIN)">${tgIcon('M5 11h14v10H5z', 'M8 11V7a4 4 0 0 1 8 0v4')}Private</button>
         </div>
         <div class="msg" style="display:none"></div>
         <button class="sb wide inchrome" style="display:none" title="Open this page in your Computer Browser, where you're signed in">Open in Computer Browser</button>
@@ -156,7 +161,7 @@
     // Answers true to go ahead, false if you cancelled.
     window.__xrvp.castSoon = () => new Promise(done => {
       const box = $('.countdown'), label = box.querySelector('span');
-      let n = CAST_COUNTDOWN;
+      let n = prefs.countdown || CAST_COUNTDOWN;
       const tick = () => { label.textContent = `Casting in ${n}…`; };
       const finish = ok => { clearInterval(timer); box.style.display = 'none'; done(ok); };
       openPanel(); tick(); box.style.display = '';
@@ -456,18 +461,30 @@
       return !why;
     };
     window.__xrvp.autoGo = () => { if (window.__xrvp.autoReady()) { vlog('starting VR automatically'); go.click(); return true; } return false; };
-    // Cast here (your Computer Browser) with Go straight to VR on: pressing play on the video counts down,
-    // then casts. Your click on play is what lets Chrome start VR, for a few seconds only, hence the
-    // short countdown. Cancel it and press play again to count down again.
-    if (castHere && window.__xrvpApp) {
-      let straight = false, counting = false;
-      window.__xrvpApp('settings').then(s => { straight = !!(s && s.straight); }).catch(() => {});
-      document.addEventListener('play', e => {
-        if (!straight || active || counting || e.target !== chosen || !(navigator.userActivation && navigator.userActivation.isActive)) return;
-        counting = true;
-        vlog('video played: casting after the countdown');
-        window.__xrvp.castSoon().then(ok => { counting = false; if (ok && !active) go.click(); });
-      }, true);   // play doesn't bubble: caught on its way down
+    // Cast here (your Computer Browser): the panel shows only once you press the Framecast button
+    // (the extension calls show(), or leaves a note for after the page reloads). With Go straight to VR
+    // on, it counts down, then casts. Chrome starts VR only within a few seconds of a click on the page
+    // (the toolbar button doesn't count): with no click that recent, your next click on the page casts.
+    window.__xrvp.show = async () => {
+      host.style.display = ''; openPanel();
+      await prefsLoaded;
+      for (let i = 0; i < 40 && !chosen; i++) await new Promise(r => setTimeout(r, 250));   // the video, up to 10 s
+      if (!prefs.straight || active || !chosen) return;
+      vlog('Framecast button: casting after the countdown');
+      if (!(await window.__xrvp.castSoon()) || active) return;
+      if (navigator.userActivation && navigator.userActivation.isActive) return go.click();
+      say('Click anywhere on the page to start VR');
+      const onClick = e => {
+        if (e.composedPath().includes(host)) return;   // the panel's own buttons do their own thing
+        removeEventListener('click', onClick, true);
+        say(''); if (!active) go.click();
+      };
+      addEventListener('click', onClick, true);
+    };
+    if (castHere) {
+      const pressed = sessionStorage.getItem('xrvpShowFor') === location.href;   // pressed, then the page reloaded
+      sessionStorage.removeItem('xrvpShowFor');
+      if (window.__xrvpShown || pressed) window.__xrvp.show(); else host.style.display = 'none';
     }
 
     // A site that labels itself adult (the RTA label, or a rating of adult/mature) is reported to the

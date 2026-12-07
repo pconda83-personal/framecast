@@ -169,7 +169,7 @@ function castHereAction(req, res, cors, onAction) {
     let result = null;
     try {
       if (action === 'log') log('[cast here]', String(msg.arg || '').slice(0, 500));
-      else if (action === 'settings') { const s = (await onAction('settings')) || {}; result = { minclip: s.minclip, straight: s.straight }; }   // only what the player reads
+      else if (action === 'settings') { const s = (await onAction('settings')) || {}; result = { minclip: s.minclip, straight: s.straight, countdown: s.countdown }; }   // only what the player reads
       else result = await onAction(action, msg.arg);
     } catch (e) { log('cast here:', action, 'failed:', e.message); }
     res.writeHead(200, { ...cors, 'Content-Type': 'application/json' });

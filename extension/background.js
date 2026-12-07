@@ -169,8 +169,14 @@ async function castHere(tab) {
     log(tab, 'cast here: player added for this site', { site: site(tab.url), parts: add.map(s => s.js[0]) });
   }
   send(tab, { kind: 'casthere', url: tab.url });   // the app starts SteamVR and logs it
-  const [r] = await chrome.scripting.executeScript({ target: { tabId: tab.id }, world: 'MAIN', func: () => !!window.__xrvpCastHere }).catch(() => []);
-  if (r && r.result && !add.length) return flash(tab, 'sending', 'Press play, then Cast in VR on the Framecast panel');
+  // The panel shows only now that you pressed the button: at once if the player is in the tab, else
+  // after the reload (a note in the tab's sessionStorage says this page asked for it).
+  const [r] = await chrome.scripting.executeScript({ target: { tabId: tab.id }, world: 'MAIN', func: () => {
+    if (window.__xrvp && window.__xrvp.show) { window.__xrvp.show(); return true; }
+    sessionStorage.setItem('xrvpShowFor', location.href);
+    return false;
+  } }).catch(() => []);
+  if (r && r.result && !add.length) return flash(tab, 'sending', 'Framecast is on this page');
   await chrome.tabs.reload(tab.id);
   log(tab, 'cast here: reloading the tab with the player');
   flash(tab, 'sending', 'Loading Framecast’s player here: press play, then Cast in VR on the panel');

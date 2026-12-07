@@ -284,29 +284,34 @@ test('a page that only allows HTML through a named policy (YouTube, in your own 
   await page.close();
 });
 
-test('Cast here with Go straight to VR on: pressing play counts down, then casts; autoplay or the setting off does nothing', { skip }, async () => {
+test('Cast here: the panel shows only when you press the button; Go straight to VR counts down, then your next click casts', { skip }, async () => {
   for (const straight of [true, false]) {
     const page = await browser.newPage();
     await page.evaluateOnNewDocument(straight => {
       window.__xrvpCastHere = true;
       window.__vr = 0;
-      window.__xrvpApp = async action => (action === 'settings' ? { straight } : null);
+      // 6 s: longer than Chrome counts the test's own call as a click (5 s)
+      window.__xrvpApp = async action => (action === 'settings' ? { straight, countdown: 6 } : null);
       Object.defineProperty(navigator, 'xr', { value: { isSessionSupported: async () => true,
         requestSession: async () => { window.__vr += navigator.userActivation.isActive ? 1 : 100; throw new DOMException('stop here', 'NotSupportedError'); } } });   // 100: Chrome would refuse (no recent click)
-      // The site's play button: a click anywhere plays the video again (a real click: Chrome counts it).
-      addEventListener('click', e => { if (!e.composedPath().some(n => n.dataset && 'xrvp' in n.dataset)) { const v = document.querySelector('video'); v.pause(); v.play(); } });
     }, straight);
     await page.evaluateOnNewDocument(pageScript);
-    await page.goto(base + '/video');   // it autoplays: no click, so no countdown
-    await page.waitForFunction(() => { const g = document.querySelector('[data-xrvp]')?.shadowRoot?.querySelector('.go'); return g && !g.disabled && /VR/.test(g.textContent); }, { timeout: 15000 });
-    await new Promise(r => setTimeout(r, 500));
-    const counting = () => page.evaluate(() => document.querySelector('[data-xrvp]').shadowRoot.querySelector('.countdown').style.display === '');
-    assert.equal(await counting(), false, 'autoplay: no countdown');
-    await page.mouse.click(200, 200);   // you press play on the video
+    await page.goto(base + '/video');
+    await page.waitForFunction(() => document.querySelector('[data-xrvp]'), { timeout: 15000 });
+    await new Promise(r => setTimeout(r, 1000));
+    const shown = () => page.evaluate(() => document.querySelector('[data-xrvp]').style.display !== 'none');
+    const panel = q => page.evaluate(q => { const el = document.querySelector('[data-xrvp]').shadowRoot.querySelector(q); return el.style.display === '' ? el.textContent : null; }, q);
+    assert.equal(await shown(), false, 'not shown until you press the button');
+    await page.evaluate(() => { window.__xrvp.show(); });   // what the extension does when you press it (not waited for)
+    assert.equal(await shown(), true);
+    const counted = await page.waitForFunction(() => document.querySelector('[data-xrvp]').shadowRoot.querySelector('.countdown').style.display === '', { timeout: 10000 }).then(() => true, () => false);
+    assert.equal(counted, straight, straight ? 'the countdown runs' : 'setting off: no countdown');
+    await new Promise(r => setTimeout(r, 6500));
+    assert.equal(await page.evaluate(() => window.__vr), 0, 'no click on the page yet: VR is not asked for');
+    if (straight) assert.match(await panel('.msg'), /Click anywhere on the page to start VR/);
+    await page.mouse.click(200, 200);   // your click on the page
     await new Promise(r => setTimeout(r, 400));
-    assert.equal(await counting(), straight, straight ? 'the countdown shows' : 'setting off: no countdown');
-    await new Promise(r => setTimeout(r, 3600));
-    assert.equal(await page.evaluate(() => window.__vr), straight ? 1 : 0, straight ? 'then VR is asked for' : 'and no VR');
+    assert.equal(await page.evaluate(() => window.__vr), straight ? 1 : 0, straight ? 'your click starts VR' : 'and no VR');
     await page.close();
   }
 });
@@ -797,7 +802,7 @@ test("the site's player broke: it reloads once by itself, then goes to the Compu
   let got = await stepsShown(page);
   assert.equal(got.next, '↻ Reload');
   assert.match(got.tried, /Reloaded once by itself/);
-  assert.deepEqual(got.other, ['chrome', 'back']);   // no plain player: not a YouTube video
+  assert.deepEqual(got.other, []);   // one step at a time: no other ways listed
   // Still broken after the reload: the app opens it in your Computer Browser, which casts the site from then on
   assert.deepEqual(asked.filter(([a]) => a === 'backtomine'), [['backtomine', { url: base + '/broken', why: 'stops' }]]);
   assert.equal(await page.evaluate(() => document.querySelector('[data-xrvp]').shadowRoot.querySelector('.go').style.display), 'none', 'Cast in VR makes way for the steps');
@@ -807,7 +812,7 @@ test("the site's player broke: it reloads once by itself, then goes to the Compu
   got = await stepsShown(page);
   assert.equal(got.next, 'Open in Computer Browser');
   assert.match(got.where, /STEP 2 · In Computer Browser/);
-  assert.deepEqual(got.other, ['back']);
+  assert.deepEqual(got.other, []);
   assert.match(got.tried, /Reloaded once by itself\s+✓ You reloaded the page/);
   assert.equal(asked.filter(([a]) => a === 'backtomine').length, 2, 'once per page load: this load asked again');
   // You hid the panel; auto VR gave up: the panel opens, and the steps stay instead of its message
@@ -816,12 +821,32 @@ test("the site's player broke: it reloads once by itself, then goes to the Compu
   await page.close();
 });
 
+test('Cast here, no video: the steps are in your Computer Browser (Reload there), never "Open in Computer Browser"', { skip }, async () => {
+  const page = await browser.newPage();
+  await page.evaluateOnNewDocument(u => {
+    window.__xrvpCastHere = true; window.__xrvpShown = true; window.__xrvpApp = async () => null;
+    if (!sessionStorage.getItem('xrvpSteps:' + u)) sessionStorage.setItem('xrvpSteps:' + u, JSON.stringify({ tried: ['pick'], said: [], quiet: [] }));   // Pick a video: done
+  }, base + '/novideo');
+  await page.evaluateOnNewDocument(pageScript);
+  await page.goto(base + '/novideo');
+  const stepsOpen = () => page.waitForFunction(() => document.querySelector('[data-xrvp]')?.shadowRoot?.querySelector('.steps')?.style.display === '', { timeout: 15000 });
+  await stepsOpen();
+  let got = await stepsShown(page);
+  assert.equal(got.next, '↻ Reload');
+  assert.match(got.where, /In Computer Browser/);
+  await Promise.all([page.waitForNavigation(), page.evaluate(() => document.querySelector('[data-xrvp]').shadowRoot.querySelector('.sp-next').click())]);
+  await stepsOpen();
+  got = await stepsShown(page);
+  assert.equal(got.next, '← Go back', 'next is Go back: no Open in Computer Browser, you are in it');
+  await page.close();
+});
+
 test('a page with no video says so after a while, with "Pick a video" first', { skip }, async () => {
   const page = await open('/novideo', { panel: true });
   await page.waitForFunction(() => document.querySelector('[data-xrvp]')?.shadowRoot?.querySelector('.steps')?.style.display === '', { timeout: 15000 });
   const got = await stepsShown(page);
   assert.equal(got.next, 'Pick a video on this page');
-  assert.deepEqual(got.other, ['reload', 'chrome', 'back']);
+  assert.deepEqual(got.other, []);
   // Picking one is yours to do on the page: the steps go, and the bar waits for you
   await page.evaluate(() => document.querySelector('[data-xrvp]').shadowRoot.querySelector('.sp-next').click());
   assert.equal(await stepsShown(page), null);
