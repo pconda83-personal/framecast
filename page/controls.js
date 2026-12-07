@@ -3,17 +3,18 @@
   // One table drives the labels on the controllers, and the page's Controls list.
 
   // Per hand, top to bottom as the buttons sit. part: the controller model's piece the label points at
-  // (app/controller-models.js). Trigger and grip are the same on both hands.
+  // (app/controller-models.js). icon: the VR menu's icon for the same job (page/vr-menu.js), shown on
+  // the label. Trigger and grip are the same on both hands.
   const POINT = [
     { key: 'Trigger', part: 'trigger', does: 'Point and click' },
     { key: 'Grip', part: 'button_grip', does: 'Hold to look around' },
   ];
   const CONTROLS = {
     right: [
-      { key: 'Y', part: 'button_y', does: '♡ Favourite' },
+      { key: 'Y', part: 'button_y', does: 'Favourite', icon: 'fav' },
       { key: 'B', part: 'button_b', does: 'Show / hide menu · hold: leave VR' },
-      { key: 'X', part: 'button_x', does: '👍 Like' },
-      { key: 'A', part: 'button_a', does: 'Play / pause' },
+      { key: 'X', part: 'button_x', does: 'Like', icon: 'like' },
+      { key: 'A', part: 'button_a', does: 'Play / pause', icon: 'play' },
       { key: 'Stick', part: 'thumbstick', does: '↑↓ volume · ←→ 10 s · click: reset view' },
       { key: '☰', part: 'button_menu', does: 'Show / hide menu · hold: leave VR' },
       { key: 'Bumper', part: 'bumper', does: 'Background passthrough on / off' },

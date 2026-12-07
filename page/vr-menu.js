@@ -212,7 +212,7 @@
       row('formats', 'Format', s => s.modeLabel, cx(2), 90, COL),
       stepper('slower', 'faster', 'Speed', s => `${s.rate || 1}×`, cx(2), 210, COL),
       row('subs', 'Subtitles', s => (s.subsOff ? 'None' : onOff(s.subs)), cx(2), 330, COL, { on: s => s.subs, off: s => s.subsOff }),
-      row('labels', 'Labels on controllers', s => (s.labels ? 'On' : 'Off'), cx(0), 490, COL, { on: s => s.labels }),
+      row('labels', 'Labels on controllers', s => (s.labels ? 'On' : 'Off'), cx(0), 490, COL, { on: s => s.labels, icon: s => (s.labels ? 'labels' : 'labelsoff') }),
       row('adult18', 'Private video', s => onOff(s.adult18), cx(1), 490, COL, { on: s => s.adult18 }),
     ] },
     leave: { w: 830, h: 440, title: 'Leave VR and go to…', note: 'video pauses', items: [
@@ -248,7 +248,7 @@
       } else {
         face(ctx, b, off ? {} : s, b.r);
         if (b.mode) formatIcon(ctx, b.mode, b.x + 22, cy, 48, WHITE);
-        if (b.icon) icon(ctx, b.icon, b.x + 50, cy, 38, WHITE);
+        if (b.icon) icon(ctx, typeof b.icon === 'function' ? b.icon(s) : b.icon, b.x + 50, cy, 38, WHITE);   // a function: the icon for now
         const left = b.x + (b.mode ? 90 : b.icon ? 88 : 32);
         text(ctx, b.label, b.center ? b.x + b.w / 2 : left, cy, 30, WHITE, 600, b.center ? 'center' : 'left', b.w - 130);
         if (value) text(ctx, value, b.x + b.w - 32, cy, 26, b.on && b.on(s) ? '#B9CEFF' : DIM, 600, 'right');
@@ -279,20 +279,23 @@
     }
     return rows;
   }
-  // A blue key ("A") and what it does, on a dark pill; right: pill against the right edge (for labels
-  // on the left of the left controller, so the line meets the pill's near end).
-  function drawCallout(ctx, key, does, right) {
+  // A blue key ("A"), the menu's icon for the job if it has one, and what it does, on a dark pill;
+  // right: pill against the right edge (for labels on the left of the left controller, so the line
+  // meets the pill's near end).
+  function drawCallout(ctx, key, does, right, iconName) {
     ctx.clearRect(0, 0, CALLOUT_W, CALLOUT_H);
+    const iw = iconName ? 56 : 0;   // room for the icon
     ctx.font = `700 40px ${FONT}`; const kw = ctx.measureText(key).width + 40;
-    ctx.font = `500 40px ${FONT}`; const dw = Math.min(ctx.measureText(does).width, CALLOUT_W - kw - 60);
-    const w = kw + dw + 52, x = right ? CALLOUT_W - w - 2 : 2;
+    ctx.font = `500 40px ${FONT}`; const dw = Math.min(ctx.measureText(does).width, CALLOUT_W - kw - iw - 60);
+    const w = kw + iw + dw + 52, x = right ? CALLOUT_W - w - 2 : 2;
     const pill = { x, y: 4, w, h: CALLOUT_H - 8 };
     round(ctx, pill, pill.h / 2); ctx.fillStyle = 'rgba(14,17,24,.9)'; ctx.fill();
     ctx.strokeStyle = 'rgba(255,255,255,.2)'; ctx.lineWidth = 3; ctx.stroke();
     const chip = { x: x + 10, y: 14, w: kw, h: CALLOUT_H - 28 };
     round(ctx, chip, chip.h / 2); ctx.fillStyle = ACCENT; ctx.fill();
     text(ctx, key, chip.x + kw / 2, CALLOUT_H / 2, 40, WHITE, 700, 'center');
-    text(ctx, does, chip.x + kw + 18, CALLOUT_H / 2, 40, WHITE, 500, 'left', dw + 4);
+    if (iconName) icon(ctx, iconName, chip.x + kw + 40, CALLOUT_H / 2, 44, WHITE);
+    text(ctx, does, chip.x + kw + 18 + iw, CALLOUT_H / 2, 40, WHITE, 500, 'left', dw + 4);
   }
 
   // ---------- the press message ----------

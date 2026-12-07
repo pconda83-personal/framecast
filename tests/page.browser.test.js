@@ -172,7 +172,8 @@ test('pointing at the VR menu finds the right button', { skip }, async () => {
     const edge = menuTarget(on(MENU_W / 2, MENU_H - 10)).id;
     // A panel 2 m ahead, 2 m wide and 1 m tall, facing you.
     const p = { c: [0, 0, -2], r: [1, 0, 0], u: [0, 1, 0], n: [0, 0, 1], w: 2, h: 1 };
-    return { row, icons, more, leave, picks, bar, edge,
+    const tag = (labels => SHEETS.more.items.find(b => b.id === 'labels').icon({ labels }));   // Labels on controllers: its icon
+    return { row, icons, more, leave, picks, bar, edge, tags: [tag(true), tag(false)],
       ahead: hitPanel(p, [0, 0, 0], [0, 0, -1]),
       upRight: hitPanel(p, [0.5, 0.25, 0], [0, 0, -1]),
       away: hitPanel(p, [0, 0, 0], [0, 0, 1]),
@@ -184,6 +185,7 @@ test('pointing at the VR menu finds the right button', { skip }, async () => {
   assert.deepEqual(got.row, ['mode', 'prev', 'back', 'play', 'fwd', 'next', 'more', 'leave']);
   assert.deepEqual(got.icons, ['like', 'fav']);
   assert.deepEqual(got.more, ['small', 'big', 'room', 'see', 'formats', 'slower', 'labels', 'adult18']);   // More: the settings (beside Labels: Private video)
+  assert.deepEqual(got.tags, ['labels', 'labelsoff'], 'Labels on controllers: a tag, struck through when off');
   assert.deepEqual(got.leave, ['apphome', 'chrome', 'stay']);                                        // ✕: where to go
   assert.deepEqual(got.picks, ['fmt:flat', 'fmt:360sbs']);   // holding Format: every format
   assert.equal(got.bar.id, 'bar');
@@ -517,7 +519,7 @@ test("one controls table for the labels, the page's Controls list and the helper
   const got = await page.evaluate(names => {
     const { HELP_SECTIONS, HELPER_ACTIONS, CONTROLS, drawCallout, CALLOUT_W, CALLOUT_H } = window.__xrvp;
     const c = document.createElement('canvas'); c.width = CALLOUT_W; c.height = CALLOUT_H;
-    drawCallout(c.getContext('2d'), 'A', 'Play / pause', false);   // draws without failing
+    drawCallout(c.getContext('2d'), 'A', 'Play / pause', false, 'play');   // draws without failing
     return {
       bumpers: [HELPER_ACTIONS.fullpassthrough, HELPER_ACTIONS.passthrough],
       view: HELPER_ACTIONS.help || HELPER_ACTIONS.labels,
@@ -526,6 +528,7 @@ test("one controls table for the labels, the page's Controls list and the helper
       leftKeys: CONTROLS.left.map(c => c.key),
       unhandled: names.filter(n => !HELPER_ACTIONS[n]),
       parts: [...new Set(Object.values(CONTROLS).flat().map(c => c.part))].sort(),
+      icons: Object.values(CONTROLS).flat().filter(c => c.icon).map(c => c.key + ' ' + c.icon),
     };
   }, actions);
   assert.deepEqual(got.bumpers, ['see', 'room'], 'left bumper: full passthrough; right bumper: background passthrough (Room)');
@@ -533,6 +536,7 @@ test("one controls table for the labels, the page's Controls list and the helper
   assert.deepEqual(got.titles, ['Right controller', 'Left controller']);
   assert.deepEqual(got.rightKeys, ['Y', 'B', 'X', 'A', 'Stick', '☰', 'Bumper', 'Trigger', 'Grip']);
   assert.deepEqual(got.leftKeys, ['D-pad', 'Stick', 'Bumper', 'Trigger', 'Grip']);
+  assert.deepEqual(got.icons, ['Y fav', 'X like', 'A play'], "labels show the VR menu's icon for the same job");
   assert.deepEqual(got.unhandled, [], 'every helper action (app/vr-input/actions.json) has a job in the player');
   // The Steam Frame model's names for these buttons (frame_controller_*.json components).
   assert.deepEqual(got.parts, ['bumper', 'button_a', 'button_b', 'button_grip', 'button_menu', 'button_x', 'button_y', 'dpad', 'thumbstick', 'trigger']);

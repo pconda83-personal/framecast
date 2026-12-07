@@ -473,7 +473,7 @@
           let tex = callouts.get(key);
           if (!tex) {
             const cv = document.createElement('canvas'); cv.width = CALLOUT_W; cv.height = CALLOUT_H;
-            drawCallout(cv.getContext('2d'), c.key, c.does, side < 0);
+            drawCallout(cv.getContext('2d'), c.key, c.does, side < 0, c.icon);
             tex = r.makeTex(false); r.upload(tex, cv); callouts.set(key, tex);
           }
           const w = LABEL_W_M, h = w * CALLOUT_H / CALLOUT_W;

@@ -98,6 +98,24 @@ Then a quick check by hand:
 2. Start it a second time: the log shows `handed to running app`.
 3. Click the extension on a video page: the app opens it.
 
+### Testing VR without the headset
+
+SteamVR has a pretend headset (its "null" driver): what the headset would see shows in a window on
+the desktop, so you can cast and watch the VR player on this PC. Close SteamVR, then:
+
+```powershell
+node scripts/pretend-headset.js on
+```
+
+Start SteamVR again and cast as usual. When you want your real headset back, close SteamVR and:
+
+```powershell
+node scripts/pretend-headset.js off
+```
+
+`node scripts/pretend-headset.js` on its own says which is set. There are no controllers in this mode,
+so use it to see the player load and play; press the buttons on the real headset.
+
 ### In the headset
 
 Do this for anything that touches `page/` or `app/browser.js`, and before every release:
