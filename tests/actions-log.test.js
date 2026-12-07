@@ -36,6 +36,8 @@ test('each action a button calls is written to the log', async () => {
 test('a link that isn\'t a web address is refused, not opened', async () => {
   assert.equal(await act('openinchrome', 'javascript:alert(1)'), 'bad url');
   assert.equal(await act('backtochrome', { url: 'file:///C:/x' }), 'bad url');
+  assert.equal(await act('framecast', { url: 'javascript:alert(1)' }), 'bad url');
+  assert.equal(await act('backtomine', { url: 'file:///C:/x', why: 'stops' }), 'bad url');
 });
 
 test('VR ended by SteamVR: the app presses Cast in VR on that page again, a moment later', async () => {

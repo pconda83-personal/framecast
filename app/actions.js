@@ -110,6 +110,17 @@ function makeAppAction({ browser, exe, goHome, openPage, fromChrome = () => fals
       return 'ok';
     }
 
+    // Cast here couldn't show the video (the site won't let your browser read it; page/panel.js): the
+    // Framecast Browser can, so the page opens there at that moment, in front, and casts from there.
+    if (action === 'framecast') {
+      const url = webUrl(arg && arg.url);
+      if (!url) return 'bad url';
+      log('cast here could not read the video: opening it in the Framecast Browser:', new URL(url).hostname);
+      await openPage(url, { t: Math.max(0, Number(arg.t) || 0), visible: true });
+      focusAppWindow();
+      return 'ok';
+    }
+
     // Leave VR to the Framecast Browser (the VR menu's tile): the app's window stays on the page you
     // were watching, in front, and the headset shows the desktop so you see it.
     if (action === 'browser') {
@@ -223,16 +234,19 @@ function makeAppAction({ browser, exe, goHome, openPage, fromChrome = () => fals
     // Open in Computer Browser (a robot check, which loops here, page/steps.js): Framecast goes to App home,
     // then the page opens in your own Chrome, in front, so you don't have to find it. Press the
     // Framecast button there and the app plays the video your Chrome loaded.
+    // why: 'robot' (the step's button; arg is the address) or 'stops' (the site kept stopping its video
+    // here, page/panel.js; arg is { url, why }). Either way the extension casts that site from then on.
     if (action === 'backtomine') {
-      const url = webUrl(arg);
+      const url = webUrl(arg && typeof arg === 'object' ? arg.url : arg);
+      const why = arg && arg.why === 'stops' ? 'stops' : 'robot';
       if (!url) return 'bad url';
       try { await goHome(); } catch (e) { log('home failed:', e.message); }
       // Through the extension's back.html when it's known: it marks the site for Cast here (the button
       // then casts it from your Computer Browser). Without the extension, the page just opens.
       const ext = require('./instance').extensionOrigin();
-      startChrome([ext ? `${ext}/back.html?why=robot&ref=${currentRef()}#${encodeURIComponent(url)}` : url]);
+      startChrome([ext ? `${ext}/back.html?why=${why}&ref=${currentRef()}#${encodeURIComponent(url)}` : url]);
       setTimeout(() => focusOwnChrome().catch(() => {}), 1500);   // in front of the app's window once it has opened
-      log('opened in your Computer Browser (robot check):', new URL(url).hostname);
+      log('opened in your Computer Browser (' + (why === 'robot' ? 'robot check' : 'the site kept stopping its video') + '):', new URL(url).hostname);
       return 'ok';
     }
 

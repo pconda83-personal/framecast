@@ -137,5 +137,6 @@ test('Cast here: the app answers its short list only (controller models yes, you
   for (const action of ['markadultvideo', 'like', 'fav', 'clearhistory', 'openinchrome', 'close', 'setpin']) {
     assert.equal((await askAction({ action, arg: {} }, onAction)).code, 403, action + ' is refused');
   }
-  assert.deepEqual(asked, ['controllermodel', 'settings'], 'refused actions never reach the app');
+  assert.equal((await askAction({ action: 'framecast', arg: { url: 'https://a.com/v', t: 3 } }, onAction)).code, 200, 'the video can go to the Framecast Browser');
+  assert.deepEqual(asked, ['controllermodel', 'settings', 'framecast'], 'refused actions never reach the app');
 });

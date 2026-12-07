@@ -140,30 +140,19 @@ chrome.action.onClicked.addListener(tab => clickButton(tab));
 async function clickButton(tab) {
   tab.ref = newRef();
   log(tab, 'button clicked', { site: site(tab.url) });
-  // Cast here sites, known at once when possible: Chrome asks its permission only straight after your
-  // click, so nothing may be waited for first (a just-woken worker waits, and may need a second press).
-  const sites = castKnown || await castSites;
-  if (isWeb(tab.url) && castsHere(sites, tab.url)) return castHere(tab);
+  // Every web page casts from this tab (Cast here). Sites stop or block videos in a browser a program
+  // runs, as Framecast's own window is (YouTube stops after about a minute; robot checks loop).
+  // Right-click → Open this page in Framecast still opens it in the Framecast Browser.
+  if (isWeb(tab.url)) return castHere(tab);
   return openInFramecast(tab);
 }
 
-// Cast here. The sites, remembered when the app sends a page back for a robot check (backFromApp),
-// and YouTube always: it stops playing after about a minute in a browser an app controls, as Framecast's is.
-const ALWAYS_HERE = new Set(['www.youtube.com', 'youtube.com', 'm.youtube.com']);
-const castsHere = (sites, url) => ALWAYS_HERE.has(site(url)) || sites.has(site(url));
-const castSites = chrome.storage.local.get('castHere').then(r => new Set(r.castHere || []));
-let castKnown = null;
-castSites.then(s => { castKnown = s; });
-async function rememberCastHere(url) {
-  const sites = await castSites;
-  sites.add(site(url));
-  await chrome.storage.local.set({ castHere: [...sites] });
-}
 // Framecast's player in this tab: Chrome's permission for the site (asked once; it needs your click,
 // so it's asked first), the player registered to load before the site's own code (it catches a video
 // the site keeps off the page, as astalavr does), the tab reloaded if the player isn't in it yet. The
 // app starts SteamVR. Then you press play on the site, and Cast in VR on Framecast's panel.
 async function castHere(tab) {
+  await clearNotice(tab);
   const origin = new URL(tab.url).origin, id = 'casthere-' + site(tab.url), relay = 'castrelay-' + site(tab.url);
   let allowed = false;
   try { allowed = await chrome.permissions.request({ origins: [origin + '/*'] }); }
@@ -192,8 +181,9 @@ async function castHere(tab) {
 // tab, and the button shows an amber ! saying what to do; pressing the button then sends it again.
 const SAY = {
   robot: 'Framecast: this site’s robot check loops in Framecast. Press this button to cast from this browser',
-  signin: 'Framecast: sign in on this page, then press this button again',
-  age: 'Framecast: confirm your age on this page, then press this button again',
+  stops: 'Framecast: this site kept stopping its video in Framecast. Press this button to cast from this browser',
+  signin: 'Framecast: sign in on this page, then press this button to cast',
+  age: 'Framecast: confirm your age on this page, then press this button to cast',
   drm: 'Framecast: this video is protected, so it can’t play in VR. Watch it in the site’s own app',
 };
 const noticeKey = tab => 'notice' + tab.id;
@@ -201,7 +191,6 @@ async function backFromApp(tab, url, why) {
   if (!isWeb(url)) return;
   log(tab, 'page came back from the app', { why, site: site(url) });
   await chrome.storage.session.set({ [noticeKey(tab)]: why });
-  if (why === 'robot') await rememberCastHere(url);   // from now on the button casts this site from here
   await chrome.tabs.update(tab.id, { url });
   chrome.action.setBadgeBackgroundColor({ tabId: tab.id, color: '#D97706' });
   chrome.action.setBadgeText({ tabId: tab.id, text: '!' });
@@ -215,11 +204,13 @@ async function clearNotice(tab) {
 }
 chrome.tabs.onRemoved.addListener(id => chrome.storage.session.remove(noticeKey({ id })));   // a closed tab's notice goes too
 
-// Cast here's player asks the app (relay.js): only from a Cast here site; the app answers only its
+// Cast here's player asks the app (relay.js): only from a site you allowed Framecast on; the app answers only its
 // short list (app/instance.js CAST_HERE_ACTIONS). Restarting the browser is the extension's own (relay.js
 // asked you first): Chrome closes and opens again with your tabs.
 async function askApp(tab, action, arg) {
-  if (!tab || !isWeb(tab.url) || !castsHere(await castSites, tab.url)) return null;
+  if (!tab || !isWeb(tab.url) || !(await chrome.permissions.contains({ origins: [new URL(tab.url).origin + '/*'] }))) return null;
+  // The page goes to the Framecast Browser (its video can't be read here): this tab's own address only.
+  if (action === 'framecast') arg = { url: tab.url, t: Math.max(0, Number(arg && arg.t) || 0) };
   if (action === 'restartbrowser') { log(tab, 'cast here: restarting the browser (it lost SteamVR)'); chrome.tabs.create({ url: 'chrome://restart' }); return 'ok'; }
   try {
     const r = await fetch(APP + '/action', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action, arg }) });

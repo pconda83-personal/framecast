@@ -122,7 +122,7 @@ function extensionOrigin() {
 // script on that website could send these too, so only this short list is answered: nothing that
 // changes your library, likes or private marks, and nothing that opens anything.
 const CAST_HERE_ACTIONS = new Set(['controllermodel', 'font', 'settings', 'startsteamvr', 'hidedash',
-  'vrstarting', 'vrstarted', 'vrcheck', 'vrended', 'log']);
+  'vrstarting', 'vrstarted', 'vrcheck', 'vrended', 'log', 'framecast']);
 function listenForExtension(onOpen, onAction = async () => null) {
   const server = http.createServer((req, res) => {
     const origin = String(req.headers.origin || '');

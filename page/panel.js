@@ -329,6 +329,14 @@
       // The site's player broke (YouTube: "Something went wrong"): reload once by ourselves first.
       const broken = !active && !!siteError();
       if (broken && steps.reloadOnce()) return;
+      // Still broken after that reload: some sites stop playing in a browser a program runs (YouTube did).
+      // The app goes to App home and opens the page in your Computer Browser, and the extension remembers
+      // the site, so from then on its button casts it from there (Cast here).
+      if (broken && window.__xrvpApp && !window.__xrvpCastHere && !window.__xrvpStopsSent) {
+        window.__xrvpStopsSent = true;
+        vlog('the site keeps stopping its video here: opening it in the Computer Browser');
+        window.__xrvpApp('backtomine', { url: location.href, why: 'stops' }).catch(() => {});
+      }
       // No video at all a while after the page loaded, and nothing else to use (a player in a frame,
       // the site's own VR button).
       if (location.href !== loadedUrl) { loadedUrl = location.href; loadedAt = Date.now(); }
@@ -384,6 +392,13 @@
         go.disabled = true; go.textContent = 'Starting VR…';
         const err = await enterVR(v, sel.value);
         if (err && err.wantChrome) window.__xrvpWantChrome = true;   // shows Open in my Chrome
+        // Cast here (your Computer Browser) and the site won't let the browser read its video: the
+        // Framecast Browser can, so the page opens there at this moment and casts from there.
+        if (err && err.name === 'SecurityError' && window.__xrvpCastHere
+          && await window.__xrvpApp('framecast', { url: location.href, t: v.currentTime || 0 }) === 'ok') {
+          sayErr('This site won’t let your browser show its video in VR. Opening it in the Framecast Browser…');
+          return;
+        }
         if (err) sayErr(err.name === 'SecurityError'
           ? 'This site blocks other code from reading its video (or it is DRM-protected), so it cannot be shown in VR.'
           : 'VR stopped: ' + err.message);

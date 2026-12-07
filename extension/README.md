@@ -1,31 +1,28 @@
 # Framecast Chrome extension
 
-The extension's one job: **open the page you're on in Framecast.** The app does everything else:
-it finds the video, works out its format, counts down and starts VR, the same as Cast on App home.
+The extension's one job: **cast the page you're on from this tab** (Cast here, below). Sites stop or
+block videos in a browser a program runs, as the Framecast Browser is (YouTube stops after about a
+minute; robot checks loop), so the button plays them where you are. If this tab can't show a site's
+video in VR (the site won't let the browser read it), the page goes to the Framecast Browser, which can.
 It is plain Manifest V3 JavaScript: no build step, no libraries.
 
 ## What happens when you click the button
 
 ```
-click ─► background.js pauses the page's video and notes where you were
-           │
-           ├─ a web page ───────► the app opens it (browser bar + countdown) ─► VR, paused, waiting for you
-           └─ not a web page ───► App home
+click ─┬─ a web page ───────► Cast here: Framecast's player in this tab ─► you press Cast in VR
+       │                        └─ the video can't be read here ─► the Framecast Browser, at that moment
+       └─ not a web page ───► App home
+right-click → Open this page in Framecast ─► the Framecast Browser (browser bar + countdown) ─► VR
 ```
 
-While casting, if the page needs your own Chrome (a robot check that won't pass, sign-in, an age
-check, a protected video), the app sends it back: `back.html` loads it in your Chrome and the
-button shows an amber **!** saying what to do. Press the button again once it's done.
+If a page in the Framecast Browser needs your own Chrome (a robot check, sign-in, an age check, a
+protected video, or a site that keeps stopping its video), the app sends it back: `back.html` loads it
+in your Chrome and the button shows an amber **!** saying what to do.
 
 The app opens by itself if it's closed (the helper on this PC). Only if that fails does
 `launch.html` ask you to start it.
 
-## Cast here (YouTube, and sites whose robot check loops)
-
-Some sites' robot checks never pass in the Framecast Browser (they can tell a program runs it). When the
-app sends such a page back (`back.html?why=robot`), the extension remembers the site. From then on the
-button on that site **casts from this tab** instead of opening the page in Framecast. YouTube always
-does (`ALWAYS_HERE`): it stops playing after about a minute, or on a jump, in a browser a program runs.
+## Cast here
 
 ```
 click ─► Chrome asks once: allow Framecast on this site? ─► player.js registered for the site

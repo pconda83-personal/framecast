@@ -10,7 +10,7 @@ const vm = require('vm');
 // `appOpen` whether the app answers; `reply` what answers on the app's port (another program there
 // answers something else).
 function loadExtension({ time = 0, file = '', frames = true, probe = null, appOpen = true, reply = 'ok', allow = true, playerIn = false } = {}) {
-  const sent = [], tabs = [], helper = [], registered = [], reloaded = [], asked = [], actions = [];
+  const sent = [], tabs = [], helper = [], registered = [], reloaded = [], asked = [], actions = [], args = [];
   const local = {};
   let click, message, installed;   // the toolbar button's, the messages' and install's handlers
   const store = {}, badge = {};
@@ -21,7 +21,7 @@ function loadExtension({ time = 0, file = '', frames = true, probe = null, appOp
       onMessage: { addListener(f) { message = f; } }, getURL: p => 'chrome-extension://id/' + p,
       sendNativeMessage: async (host, m) => { helper.push(m); throw new Error('Specified native messaging host not found.'); } },
     contextMenus: { onClicked: { addListener() {} }, removeAll() {} },
-    permissions: { request: async p => { asked.push(...p.origins); return allow; } },
+    permissions: { request: async p => { asked.push(...p.origins); return allow; }, contains: async p => allow && p.origins.every(o => asked.includes(o)) },
     scripting: {
       getRegisteredContentScripts: async ({ ids }) => registered.filter(r => ids.includes(r.id)),
       registerContentScripts: async list => { registered.push(...list); },
@@ -34,7 +34,7 @@ function loadExtension({ time = 0, file = '', frames = true, probe = null, appOp
     storage: { local: { get: async k => ({ [k]: local[k] }), set: async o => Object.assign(local, o) }, session: { get: async k => ({ [k]: store[k] }), set: async o => Object.assign(store, o), remove: async k => { delete store[k]; } } },
   };
   const fetch = async (url, opts) => {
-    if (url.endsWith('/action')) { const b = JSON.parse(opts.body); actions.push(b.action); return { ok: true, json: async () => ({ result: 'answer:' + b.action }) }; }
+    if (url.endsWith('/action')) { const b = JSON.parse(opts.body); actions.push(b.action); args.push(b.arg); return { ok: true, json: async () => ({ result: 'answer:' + b.action }) }; }
     sent.push(JSON.parse(opts.body));
     if (!appOpen) throw new Error('closed');
     return { ok: true, text: async () => reply };
@@ -44,16 +44,16 @@ function loadExtension({ time = 0, file = '', frames = true, probe = null, appOp
   const ctx = vm.createContext({ chrome, fetch, URL, URLSearchParams, setTimeout() {}, console: { ...console, info: (...a) => logs.push(a.join(' ')) } });
   ctx.importScripts = f => vm.runInContext(ext(f).replace('const CHANNEL', 'var CHANNEL'), ctx);   // as a service worker does
   vm.runInContext(ext('background.js') + '\n;this.__t = { openInFramecast };', ctx);
-  return { ...ctx.__t, sent, helper, logs, tabs, badge, registered, reloaded, asked, actions, click: t => click(t),
+  return { ...ctx.__t, sent, helper, logs, tabs, badge, registered, reloaded, asked, actions, args, click: t => click(t),
     message: (msg, t) => message(msg, { tab: t }, () => {}), installed: d => installed(d),
     ask: (msg, t) => new Promise(r => { if (!message(msg, { tab: t }, r)) r(undefined); }) };
 }
 const tab = url => ({ id: 1, index: 0, url, title: 'A video' });
 const plain = o => JSON.parse(JSON.stringify(o));   // the vm's objects, comparable here
 
-test('the button sends the page you are on, with where you were in its video', async () => {
+test('right-click → Open this page in Framecast sends the page you are on, with where you were in its video', async () => {
   const ext = loadExtension({ time: 42.37 });
-  await ext.click(tab('https://vimeo.com/76979871'));
+  await ext.openInFramecast({ ...tab('https://vimeo.com/76979871'), ref: 'ab12' });   // the menu gives each click a reference
   const { ref, found, ...rest } = ext.sent[0];
   assert.equal(found, 'stream');
   assert.ok(ref, 'each click has a reference for the logs');
@@ -62,14 +62,14 @@ test('the button sends the page you are on, with where you were in its video', a
 
 test('a plain video file goes along, for the app to play if the page hits a robot check there', async () => {
   const ext = loadExtension({ time: 5, file: 'https://cdn.example.com/v.mp4' });
-  await ext.click(tab('https://a.com/watch'));
+  await ext.openInFramecast(tab('https://a.com/watch'));
   assert.equal(ext.sent[0].url, 'https://a.com/watch', 'the page is still what opens');
   assert.equal(ext.sent[0].file, 'https://cdn.example.com/v.mp4');
 });
 
 test('a frame the extension may not read: it reads the page itself instead', async () => {
   const ext = loadExtension({ time: 7, file: 'https://cdn.example.com/v.mp4', frames: false });
-  await ext.click(tab('https://a.com/watch'));
+  await ext.openInFramecast(tab('https://a.com/watch'));
   assert.equal(ext.sent[0].file, 'https://cdn.example.com/v.mp4');
   assert.equal(ext.sent[0].found, 'file');
   assert.ok(ext.logs.some(l => l.includes('could not read the page')), 'the failed read is logged');
@@ -77,21 +77,21 @@ test('a frame the extension may not read: it reads the page itself instead', asy
 
 test('a streamed video (no file): the page is sent with found: stream, for the app log', async () => {
   const ext = loadExtension({ time: 3 });
-  await ext.click(tab('https://a.com/watch'));
+  await ext.openInFramecast(tab('https://a.com/watch'));
   assert.equal(ext.sent[0].found, 'stream');
   assert.equal(ext.sent[0].file, undefined);
 });
 
 test('no video element: the probe says what the player is made of (canvas, frames), for the app log', async () => {
   const ext = loadExtension({ probe: { canvases: 1, canvasArea: 900, page: 1000, frames: ['player.example.com'], top: true } });
-  await ext.click(tab('https://a.com/watch'));
+  await ext.openInFramecast(tab('https://a.com/watch'));
   assert.equal(ext.sent[0].found, 'none');
   assert.equal(ext.sent[0].probe, 'canvas 90% of the page | 1 frame read | frames: player.example.com');
 });
 
 test('no video on the page: the page is still sent, with no time', async () => {
   const ext = loadExtension();
-  await ext.click(tab('https://a.com/'));
+  await ext.openInFramecast(tab('https://a.com/'));
   assert.equal(ext.sent[0].kind, 'page');
   assert.equal(ext.sent[0].t, undefined);
 });
@@ -112,7 +112,7 @@ test('a right-clicked link is sent as it is', async () => {
 
 test('app closed and no helper: a tab opens to start it, with the request', async () => {
   const ext = loadExtension({ appOpen: false });
-  await ext.click(tab('https://vimeo.com/76979871'));
+  await ext.openInFramecast(tab('https://vimeo.com/76979871'));
   assert.equal(ext.tabs.length, 1);
   const q = new URL(ext.tabs[0].url).searchParams;
   assert.equal(q.get('kind'), 'page');
@@ -123,7 +123,7 @@ test('app closed and no helper: a tab opens to start it, with the request', asyn
 
 test('another program on the app port: the request goes through the helper instead', async () => {
   const ext = loadExtension({ reply: 'hello from something else' });
-  await ext.click(tab('https://vimeo.com/76979871'));
+  await ext.openInFramecast(tab('https://vimeo.com/76979871'));
   assert.equal(ext.helper.length, 2, 'tried the helper (both names)');
   assert.equal(ext.helper[0].url, 'https://vimeo.com/76979871');
 });
@@ -158,11 +158,9 @@ test('the extension no longer carries the card or its own video finding', () => 
   assert.ok(!fs.existsSync(path.join(__dirname, '..', 'extension', 'card.js')));
 });
 
-test('Cast here: after a robot check comes back, the button loads the Framecast player into the tab (asked once, then a reload)', async () => {
+test('the button casts every site from this tab: the Framecast player loads into it (asked once, then a reload)', async () => {
   const ext = loadExtension();
   const t = tab('https://astalavr.com/videos/1');
-  await ext.message({ type: 'back', url: t.url, why: 'robot' }, t);
-  await new Promise(r => setImmediate(r));
   await ext.click(t);
   assert.deepEqual([...ext.asked], ['https://astalavr.com/*'], 'Chrome is asked for this site only');
   assert.equal(ext.registered.length, 2, 'the player, and the relay beside it');
@@ -174,50 +172,35 @@ test('Cast here: after a robot check comes back, the button loads the Framecast 
   assert.deepEqual([...ext.reloaded], [1], 'the tab reloads so the player loads first');
 });
 
-test('Cast here: a player already in the tab is not loaded again; other sites still open in Framecast', async () => {
+test('Cast here: a player already in the tab is not loaded again', async () => {
   const ext = loadExtension({ playerIn: true });
-  const t = tab('https://astalavr.com/videos/1');
-  await ext.message({ type: 'back', url: t.url, why: 'robot' }, t);
-  await new Promise(r => setImmediate(r));
+  const t = tab('https://www.youtube.com/watch?v=abc');
   await ext.click(t);
   await ext.click(t);
   assert.equal(ext.registered.length, 2, 'registered once (player and relay)');
   assert.equal(ext.reloaded.length, 1, 'one reload, when the parts were added; none once the player is there');
-  await ext.click(tab('https://vimeo.com/76979871'));
-  assert.equal(ext.sent.at(-1).kind, 'page', 'a site with no robot check opens in Framecast as before');
-});
-
-test('YouTube always casts from this browser: no robot check needed (it stops playing in Framecast’s window)', async () => {
-  const ext = loadExtension();
-  const t = tab('https://www.youtube.com/watch?v=abc');
-  await new Promise(r => setImmediate(r));
-  await ext.click(t);
-  assert.deepEqual([...ext.asked], ['https://www.youtube.com/*']);
-  assert.equal(ext.registered.length, 2, 'the player and the relay');
-  assert.equal(ext.sent.at(-1).kind, 'casthere');
-  assert.equal(await ext.ask({ type: 'ask', action: 'controllermodel', arg: 'left' }, t), 'answer:controllermodel', 'its player can ask the app');
 });
 
 test('Cast here: no permission, nothing loads, and the button says why', async () => {
   const ext = loadExtension({ allow: false });
   const t = tab('https://astalavr.com/videos/1');
-  await ext.message({ type: 'back', url: t.url, why: 'robot' }, t);
-  await new Promise(r => setImmediate(r));
   await ext.click(t);
   assert.equal(ext.registered.length, 0);
   assert.equal(ext.badge.text, '!');
   assert.match(ext.badge.title, /needs your OK/);
 });
 
-test('Cast here: the player asks the app through the extension, only on a Cast here site', async () => {
+test('Cast here: the player asks the app through the extension, only on a site you allowed', async () => {
   const ext = loadExtension();
   const t = tab('https://astalavr.com/videos/1');
-  assert.equal(await ext.ask({ type: 'ask', action: 'controllermodel', arg: 'left' }, t), null, 'not a Cast here site yet: nothing asked');
-  await ext.message({ type: 'back', url: t.url, why: 'robot' }, t);
-  await new Promise(r => setImmediate(r));
+  assert.equal(await ext.ask({ type: 'ask', action: 'controllermodel', arg: 'left' }, t), null, 'not allowed yet: nothing asked');
+  await ext.click(t);
   assert.equal(await ext.ask({ type: 'ask', action: 'controllermodel', arg: 'left' }, t), 'answer:controllermodel');
   assert.deepEqual([...ext.actions], ['controllermodel']);
   assert.equal(await ext.ask({ type: 'ask', action: 'restartbrowser' }, t), 'ok');
   assert.equal(ext.tabs.at(-1).url, 'chrome://restart', 'the browser restarts (relay.js asked you first)');
   assert.ok(!ext.actions.includes('restartbrowser'), 'that one never goes to the app');
+  // Its video can't be read here: to the Framecast Browser, but only this tab's own page
+  await ext.ask({ type: 'ask', action: 'framecast', arg: { url: 'https://evil.com/', t: 12.5 } }, t);
+  assert.deepEqual(plain(ext.args.at(-1)), { url: t.url, t: 12.5 });
 });

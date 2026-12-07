@@ -744,10 +744,12 @@ test('every Cast in VR panel button does its job', { skip }, async t => {
 // Like YouTube when its player broke: the error stays after a reload, as it can on the real site.
 PAGES['/broken'] = '<title>Broken</title><body><div class="ytp-error" style="width:400px;height:200px">Something went wrong. Refresh or try again later.</div></body>';
 
-test("the site's player broke: it reloads once by itself, then the steps open the hidden panel and never offer a fix twice", { skip }, async () => {
+test("the site's player broke: it reloads once by itself, then goes to the Computer Browser (once), and the steps never offer a fix twice", { skip }, async () => {
   const page = await browser.newPage();
   page.on('pageerror', e => { throw e; });
-  await page.evaluateOnNewDocument(() => { window.__xrvpApp = async () => null; });
+  const asked = [];
+  await page.exposeFunction('__note', (action, arg) => asked.push([action, arg]));
+  await page.evaluateOnNewDocument(() => { window.__xrvpApp = async (action, arg) => { window.__note(action, arg); return null; }; });
   await page.evaluateOnNewDocument(pageScript);
   await page.goto(base + '/broken');
   await page.evaluate(() => sessionStorage.clear());
@@ -759,6 +761,8 @@ test("the site's player broke: it reloads once by itself, then the steps open th
   assert.equal(got.next, '↻ Reload');
   assert.match(got.tried, /Reloaded once by itself/);
   assert.deepEqual(got.other, ['chrome', 'back']);   // no plain player: not a YouTube video
+  // Still broken after the reload: the app opens it in your Computer Browser, which casts the site from then on
+  assert.deepEqual(asked.filter(([a]) => a === 'backtomine'), [['backtomine', { url: base + '/broken', why: 'stops' }]]);
   assert.equal(await page.evaluate(() => document.querySelector('[data-xrvp]').shadowRoot.querySelector('.go').style.display), 'none', 'Cast in VR makes way for the steps');
   // You press Reload: the next step is your Computer Browser, and Reload isn't offered again
   await Promise.all([page.waitForNavigation(), page.evaluate(() => document.querySelector('[data-xrvp]').shadowRoot.querySelector('.sp-next').click())]);
@@ -768,6 +772,7 @@ test("the site's player broke: it reloads once by itself, then the steps open th
   assert.match(got.where, /STEP 2 · In Computer Browser/);
   assert.deepEqual(got.other, ['back']);
   assert.match(got.tried, /Reloaded once by itself\s+✓ You reloaded the page/);
+  assert.equal(asked.filter(([a]) => a === 'backtomine').length, 2, 'once per page load: this load asked again');
   // You hid the panel; auto VR gave up: the panel opens, and the steps stay instead of its message
   await page.evaluate(() => { const r = document.querySelector('[data-xrvp]').shadowRoot; r.querySelector('.x').click(); window.__xrvp.needsYou('We couldn’t start this video in VR by ourselves.'); });
   assert.deepEqual(await page.evaluate(() => { const r = document.querySelector('[data-xrvp]').shadowRoot; return [r.querySelector('.full').style.display, r.querySelector('.msg').style.display]; }), ['', 'none']);

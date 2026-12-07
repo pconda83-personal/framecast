@@ -1,12 +1,12 @@
 // End to end, for real: the real Framecast app (launcher.js) and the real extension in a real Chrome,
 // talking over the real port. A video page is served from this PC; the test presses the extension's
 // button and follows the click through both logs:
-//   button → the extension pauses the page's video and sends the page → the app opens that page
+//   right-click → Open this page in Framecast → the extension pauses the page's video and sends the page → the app opens that page
 //   (in view, where it finds the video and counts down, as Cast on App home does)
 //
 // What it stands in for, and why:
-//   - Pressing the toolbar button: Chrome has no way to click it from a test, so the test calls the
-//     same function (background.js clickButton). Clicking also lets the extension read that page;
+//   - The right-click menu: Chrome has no way to click it from a test, so the test calls the same
+//     function (background.js openInFramecast). (The toolbar button casts from the tab: Cast here.) It reads that page;
 //     the test's copy of the extension is allowed to read 127.0.0.1 pages instead.
 //   - The headset: the app runs its window hidden (XRVP_TEST) with no VR, so VR itself isn't started.
 //   - This PC: the app uses a temporary data folder and skips its registry setup (XRVP_TEST).
@@ -117,9 +117,9 @@ test.after(async () => {
   fs.rmSync(tmp, { recursive: true, force: true, maxRetries: 5, retryDelay: 300 });
 });
 
-// Opens the video page and presses the extension's button; returns the page and this click's reference.
+// Opens the video page and picks Open this page in Framecast; returns the page and this click's reference.
 let presses = 0;
-async function pressButton() {
+async function openFromMenu() {
   const page = await browser.newPage();
   const url = base + '/watch?n=' + ++presses;   // its own address, so the button acts on this tab
   await page.goto(url);
@@ -127,17 +127,19 @@ async function pressButton() {
   await page.waitForFunction(() => document.getElementById('v').currentTime > 1, { timeout: SLOW });
   await extension(async u => {
     const [tab] = await chrome.tabs.query({ url: u });
-    await clickButton(tab);   // eslint-disable-line no-undef -- background.js: the button's own function
+    tab.ref = newRef();   // eslint-disable-line no-undef -- background.js, as the menu's handler does
+    log(tab, 'right-click menu', { item: 'page' });   // eslint-disable-line no-undef
+    await openInFramecast(tab);   // eslint-disable-line no-undef -- background.js: Open this page in Framecast
   }, url);
-  const clicked = extLog.filter(l => l.includes('button clicked')).at(-1) || '';
+  const clicked = extLog.filter(l => l.includes('right-click menu')).at(-1) || '';
   const ref = (/#([a-z0-9]{4}) /.exec(clicked) || [])[1];
   assert.ok(ref, 'the click is logged with a reference');
   return { page, url, ref };
 }
 
-test('the button → the page opens in the app, from where you were (followed in both logs)', async t => {
+test('right-click → Open in Framecast → the page opens in the app, from where you were (followed in both logs)', async t => {
   if (skip) return t.skip(skip);
-  const { page, ref } = await pressButton();
+  const { page, ref } = await openFromMenu();
   assert.ok(await page.evaluate(() => document.getElementById('v').paused), 'the video in Chrome is paused');
   await until(() => new RegExp('#' + ref + ' opened page .* at \\d').test(appLog()), 'the app to open the page, at its time', SLOW);
   assert.match(extLog.filter(l => l.includes('#' + ref)).join('\n'), /sent to the app/);
