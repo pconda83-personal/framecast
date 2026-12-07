@@ -63,13 +63,13 @@
     await Promise.race([askApp('hidedash'), new Promise(r => setTimeout(r, 700))]);
     // Plain VR, unless your room is wanted. A see-through (AR) session puts your real room behind the
     // player, and in the headset test (2026-12-05) it showed through while SteamVR switched over: the
-    // room and the video took turns for the first second. So AR is used only when Room was on last
-    // time, or you just pressed Room / Passthrough in plain VR (which restarts VR in AR, below).
+    // room and the video took turns for the first second. So every video starts in plain VR (no Room
+    // remembered); AR only when you just pressed Room / Passthrough in plain VR (VR restarts in AR, below).
     let session = null;
-    const seeNow = sessionStorage.getItem('xrvpSeeNow') === '1';
-    sessionStorage.removeItem('xrvpSeeNow');
+    const seeNow = sessionStorage.getItem('xrvpSeeNow') === '1', roomNow = sessionStorage.getItem('xrvpRoomNow') === '1';
+    sessionStorage.removeItem('xrvpSeeNow'); sessionStorage.removeItem('xrvpRoomNow');
     const arOK = localStorage.getItem('xrvpNoAR') !== '1' && await navigator.xr.isSessionSupported('immersive-ar').catch(() => false);
-    if (arOK && (seeNow || localStorage.getItem('xrvpRoom') === '1')) {
+    if (arOK && (seeNow || roomNow)) {
       try { session = await navigator.xr.requestSession('immersive-ar'); } catch (e) { vlog('AR session refused:', e.message); }
     }
     if (!session) session = await navigator.xr.requestSession('immersive-vr');
@@ -190,7 +190,7 @@
 
     let mode = modeById(modeId);
     const screen = { dist: 3.5, width: 6.5, y: 0 };   // ~85° wide: fills most of the view
-    const view = { zoom: 1, depth: 0, yaw: 0, pitch: 0, rot: 0, room: canSee && localStorage.getItem('xrvpRoom') === '1', see: canSee && seeNow };   // 180/360 zoom and turn/tilt, 3D depth, rotation
+    const view = { zoom: 1, depth: 0, yaw: 0, pitch: 0, rot: 0, room: canSee && roomNow, see: canSee && seeNow };   // 180/360 zoom and turn/tilt, 3D depth, rotation
     // YouTube's cube-map 360° videos (page/formats.js youTubeFormat): asked again for each new video.
     const checkCube = () => {
       const cube = youTubeFormat().cube;
@@ -340,7 +340,7 @@
       }
       else if (id === 'labels') { labelsOn = !labelsOn; localStorage.setItem('xrvpLabels', labelsOn ? '1' : '0'); say(labelsOn ? 'Labels on' : 'Labels off'); }
       else if (id === 'room' && canSee) {   // background passthrough: your room behind the video (right bumper, or Room in More)
-        view.room = !view.room; localStorage.setItem('xrvpRoom', view.room ? '1' : '0');
+        view.room = !view.room;
         if (quiet) say(view.room ? 'Background passthrough on' : 'Background passthrough off');
       }
       else if (id === 'see' && canSee) {   // full passthrough: the video hidden (left bumper, or Passthrough in More)
@@ -351,7 +351,7 @@
       // In plain VR: restart VR see-through, with Room or Passthrough on (pressing a VR button counts
       // as a click, so Chrome lets VR start again). The video carries on from where it is.
       else if ((id === 'room' || id === 'see') && canSwitch) {
-        if (id === 'room') localStorage.setItem('xrvpRoom', '1'); else sessionStorage.setItem('xrvpSeeNow', '1');
+        sessionStorage.setItem(id === 'room' ? 'xrvpRoomNow' : 'xrvpSeeNow', '1');
         vlog('restarting VR see-through for', id === 'room' ? 'Room' : 'Passthrough');
         st.restart = true;
         session.end().catch(() => {});

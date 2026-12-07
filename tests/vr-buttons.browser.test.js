@@ -91,7 +91,7 @@ async function startVR({ room = true, models = null, mode = 'flat', cubeMap = fa
     document.body.append(p);
   }));
   await page.evaluateOnNewDocument(r => {
-    localStorage.setItem('xrvpRoom', r ? '1' : '0');
+    if (r) sessionStorage.setItem('xrvpRoomNow', '1');   // Room just pressed in plain VR
     Object.keys(localStorage).filter(k => k.startsWith('xrvpRot:')).forEach(k => localStorage.removeItem(k));   // each test starts unrotated
   }, room);
   await page.evaluateOnNewDocument(pageScript);
