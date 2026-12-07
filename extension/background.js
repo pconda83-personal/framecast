@@ -143,11 +143,14 @@ async function clickButton(tab) {
   // Cast here sites, known at once when possible: Chrome asks its permission only straight after your
   // click, so nothing may be waited for first (a just-woken worker waits, and may need a second press).
   const sites = castKnown || await castSites;
-  if (isWeb(tab.url) && sites.has(site(tab.url))) return castHere(tab);
+  if (isWeb(tab.url) && castsHere(sites, tab.url)) return castHere(tab);
   return openInFramecast(tab);
 }
 
-// Cast here. The sites, remembered when the app sends a page back for a robot check (backFromApp).
+// Cast here. The sites, remembered when the app sends a page back for a robot check (backFromApp),
+// and YouTube always: it stops playing after about a minute in a browser an app controls, as Framecast's is.
+const ALWAYS_HERE = new Set(['www.youtube.com', 'youtube.com', 'm.youtube.com']);
+const castsHere = (sites, url) => ALWAYS_HERE.has(site(url)) || sites.has(site(url));
 const castSites = chrome.storage.local.get('castHere').then(r => new Set(r.castHere || []));
 let castKnown = null;
 castSites.then(s => { castKnown = s; });
@@ -216,7 +219,7 @@ chrome.tabs.onRemoved.addListener(id => chrome.storage.session.remove(noticeKey(
 // short list (app/instance.js CAST_HERE_ACTIONS). Restarting the browser is the extension's own (relay.js
 // asked you first): Chrome closes and opens again with your tabs.
 async function askApp(tab, action, arg) {
-  if (!tab || !isWeb(tab.url) || !(await castSites).has(site(tab.url))) return null;
+  if (!tab || !isWeb(tab.url) || !castsHere(await castSites, tab.url)) return null;
   if (action === 'restartbrowser') { log(tab, 'cast here: restarting the browser (it lost SteamVR)'); chrome.tabs.create({ url: 'chrome://restart' }); return 'ok'; }
   try {
     const r = await fetch(APP + '/action', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action, arg }) });

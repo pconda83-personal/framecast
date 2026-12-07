@@ -53,11 +53,11 @@ const plain = o => JSON.parse(JSON.stringify(o));   // the vm's objects, compara
 
 test('the button sends the page you are on, with where you were in its video', async () => {
   const ext = loadExtension({ time: 42.37 });
-  await ext.click(tab('https://www.youtube.com/watch?v=abc'));
+  await ext.click(tab('https://vimeo.com/76979871'));
   const { ref, found, ...rest } = ext.sent[0];
   assert.equal(found, 'stream');
   assert.ok(ref, 'each click has a reference for the logs');
-  assert.deepEqual(plain(rest), { kind: 'page', url: 'https://www.youtube.com/watch?v=abc', t: '42.4', title: 'A video', protocol: 1 });
+  assert.deepEqual(plain(rest), { kind: 'page', url: 'https://vimeo.com/76979871', t: '42.4', title: 'A video', protocol: 1 });
 });
 
 test('a plain video file goes along, for the app to play if the page hits a robot check there', async () => {
@@ -112,20 +112,20 @@ test('a right-clicked link is sent as it is', async () => {
 
 test('app closed and no helper: a tab opens to start it, with the request', async () => {
   const ext = loadExtension({ appOpen: false });
-  await ext.click(tab('https://www.youtube.com/watch?v=abc'));
+  await ext.click(tab('https://vimeo.com/76979871'));
   assert.equal(ext.tabs.length, 1);
   const q = new URL(ext.tabs[0].url).searchParams;
   assert.equal(q.get('kind'), 'page');
-  assert.equal(q.get('url'), 'https://www.youtube.com/watch?v=abc');
+  assert.equal(q.get('url'), 'https://vimeo.com/76979871');
   assert.equal(q.get('why'), 'missing', 'launch.html says the app was never set up');
   assert.equal(ext.badge.text, '!');
 });
 
 test('another program on the app port: the request goes through the helper instead', async () => {
   const ext = loadExtension({ reply: 'hello from something else' });
-  await ext.click(tab('https://www.youtube.com/watch?v=abc'));
+  await ext.click(tab('https://vimeo.com/76979871'));
   assert.equal(ext.helper.length, 2, 'tried the helper (both names)');
-  assert.equal(ext.helper[0].url, 'https://www.youtube.com/watch?v=abc');
+  assert.equal(ext.helper[0].url, 'https://vimeo.com/76979871');
 });
 
 test('first install opens the welcome page; an update does not', () => {
@@ -183,8 +183,19 @@ test('Cast here: a player already in the tab is not loaded again; other sites st
   await ext.click(t);
   assert.equal(ext.registered.length, 2, 'registered once (player and relay)');
   assert.equal(ext.reloaded.length, 1, 'one reload, when the parts were added; none once the player is there');
-  await ext.click(tab('https://www.youtube.com/watch?v=abc'));
+  await ext.click(tab('https://vimeo.com/76979871'));
   assert.equal(ext.sent.at(-1).kind, 'page', 'a site with no robot check opens in Framecast as before');
+});
+
+test('YouTube always casts from this browser: no robot check needed (it stops playing in Framecast’s window)', async () => {
+  const ext = loadExtension();
+  const t = tab('https://www.youtube.com/watch?v=abc');
+  await new Promise(r => setImmediate(r));
+  await ext.click(t);
+  assert.deepEqual([...ext.asked], ['https://www.youtube.com/*']);
+  assert.equal(ext.registered.length, 2, 'the player and the relay');
+  assert.equal(ext.sent.at(-1).kind, 'casthere');
+  assert.equal(await ext.ask({ type: 'ask', action: 'controllermodel', arg: 'left' }, t), 'answer:controllermodel', 'its player can ask the app');
 });
 
 test('Cast here: no permission, nothing loads, and the button says why', async () => {

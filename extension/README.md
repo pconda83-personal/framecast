@@ -20,11 +20,12 @@ button shows an amber **!** saying what to do. Press the button again once it's 
 The app opens by itself if it's closed (the helper on this PC). Only if that fails does
 `launch.html` ask you to start it.
 
-## Cast here (sites whose robot check loops)
+## Cast here (YouTube, and sites whose robot check loops)
 
 Some sites' robot checks never pass in the Framecast Browser (they can tell a program runs it). When the
 app sends such a page back (`back.html?why=robot`), the extension remembers the site. From then on the
-button on that site **casts from this tab** instead of opening the page in Framecast:
+button on that site **casts from this tab** instead of opening the page in Framecast. YouTube always
+does (`ALWAYS_HERE`): it stops playing after about a minute, or on a jump, in a browser a program runs.
 
 ```
 click ─► Chrome asks once: allow Framecast on this site? ─► player.js registered for the site

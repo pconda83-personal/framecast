@@ -41,6 +41,10 @@ until it restarts; restarting SteamVR doesn't help.
 ## The video won't start
 
 ### "Something went wrong" (YouTube) or the picture freezes
+YouTube stops playing after about a minute (or when you jump ahead) in Framecast's own window, because
+a program runs it. So the Framecast button on YouTube casts from your Computer Browser instead: allow
+Framecast on YouTube once when Chrome asks, press play, then **Cast in VR** on the Framecast panel.
+
 **What Framecast does:**
 1. It reloads the video inside VR and carries on where you were. You'll see
    "The site stopped the video. Reloading it…".
