@@ -280,7 +280,7 @@
       <div class="seg" id="theme" style="margin-top:10px"><button type="button" class="alt" data-theme="system">Match Windows</button><button type="button" class="alt" data-theme="light">Light</button><button type="button" class="alt" data-theme="dark">Dark</button></div></div>
     <div class="card glass"><b>Updates</b><span class="muted" id="updateline">Looks for a new version twice a day.</span>
       <div id="updatebox" style="margin-top:10px"></div></div>
-    <div class="card glass"><b>Go straight to VR</b><span class="muted">Pick a video and it opens in your headset right away.</span>
+    <div class="card glass"><b>Go straight to VR</b><span class="muted">A video you pick or play starts in your headset after a 3-second countdown you can stop.</span>
       <div class="seg" style="margin-top:10px"><button type="button" class="alt" id="straightoff">Off</button><button type="button" class="alt" id="straighton">On</button></div></div>
     <div class="card glass"><b>Skip short clips</b><span class="muted">Clips shorter than this are previews or ads, so they're never cast.</span>
       <div style="margin-top:10px;display:flex;align-items:center;gap:12px"><input type="range" id="minclip" min="0" max="60" step="5" style="flex:1"><b id="minclipval"></b></div></div>
@@ -329,7 +329,7 @@
   dark.addEventListener('change', applyTheme);
   applyTheme();
 
-  // Cast: opening an address typed or pasted at the top. With Go straight to VR on (the default), the app
+  // Cast: opening an address typed or pasted at the top. With Go straight to VR on (off by default), the app
   // opens it and starts VR by itself, as a tile does: no Cast in VR to press. (A site's home page has
   // no video to start, so it just opens.)
   const open = u => {
@@ -373,7 +373,7 @@
   }
   const isFav = url => favList.some(f => videoKey(f.url) === videoKey(url));   // any link to the same video (video-key.js)
   const isLiked = url => likeList.some(f => videoKey(f.url) === videoKey(url));
-  let historyList = [], mostLiked = [], recentlyLiked = [], likedSitesList = [], prefs = { straight: true, usage: true, sharelikes: true, errorlog: true };   // prefs: the app's settings (app/library.js)
+  let historyList = [], mostLiked = [], recentlyLiked = [], likedSitesList = [], prefs = { straight: false, usage: true, sharelikes: true, errorlog: true };   // prefs: the app's settings (app/library.js)
   async function loadFavs() {
     if (app) { const h = await app('history'); historyList = Array.isArray(h) ? h : []; }
     if (app) { const m = await app('mostliked'); mostLiked = Array.isArray(m) ? m : []; }   // anonymous likes (app/likes.js); [] while offline

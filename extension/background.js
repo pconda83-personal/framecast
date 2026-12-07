@@ -211,6 +211,10 @@ async function askApp(tab, action, arg) {
   if (!tab || !isWeb(tab.url) || !(await chrome.permissions.contains({ origins: [new URL(tab.url).origin + '/*'] }))) return null;
   // The page goes to the Framecast Browser (its video can't be read here): this tab's own address only.
   if (action === 'framecast') arg = { url: tab.url, t: Math.max(0, Number(arg && arg.t) || 0) };
+  // Favourite, Like, Private: this tab's video only, so a site's script can't add other pages.
+  if (action === 'saved' || action === 'isadult') arg = tab.url;
+  if (action === 'fav' || action === 'like') arg = { name: tab.title, url: tab.url };
+  if (action === 'markadultvideo') arg = { name: tab.title, url: tab.url, on: !!(arg && arg.on) };
   if (action === 'restartbrowser') { log(tab, 'cast here: restarting the browser (it lost SteamVR)'); chrome.tabs.create({ url: 'chrome://restart' }); return 'ok'; }
   try {
     const r = await fetch(APP + '/action', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action, arg }) });

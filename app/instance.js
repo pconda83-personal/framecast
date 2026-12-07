@@ -122,7 +122,8 @@ function extensionOrigin() {
 // script on that website could send these too, so only this short list is answered: nothing that
 // changes your library, likes or private marks, and nothing that opens anything.
 const CAST_HERE_ACTIONS = new Set(['controllermodel', 'font', 'settings', 'startsteamvr', 'hidedash',
-  'vrstarting', 'vrstarted', 'vrcheck', 'vrended', 'log', 'framecast']);
+  'vrstarting', 'vrstarted', 'vrcheck', 'vrended', 'log', 'framecast',
+  'saved', 'fav', 'like', 'isadult', 'markadultvideo', 'home']);   // the panel's switches; the extension fixes their page to the tab's own
 function listenForExtension(onOpen, onAction = async () => null) {
   const server = http.createServer((req, res) => {
     const origin = String(req.headers.origin || '');
@@ -168,7 +169,7 @@ function castHereAction(req, res, cors, onAction) {
     let result = null;
     try {
       if (action === 'log') log('[cast here]', String(msg.arg || '').slice(0, 500));
-      else if (action === 'settings') result = { minclip: ((await onAction('settings')) || {}).minclip };   // only what the player reads
+      else if (action === 'settings') { const s = (await onAction('settings')) || {}; result = { minclip: s.minclip, straight: s.straight }; }   // only what the player reads
       else result = await onAction(action, msg.arg);
     } catch (e) { log('cast here:', action, 'failed:', e.message); }
     res.writeHead(200, { ...cors, 'Content-Type': 'application/json' });

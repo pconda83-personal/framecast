@@ -2,8 +2,8 @@
 // One part of the page script: page/index.js joins the parts, in order, into one function.
   // ---------- page panel ----------
   // A card on the right of the page (design/prototype: the in-app page panel), in the app's dark glass:
-  //   Cast in VR (big), then any message about this page, the video (if there are several), the format,
-  //   and a row of Back / More / Home / Hide. More holds the rarer things (links, controls, closing).
+  //   Cast in VR (big), then Favourite / Like / Private for this video, any message about this page, the
+  //   video (if there are several), the format, and a row of Back / Home / Hide. The VR controls are in VR.
   // It collapses to a small "VR" pill. All of it lives in a shadow root, so the page can't restyle it.
   // Did this page come from your own Chrome (the extension)? Then a page that needs you goes back there.
   let fromChrome = false;
@@ -28,8 +28,8 @@
 
   // A page with no video this long after it loaded says "No video found" (sites may add theirs late).
   const NO_VIDEO_MS = 10000;
-  // Seconds counted down before a video cast by itself (Go straight to VR from App home), so you see
-  // its page and can stop it.
+  // Seconds counted down before a video casts by itself (Go straight to VR), so you can stop it. Short:
+  // in your own Chrome, VR may start only within a few seconds of your click on play.
   const CAST_COUNTDOWN = 3;
 
   function buildPanel() {
@@ -80,16 +80,23 @@
         .sb:hover { background: rgba(255,255,255,.16); }
         .row { display: flex; gap: 6px; } .row .sb { flex: 1; padding: 0 6px; white-space: nowrap; }
         .wide { width: 100%; }
-        .more { display: flex; flex-direction: column; gap: 8px; }
-        .helpbox { border-radius: 12px; padding: 8px 10px; background: rgba(255,255,255,.05); font-size: 12px; }
-        .helpbox td { padding: 3px 10px 3px 0; vertical-align: top; } .helpbox b { color: #8AB4FF; white-space: nowrap; }
-        .helpbtn.on { background: #3E7BFA; }
+        /* Favourite, Like, Private: this video's three switches, blue when on */
+        .tg { flex: 1; height: 54px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+              border-radius: 12px; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.12); font-size: 12px; font-weight: 600; }
+        .tg .ic { font-size: 18px; line-height: 1; }
+        .tg:hover { background: rgba(255,255,255,.16); }
+        .tg.on { background: rgba(62,123,250,.28); border-color: #3E7BFA; }
         .mini { width: auto; padding: 10px 16px; border-radius: 999px; font-weight: 700; cursor: pointer; }
       </style>
       <div class="p full">
         <div class="steps" style="display:none"></div>
         <button class="go">▶ Cast in VR</button>
         <div class="countdown" style="display:none"><span>Casting in 3…</span><button class="sb stopcast">Cancel</button></div>
+        <div class="row">
+          <button class="tg fav" title="Save to your favourites (App home)"><span class="ic">♡</span>Favourite</button>
+          <button class="tg like" title="Like this video"><span class="ic">👍</span>Like</button>
+          <button class="tg adult18" title="Hide this video until private videos are turned on (with your PIN)"><span class="ic">🔒</span>Private</button>
+        </div>
         <div class="msg" style="display:none"></div>
         <button class="sb wide inchrome" style="display:none" title="Open this page in your Computer Browser, where you're signed in">Open in Computer Browser</button>
         <button class="sb wide restart" style="display:none" title="Chrome closes and opens again with your tabs">Restart my browser</button>
@@ -97,16 +104,8 @@
         <select class="vid" title="Which video on the page to show in VR" style="display:none"></select>
         <div class="label fmtlabel">Format in VR</div>
         <select class="mode">${MODES.map(m => `<option value="${m.id}">${m.label}</option>`).join('')}</select>
-        <div class="more" style="display:none">
-          <div class="row"><button class="sb helpbtn" title="Show the VR controls">Controls</button><button class="sb tochrome" title="Go back to your Computer Browser (this app stays open)">Back to Computer Browser</button></div>
-          <div class="helpbox" style="display:none"><table>${HELP_ROWS.map(([k, v]) => `<tr><td><b>${k}</b></td><td>${v}</td></tr>`).join('')}</table></div>
-          <button class="sb wide straight" title="On: a video you pick opens in your headset right away. The same switch as App home → Settings">Go straight to VR: On</button>
-          <button class="sb wide adult18" title="Hide this video until private videos are turned on (with your PIN)">Make this video private</button>
-          <button class="sb wide quit" title="Close Framecast">Close Framecast</button>
-        </div>
         <div class="row">
           <button class="sb back" title="Back to the previous page">← Back</button>
-          <button class="sb moretoggle" title="Controls and more">More</button>
           <button class="sb apphome" title="App home: your VR sites and favourites">⌂ Home</button>
           <button class="sb x" title="Hide this panel">Hide</button>
         </div>
@@ -152,7 +151,7 @@
     // a problem, its steps say what to do instead.
     window.__xrvp.needsYou = t => { openPanel(); if ($('.steps').style.display === 'none') { msg.dataset.err = '1'; say(t); } };
 
-    // Go straight to VR from App home: a short countdown on the page first, which you can cancel.
+    // Go straight to VR: a short countdown on the page first, which you can cancel.
     // The app asks, then presses Cast in VR itself (a real click, which Chrome needs to start VR).
     // Answers true to go ahead, false if you cancelled.
     window.__xrvp.castSoon = () => new Promise(done => {
@@ -166,41 +165,31 @@
     });
 
     $('.back').addEventListener('click', () => history.back());
-    $('.moretoggle').addEventListener('click', () => {
-      const box = $('.more'), open = box.style.display === 'none';
-      box.style.display = open ? '' : 'none';
-      $('.moretoggle').textContent = open ? 'Less' : 'More';
-    });
-    $('.helpbtn').addEventListener('click', () => {
-      const box = $('.helpbox'), open = box.style.display === 'none';
-      box.style.display = open ? '' : 'none';
-      $('.helpbtn').classList.toggle('on', open);
-    });
     $('.inchrome').addEventListener('click', () => window.__xrvpApp ? window.__xrvpApp('openinchrome', location.href) : note('Only works in the Framecast app.'));
     // Cast here: your browser couldn't start VR (it lost SteamVR); a restart fixes it. The extension asks first.
     $('.restart').addEventListener('click', () => window.__xrvpApp && window.__xrvpApp('restartbrowser'));
     $('.apphome').addEventListener('click', () => window.__xrvpApp ? window.__xrvpApp('home') : note('Only works in the Framecast app.'));
-    $('.tochrome').addEventListener('click', () => window.__xrvpApp ? window.__xrvpApp('chrome') : note('Only works in the Framecast app.'));
-    // Go straight to VR (app/library.js settings): the same switch as App home → Settings.
-    const straightBtn = $('.straight');
-    const showStraight = s => { if (s && 'straight' in s) { straightBtn.dataset.on = s.straight ? '1' : ''; straightBtn.textContent = 'Go straight to VR: ' + (s.straight ? 'On' : 'Off'); } };
-    if (window.__xrvpApp) window.__xrvpApp('settings').then(showStraight).catch(() => {});
-    straightBtn.addEventListener('click', async () => {
+    // This video's switches (app/library.js), asked when the panel opens: Favourite and Like ('saved'),
+    // Private (its 18+ mark). Each press switches it and the app answers whether it's now on.
+    const showOn = (cls, on) => $('.' + cls).classList.toggle('on', !!on);
+    const thisVideo = () => ({ name: document.title, url: location.href });
+    if (window.__xrvpApp) {
+      window.__xrvpApp('saved', location.href).then(s => { showOn('fav', s && s.fav); showOn('like', s && s.like); }).catch(() => {});
+      window.__xrvpApp('isadult', location.href).then(on => showOn('adult18', on)).catch(() => {});
+    }
+    for (const [cls, ask] of [['fav', 'fav'], ['like', 'like']]) {
+      $('.' + cls).addEventListener('click', async () => {
+        if (!window.__xrvpApp) return note('Only works in the Framecast app.');
+        showOn(cls, await window.__xrvpApp(ask, thisVideo()));
+      });
+    }
+    $('.adult18').addEventListener('click', async () => {
       if (!window.__xrvpApp) return note('Only works in the Framecast app.');
-      showStraight(await window.__xrvpApp('setsetting', { name: 'straight', value: !straightBtn.dataset.on }));
-    });
-    // Is this video private (its 18+ mark in app/library.js): asked when the panel opens, then switched by the button.
-    const adultBtn = $('.adult18');
-    const showAdult = on => { adultBtn.dataset.on = on ? '1' : ''; adultBtn.textContent = on ? 'Private ✓ (press to undo)' : 'Make this video private'; };
-    if (window.__xrvpApp) window.__xrvpApp('isadult', location.href).then(showAdult).catch(() => {});
-    adultBtn.addEventListener('click', async () => {
-      if (!window.__xrvpApp) return note('Only works in the Framecast app.');
-      const on = !adultBtn.dataset.on;
-      await window.__xrvpApp('markadultvideo', { name: document.title, url: location.href, on });
+      const on = !$('.adult18').classList.contains('on');
+      await window.__xrvpApp('markadultvideo', { ...thisVideo(), on });
       vlog(on ? 'made this video private' : 'this video is no longer private');
-      showAdult(on);
+      showOn('adult18', on);
     });
-    $('.quit').addEventListener('click', () => window.__xrvpApp ? window.__xrvpApp('close') : note('Only works in the Framecast app.'));
 
     // The biggest visible player frame from another site, as an http(s) address, or null.
     let embed = null;
@@ -467,6 +456,19 @@
       return !why;
     };
     window.__xrvp.autoGo = () => { if (window.__xrvp.autoReady()) { vlog('starting VR automatically'); go.click(); return true; } return false; };
+    // Cast here (your Computer Browser) with Go straight to VR on: pressing play on the video counts down,
+    // then casts. Your click on play is what lets Chrome start VR, for a few seconds only, hence the
+    // short countdown. Cancel it and press play again to count down again.
+    if (castHere && window.__xrvpApp) {
+      let straight = false, counting = false;
+      window.__xrvpApp('settings').then(s => { straight = !!(s && s.straight); }).catch(() => {});
+      document.addEventListener('play', e => {
+        if (!straight || active || counting || e.target !== chosen || !(navigator.userActivation && navigator.userActivation.isActive)) return;
+        counting = true;
+        vlog('video played: casting after the countdown');
+        window.__xrvp.castSoon().then(ok => { counting = false; if (ok && !active) go.click(); });
+      }, true);   // play doesn't bubble: caught on its way down
+    }
 
     // A site that labels itself adult (the RTA label, or a rating of adult/mature) is reported to the
     // app, which marks it 18+ so it stays hidden unless adult sites are on (app/library.js).

@@ -204,4 +204,11 @@ test('Cast here: the player asks the app through the extension, only on a site y
   // Its video can't be read here: to the Framecast Browser, but only this tab's own page
   await ext.ask({ type: 'ask', action: 'framecast', arg: { url: 'https://evil.com/', t: 12.5 } }, t);
   assert.deepEqual(plain(ext.args.at(-1)), { url: t.url, t: 12.5 });
+  // Favourite, Like, Private: always this tab's own page and title, whatever the page asked
+  await ext.ask({ type: 'ask', action: 'fav', arg: { name: 'x', url: 'https://evil.com/' } }, t);
+  assert.deepEqual(plain(ext.args.at(-1)), { name: t.title, url: t.url });
+  await ext.ask({ type: 'ask', action: 'markadultvideo', arg: { url: 'https://evil.com/', on: 1 } }, t);
+  assert.deepEqual(plain(ext.args.at(-1)), { name: t.title, url: t.url, on: true });
+  await ext.ask({ type: 'ask', action: 'saved', arg: 'https://evil.com/' }, t);
+  assert.equal(ext.args.at(-1), t.url);
 });

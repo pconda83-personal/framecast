@@ -284,6 +284,33 @@ test('a page that only allows HTML through a named policy (YouTube, in your own 
   await page.close();
 });
 
+test('Cast here with Go straight to VR on: pressing play counts down, then casts; autoplay or the setting off does nothing', { skip }, async () => {
+  for (const straight of [true, false]) {
+    const page = await browser.newPage();
+    await page.evaluateOnNewDocument(straight => {
+      window.__xrvpCastHere = true;
+      window.__vr = 0;
+      window.__xrvpApp = async action => (action === 'settings' ? { straight } : null);
+      Object.defineProperty(navigator, 'xr', { value: { isSessionSupported: async () => true,
+        requestSession: async () => { window.__vr += navigator.userActivation.isActive ? 1 : 100; throw new DOMException('stop here', 'NotSupportedError'); } } });   // 100: Chrome would refuse (no recent click)
+      // The site's play button: a click anywhere plays the video again (a real click: Chrome counts it).
+      addEventListener('click', e => { if (!e.composedPath().some(n => n.dataset && 'xrvp' in n.dataset)) { const v = document.querySelector('video'); v.pause(); v.play(); } });
+    }, straight);
+    await page.evaluateOnNewDocument(pageScript);
+    await page.goto(base + '/video');   // it autoplays: no click, so no countdown
+    await page.waitForFunction(() => { const g = document.querySelector('[data-xrvp]')?.shadowRoot?.querySelector('.go'); return g && !g.disabled && /VR/.test(g.textContent); }, { timeout: 15000 });
+    await new Promise(r => setTimeout(r, 500));
+    const counting = () => page.evaluate(() => document.querySelector('[data-xrvp]').shadowRoot.querySelector('.countdown').style.display === '');
+    assert.equal(await counting(), false, 'autoplay: no countdown');
+    await page.mouse.click(200, 200);   // you press play on the video
+    await new Promise(r => setTimeout(r, 400));
+    assert.equal(await counting(), straight, straight ? 'the countdown shows' : 'setting off: no countdown');
+    await new Promise(r => setTimeout(r, 3600));
+    assert.equal(await page.evaluate(() => window.__vr), straight ? 1 : 0, straight ? 'then VR is asked for' : 'and no VR');
+    await page.close();
+  }
+});
+
 test('Cast in VR with SteamVR off: the app is asked to start it, and the message says what to do', { skip }, async () => {
   for (const [answer, words] of [['started', /Starting SteamVR/], ['missing', /isn't installed/]]) {
     const page = await browser.newPage();
@@ -709,16 +736,13 @@ const PANEL_BUTTONS = {
   inchrome: { calls: [['openinchrome', 'PAGE']] },
   restart:  { calls: [['restartbrowser', null]] },   // Cast here: shown when the browser lost SteamVR
   apphome:  { calls: [['home', null]] },
-  tochrome: { calls: [['chrome', null]] },
-  quit:     { calls: [['close', null]] },
   stopcast: { own: 'the countdown test' },   // Cancel on the countdown: needs a countdown running
   go:       { page: '/embed', goes: 'https://player.invalid/embed/1' },   // no video of its own: opens the embedded player
   back:     { goes: 'BACK' },
-  moretoggle: { shows: root => root.querySelector('.more').style.display === '' && root.querySelector('.moretoggle').textContent === 'Less' },
-  helpbtn:  { shows: root => root.querySelector('.helpbox').style.display === '' },
+  fav:      { calls: [['fav', { name: 'Hello', url: 'PAGE' }]] },    // Favourite
+  like:     { calls: [['like', { name: 'Hello', url: 'PAGE' }]] },    // Like
   x:        { shows: root => root.querySelector('.full').style.display === 'none' && root.querySelector('.mini').style.display === '' },
-  adult18:  { shows: root => /Private ✓/.test(root.querySelector('.adult18').textContent) },   // Make this video private
-  straight: { calls: [['setsetting', { name: 'straight', value: true }]] },   // Go straight to VR (the pretend app says Off)
+  adult18:  { shows: root => root.querySelector('.adult18').classList.contains('on') },   // Private
 };
 
 test('every Cast in VR panel button does its job', { skip }, async t => {
@@ -727,7 +751,7 @@ test('every Cast in VR panel button does its job', { skip }, async t => {
       const page = await browser.newPage();
       await page.evaluateOnNewDocument(() => {
         window.calls = [];
-        window.__xrvpApp = async (action, arg) => { if (!['fromchrome', 'font', 'thumb', 'isadult', 'settings'].includes(action)) window.calls.push([action, arg === undefined ? null : arg]); return null; };
+        window.__xrvpApp = async (action, arg) => { if (!['fromchrome', 'font', 'thumb', 'isadult', 'saved', 'settings'].includes(action)) window.calls.push([action, arg === undefined ? null : arg]); return null; };
       });
       await page.evaluateOnNewDocument(pageScript);
       if (want.goes === 'BACK') await page.goto(base + '/blank');
@@ -745,7 +769,7 @@ test('every Cast in VR panel button does its job', { skip }, async t => {
         assert.ok(asked, 'went to ' + to);
       } else {
         await click(); await new Promise(r => setTimeout(r, 150));
-        const sub = v => v === 'PAGE' ? at : v;
+        const sub = v => JSON.parse(JSON.stringify(v).replaceAll('"PAGE"', JSON.stringify(at)));   // PAGE: this page's address, at any depth
         if (want.calls) assert.deepEqual(await page.evaluate(() => window.calls), want.calls.map(([a, g]) => [a, sub(g)]));
         if (want.shows) assert.equal(await page.evaluate(`(${want.shows})(document.querySelector('[data-xrvp]').shadowRoot)`), true);
       }

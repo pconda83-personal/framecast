@@ -126,15 +126,15 @@ async function askAction(body, onAction) {
   return out;
 }
 
-test('Cast here: the app answers its short list only (controller models yes, your library no)', async () => {
+test('Cast here: the app answers its short list only (controller models and the switches for this video yes, the rest of your library no)', async () => {
   const asked = [];
-  const onAction = async (a, arg) => { asked.push(a); return a === 'controllermodel' ? { verts: 'x', hand: arg } : { minclip: 15, pin: 'secret' }; };
+  const onAction = async (a, arg) => { asked.push(a); return a === 'controllermodel' ? { verts: 'x', hand: arg } : { minclip: 15, straight: true, pin: 'secret' }; };
   const ok = await askAction({ action: 'controllermodel', arg: 'left' }, onAction);
   assert.equal(ok.code, 200);
   assert.deepEqual(JSON.parse(ok.body), { result: { verts: 'x', hand: 'left' } });
   const settings = await askAction({ action: 'settings' }, onAction);
-  assert.deepEqual(JSON.parse(settings.body), { result: { minclip: 15 } }, 'only what the player reads, nothing else from settings');
-  for (const action of ['markadultvideo', 'like', 'fav', 'clearhistory', 'openinchrome', 'close', 'setpin']) {
+  assert.deepEqual(JSON.parse(settings.body), { result: { minclip: 15, straight: true } }, 'only what the player reads, nothing else from settings');
+  for (const action of ['clearhistory', 'favs', 'history', 'openinchrome', 'close', 'setpin', 'setsetting', 'setadult']) {
     assert.equal((await askAction({ action, arg: {} }, onAction)).code, 403, action + ' is refused');
   }
   assert.equal((await askAction({ action: 'framecast', arg: { url: 'https://a.com/v', t: 3 } }, onAction)).code, 200, 'the video can go to the Framecast Browser');
