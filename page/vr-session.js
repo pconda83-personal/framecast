@@ -176,10 +176,19 @@
     }
     // Labels beside the controller buttons: On (the default) or Off, remembered.
     let labelsOn = localStorage.getItem('xrvpLabels') !== '0';
-    // Lying down (More): the screen and menu go where you look, square to your head, instead of
-    // level in front. Off by default, remembered. place(): puts the screen where you look now.
-    let lying = localStorage.getItem('xrvpLying') === '1';
-    const place = head => { view.anchor = lying && head ? new Float32Array(head.matrix) : null; };
+    // Where the screen sits (More → Screen), remembered. normal: level in front, as always. lying
+    // (Lying down): where you look, square to your head; it glides to where you look once you've settled
+    // somewhere else (followHead, page/math.js). locked: fixed in front of your eyes, moving with your head.
+    const SCREEN_MODES = ['normal', 'lying', 'locked'];
+    let screenMode = localStorage.getItem('xrvpScreen');
+    if (!SCREEN_MODES.includes(screenMode)) screenMode = 'normal';
+    let follow = null;   // Lying down: where the screen is, and whether you've looked away (followHead)
+    const headOf = h => ({ p: [h.position.x, h.position.y, h.position.z], q: [h.orientation.x, h.orientation.y, h.orientation.z, h.orientation.w] });
+    // place(): the screen where you look now (Lying down, Locked), or level in front (Normal).
+    const place = head => {
+      follow = screenMode === 'lying' && head ? { ...headOf(head), away: null, glide: null } : null;
+      view.anchor = screenMode !== 'normal' && head ? new Float32Array(head.matrix) : null;
+    };
     // Is this video private (More → Private video; its 18+ mark)? Asked from the app once VR starts.
     let adult18 = false;
     askApp('isadult', location.href).then(on => { adult18 = !!on; st.menuDirty = true; }).catch(() => {});
@@ -332,7 +341,7 @@
       }
       else if (id === 'reset') {   // face front, normal size and tilt (rotation stays: it fixes the video)
         Object.assign(view, { yaw: 0, pitch: 0, zoom: 1 }); screen.width = 6.5;
-        if (lying) { place(lastHead); if (st.menu) { st.menu = null; showMenu(lastHead); } }   // lying down: where you look now
+        if (screenMode === 'lying') { place(lastHead); if (st.menu) { st.menu = null; showMenu(lastHead); } }   // Lying down: where you look, now
         if (quiet) say('Reset view');
       }
       else if (id === 'leavehold') st.sheet = 'leave';   // held B / ☰: the Leave VR menu (✕ toggles it, above)
@@ -343,11 +352,12 @@
         askApp('markadultvideo', { name: document.title, url: location.href, on: adult18 });
         say(adult18 ? 'Private: hidden until you turn on private videos' : 'Not private');
       }
-      else if (id === 'lying') {   // the screen where you look (or back to level in front), and the menu with it
-        lying = !lying; localStorage.setItem('xrvpLying', lying ? '1' : '0');
+      else if (id === 'screenmode') {   // the next of Normal, Lying down, Locked; the screen and menu move at once
+        screenMode = SCREEN_MODES[(SCREEN_MODES.indexOf(screenMode) + 1) % SCREEN_MODES.length];
+        localStorage.setItem('xrvpScreen', screenMode);
         Object.assign(view, { yaw: 0, pitch: 0 }); place(lastHead);
         st.menu = null; showMenu(lastHead);
-        say(lying ? 'Lying down: the screen is where you look' : 'Lying down off');
+        say({ normal: 'Screen: normal', lying: 'Lying down: the screen follows when you settle', locked: 'Locked: the screen moves with your head' }[screenMode]);
       }
       else if (id === 'labels') { labelsOn = !labelsOn; localStorage.setItem('xrvpLabels', labelsOn ? '1' : '0'); say(labelsOn ? 'Labels on' : 'Labels off'); }
       else if (id === 'room' && canSee) {   // background passthrough: your room behind the video (right bumper, or Room in More)
@@ -373,7 +383,7 @@
     };
     // For tests (tests/vr-buttons.browser.test.js): press a button by its id, and read what it changed.
     active.press = doAction;
-    active.peek = () => ({ mode: mode.id, menu: !!st.menu, sheet: st.sheet, labels: labelsOn, lying, placed: !!view.anchor, adult18, zoom: view.zoom, depth: view.depth,
+    active.peek = () => ({ mode: mode.id, menu: !!st.menu, sheet: st.sheet, labels: labelsOn, screen: screenMode, placed: !!view.anchor, adult18, zoom: view.zoom, depth: view.depth,
       rot: view.rot, room: view.room, see: view.see, width: screen.width, subs: captions.on(), toast: st.toast && st.toast.words, flash: st.flash });
 
     // Place the menu in front of where the user is looking, below eye level.
@@ -381,7 +391,7 @@
     function showMenu(head) {
       head = head || lastHead;
       if (!head) return;
-      if (!st.menu) st.menu = { ...inFront(head, 1.2, 0.38, lying), w: 1.3, h: 1.3 * MENU_H / MENU_W };
+      if (!st.menu) st.menu = { ...inFront(head, 1.2, 0.38, screenMode !== 'normal'), w: 1.3, h: 1.3 * MENU_H / MENU_W };
       st.menuUntil = performance.now() + 6000;
       st.menuDirty = true;
     }
@@ -600,6 +610,12 @@
       lastHead = pose.transform;
       if (!st.started) {
         st.started = true; st.startedAt = performance.now(); place(pose.transform); showMenu(pose.transform);
+      }
+      // Screen: Locked follows your head every frame; Lying down once you've settled somewhere new.
+      if (screenMode === 'locked') view.anchor = new Float32Array(pose.transform.matrix);
+      else if (follow) view.anchor = poseMatrix(followHead(follow, headOf(pose.transform), performance.now()));
+      if (st.started && !st.loggedStart) {
+        st.loggedStart = true;
         vlog('first VR frame drawn; inputs', session.inputSources.length);
         // The first time: the main buttons, in the menu's top line (the labels show with the menu).
         if (localStorage.getItem('xrvpControlsTip') !== '1') {
@@ -632,7 +648,7 @@
       if (st.toast && (now > st.toast.until || st.menu)) st.toast = null;   // with the menu open, its top line says it
       if (st.toast && !st.toast.at) {   // placed once, in front of you, a little below eye level
         const w = 0.5;
-        st.toast.at = panelMatrix(inFront(pose.transform, 1.4, 0.22, lying), w, w * TOAST_H / TOAST_W);
+        st.toast.at = panelMatrix(inFront(pose.transform, 1.4, 0.22, screenMode !== 'normal'), w, w * TOAST_H / TOAST_W);
       }
       if (ui.notice && !st.menu) showMenu(pose.transform);
       if (st.flashOpen) { st.flashOpen = false; if (!st.menu) showMenu(pose.transform); }
@@ -642,7 +658,7 @@
         const s = {
           notice: ui.notice, paused: video.paused, modeLabel: mode.short, hover: st.hover, sphere: mode.kind === 'sphere', stereo: !!mode.stereo, zoom: view.zoom, depth: view.depth, yaw: view.yaw, rot: view.rot, kind: mode.kind, canSee: canSee || canSwitch, room: view.room, see: view.see,
           subs: captions.on(), subsOff: !captions.available(),
-          modeId: mode.id, saved: st.saved, flash: st.flash, title: pageTitle, rate: video.playbackRate, labels: labelsOn, lying, adult18, size: screen.width / 6.5,
+          modeId: mode.id, saved: st.saved, flash: st.flash, title: pageTitle, rate: video.playbackRate, labels: labelsOn, screenMode, adult18, size: screen.width / 6.5,
           time: video.currentTime, duration: video.duration,
           fraction: isFinite(video.duration) && video.duration > 0 ? video.currentTime / video.duration : 0,
         };

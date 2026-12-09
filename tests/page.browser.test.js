@@ -184,7 +184,7 @@ test('pointing at the VR menu finds the right button', { skip }, async () => {
   });
   assert.deepEqual(got.row, ['mode', 'prev', 'back', 'play', 'fwd', 'next', 'more', 'leave']);
   assert.deepEqual(got.icons, ['like', 'fav']);
-  assert.deepEqual(got.more, ['small', 'big', 'room', 'see', 'formats', 'slower', 'labels', 'adult18']);   // (Lying down: under Passthrough)   // More: the settings (beside Labels: Private video)
+  assert.deepEqual(got.more, ['small', 'big', 'room', 'see', 'formats', 'slower', 'labels', 'adult18']);   // More (Screen: under Passthrough): the settings (beside Labels: Private video)
   assert.deepEqual(got.tags, ['labels', 'labelsoff'], 'Labels on controllers: a tag, struck through when off');
   assert.deepEqual(got.leave, ['apphome', 'chrome', 'stay']);                                        // ✕: where to go
   assert.deepEqual(got.picks, ['fmt:flat', 'fmt:360sbs']);   // holding Format: every format
@@ -509,6 +509,34 @@ test('the labels beside a controller: no two lines ever cross', { skip }, async 
     return bad;
   });
   assert.equal(crossings, 0);
+  await page.close();
+});
+
+test('Lying down: the screen stays while you glance, and glides to where you look once you settle there', { skip }, async () => {
+  const page = await open('/blank');
+  const got = await page.evaluate(() => {
+    const { followHead } = window.__xrvp;
+    const tilt = deg => { const a = deg * Math.PI / 360; return [Math.sin(a), 0, 0, Math.cos(a)]; };   // looking deg up (minus: down)
+    const head = deg => ({ p: [0, 0, 0], q: tilt(deg) });
+    const at = r => Math.round(Math.atan2(r.q[0], r.q[3]) * 360 / Math.PI);   // where the screen is, in degrees up
+    const f = { p: [0, 0, 0], q: tilt(0), away: null, glide: null };
+    const out = {};
+    out.glance = at(followHead(f, head(30), 0)) + at(followHead(f, head(30), 5000));   // 30°: never moves
+    followHead(f, head(-80), 10000);                                                       // face down, on your front
+    out.waiting = at(followHead(f, head(-80), 11900));
+    out.starts = at(followHead(f, head(-80), 12000));
+    out.halfway = at(followHead(f, head(-80), 12250));
+    out.there = at(followHead(f, head(-80), 12600));
+    followHead(f, head(0), 20000); followHead(f, head(25), 21000);                          // still moving: the wait starts again
+    out.moving = at(followHead(f, head(25), 22500));
+    return out;
+  });
+  assert.equal(got.glance, 0, 'a glance (30°, however long) leaves it where it is');
+  assert.equal(got.waiting, 0, 'looked away for 1.9 s: not yet');
+  assert.equal(got.starts, 0, 'after 2 s it starts to glide');
+  assert.ok(got.halfway < -20 && got.halfway > -60, 'half a second of gliding: on its way (' + got.halfway + '°)');
+  assert.equal(got.there, -80, 'then where you look, face down');
+  assert.equal(got.moving, -80, 'while your head keeps moving it waits');
   await page.close();
 });
 
