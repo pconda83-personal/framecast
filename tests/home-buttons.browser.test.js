@@ -24,17 +24,17 @@ test.after(async () => { if (browser) await browser.close(); });
 
 // The pretend app: records every call, and answers like the real one (app/actions.js) so the page
 // shows everything: a newer version, an error to report, adult sites on with a PIN (or off: adultOff).
-function pretendApp({ adultOff = false, history = [], straight = false, mostliked = [], unlocked = false, likes = [], favs = [], sites = [], videos = [], mysites = [], hosts = [] } = {}) {
+function pretendApp({ adultOff = false, history = [], straight = false, mostliked = [], unlocked = false, privateonly = false, likes = [], favs = [], sites = [], videos = [], mysites = [], hosts = [] } = {}) {
   window.calls = [];
   const answers = {
-    settings: { straight }, adult: adultOff ? { on: false, hasPin: false, sites, videos } : { on: true, unlocked, hasPin: true, sites, videos, hosts },   // marks are kept while off, as in the app
+    settings: { straight, privateonly }, adult: adultOff ? { on: false, hasPin: false, sites, videos } : { on: true, unlocked, hasPin: true, sites, videos, hosts },   // marks are kept while off, as in the app
     update: { current: '1.1.0', channel: 'beta', checks: true, enabled: true, latest: { version: '1.2.0', url: 'https://github.com/o/r/releases/tag/v1.2.0', beta: false } },
     errors: [{ fp: 'f1', where: 'page', message: 'something broke', count: 1, last: '' }],
     extsetup: 'C:\\Framecast\\extension', copyreport: 'ok', favs, history, likes, mostliked, mysites, recentliked: [], thumbs: {},
   };
   window.__xrvpApp = async (action, arg) => {
     window.calls.push([action, arg === undefined ? null : arg]);
-    if (action === 'setsetting') return { straight: arg.value };
+    if (action === 'setsetting') return (answers.settings = { ...answers.settings, [arg.name]: arg.value });   // kept, as the app does
     if (action === 'like') {   // like / take back, like the app's library does
       const i = answers.likes.findIndex(l => l.url === arg.url);
       i < 0 ? answers.likes.push(arg) : answers.likes.splice(i, 1);
@@ -89,7 +89,7 @@ const BUTTONS = {
   // No app call: these change the page itself (checked by what they show)
   extopen:   { shows: () => !document.getElementById('extsteps').hidden },
   exthide:   { shows: () => document.getElementById('ext').hidden && localStorage.getItem('xrvp-hide-ext') === '1' },
-  navonly:   { shows: () => document.getElementById('navonly').getAttribute('aria-checked') === 'true' },   // Only private, in the left menu
+  navonly:   { first: ['setsetting', { name: 'privateonly', value: true }] },   // Only private, in the left menu: remembered
   paste:     { shows: () => document.getElementById('url').value === 'https://example.com/watch?v=1' },
   // With a dialog first: Cancel asks nothing; the confirm button asks the app
   adulton:   { dialog: 'I am 18 or older, turn on', pin: '1234', first: ['setadult', { on: true, agreed: true, pin: '1234' }], options: { adultOff: true } },
@@ -345,6 +345,16 @@ test('Only private (left menu): every list shows only private videos; Show priva
   assert.deepEqual(got.top, ['Grown-up'], 'Top likes');
   assert.deepEqual(got.cont, ['Beach'], 'Home stays public, even with Only private');
   assert.deepEqual(got.rec, ['🔒 Private · most liked by viewers'], 'Recommended');
+  await page.close();
+
+  // Remembered: after a restart it filters again as soon as Show private is on, and not before.
+  page = await openHome('', { ...opts, unlocked: true, privateonly: true });
+  got = await get(page);
+  assert.deepEqual(got.history, ['Grown-up'], 'Only private remembered');
+  assert.equal(await page.evaluate(() => document.getElementById('navonly').getAttribute('aria-checked')), 'true');
+  await page.close();
+  page = await openHome('', { ...opts, unlocked: false, privateonly: true });
+  assert.deepEqual((await get(page)).history, ['Beach'], 'Show private off: public only, whatever Only private says');
   await page.close();
 
   page = await openHome('', { ...opts, adultOff: true });

@@ -108,4 +108,6 @@ test('settings: Go straight to VR is off until turned on; unknown settings are i
   assert.equal(library.settings().countdown, 5, 'Go straight to VR counts down 5 s at first');
   assert.equal(library.setSetting({ name: 'countdown', value: 99 }).countdown, 30);
   assert.equal(library.setSetting({ name: 'countdown', value: 1 }).countdown, 3);
+  assert.equal(library.settings().privateonly, false, 'Only private: off at first');
+  assert.equal(library.setSetting({ name: 'privateonly', value: true }).privateonly, true, 'and remembered once set');
 });

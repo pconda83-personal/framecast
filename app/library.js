@@ -55,7 +55,7 @@ function installId() {
 // minclip = "Skip clips shorter than" (seconds, 0-60): previews and ads are never cast (page/videos.js).
 // countdown = Go straight to VR's countdown before casting (seconds, 3-30), which you can cancel.
 // browsertip = the "two browsers" tip on the page bar was read (page/bar.js), so it shows only once.
-const SETTINGS = { straight: false, countdown: 5, usage: true, sharelikes: true, errorlog: true, minclip: 30, browsertip: false };
+const SETTINGS = { straight: false, countdown: 5, usage: true, sharelikes: true, errorlog: true, minclip: 30, browsertip: false, privateonly: false };
 const settings = () => ({ ...SETTINGS, ...load().settings });
 function setSetting({ name, value } = {}) {
   if (!(name in SETTINGS)) return settings();

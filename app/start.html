@@ -374,7 +374,7 @@
   }
   const isFav = url => favList.some(f => videoKey(f.url) === videoKey(url));   // any link to the same video (video-key.js)
   const isLiked = url => likeList.some(f => videoKey(f.url) === videoKey(url));
-  let historyList = [], mostLiked = [], recentlyLiked = [], likedSitesList = [], prefs = { straight: false, usage: true, sharelikes: true, errorlog: true };   // prefs: the app's settings (app/library.js)
+  let historyList = [], mostLiked = [], recentlyLiked = [], likedSitesList = [], prefs = { straight: false, usage: true, sharelikes: true, errorlog: true, privateonly: false };   // prefs: the app's settings (app/library.js)
   async function loadFavs() {
     if (app) { const h = await app('history'); historyList = Array.isArray(h) ? h : []; }
     if (app) { const m = await app('mostliked'); mostLiked = Array.isArray(m) ? m : []; }   // anonymous likes (app/likes.js); [] while offline
@@ -557,7 +557,15 @@
 
   // ---------- Adult (18+) sites (app/library.js keeps the settings, PIN and marks) ----------
   let adultState = { on: false, hasPin: false, unlocked: false, sites: [], videos: [] };
-  let adultOnly = false;   // Only private (left menu): never remembered, so it's off at every start
+  // Only private (left menu): remembered (prefs.privateonly), but it only filters while Show private
+  // is on, and Show private is off at every start (it needs your PIN).
+  let adultOnly = false;
+  const applyOnly = () => {
+    const was = adultOnly;
+    adultOnly = adultState.unlocked && !!prefs.privateonly;
+    $('navonly').setAttribute('aria-checked', String(adultOnly));
+    return was !== adultOnly;
+  };
   let adultLoaded = false;   // the app has answered 'adult' (till then Show private does nothing)
   let taggedKeys = new Set();   // liked videos the like counter says are 18+ (set by renderAll)
   // Private: what you made private, and adult sites. It never depends on the switches, so a video
@@ -582,10 +590,10 @@
   async function loadAdult() {
     const got = app && await app('adult');
     if (got && Array.isArray(got.sites)) { adultState = got; adultLoaded = true; }
-    if (!adultState.unlocked) adultOnly = false;   // adult sites off: the filter goes back to All
+    applyOnly();
     $('adultoff').classList.toggle('on', !adultState.on); $('adulton').classList.toggle('on', adultState.on);
     $('navprivate').setAttribute('aria-checked', String(adultState.unlocked));
-    $('navonly').hidden = !adultState.unlocked; $('navonly').setAttribute('aria-checked', String(adultOnly));
+    $('navonly').hidden = !adultState.unlocked;
     $('pinrow').hidden = !adultState.on;
     $('pinline').textContent = 'They\'re hidden each time the app starts. Turning them on asks for your PIN.';
     loadFavs();
@@ -632,7 +640,7 @@
     box.focus();
   });
   $('navprivate').addEventListener('click', () => adultLoaded && (adultState.on ? $('adultoff') : $('adulton')).click());
-  $('navonly').addEventListener('click', () => { adultOnly = !adultOnly; $('navonly').setAttribute('aria-checked', String(adultOnly)); renderAll(); });
+  $('navonly').addEventListener('click', () => loadPrefs({ name: 'privateonly', value: !prefs.privateonly }));
   $('adultoff').addEventListener('click', () => app && adultState.on && app('setadult', { on: false }).then(loadAdult));
   $('setpin').addEventListener('click', () => {
     const box = pinBox();
@@ -671,6 +679,7 @@
   async function loadPrefs(change) {
     const got = app && await app(change ? 'setsetting' : 'settings', change);
     if (got && 'straight' in got) prefs = got;
+    if (applyOnly()) renderAll();   // Only private changed
     $('straightoff').classList.toggle('on', !prefs.straight); $('straighton').classList.toggle('on', prefs.straight);
     $('countdown').disabled = !prefs.straight;   // the countdown is Go straight to VR's: set only while it's on
     $('minclip').value = prefs.minclip ?? 30; $('minclipval').textContent = clipText(prefs.minclip ?? 30);
