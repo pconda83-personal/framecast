@@ -378,6 +378,12 @@
       const v = chosen;
       if (!v && embed) { vlog('opening embedded player from', new URL(embed).hostname); location.href = youTubeWatch(embed) || embed; return; }
       if (!v) return;
+      // A protected video in your Computer Browser: Framecast's player can't draw it, so the big screen.
+      if (v.mediaKeys && window.__xrvpCastHere) {
+        say('Put on your headset: the video is on SteamVR’s desktop view. Esc leaves full screen.');
+        watchBigScreen(v).then(r => r === 'missing' && say('SteamVR isn’t installed. Install it from Steam (it’s free).'));
+        return;
+      }
       vlog('chosen video', describe(v, videos.indexOf(v)), 'score', score(v).toFixed(1), 'of', videos.length);
       { const P = pictureLayout(v); vlog('format', sel.value, 'picture', P.layout, 'sbs', P.sbs && P.sbs.toFixed(2), 'tb', P.tb && P.tb.toFixed(2), 'wrap', JSON.stringify(P.wrap || {})); }
       const sayErr = (t, restart = false) => { msg.dataset.err = t ? '1' : ''; say(t); $('.restart').style.display = restart ? '' : 'none'; };

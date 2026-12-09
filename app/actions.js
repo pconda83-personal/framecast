@@ -301,6 +301,14 @@ function makeAppAction({ browser, exe, goHome, openPage, fromChrome = () => fals
     if (action === 'chrome' || action === 'dashboard') await openSteamVRDesktop();
     if (action === 'hidedash') { await hideSteamVRMenu(); return 'ok'; }
     if (action === 'startsteamvr') return startSteamVR();   // Cast in VR found no headset
+    // A protected video, full screen in your Computer Browser: seen in the headset on SteamVR's desktop
+    // view. SteamVR first, if it's off: its menu can't open until it's up (tried for up to 40 s).
+    if (action === 'bigscreen') {
+      const steam = await startSteamVR();
+      if (steam === 'missing') return 'missing';
+      for (let i = 0; i < 10 && !(await openSteamVRDesktop()); i++) await new Promise(r => setTimeout(r, 4000));
+      return 'ok';
+    }
     if (action === 'close') setTimeout(() => browser.close().catch(() => process.exit(0)), 300);
     return 'ok';
   };

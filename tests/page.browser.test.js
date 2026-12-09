@@ -894,6 +894,31 @@ test('Cast here, no video: the steps are in your Computer Browser (Reload there)
   await page.close();
 });
 
+test('Cast here, a protected video: Watch on the big screen, first in the steps and from Cast in VR (full screen, the app opens the SteamVR desktop view)', { skip }, async () => {
+  const page = await browser.newPage();
+  await page.evaluateOnNewDocument(() => {
+    window.__xrvpCastHere = true; window.__xrvpShown = true; window.asked = [];
+    window.__xrvpApp = async action => { window.asked.push(action); return null; };
+    Object.defineProperty(HTMLMediaElement.prototype, 'mediaKeys', { get: () => ({}) });   // as if DRM-protected
+  });
+  await page.evaluateOnNewDocument(pageScript);
+  await page.goto(base + '/video');
+  await page.waitForFunction(() => document.querySelector('[data-xrvp]')?.shadowRoot?.querySelector('.steps')?.style.display === '', { timeout: 15000 });
+  const got = await stepsShown(page);
+  assert.equal(got.next, '⛶ Watch on the big screen');
+  assert.match(got.where, /In Computer Browser/);
+  await page.evaluate(() => document.querySelector('[data-xrvp]').shadowRoot.querySelector('.sp-next').click());
+  await page.waitForFunction(() => window.asked.includes('bigscreen') && document.fullscreenElement, { timeout: 5000 });
+  assert.equal(await page.evaluate(() => document.fullscreenElement.tagName), 'VIDEO', 'the player (here just the video) is full screen');
+  // Cast in VR on a protected video does the same, and says what to do.
+  await page.evaluate(() => document.exitFullscreen());
+  await page.evaluate(() => { window.asked = []; const go = document.querySelector('[data-xrvp]').shadowRoot.querySelector('.go'); go.style.display = ''; go.disabled = false; go.click(); });
+  await page.waitForFunction(() => window.asked.includes('bigscreen'), { timeout: 5000 });
+  assert.match(await page.evaluate(() => document.querySelector('[data-xrvp]').shadowRoot.textContent), /Put on your headset/);
+  assert.ok(!(await page.evaluate(() => window.asked.includes('vrstarting'))), 'VR itself is not tried');
+  await page.close();
+});
+
 test('a page with no video says so after a while, with "Pick a video" first', { skip }, async () => {
   const page = await open('/novideo', { panel: true });
   await page.waitForFunction(() => document.querySelector('[data-xrvp]')?.shadowRoot?.querySelector('.steps')?.style.display === '', { timeout: 15000 });

@@ -29,12 +29,12 @@ const DESKTOP_VIEW = 'system.desktop.1';
 // you see your PC desktop in the headset without pressing anything. Uses SteamVR's own vrcmd.exe,
 // which comes with every SteamVR install (this used to need Python and Valve's openvr module).
 function openSteamVRDesktop() {
-  if (!VRCMD) { log('vrcmd not found; cannot open the SteamVR desktop view'); return Promise.resolve(); }
+  if (!VRCMD) { log('vrcmd not found; cannot open the SteamVR desktop view'); return Promise.resolve(true); }   // nothing more to try
   return new Promise(resolve => execFile(VRCMD, ['--showdashboard', DESKTOP_VIEW], { windowsHide: true, timeout: 10000 },
     (err, stdout) => {
       const why = String(stdout || '').trim().split('\n').pop();
       log('SteamVR desktop view', err ? 'failed: ' + (why || err.message) : 'opened');
-      resolve();
+      resolve(!err);   // opened?
     }));
 }
 

@@ -12,7 +12,7 @@
     // A robot check loops in Framecast's window (the site can tell a program drives it), so the one way
     // out is your own browser; Framecast then plays the video your browser loaded (the owner's call, 2026-12-06).
     robot:   { chip: 'Robot check', title: 'This site is checking you’re human', why: 'It won’t pass in the Framecast Browser. Open it in your Computer Browser, play the video there, then press the Framecast button.', fixes: ['mine'] },
-    drm:     { chip: 'Protected video', title: 'This video is protected', why: 'Protected videos can’t be shown in VR, but you can watch it in your Computer Browser.', fixes: ['chrome', 'back'] },
+    drm:     { chip: 'Protected video', title: 'This video is protected', why: 'Framecast’s player can’t draw protected videos, but you can watch it full screen on SteamVR’s desktop view.', fixes: ['bigscreen', 'chrome', 'back'] },
   };
 
   // The YouTube video on this page, for its plain player (youtube.com/embed), or ''.
@@ -29,6 +29,9 @@
     // Your own Chrome to the front (the tab you cast from is still there), and Framecast goes home.
     mine:   { label: 'Open in Computer Browser', where: 'chrome', sub: 'Play the video there, then press the Framecast button.', done: 'Opened in your Computer Browser',
       run: () => window.__xrvpApp && window.__xrvpApp('backtomine', location.href) },
+    // A protected video in your Computer Browser: full screen there, seen on SteamVR's desktop view.
+    bigscreen: { label: '⛶ Watch on the big screen', where: 'here', sub: 'Full screen, in your headset on SteamVR’s desktop view.', done: 'Watching on the big screen',
+      when: () => window.__xrvpCastHere, run: () => watchBigScreen() },
     plain:  { label: 'Use the site’s plain player', where: 'here', done: 'Tried the plain player', when: youTubeId,
       run: () => { location.href = 'https://www.youtube.com/embed/' + youTubeId() + '?autoplay=1'; } },
     pick:   { label: 'Pick a video on this page', where: 'here', done: '', quiet: true },
@@ -36,6 +39,22 @@
     back:   { label: '← Go back', where: 'here', done: '', run: () => history.back() },
     report: { label: 'Report this problem', sub: 'A GitHub issue opens with the details', done: '', run: () => window.__xrvpApp && window.__xrvpApp('report') },
   };
+
+  // A protected (DRM) video can't be drawn in Framecast's player, but Windows can show it: the site's
+  // player full screen here, seen in the headset on SteamVR's desktop view (the app starts SteamVR if
+  // it's off, then opens that view). Call it straight from a click: full screen needs one.
+  function watchBigScreen(v) {
+    const area = el => el.offsetWidth * el.offsetHeight;
+    v = v || [...document.querySelectorAll('video')].sort((a, b) => area(b) - area(a))[0];
+    // The site's player around the video (its subtitles and controls), not just the video: the
+    // largest box around it that is still about its size.
+    let box = v || document.documentElement;
+    while (v && box.parentElement && box.parentElement !== document.body && area(box.parentElement) <= area(v) * 1.3) box = box.parentElement;
+    vlog('protected video: watching on the big screen');
+    box.requestFullscreen().catch(e => vlog('full screen refused:', e.message));
+    if (v && v.paused) v.play().catch(() => {});
+    return window.__xrvpApp ? window.__xrvpApp('bigscreen') : Promise.resolve(null);
+  }
 
   // Where a fix happens, as a small tag: a blue square for here, a window for your Computer Browser.
   // In Cast here, "here" is your Computer Browser.

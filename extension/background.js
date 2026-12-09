@@ -190,7 +190,7 @@ const SAY = {
   stops: 'Framecast: this site kept stopping its video in Framecast. Press this button to cast from this browser',
   signin: 'Framecast: sign in on this page, then press this button to cast',
   age: 'Framecast: confirm your age on this page, then press this button to cast',
-  drm: 'Framecast: this video is protected, so it can’t play in VR. Watch it in the site’s own app',
+  drm: 'Framecast: this video is protected. Press this button to watch it full screen in your headset (SteamVR’s desktop view)',
 };
 const noticeKey = tab => 'notice' + tab.id;
 async function backFromApp(tab, url, why) {
