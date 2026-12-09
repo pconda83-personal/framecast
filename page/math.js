@@ -20,6 +20,25 @@
     return new Float32Array([p.r[0] * w, p.r[1] * w, p.r[2] * w, 0, p.u[0] * h, p.u[1] * h, p.u[2] * h, 0,
       p.n[0], p.n[1], p.n[2], 0, c[0], c[1], c[2], 1]);
   };
+  // A panel's place in front of your head, dist metres ahead and down metres below your eyes. Upright
+  // (level, facing you) unless lying: then square to your head however it's tipped (Lying down).
+  function inFront(head, dist, down, lying) {
+    const m = head.matrix, p = [m[12], m[13], m[14]];
+    if (lying) {
+      const f = [-m[8], -m[9], -m[10]], u = [m[4], m[5], m[6]];
+      return { c: add(add(p, f, dist), u, -down), r: [m[0], m[1], m[2]], u, n: [-f[0], -f[1], -f[2]] };
+    }
+    let fx = -m[8], fz = -m[10]; const fl = Math.hypot(fx, fz) || 1; fx /= fl; fz /= fl;
+    return { c: [p[0] + fx * dist, p[1] - down, p[2] + fz * dist], r: [-fz, 0, fx], u: [0, 1, 0], n: [-fx, 0, -fz] };
+  }
+  // Lying down: the picture is placed from your head (view.anchor, its pose when placed) instead of
+  // level in front. m: the picture's own turn and tilt; head: [x, y, z] for 180/360 (kept centred on you).
+  function anchored(view, m, head) {
+    const a = view.anchor;
+    if (!a) return head ? mul(trs(head[0], head[1], head[2]), m) : m;
+    const turn = new Float32Array(a); turn[12] = turn[13] = turn[14] = 0;   // the head's rotation alone
+    return head ? mul(trs(head[0], head[1], head[2]), mul(turn, m)) : mul(a, m);
+  }
   const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
   // A thin strip from o along the unit direction d, len metres long and width wide, turned to face the
   // viewer at head (a pointer beam). Its bottom edge is at o, its top edge at the far end.

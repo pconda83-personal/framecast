@@ -176,6 +176,10 @@
     }
     // Labels beside the controller buttons: On (the default) or Off, remembered.
     let labelsOn = localStorage.getItem('xrvpLabels') !== '0';
+    // Lying down (More): the screen and menu go where you look, square to your head, instead of
+    // level in front. Off by default, remembered. place(): puts the screen where you look now.
+    let lying = localStorage.getItem('xrvpLying') === '1';
+    const place = head => { view.anchor = lying && head ? new Float32Array(head.matrix) : null; };
     // Is this video private (More → Private video; its 18+ mark)? Asked from the app once VR starts.
     let adult18 = false;
     askApp('isadult', location.href).then(on => { adult18 = !!on; st.menuDirty = true; }).catch(() => {});
@@ -328,6 +332,7 @@
       }
       else if (id === 'reset') {   // face front, normal size and tilt (rotation stays: it fixes the video)
         Object.assign(view, { yaw: 0, pitch: 0, zoom: 1 }); screen.width = 6.5;
+        if (lying) { place(lastHead); if (st.menu) { st.menu = null; showMenu(lastHead); } }   // lying down: where you look now
         if (quiet) say('Reset view');
       }
       else if (id === 'leavehold') st.sheet = 'leave';   // held B / ☰: the Leave VR menu (✕ toggles it, above)
@@ -337,6 +342,12 @@
         adult18 = !adult18;
         askApp('markadultvideo', { name: document.title, url: location.href, on: adult18 });
         say(adult18 ? 'Private: hidden until you turn on private videos' : 'Not private');
+      }
+      else if (id === 'lying') {   // the screen where you look (or back to level in front), and the menu with it
+        lying = !lying; localStorage.setItem('xrvpLying', lying ? '1' : '0');
+        Object.assign(view, { yaw: 0, pitch: 0 }); place(lastHead);
+        st.menu = null; showMenu(lastHead);
+        say(lying ? 'Lying down: the screen is where you look' : 'Lying down off');
       }
       else if (id === 'labels') { labelsOn = !labelsOn; localStorage.setItem('xrvpLabels', labelsOn ? '1' : '0'); say(labelsOn ? 'Labels on' : 'Labels off'); }
       else if (id === 'room' && canSee) {   // background passthrough: your room behind the video (right bumper, or Room in More)
@@ -362,7 +373,7 @@
     };
     // For tests (tests/vr-buttons.browser.test.js): press a button by its id, and read what it changed.
     active.press = doAction;
-    active.peek = () => ({ mode: mode.id, menu: !!st.menu, sheet: st.sheet, labels: labelsOn, adult18, zoom: view.zoom, depth: view.depth,
+    active.peek = () => ({ mode: mode.id, menu: !!st.menu, sheet: st.sheet, labels: labelsOn, lying, placed: !!view.anchor, adult18, zoom: view.zoom, depth: view.depth,
       rot: view.rot, room: view.room, see: view.see, width: screen.width, subs: captions.on(), toast: st.toast && st.toast.words, flash: st.flash });
 
     // Place the menu in front of where the user is looking, below eye level.
@@ -370,13 +381,7 @@
     function showMenu(head) {
       head = head || lastHead;
       if (!head) return;
-      if (!st.menu) {
-        const m = head.matrix;
-        let fx = -m[8], fz = -m[10];
-        const len = Math.hypot(fx, fz) || 1; fx /= len; fz /= len;
-        const hp = [m[12], m[13], m[14]];
-        st.menu = { c: [hp[0] + fx * 1.2, hp[1] - 0.38, hp[2] + fz * 1.2], r: [-fz, 0, fx], u: [0, 1, 0], n: [-fx, 0, -fz], w: 1.3, h: 1.3 * MENU_H / MENU_W };
-      }
+      if (!st.menu) st.menu = { ...inFront(head, 1.2, 0.38, lying), w: 1.3, h: 1.3 * MENU_H / MENU_W };
       st.menuUntil = performance.now() + 6000;
       st.menuDirty = true;
     }
@@ -594,7 +599,7 @@
       if (!pose) return;
       lastHead = pose.transform;
       if (!st.started) {
-        st.started = true; st.startedAt = performance.now(); showMenu(pose.transform);
+        st.started = true; st.startedAt = performance.now(); place(pose.transform); showMenu(pose.transform);
         vlog('first VR frame drawn; inputs', session.inputSources.length);
         // The first time: the main buttons, in the menu's top line (the labels show with the menu).
         if (localStorage.getItem('xrvpControlsTip') !== '1') {
@@ -626,10 +631,8 @@
       if (st.flash && now > st.flashUntil) { st.flash = null; st.menuDirty = true; }
       if (st.toast && (now > st.toast.until || st.menu)) st.toast = null;   // with the menu open, its top line says it
       if (st.toast && !st.toast.at) {   // placed once, in front of you, a little below eye level
-        const m = pose.transform.matrix, hp = pose.transform.position;
-        let fx = -m[8], fz = -m[10]; const fl = Math.hypot(fx, fz) || 1; fx /= fl; fz /= fl;
         const w = 0.5;
-        st.toast.at = panelMatrix({ c: [hp.x + fx * 1.4, hp.y - 0.22, hp.z + fz * 1.4], r: [-fz, 0, fx], u: [0, 1, 0], n: [-fx, 0, -fz] }, w, w * TOAST_H / TOAST_W);
+        st.toast.at = panelMatrix(inFront(pose.transform, 1.4, 0.22, lying), w, w * TOAST_H / TOAST_W);
       }
       if (ui.notice && !st.menu) showMenu(pose.transform);
       if (st.flashOpen) { st.flashOpen = false; if (!st.menu) showMenu(pose.transform); }
@@ -639,7 +642,7 @@
         const s = {
           notice: ui.notice, paused: video.paused, modeLabel: mode.short, hover: st.hover, sphere: mode.kind === 'sphere', stereo: !!mode.stereo, zoom: view.zoom, depth: view.depth, yaw: view.yaw, rot: view.rot, kind: mode.kind, canSee: canSee || canSwitch, room: view.room, see: view.see,
           subs: captions.on(), subsOff: !captions.available(),
-          modeId: mode.id, saved: st.saved, flash: st.flash, title: pageTitle, rate: video.playbackRate, labels: labelsOn, adult18, size: screen.width / 6.5,
+          modeId: mode.id, saved: st.saved, flash: st.flash, title: pageTitle, rate: video.playbackRate, labels: labelsOn, lying, adult18, size: screen.width / 6.5,
           time: video.currentTime, duration: video.duration,
           fraction: isFinite(video.duration) && video.duration > 0 ? video.currentTime / video.duration : 0,
         };

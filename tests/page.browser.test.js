@@ -184,7 +184,7 @@ test('pointing at the VR menu finds the right button', { skip }, async () => {
   });
   assert.deepEqual(got.row, ['mode', 'prev', 'back', 'play', 'fwd', 'next', 'more', 'leave']);
   assert.deepEqual(got.icons, ['like', 'fav']);
-  assert.deepEqual(got.more, ['small', 'big', 'room', 'see', 'formats', 'slower', 'labels', 'adult18']);   // More: the settings (beside Labels: Private video)
+  assert.deepEqual(got.more, ['small', 'big', 'room', 'see', 'formats', 'slower', 'labels', 'adult18']);   // (Lying down: under Passthrough)   // More: the settings (beside Labels: Private video)
   assert.deepEqual(got.tags, ['labels', 'labelsoff'], 'Labels on controllers: a tag, struck through when off');
   assert.deepEqual(got.leave, ['apphome', 'chrome', 'stay']);                                        // ✕: where to go
   assert.deepEqual(got.picks, ['fmt:flat', 'fmt:360sbs']);   // holding Format: every format
@@ -509,6 +509,27 @@ test('the labels beside a controller: no two lines ever cross', { skip }, async 
     return bad;
   });
   assert.equal(crossings, 0);
+  await page.close();
+});
+
+test('Lying down: looking straight up, the screen and the menu are overhead, facing down at you', { skip }, async () => {
+  const page = await open('/blank');
+  const got = await page.evaluate(() => {
+    const { inFront, anchored, trs } = { ...window.__xrvp, trs: (x, y, z) => new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, x, y, z, 1]) };
+    // On your back, eyes 0.5 m up, looking at the ceiling, the top of your head toward -z.
+    const head = { matrix: new Float32Array([-1, 0, 0, 0, 0, 0, -1, 0, 0, -1, 0, 0, 0, 0.5, 0, 1]) };
+    const r = v => [...v].map(n => Math.round(n * 100) / 100 + 0);
+    const screen = anchored({ anchor: head.matrix }, trs(0, 0, -3.5));
+    return { lyingMenu: inFront(head, 1.2, 0.38, true), levelMenu: inFront(head, 1.2, 0.38, false),
+      screenAt: r([screen[12], screen[13], screen[14]]), level: r(anchored({}, trs(0, 0, -3.5)).slice(12, 15)), r: null };
+  });
+  const r = v => v.map(n => Math.round(n * 100) / 100 + 0);
+  assert.deepEqual(r(got.lyingMenu.n), [0, -1, 0], 'the menu faces down at you');
+  assert.deepEqual(r(got.lyingMenu.c), [0, 1.7, 0.38], '1.2 m above your eyes, a little toward your feet');
+  assert.deepEqual(r(got.lyingMenu.u), [0, 0, -1], 'its top toward the top of your head');
+  assert.deepEqual(r(got.levelMenu.u), [0, 1, 0], 'off: upright as before');
+  assert.deepEqual(got.screenAt, [0, 4, 0], 'the screen 3.5 m overhead');
+  assert.deepEqual(got.level, [0, 0, -3.5], 'off: in front, as before');
   await page.close();
 });
 

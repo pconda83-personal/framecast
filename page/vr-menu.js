@@ -57,6 +57,7 @@
     // Labels on controllers: a tag; off, the tag struck through
     labels: 'M3 12V4a1 1 0 0 1 1-1h8l9 9-9 9zM7.5 7.5h.01',
     labelsoff: 'M3 12V4a1 1 0 0 1 1-1h8l9 9-9 9zM7.5 7.5h.01M3 21 21 3',
+    lying: 'M2 19V6M2 15h20v4M22 15v-3a3 3 0 0 0-3-3h-8v6M8.5 12a2 2 0 1 1-4 0a2 2 0 1 1 4 0',   // a bed: Lying down
     hide: 'M3 3l18 18M10.6 6.1A10 10 0 0 1 12 6c5 0 9 6 9 6a16 16 0 0 1-2.4 3M6.6 6.6C4.3 8.1 3 12 3 12s4 6 9 6a9 9 0 0 0 4.4-1.2M9.9 9.9a3 3 0 0 0 4.2 4.2',
   };
   const SOLID = {   // filled icons
@@ -209,6 +210,7 @@
       row('rotate', 'Rotate 90°', s => (s.rot ? `${s.rot * 90}°` : ''), cx(0), 330, COL, { icon: 'rotate' }),
       row('room', 'Room', s => onOff(s.room), cx(1), 90, COL, { on: s => s.room, off: s => !s.canSee }),
       row('see', 'Passthrough', s => onOff(s.see), cx(1), 210, COL, { on: s => s.see, off: s => !s.canSee }),
+      row('lying', 'Lying down', s => onOff(s.lying), cx(1), 330, COL, { on: s => s.lying, icon: 'lying' }),
       row('formats', 'Format', s => s.modeLabel, cx(2), 90, COL),
       stepper('slower', 'faster', 'Speed', s => `${s.rate || 1}×`, cx(2), 210, COL),
       row('subs', 'Subtitles', s => (s.subsOff ? 'None' : onOff(s.subs)), cx(2), 330, COL, { on: s => s.subs, off: s => s.subsOff }),

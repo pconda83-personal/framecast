@@ -214,6 +214,18 @@ const CHECKS = {
     assert.equal(await page.evaluate(() => localStorage.getItem('xrvpLabels')), was ? '0' : '1');
     await press(page, 'labels');
   },
+  async lying(page) {   // More → Lying down: the screen goes where you look, remembered; off: level again
+    await press(page, 'lying');
+    let s = await peek(page);
+    assert.deepEqual([s.lying, s.placed], [true, true]);
+    assert.equal(await page.evaluate(() => localStorage.getItem('xrvpLying')), '1');
+    await press(page, 'reset');
+    assert.equal((await peek(page)).placed, true, 'reset view: placed again where you look');
+    await press(page, 'lying');
+    s = await peek(page);
+    assert.deepEqual([s.lying, s.placed], [false, false]);
+    assert.equal(await page.evaluate(() => localStorage.getItem('xrvpLying')), '0');
+  },
   // Every format in the list: picking it sets it and closes the list.
   async formatList(page, ids) {
     for (const id of ids) {

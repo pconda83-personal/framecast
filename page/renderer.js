@@ -192,7 +192,7 @@
       const rotY = new Float32Array([cy, 0, -sy, 0, 0, 1, 0, 0, sy, 0, cy, 0, 0, 0, 0, 1]);
       const rotX = new Float32Array([1, 0, 0, 0, 0, cp, sp, 0, 0, -sp, cp, 0, 0, 0, 0, 1]);
       if (mode.kind === 'sphere') {
-        const model = mul(trs(headPos[0], headPos[1], headPos[2]), mul(rotY, mul(rotX, rollZ(view.rot))));
+        const model = anchored(view, mul(rotY, mul(rotX, rollZ(view.rot))), headPos);
         const m = view.cube && mode.fov === 360 ? cubeSph : sph[mode.fov];   // YouTube's cube map, or a panorama
         draw(pv, model, m, eyeUV(mode.stereo, eye), videoTex, null, [view.zoom, shift]);
       } else {
@@ -201,7 +201,7 @@
         // wide screen (its long side across), not one as tall as its width would make it.
         const width = (view.rot || 0) % 2 ? screen.width * ar : screen.width;
         // A flat screen swings around you the same way (picture still faces you).
-        const model = mul(mul(rotY, rotX), mul(trs(0, screen.y, -screen.dist), mul(rollZ(view.rot), trs(0, 0, 0, width, width / ar, 1))));
+        const model = anchored(view, mul(mul(rotY, rotX), mul(trs(0, screen.y, -screen.dist), mul(rollZ(view.rot), trs(0, 0, 0, width, width / ar, 1)))));
         draw(pv, model, quad, eyeUV(mode.stereo, eye), videoTex, null, [1, shift]);
       }
     }
