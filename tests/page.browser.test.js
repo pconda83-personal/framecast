@@ -907,6 +907,8 @@ test('Cast here, a protected video: Watch on the big screen, first in the steps 
   const got = await stepsShown(page);
   assert.equal(got.next, '⛶ Watch on the big screen');
   assert.match(got.where, /In Computer Browser/);
+  assert.equal(await page.evaluate(() => document.querySelector('[data-xrvp]').shadowRoot.querySelector('.saverow').style.display), 'none',
+    'no Favourite, Like or Private for a protected video (it usually needs a sign-in)');
   await page.evaluate(() => document.querySelector('[data-xrvp]').shadowRoot.querySelector('.sp-next').click());
   await page.waitForFunction(() => window.asked.includes('bigscreen') && document.fullscreenElement, { timeout: 5000 });
   assert.equal(await page.evaluate(() => document.fullscreenElement.tagName), 'VIDEO', 'the player (here just the video) is full screen');

@@ -97,7 +97,7 @@
         <div class="steps" style="display:none"></div>
         <button class="go">▶ Cast in VR</button>
         <div class="countdown" style="display:none"><span>Casting in 3…</span><button class="sb stopcast">Cancel</button></div>
-        <div class="row">
+        <div class="row saverow">
           <button class="tg fav" title="Save to your favourites (App home)">${tgIcon(ICONS.fav)}Favourite</button>
           <button class="tg like" title="Like this video">${tgIcon(SOLID.likeon)}Like</button>
           <button class="tg adult18" title="Hide this video until private videos are turned on (with your PIN)">${tgIcon('M5 11h14v10H5z', 'M8 11V7a4 4 0 0 1 8 0v4')}Private</button>
@@ -236,6 +236,8 @@
       lastShown = shown;
       full.classList.toggle('wide', !!shown);
       go.style.display = sel.style.display = $('.fmtlabel').style.display = shown ? 'none' : '';
+      // A protected video (it usually needs your sign-in): no Favourite, Like or Private for it.
+      $('.saverow').style.display = p === 'drm' || (v && v.mediaKeys) ? 'none' : '';
       $('.inchrome').style.display = !shown && window.__xrvpWantChrome ? '' : 'none';   // WantChrome: the site kept stopping the video (page/recover.js)
       const ready = !!v && v.readyState >= 2;
       go.classList.toggle('ready', ready && !active && $('.countdown').style.display === 'none');
