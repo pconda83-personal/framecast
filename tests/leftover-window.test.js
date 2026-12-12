@@ -19,7 +19,10 @@ const { closeLeftoverWindow } = require('../app/windows');
 const exe = findBrowser();
 const skip = process.platform !== 'win32' ? 'Windows only' : !exe ? 'needs Chrome (or Edge)' : false;
 const wait = ms => new Promise(r => setTimeout(r, ms));
-const startChrome = dir => spawn(exe, ['--headless=new', '--no-first-run', '--user-data-dir=' + dir, 'about:blank'], { stdio: 'ignore' });
+// quoted: the folder in quotes, as Chrome writes it when it restarts itself (after an update)
+const startChrome = (dir, quoted) => quoted
+  ? spawn(exe, ['--headless=new', '--no-first-run', `--user-data-dir="${dir}"`, 'about:blank'], { stdio: 'ignore', argv0: `"${exe}"`, windowsVerbatimArguments: true })
+  : spawn(exe, ['--headless=new', '--no-first-run', '--user-data-dir=' + dir, 'about:blank'], { stdio: 'ignore' });
 const running = child => child.exitCode === null && child.signalCode === null;
 
 test('both wordings of "the profile is in use" are recognised', () => {
@@ -28,8 +31,8 @@ test('both wordings of "the profile is in use" are recognised', () => {
   assert.ok(!profileBusy(new Error('Failed to launch the browser process!')));
 });
 
-test('closes the app\'s leftover window, and leaves any other Chrome alone', { skip }, async () => {
-  const leftover = startChrome(PROFILE);
+for (const quoted of [false, true]) test(`closes the app's leftover window${quoted ? ' (its folder in quotes, after Chrome restarted itself)' : ''}, and leaves any other Chrome alone`, { skip }, async () => {
+  const leftover = startChrome(PROFILE, quoted);
   const other = startChrome(path.join(tmp, 'someone-elses-profile'));
   try {
     await wait(3000);
