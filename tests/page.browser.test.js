@@ -792,7 +792,7 @@ test('a saved Flat gives way on a page that says it is 360°; other saved format
 // to do. A last check fails if a button is added to the panel without a line here.
 const PANEL_BUTTONS = {
   inchrome: { calls: [['openinchrome', 'PAGE']] },
-  restart:  { calls: [['restartbrowser', null]] },   // Cast here: shown when the browser lost SteamVR
+  restart:  { calls: [['problem', { kind: 'lostlink', fix: 'restart' }], ['restartbrowser', null]] },   // Cast here: shown when the browser lost SteamVR
   apphome:  { calls: [['home', null]] },
   stopcast: { own: 'the countdown test' },   // Cancel on the countdown: needs a countdown running
   go:       { page: '/embed', goes: 'https://player.invalid/embed/1' },   // no video of its own: opens the embedded player
@@ -897,8 +897,8 @@ test('Cast here, no video: the steps are in your Computer Browser (Reload there)
 test('Cast here, a protected video: Watch on the big screen, first in the steps and from Cast in VR (full screen, the app opens the SteamVR desktop view)', { skip }, async () => {
   const page = await browser.newPage();
   await page.evaluateOnNewDocument(() => {
-    window.__xrvpCastHere = true; window.__xrvpShown = true; window.asked = [];
-    window.__xrvpApp = async action => { window.asked.push(action); return null; };
+    window.__xrvpCastHere = true; window.__xrvpShown = true; window.asked = []; window.counted = [];
+    window.__xrvpApp = async (action, arg) => { window.asked.push(action); if (action === 'problem') window.counted.push(arg.kind + (arg.fix ? '.' + arg.fix : '')); return null; };
     Object.defineProperty(HTMLMediaElement.prototype, 'mediaKeys', { get: () => ({}) });   // as if DRM-protected
   });
   await page.evaluateOnNewDocument(pageScript);
@@ -912,6 +912,7 @@ test('Cast here, a protected video: Watch on the big screen, first in the steps 
   await page.evaluate(() => document.querySelector('[data-xrvp]').shadowRoot.querySelector('.sp-next').click());
   await page.waitForFunction(() => window.asked.includes('bigscreen') && document.fullscreenElement, { timeout: 5000 });
   assert.equal(await page.evaluate(() => document.fullscreenElement.tagName), 'VIDEO', 'the player (here just the video) is full screen');
+  assert.deepEqual(await page.evaluate(() => window.counted), ['drm', 'drm.bigscreen'], 'counted: the card once, then the fix pressed');
   // Cast in VR on a protected video does the same, and says what to do.
   await page.evaluate(() => document.exitFullscreen());
   await page.evaluate(() => { window.asked = []; const go = document.querySelector('[data-xrvp]').shadowRoot.querySelector('.go'); go.style.display = ''; go.disabled = false; go.click(); });

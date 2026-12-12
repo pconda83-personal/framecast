@@ -40,6 +40,15 @@
     report: { label: 'Report this problem', sub: 'A GitHub issue opens with the details', done: '', run: () => window.__xrvpApp && window.__xrvpApp('report') },
   };
 
+  // Counted for Help improve Framecast (app/usage.js): a problem showing (once per page, so a reload
+  // doesn't count it twice), or a fix for it (fix). Kinds and fixes only, never the page.
+  function countProblem(kind, fix) {
+    if (!window.__xrvpApp) return;
+    const once = 'xrvpCounted:' + kind + ':' + location.href;
+    if (!fix) { if (sessionStorage.getItem(once)) return; sessionStorage.setItem(once, '1'); }
+    window.__xrvpApp('problem', { kind, fix }).catch(() => {});
+  }
+
   // A protected (DRM) video can't be drawn in Framecast's player, but Windows can show it: the site's
   // player full screen here, seen in the headset on SteamVR's desktop view (the app starts SteamVR if
   // it's off, then opens that view). Call it straight from a click: full screen needs one.
@@ -74,6 +83,7 @@
       s.tried.push(k); if (F.done) s.said.push(F.done); if (F.quiet) s.quiet.push(p);
       save(s);
       vlog('steps: tried', k, 'for', p);
+      countProblem(p, k);
       if (F.run) F.run(p);
       draw(p);
     }

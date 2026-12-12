@@ -172,7 +172,7 @@
     $('.back').addEventListener('click', () => history.back());
     $('.inchrome').addEventListener('click', () => window.__xrvpApp ? window.__xrvpApp('openinchrome', location.href) : note('Only works in the Framecast app.'));
     // Cast here: your browser couldn't start VR (it lost SteamVR); a restart fixes it. The extension asks first.
-    $('.restart').addEventListener('click', () => window.__xrvpApp && window.__xrvpApp('restartbrowser'));
+    $('.restart').addEventListener('click', () => { countProblem('lostlink', 'restart'); if (window.__xrvpApp) window.__xrvpApp('restartbrowser'); });
     $('.apphome').addEventListener('click', () => window.__xrvpApp ? window.__xrvpApp('home') : note('Only works in the Framecast app.'));
     // This video's switches (app/library.js), asked when the panel opens: Favourite and Like ('saved'),
     // Private (its 18+ mark). Each press switches it and the app answers whether it's now on.
@@ -232,7 +232,7 @@
     let loadedUrl = location.href, loadedAt = Date.now(), lastShown = null;
     function showState(p, v) {
       const shown = steps.show(active ? null : p);
-      if (shown && shown !== lastShown) { openPanel(); vlog('steps shown:', shown); }   // once per problem, even if you hid the panel
+      if (shown && shown !== lastShown) { openPanel(); vlog('steps shown:', shown); countProblem(shown); }   // once per problem, even if you hid the panel
       lastShown = shown;
       full.classList.toggle('wide', !!shown);
       go.style.display = sel.style.display = $('.fmtlabel').style.display = shown ? 'none' : '';
@@ -382,6 +382,7 @@
       if (!v) return;
       // A protected video in your Computer Browser: Framecast's player can't draw it, so the big screen.
       if (v.mediaKeys && window.__xrvpCastHere) {
+        countProblem('drm'); countProblem('drm', 'bigscreen');
         say('Put on your headset: the video is on SteamVR’s desktop view. Esc leaves full screen.');
         watchBigScreen(v).then(r => r === 'missing' && say('SteamVR isn’t installed. Install it from Steam (it’s free).'));
         return;
@@ -398,9 +399,11 @@
         // Framecast Browser can, so the page opens there at this moment and casts from there.
         if (err && err.name === 'SecurityError' && window.__xrvpCastHere
           && await window.__xrvpApp('framecast', { url: location.href, t: v.currentTime || 0 }) === 'ok') {
+          countProblem('blocked'); countProblem('blocked', 'framecast');
           sayErr('This site won’t let your browser show its video in VR. Opening it in the Framecast Browser…');
           return;
         }
+        if (err) countProblem(err.name === 'SecurityError' ? 'blocked' : 'other');
         if (err) sayErr(err.name === 'SecurityError'
           ? 'This site blocks other code from reading its video (or it is DRM-protected), so it cannot be shown in VR.'
           : 'VR stopped: ' + err.message);
@@ -415,8 +418,11 @@
         // the app restarts its own window and reopens this page, at this moment, once in a while.
         if ((noVR || e.lostSteamVR) && !window.__xrvpCastHere && window.__xrvpApp) {
           const r = await window.__xrvpApp('restartwindow', { url: location.href, t: v.currentTime || 0 }).catch(() => null);
-          if (r === 'restarting') { sayErr('Framecast’s window lost its link to SteamVR. Restarting it, then back to this video…'); return; }
+          countProblem('lostlinkapp');
+          if (r === 'restarting') { countProblem('lostlinkapp', 'restart'); sayErr('Framecast’s window lost its link to SteamVR. Restarting it, then back to this video…'); return; }
         }
+        if (!(noVR || e.lostSteamVR) || window.__xrvpCastHere || !window.__xrvpApp)
+          countProblem(siteVR ? 'sitevr' : noVR || e.lostSteamVR ? (window.__xrvpCastHere ? 'lostlink' : 'lostlinkapp') : 'other');
         sayErr(siteVR ? 'The site\'s own VR mode is already running. Leave it first (or keep watching in it).'
           // Cast here (your Computer Browser): Chrome sees the headset but SteamVR won't start a session for
           // it. Chrome connects to SteamVR when it starts, so a browser left open across a SteamVR restart

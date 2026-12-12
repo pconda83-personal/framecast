@@ -41,8 +41,9 @@ Unless you turn it off (App home → Settings → **Help improve Framecast** →
 - the random install ID described under Likes
 - the app's version, and whether it is the normal app or the Beta
 - how many videos you started in VR that day, and in which formats (flat, 3D, 180°, 360°)
+- which kinds of problems came up (for example "protected video" or "robot check"), which fix you pressed, and whether VR started within 10 minutes after
 
-Never which videos, web addresses, titles, sites, your name or anything else about you. The counts wait on your PC (`usage.json`) until they are sent. Turning it off stops it straight away and deletes the counts not yet sent. They are used only to see how many people use Framecast and which formats matter, as daily totals.
+Never which videos, web addresses, titles, sites, your name or anything else about you. The counts wait on your PC (`usage.json`) until they are sent. Turning it off stops it straight away and deletes the counts not yet sent. They are used only to see how many people use Framecast, which formats matter and which problems to fix first, as daily totals.
 
 ### Adult sites
 

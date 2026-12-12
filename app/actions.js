@@ -300,7 +300,12 @@ function makeAppAction({ browser, exe, goHome, openPage, fromChrome = () => fals
     }
     if (action === 'chrome' || action === 'dashboard') await openSteamVRDesktop();
     if (action === 'hidedash') { await hideSteamVRMenu(); return 'ok'; }
-    if (action === 'startsteamvr') return startSteamVR();   // Cast in VR found no headset
+    if (action === 'problem') { usage.problem(arg && arg.kind, arg && arg.fix); return 'ok'; }   // counted for Help improve Framecast
+    if (action === 'startsteamvr') {   // Cast in VR found no headset
+      const r = await startSteamVR();
+      if (r === 'started' || r === 'missing') usage.problem(r === 'started' ? 'steamvroff' : 'steamvrmissing');
+      return r;
+    }
     // A protected video, full screen in your Computer Browser: seen in the headset on SteamVR's desktop
     // view. SteamVR first, if it's off: its menu can't open until it's up (tried for up to 40 s).
     if (action === 'bigscreen') {

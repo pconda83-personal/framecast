@@ -60,8 +60,9 @@ test('the daily note adds up, and the report counts likes, installs, casts and f
     await call('/like', v(id(1)));
     await call('/like', v(id(2)));
     await call('/like', v(id(2), false));
-    assert.equal((await call('/usage', { install: id(1), version: '1.2.0', channel: 'beta', casts: 2, formats: { flat: 1, '180sbs': 1, nonsense: 5 } })).status, 200);
-    await call('/usage', { install: id(1), version: '1.2.0', channel: 'beta', casts: 1, formats: { flat: 1 } });   // sent again the same day
+    assert.equal((await call('/usage', { install: id(1), version: '1.2.0', channel: 'beta', casts: 2, formats: { flat: 1, '180sbs': 1, nonsense: 5 },
+      problems: { drm: 2, 'drm.bigscreen': 1, 'https://a.site': 3, 'drm.nonsense': 1 } })).status, 200);
+    await call('/usage', { install: id(1), version: '1.2.0', channel: 'beta', casts: 1, formats: { flat: 1 }, problems: { drm: 1 } });   // sent again the same day
     await call('/usage', { install: id(2), version: '1.1.0', channel: 'production', casts: 0, formats: {} });
     assert.equal((await call('/usage', { install: 'x' })).status, 400);
 
@@ -71,6 +72,7 @@ test('the daily note adds up, and the report counts likes, installs, casts and f
     assert.equal(s.activeInstalls, 2); assert.equal(s.newInstalls, 2);
     assert.equal(s.casts, 3);
     assert.deepEqual(s.formats, { flat: 2, '180sbs': 1 }, 'only known formats are kept');
+    assert.deepEqual(s.problems, { drm: 3, 'drm.bigscreen': 1 }, 'only known problem names are kept, added up');
     assert.deepEqual(s.versions, { '1.2.0': 1, '1.1.0': 1 });
     assert.deepEqual(s.channels, { beta: 1, production: 1 });
     assert.deepEqual(s.week.map(w => [w.likes, w.installs]), [[2, 2]]);

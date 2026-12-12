@@ -8,7 +8,7 @@
 //   including versions from before the 18+ tag, never lists them.
 //   ?sites=1 on either: liked sites instead of videos. Without it sites are left out, so no app,
 //   old or new, lists a site with the videos.)
-//   POST /usage  { install, version, channel, casts, formats } ->  { ok }      the app's daily note (if on)
+//   POST /usage  { install, version, channel, casts, formats, problems } ->  { ok }      the app's daily note (if on)
 //   GET  /stats?day=2026-12-04   (Authorization: Bearer STATS_KEY)  ->  the daily report's numbers
 //
 // Your internet address is only used, hashed, to limit how much one place can send in an hour, and is
@@ -36,6 +36,10 @@ const FORMATS = ['flat', 'sbs3d', 'tb3d', '180sbs', '180mono', '360mono', '360tb
 const json = (body, status = 200, cache = status === 200) => new Response(JSON.stringify(body), {
   status, headers: { 'Content-Type': 'application/json', 'Cache-Control': cache ? 'public, max-age=300' : 'no-store' },
 });
+// Problem counts (app/usage.js): 'kind' or 'kind.fix', only these names.
+const PROBLEM_KEY = /^(broken|novideo|signin|age|robot|drm|blocked|lostlink|lostlinkapp|steamvroff|steamvrmissing|sitevr|other)(\.(reload|chrome|mine|plain|pick|here|back|report|bigscreen|framecast|restart|solved))?$/;
+// Adds counts to sum, keeping only allowed names, each at most 1000.
+const addCounts = (sum, counts, ok) => { for (const [k, v] of Object.entries(counts || {})) { const n = Math.min(1000, Math.max(0, v | 0)); if (n && ok(k)) sum[k] = (sum[k] || 0) + n; } return sum; };
 const text = (s, max) => String(s || '').slice(0, max);
 const isWeb = u => /^https?:\/\//i.test(u || '');
 const isInstall = id => /^[\w-]{16,64}$/.test(id || '');
@@ -91,15 +95,15 @@ async function usage(req, env) {
   const b = await req.json().catch(() => null);
   if (!b || !isInstall(b.install)) return json({ error: 'bad request' }, 400);
   const casts = Math.min(1000, Math.max(0, b.casts | 0));
-  const formats = {};
-  for (const f of FORMATS) { const n = Math.min(1000, Math.max(0, (b.formats || {})[f] | 0)); if (n) formats[f] = n; }
+  const formats = addCounts({}, b.formats, f => FORMATS.includes(f));
+  const problems = addCounts({}, b.problems, k => PROBLEM_KEY.test(k));
   const db = env.DB, day = today();
   try {
     if (await tooMany(req, env)) return json({ error: 'too many, try later' }, 429);
-    const old = await db.prepare('SELECT casts, formats FROM usage_days WHERE day = ? AND install = ?').bind(day, b.install).first();
-    if (old) for (const [f, n] of Object.entries(JSON.parse(old.formats))) formats[f] = (formats[f] || 0) + n;
-    await db.prepare('INSERT OR REPLACE INTO usage_days (day, install, version, channel, casts, formats) VALUES (?, ?, ?, ?, ?, ?)')
-      .bind(day, b.install, text(b.version, 30), b.channel === 'beta' ? 'beta' : 'production', casts + (old ? old.casts : 0), JSON.stringify(formats)).run();
+    const old = await db.prepare('SELECT casts, formats, problems FROM usage_days WHERE day = ? AND install = ?').bind(day, b.install).first();
+    if (old) { addCounts(formats, JSON.parse(old.formats), () => true); addCounts(problems, JSON.parse(old.problems), () => true); }
+    await db.prepare('INSERT OR REPLACE INTO usage_days (day, install, version, channel, casts, formats, problems) VALUES (?, ?, ?, ?, ?, ?, ?)')
+      .bind(day, b.install, text(b.version, 30), b.channel === 'beta' ? 'beta' : 'production', casts + (old ? old.casts : 0), JSON.stringify(formats), JSON.stringify(problems)).run();
     return json({ ok: true }, 200, false);
   } catch {
     return busy();
@@ -113,10 +117,10 @@ async function stats(req, env, url) {
     : new Date(Date.now() - 86400000).toISOString().slice(0, 10);
   const db = env.DB, one = (sql, ...a) => db.prepare(sql).bind(...a).first(), all = async (sql, ...a) => (await db.prepare(sql).bind(...a).all()).results;
   const likeDay = await one('SELECT likes, unlikes FROM like_days WHERE day = ?', day) || { likes: 0, unlikes: 0 };
-  const notes = await all('SELECT version, channel, casts, formats FROM usage_days WHERE day = ?', day);
+  const notes = await all('SELECT version, channel, casts, formats, problems FROM usage_days WHERE day = ?', day);
   const tally = (rows, f) => rows.reduce((t, r) => { const k = f(r) || '?'; t[k] = (t[k] || 0) + 1; return t; }, {});
-  const formats = {};
-  for (const r of notes) for (const [f, n] of Object.entries(JSON.parse(r.formats))) formats[f] = (formats[f] || 0) + n;
+  const formats = {}, problems = {};
+  for (const r of notes) { addCounts(formats, JSON.parse(r.formats), () => true); addCounts(problems, JSON.parse(r.problems), () => true); }
   const rowsWritten = (likeDay.likes + likeDay.unlikes) * ROWS_PER_LIKE + notes.length * ROWS_PER_NOTE;
   return json({
     day,
@@ -126,7 +130,7 @@ async function stats(req, env, url) {
     top: await all('SELECT title, url, count FROM videos WHERE count > 0 ORDER BY count DESC LIMIT 10'),
     activeInstalls: notes.length,
     newInstalls: (await one('SELECT COUNT(*) AS n FROM usage_days u WHERE day = ?1 AND NOT EXISTS (SELECT 1 FROM usage_days p WHERE p.install = u.install AND p.day < ?1)', day)).n,
-    casts: notes.reduce((n, r) => n + r.casts, 0), formats,
+    casts: notes.reduce((n, r) => n + r.casts, 0), formats, problems,
     versions: tally(notes, r => r.version), channels: tally(notes, r => r.channel),
     week: await all(`SELECT d.day, COALESCE(l.likes, 0) AS likes, COUNT(u.install) AS installs FROM
       (SELECT DISTINCT day FROM like_days WHERE day > date(?1, '-7 days') AND day <= ?1 UNION SELECT DISTINCT day FROM usage_days WHERE day > date(?1, '-7 days') AND day <= ?1) d

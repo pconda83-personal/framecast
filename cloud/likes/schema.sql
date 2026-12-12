@@ -38,6 +38,7 @@ CREATE TABLE IF NOT EXISTS usage_days (
   channel TEXT NOT NULL DEFAULT '',   -- production or beta
   casts   INTEGER NOT NULL DEFAULT 0, -- videos started in VR
   formats TEXT NOT NULL DEFAULT '{}', -- {"flat":2,"180sbs":1}
+  problems TEXT NOT NULL DEFAULT '{}', -- {"drm":3,"drm.bigscreen":2,"drm.solved":1}
   PRIMARY KEY (day, install)
 );
 
