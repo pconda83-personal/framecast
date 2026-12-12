@@ -149,6 +149,7 @@
     window.__xrvp.onModeChange = id => { sel.value = id; };
 
     const say = t => { msg.textContent = t; msg.style.display = t ? '' : 'none'; };
+    let armed = null;   // waiting for your one click to VR (armClick, below): its words stay on the panel
     const note = t => { msg.dataset.err = '1'; say(t); setTimeout(() => { msg.dataset.err = ''; say(''); }, 3000); };
     const openPanel = () => { full.style.display = ''; mini.style.display = 'none'; };
     // Casting couldn't finish by itself (app/browser.js autoStartVR): open the panel with what went
@@ -355,10 +356,10 @@
 
       const low = v && v.videoHeight && v.videoHeight < 720;
       go.title = v && v.videoWidth ? `Video found: ${v.videoWidth}×${v.videoHeight}` : '';
-      if (!active && !msg.dataset.err && vrBtn) {
+      if (!active && !msg.dataset.err && !armed && vrBtn) {
         say('⚠ This player has its own VR button (outlined in orange). Click it before playing: it starts the site\'s own VR mode in SteamVR. ' +
             'If that doesn\'t work, use ▶ Cast in VR instead, but not both at once.');
-      } else if (!active && !msg.dataset.err) say(low
+      } else if (!active && !msg.dataset.err && !armed) say(low
         ? (videos.length > 1
           ? `The selected video is only ${v.videoWidth}×${v.videoHeight}. Press play on the main video, or pick it in the first list.`
           : `Only a small ${v.videoWidth}×${v.videoHeight} video is on this page (probably a preview or ad). Start the main video first.`)
@@ -377,6 +378,7 @@
     refresh();
 
     go.addEventListener('click', async () => {
+      if (armed) { removeEventListener('click', armed, true); armed = null; }   // pressed: no click waits to cast again later
       const v = chosen;
       if (!v && embed) { vlog('opening embedded player from', new URL(embed).hostname); location.href = youTubeWatch(embed) || embed; return; }
       if (!v) return;
@@ -430,6 +432,7 @@
           : (noVR || e.lostSteamVR) && window.__xrvpCastHere ? 'Your browser couldn’t start VR. Restart it (keep SteamVR running), then press Cast in VR.'
           : noVR || e.lostSteamVR ? 'Framecast’s window lost its link to SteamVR. Close Framecast and open it again, then press Cast in VR.'
           : e.message || String(e), (noVR || !!e.lostSteamVR) && !!window.__xrvpCastHere);
+        if (window.__xrvpCastHere && /^Starting SteamVR/.test(e.message)) armClick(false, 'SteamVR is starting. Once it shows in your headset, click the video to watch it in VR.');
       }
       refresh();
     });
@@ -475,25 +478,42 @@
       return !why;
     };
     window.__xrvp.autoGo = () => { if (window.__xrvp.autoReady()) { vlog('starting VR automatically'); go.click(); return true; } return false; };
-    // Cast here (your Computer Browser): the panel shows only once you press the Framecast button
-    // (the extension calls show(), or leaves a note for after the page reloads). With Go straight to VR
-    // on, it counts down, then casts. Chrome starts VR only within a few seconds of a click on the page
-    // (the toolbar button doesn't count): with no click that recent, your next click on the page casts.
+    // One click to VR (Cast here): Chrome starts VR only within a few seconds of a click on the page
+    // (the toolbar button doesn't count), so your next click on a video does it all: picks that video,
+    // plays it and casts it, in the format the panel worked out. anywhere: any click on the page counts
+    // (after Go straight to VR's countdown). A click elsewhere stays yours (links, menus).
+    const onVideoAt = (x, y) => videos.find(v => { const r = v.getBoundingClientRect(); return r.width && x >= r.left && x <= r.right && y >= r.top && y <= r.bottom; });
+    function armClick(anywhere, words) {
+      if (armed) removeEventListener('click', armed, true);
+      msg.dataset.err = ''; say(words || (anywhere ? 'Click anywhere on the page to start VR' : 'Click the video to watch it in VR'));
+      armed = e => {
+        if (e.composedPath().includes(host) || active) return;   // the panel's own buttons do their own thing
+        const v = onVideoAt(e.clientX, e.clientY);
+        if (!anywhere && !v) return;
+        e.preventDefault(); e.stopPropagation();   // the site's player doesn't get it too (it would pause)
+        if (v && v !== chosen) { chosen = v; chosenByUser = true; }
+        say('');
+        if (chosen && chosen.paused) chosen.play().catch(() => {});
+        go.click();
+      };
+      addEventListener('click', armed, true);
+    }
+    // Cast here (your Computer Browser): the panel shows only once you press the Framecast button (the
+    // extension calls show(), or leaves a note for after the page reloads). SteamVR starts now if it's
+    // off, so it's ready by your click; then one click on the video casts. With Go straight to VR on,
+    // a countdown first, then any click.
     window.__xrvp.show = async () => {
       host.style.display = ''; openPanel();
+      if (window.__xrvpApp) window.__xrvpApp('startsteamvr', 'early').catch(() => {});
       await prefsLoaded;
       for (let i = 0; i < 40 && !chosen; i++) await new Promise(r => setTimeout(r, 250));   // the video, up to 10 s
-      if (!prefs.straight || active || !chosen) return;
-      vlog('Framecast button: casting after the countdown');
-      if (!(await window.__xrvp.castSoon()) || active) return;
-      if (navigator.userActivation && navigator.userActivation.isActive) return go.click();
-      say('Click anywhere on the page to start VR');
-      const onClick = e => {
-        if (e.composedPath().includes(host)) return;   // the panel's own buttons do their own thing
-        removeEventListener('click', onClick, true);
-        say(''); if (!active) go.click();
-      };
-      addEventListener('click', onClick, true);
+      if (active || !chosen) return;
+      if (prefs.straight) {
+        vlog('Framecast button: casting after the countdown');
+        if (!(await window.__xrvp.castSoon()) || active) return;
+        if (navigator.userActivation && navigator.userActivation.isActive) return go.click();
+      }
+      armClick(prefs.straight);
     };
     if (castHere) {
       const pressed = sessionStorage.getItem('xrvpShowFor') === location.href;   // pressed, then the page reloaded

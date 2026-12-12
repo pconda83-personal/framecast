@@ -301,9 +301,10 @@ function makeAppAction({ browser, exe, goHome, openPage, fromChrome = () => fals
     if (action === 'chrome' || action === 'dashboard') await openSteamVRDesktop();
     if (action === 'hidedash') { await hideSteamVRMenu(); return 'ok'; }
     if (action === 'problem') { usage.problem(arg && arg.kind, arg && arg.fix); return 'ok'; }   // counted for Help improve Framecast
-    if (action === 'startsteamvr') {   // Cast in VR found no headset
+    // Cast in VR found no headset; or 'early': you pressed the Framecast button, so it's ready by your click
+    if (action === 'startsteamvr') {
       const r = await startSteamVR();
-      if (r === 'started' || r === 'missing') usage.problem(r === 'started' ? 'steamvroff' : 'steamvrmissing');
+      if (arg !== 'early' && (r === 'started' || r === 'missing')) usage.problem(r === 'started' ? 'steamvroff' : 'steamvrmissing');
       return r;
     }
     // A protected video, full screen in your Computer Browser: seen in the headset on SteamVR's desktop
