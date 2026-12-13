@@ -221,7 +221,7 @@ async function askApp(tab, action, arg) {
   if (action === 'saved' || action === 'isadult') arg = tab.url;
   if (action === 'fav' || action === 'like') arg = { name: tab.title, url: tab.url };
   if (action === 'markadultvideo') arg = { name: tab.title, url: tab.url, on: !!(arg && arg.on) };
-  if (action === 'restartbrowser') { log(tab, 'cast here: restarting the browser (it lost SteamVR)'); arg = null; }
+  if (action === 'restartbrowser') { arg = arg === 'stalelink' ? 'stalelink' : 'lostlink'; log(tab, 'cast here: restarting the browser', { why: arg }); }   // only why, for the counts
   try {
     const r = await fetch(APP + '/action', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action, arg }) });
     return r.ok ? (await r.json()).result : null;

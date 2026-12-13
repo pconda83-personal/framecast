@@ -180,8 +180,8 @@
     // Cast here: your browser couldn't start VR (it lost SteamVR); a restart fixes it. The extension asks first.
     // The app closes Chrome and opens it again; if it can't (null: you said no, or the app isn't open), say how.
     $('.restart').addEventListener('click', async () => {
-      countProblem('lostlink', 'restart');
-      const r = window.__xrvpApp && await window.__xrvpApp('restartbrowser').catch(() => null);
+      // Counted by the app once it restarts (this page closes with Chrome): not if you say no.
+      const r = window.__xrvpApp && await window.__xrvpApp('restartbrowser', 'lostlink').catch(() => null);
       if (r && r !== 'ok') say('Couldn’t restart your browser. Close Chrome yourself and open it again, then press Cast in VR.');
     });
     $('.apphome').addEventListener('click', () => window.__xrvpApp ? window.__xrvpApp('home') : note('Only works in the Framecast app.'));
@@ -538,6 +538,17 @@
     // a countdown first, then any click.
     window.__xrvp.show = async () => {
       host.style.display = ''; openPanel();
+      // Your Chrome was open across a SteamVR restart, after using VR: its link to SteamVR is broken (only
+      // a restart mends it), so restart it now rather than after a failed try. You're asked first (relay.js);
+      // the panel shows again on this page once your tabs are back (xrvpShowFor, below).
+      if (window.__xrvpCastHere && await window.__xrvpApp('stalechrome').catch(() => false)) {
+        countProblem('stalelink');
+        sessionStorage.setItem('xrvpShowFor', location.href);
+        say('Your browser was open when SteamVR last closed, so it needs a restart to reach SteamVR. Your tabs open again.');
+        if (await window.__xrvpApp('restartbrowser', 'stalelink').catch(() => null) === 'ok') return;   // the app counts the restart
+        sessionStorage.removeItem('xrvpShowFor');   // you said no (or it failed): carry on; Restart my browser shows if VR fails
+        say('');
+      }
       if (window.__xrvpApp) window.__xrvpApp('startsteamvr', 'early').catch(() => {});
       await prefsLoaded;
       for (let i = 0; i < 40 && !chosen; i++) await new Promise(r => setTimeout(r, 250));   // the video, up to 10 s

@@ -37,6 +37,8 @@ until it restarts; restarting SteamVR doesn't help.
 - **Framecast Browser:** Framecast restarts its window by itself and reopens the video where you were.
   If it happens again within 2 minutes, it asks you to close Framecast and open it again.
 - **Computer Browser (Cast here):** press **Restart my browser** (keep SteamVR running), then Cast in VR.
+  Framecast closes Chrome and opens it again with your tabs. When your Chrome was open while SteamVR
+  closed and started again, the Framecast button offers this restart first, before VR fails.
 
 ## The video won't start
 

@@ -123,7 +123,7 @@ function extensionOrigin() {
 // changes your library, likes or private marks, and nothing that opens anything.
 const CAST_HERE_ACTIONS = new Set(['controllermodel', 'font', 'settings', 'startsteamvr', 'hidedash',
   'vrstarting', 'vrstarted', 'vrcheck', 'vrended', 'log', 'framecast',
-  'saved', 'fav', 'like', 'isadult', 'markadultvideo', 'home', 'bigscreen', 'problem', 'restartbrowser', 'vrstatus']);   // the panel's switches; the extension fixes their page to the tab's own
+  'saved', 'fav', 'like', 'isadult', 'markadultvideo', 'home', 'bigscreen', 'problem', 'restartbrowser', 'vrstatus', 'stalechrome']);   // the panel's switches; the extension fixes their page to the tab's own
 function listenForExtension(onOpen, onAction = async () => null) {
   const server = http.createServer((req, res) => {
     const origin = String(req.headers.origin || '');

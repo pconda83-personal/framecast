@@ -112,4 +112,24 @@ function headsetState(file = findServerLog(require('./steamvr').findVrcmd())) {
   return state;
 }
 
-module.exports = { makeWatcher, summarize, diagnose, findServerLog, headsetState };
+// Your Chrome kept open across a SteamVR restart, after it had used VR, keeps a broken link to SteamVR
+// that only a browser restart mends (headset test, 2026-12-06). SteamVR keeps its last two logs:
+// vrserver.txt (now, or the last one if it's off) and vrserver.previous.txt. Your Chrome connects as
+// chrome.exe with no --user-data-dir in its line (the Framecast Browser's names its profile folder).
+const OWN_CHROME = /New Connect message from .*\\chrome\.exe \(VRApplication_/;
+// When your Chrome connected to SteamVR, from one log (its times are this PC's local time).
+function ownChromeConnects(file) {
+  let text = '';
+  try { text = fs.readFileSync(file, 'utf8'); } catch { return []; }
+  return text.split(/\r?\n/).filter(l => OWN_CHROME.test(l) && !/--user-data-dir/.test(l))
+    .map(l => new Date(l.slice(0, 28)).getTime()).filter(Number.isFinite);
+}
+// chromeStart: when your Chrome started (ms). steamRunning: then the current log is still going, and
+// only the earlier one is a session that ended. True if your Chrome used VR in a session that ended.
+function staleChrome(chromeStart, steamRunning, file = findServerLog(require('./steamvr').findVrcmd())) {
+  if (!file) return false;
+  const ended = [file.replace(/\.txt$/, '.previous.txt')].concat(steamRunning ? [] : [file]);
+  return ended.some(f => ownChromeConnects(f).some(t => t > chromeStart));
+}
+
+module.exports = { makeWatcher, summarize, diagnose, findServerLog, headsetState, staleChrome };

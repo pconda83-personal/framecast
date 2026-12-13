@@ -18,7 +18,7 @@ const day = () => new Date().toISOString().slice(0, 10);   // UTC, like the coun
 
 // The problems counted, by kind: the panel's cards (page/steps.js), then Cast in VR's errors. Only these names.
 const PROBLEMS = ['broken', 'novideo', 'signin', 'age', 'robot', 'drm',
-  'blocked', 'lostlink', 'lostlinkapp', 'steamvroff', 'steamvrmissing', 'noheadset', 'sitevr', 'other'];
+  'blocked', 'lostlink', 'lostlinkapp', 'steamvroff', 'steamvrmissing', 'noheadset', 'stalelink', 'sitevr', 'other'];
 // The fixes pressed (page/steps.js), and what the app did by itself (framecast: reopened in the Framecast
 // Browser; restart: restarted a browser). solved: VR started within 10 minutes of the problem.
 const FIXES = ['reload', 'chrome', 'mine', 'plain', 'pick', 'here', 'back', 'report', 'bigscreen', 'framecast', 'restart'];

@@ -211,7 +211,9 @@ test('Cast here: the player asks the app through the extension, only on a site y
   // Restarting the browser goes to the app (Chrome won't let an extension do it), with nothing a page could add
   const opened = ext.tabs.length;
   assert.equal(await ext.ask({ type: 'ask', action: 'restartbrowser', arg: 'https://evil.com/' }, t), 'answer:restartbrowser');
-  assert.equal(ext.args.at(-1), null);
+  assert.equal(ext.args.at(-1), 'lostlink', 'only why it restarts, for the counts');
+  await ext.ask({ type: 'ask', action: 'restartbrowser', arg: 'stalelink' }, t);
+  assert.equal(ext.args.at(-1), 'stalelink');
   assert.equal(ext.tabs.length, opened, 'no chrome://restart tab (Chrome refuses it)');
   // Its video can't be read here: to the Framecast Browser, but only this tab's own page
   await ext.ask({ type: 'ask', action: 'framecast', arg: { url: 'https://evil.com/', t: 12.5 } }, t);

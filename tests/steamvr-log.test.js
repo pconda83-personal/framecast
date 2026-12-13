@@ -9,7 +9,7 @@ const path = require('path');
 
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'xrvp-steamvr-'));
 process.env.XRVP_LOG = path.join(dir, 'launcher.log');   // the app's log goes here, not the app folder
-const { summarize, diagnose, makeWatcher, findServerLog, headsetState } = require('../app/steamvr-log');
+const { summarize, diagnose, makeWatcher, findServerLog, headsetState, staleChrome } = require('../app/steamvr-log');
 
 const T = 'Fri Dec 04 2026 22:42:';
 const CHROME = 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
@@ -130,4 +130,28 @@ test("headsetState: the last headset line in SteamVR's log says whether the Stea
   }
   assert.equal(headsetState(path.join(dir, 'missing.txt')), '', 'no log: unknown, never throws');
   assert.equal(headsetState(null), '');
+});
+
+test('staleChrome: your Chrome used VR in a SteamVR session that has ended since it started', () => {
+  const d = path.join(dir, 'stale'); fs.mkdirSync(d);
+  const now = path.join(d, 'vrserver.txt'), before = path.join(d, 'vrserver.previous.txt');
+  // Real lines (headset test, 2026-12-12): your Chrome, and the Framecast Browser (names its profile folder).
+  const mine = t => `${t} [Info] - New Connect message from ${CHROME} (VRApplication_OpenXRInstance) (Args: --type=utility --utility-sub-type=device.mojom.XRDeviceService --lang=en-US) 18100 `;
+  const app = t => `${t} [Info] - New Connect message from ${CHROME} (VRApplication_OpenXRInstance) (Args: --type=utility --user-data-dir=C:\\Users\\Someone\\AppData\\Local\\Framecast-Beta\\profile) 27464 `;
+  const at = s => new Date(s).getTime();
+  fs.writeFileSync(before, [LINES.noise, mine('Fri Dec 11 2026 21:41:13.854')].join('\r\n'));
+  fs.writeFileSync(now, mine('Sat Dec 12 2026 21:08:47.485'));
+  // Started after the earlier session: fine while SteamVR runs; once it's off, the current one has ended too
+  assert.equal(staleChrome(at('Sat Dec 12 2026 19:38:17'), true, now), false);
+  assert.equal(staleChrome(at('Sat Dec 12 2026 19:38:17'), false, now), true);
+  // Open since before the earlier session, which it used: broken, SteamVR running or not
+  assert.equal(staleChrome(at('Fri Dec 11 2026 20:00:00'), true, now), true);
+  // Used VR only before it started (that was another Chrome): fine
+  assert.equal(staleChrome(at('Fri Dec 11 2026 22:00:00'), true, now), false);
+  // Only the Framecast Browser used the earlier session: your Chrome never linked to it
+  fs.writeFileSync(before, app('Fri Dec 11 2026 21:38:44.545'));
+  assert.equal(staleChrome(at('Fri Dec 11 2026 20:00:00'), true, now), false);
+  // No logs, or no log found: never stale
+  assert.equal(staleChrome(0, false, path.join(d, 'missing.txt')), false);
+  assert.equal(staleChrome(0, false, null), false);
 });

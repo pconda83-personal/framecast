@@ -5,7 +5,7 @@ const { spawn } = require('child_process');
 const { ROOT } = require('./paths');
 const { log, currentRef } = require('./log');
 const { webUrl } = require('./requests');
-const { clipboard, focusAppWindow, focusOwnChrome, restartOwnChrome } = require('./windows');
+const { clipboard, focusAppWindow, focusOwnChrome, restartOwnChrome, ownChromeStart } = require('./windows');
 const steamvr = require('./steamvr');
 const { openSteamVRDesktop, hideSteamVRMenu, startSteamVR } = steamvr;
 const steamvrLog = require('./steamvr-log');
@@ -226,10 +226,21 @@ function makeAppAction({ browser, exe, goHome, openPage, fromChrome = () => fals
       return 'ok';
     }
 
+    // The Framecast button, before SteamVR starts: was your Chrome open across a SteamVR restart, after
+    // using VR? Then its link is broken, and the panel restarts it first (app/steamvr-log.js staleChrome).
+    if (action === 'stalechrome') {
+      const start = await ownChromeStart();
+      const stale = !!start && steamvrLog.staleChrome(start, await steamvr.steamVRRunning());
+      if (stale) log('your Chrome was open across a SteamVR restart: its link to SteamVR is broken');
+      return stale;
+    }
     // Cast here lost SteamVR: restart your Chrome (you said yes in the page; app/windows.js says how).
     if (action === 'restartbrowser') {
+      // Counted here, not in the page: the page asking closes with Chrome.
+      const why = arg === 'stalelink' ? 'stalelink' : 'lostlink';
       const r = await restartOwnChrome();
-      log('restart your Chrome:', r === 'ok' ? 'closed and started again with your tabs' : r);
+      if (r === 'ok') usage.problem(why, 'restart');
+      log('restart your Chrome' + (why === 'stalelink' ? ' (open across a SteamVR restart):' : ':'), r === 'ok' ? 'closed and started again with your tabs' : r);
       return r;
     }
     // Framecast's window lost its link to SteamVR (page/panel.js): only restarting this Chrome mends it.

@@ -37,7 +37,7 @@ const json = (body, status = 200, cache = status === 200) => new Response(JSON.s
   status, headers: { 'Content-Type': 'application/json', 'Cache-Control': cache ? 'public, max-age=300' : 'no-store' },
 });
 // Problem counts (app/usage.js): 'kind' or 'kind.fix', only these names.
-const PROBLEM_KEY = /^(broken|novideo|signin|age|robot|drm|blocked|lostlink|lostlinkapp|steamvroff|steamvrmissing|noheadset|sitevr|other)(\.(reload|chrome|mine|plain|pick|here|back|report|bigscreen|framecast|restart|solved))?$/;
+const PROBLEM_KEY = /^(broken|novideo|signin|age|robot|drm|blocked|lostlink|lostlinkapp|steamvroff|steamvrmissing|noheadset|stalelink|sitevr|other)(\.(reload|chrome|mine|plain|pick|here|back|report|bigscreen|framecast|restart|solved))?$/;
 // Adds counts to sum, keeping only allowed names, each at most 1000.
 const addCounts = (sum, counts, ok) => { for (const [k, v] of Object.entries(counts || {})) { const n = Math.min(1000, Math.max(0, v | 0)); if (n && ok(k)) sum[k] = (sum[k] || 0) + n; } return sum; };
 const text = (s, max) => String(s || '').slice(0, max);

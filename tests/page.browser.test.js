@@ -401,6 +401,38 @@ test('Cast in VR with SteamVR off: the app is asked to start it, and the message
   }
 });
 
+test('Cast here, your Chrome open across a SteamVR restart: the panel restarts it first (if you say yes), else carries on', { skip }, async () => {
+  for (const [stale, yes] of [[true, true], [true, false], [false, false]]) {
+    const page = await browser.newPage();
+    await page.evaluateOnNewDocument((stale, yes) => {
+      window.__xrvpCastHere = true; window.__asked = [];
+      window.__xrvpApp = async (action, arg) => { window.__asked.push([action, arg === undefined ? null : arg]);
+        if (action === 'stalechrome') return stale;
+        if (action === 'restartbrowser') return yes ? 'ok' : null;   // null: you said no
+        return action === 'settings' ? { straight: false } : null; };
+    }, stale, yes);
+    await page.evaluateOnNewDocument(pageScript);
+    await page.setViewport({ width: 1600, height: 900 });
+    await page.goto(base + '/video');
+    await page.waitForFunction(() => document.querySelector('[data-xrvp]'), { timeout: 15000 });
+    await page.evaluate(() => { window.__xrvp.show(); });
+    if (stale && yes) await page.waitForFunction(() => window.__asked.some(([a]) => a === 'restartbrowser'), { timeout: 10000 });
+    else await page.waitForFunction(() => /Click the video/.test(document.querySelector('[data-xrvp]').shadowRoot.querySelector('.msg').textContent), { timeout: 15000 });
+    await new Promise(r => setTimeout(r, 300));
+    const asked = (await page.evaluate(() => window.__asked)).filter(([a]) => !['vrstatus', 'font', 'settings', 'saved', 'isadult', 'thumb', 'fromchrome', 'log'].includes(a));
+    const names = asked.map(([a, g]) => a === 'problem' ? 'problem:' + g.kind : g ? a + ':' + g : a);
+    if (!stale) assert.deepEqual(names, ['stalechrome', 'startsteamvr:early']);
+    else if (yes) {
+      assert.deepEqual(names, ['stalechrome', 'problem:stalelink', 'restartbrowser:stalelink'], 'restarted before SteamVR is started');
+      assert.equal(await page.evaluate(() => sessionStorage.getItem('xrvpShowFor')), await page.evaluate(() => location.href), 'the panel shows again once your tabs are back');
+    } else {
+      assert.deepEqual(names, ['stalechrome', 'problem:stalelink', 'restartbrowser:stalelink', 'startsteamvr:early']);
+      assert.equal(await page.evaluate(() => sessionStorage.getItem('xrvpShowFor')), null);
+    }
+    await page.close();
+  }
+});
+
 test('Cast here, headset off at your click: the panel says to turn it on, and your next click on the video tries again', { skip }, async () => {
   const page = await browser.newPage();
   await page.evaluateOnNewDocument(() => {
@@ -882,7 +914,7 @@ test('a saved Flat gives way on a page that says it is 360°; other saved format
 // to do. A last check fails if a button is added to the panel without a line here.
 const PANEL_BUTTONS = {
   inchrome: { calls: [['openinchrome', 'PAGE']] },
-  restart:  { calls: [['problem', { kind: 'lostlink', fix: 'restart' }], ['restartbrowser', null]] },   // Cast here: shown when the browser lost SteamVR
+  restart:  { calls: [['restartbrowser', 'lostlink']] },   // Cast here: shown when the browser lost SteamVR
   apphome:  { calls: [['home', null]] },
   stopcast: { own: 'the countdown test' },   // Cancel on the countdown: needs a countdown running
   go:       { page: '/embed', goes: 'https://player.invalid/embed/1' },   // no video of its own: opens the embedded player

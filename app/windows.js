@@ -71,4 +71,12 @@ function restartOwnChrome({ dataDir = '', extra = '', ms = 30000 } = {}) {
     err => resolve(!err ? 'ok' : err.code === 2 ? 'notfound' : err.killed ? 'timed out' : err.message)));
 }
 
-module.exports = { clipboard, focusAppWindow, focusOwnChrome, closeLeftoverWindow, restartOwnChrome };
+// When your normal Chrome (the one restartOwnChrome restarts) started, in ms; null if it isn't running.
+function ownChromeStart() {
+  const ps = "$m = Get-CimInstance Win32_Process -Filter \"Name='chrome.exe'\" | Where-Object { $_.CommandLine -notmatch '--type=' -and $_.CommandLine -notmatch '--user-data-dir' } | " +
+    "Sort-Object CreationDate | Select-Object -First 1; if ($m) { [DateTimeOffset]::new($m.CreationDate).ToUnixTimeMilliseconds() }";
+  return new Promise(resolve => execFile('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', ps],
+    { windowsHide: true, timeout: 10000, encoding: 'utf8' }, (err, out) => resolve(!err && Number(out.trim()) || null)));
+}
+
+module.exports = { clipboard, focusAppWindow, focusOwnChrome, closeLeftoverWindow, restartOwnChrome, ownChromeStart };
