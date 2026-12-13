@@ -69,4 +69,4 @@ async function startSteamVR({ isRunning = steamVRRunning, vrcmd = VRCMD, run = s
   return 'started';
 }
 
-module.exports = { openSteamVRDesktop, hideSteamVRMenu, startSteamVR, findVrcmd, DESKTOP_VIEW };
+module.exports = { openSteamVRDesktop, hideSteamVRMenu, startSteamVR, steamVRRunning, findVrcmd, DESKTOP_VIEW };

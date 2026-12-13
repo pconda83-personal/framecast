@@ -6,7 +6,8 @@ const { ROOT } = require('./paths');
 const { log, currentRef } = require('./log');
 const { webUrl } = require('./requests');
 const { clipboard, focusAppWindow, focusOwnChrome, restartOwnChrome } = require('./windows');
-const { openSteamVRDesktop, hideSteamVRMenu, startSteamVR } = require('./steamvr');
+const steamvr = require('./steamvr');
+const { openSteamVRDesktop, hideSteamVRMenu, startSteamVR } = steamvr;
 const steamvrLog = require('./steamvr-log');
 const errors = require('./errors');
 const updates = require('./updates');
@@ -100,6 +101,11 @@ function makeAppAction({ browser, exe, goHome, openPage, fromChrome = () => fals
     // view away from Chrome? Answers what went wrong ('' if SteamVR's log shows nothing wrong).
     if (action === 'vrcheck') return watcher().report('VR still covered').problem;
     if (action === 'vrended') { watcher().report('VR ended'); return 'ok'; }
+    // The panel's SteamVR line, asked every 5 s (so not logged): { steamvr: 'on' | 'off' | 'missing', headset: 'on' | 'off' | '' (unknown) }.
+    if (action === 'vrstatus') {
+      if (!(await steamvr.steamVRRunning())) return { steamvr: steamvr.findVrcmd() ? 'off' : 'missing', headset: '' };
+      return { steamvr: 'on', headset: steamvrLog.headsetState() };
+    }
     log('app button:', action);
 
     // App home (from VR: also show the desktop view, so you see the app's window in the headset).

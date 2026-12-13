@@ -78,6 +78,10 @@
         /* A message about this page sits in the card, under Cast in VR */
         .msg { border-radius: 12px; padding: 9px 11px; background: rgba(245,158,11,.14); border: 1px solid rgba(245,158,11,.45); font-size: 12px; }
         .label { font-size: 11px; color: rgba(245,246,248,.6); margin-bottom: -6px; }
+        /* SteamVR and the headset, under Cast in VR: green connected, amber needs you, grey off */
+        .vrstate { display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 11.5px; color: rgba(245,246,248,.7); margin-top: -4px; }
+        .vrstate i { width: 8px; height: 8px; border-radius: 50%; background: #6B7280; }
+        .vrstate.ok i { background: #22C55E; } .vrstate.warn i { background: #F59E0B; }
         select { width: 100%; height: 36px; padding: 0 10px; border-radius: 10px; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.12); }
         select option { background: #1C1F26; }
         .sb { height: 36px; border-radius: 10px; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.12); padding: 0 10px; }
@@ -96,6 +100,7 @@
       <div class="p full">
         <div class="steps" style="display:none"></div>
         <button class="go">▶ Cast in VR</button>
+        <div class="vrstate" style="display:none"><i></i><span></span></div>
         <div class="countdown" style="display:none"><span>Casting in 3…</span><button class="sb stopcast">Cancel</button></div>
         <div class="row saverow">
           <button class="tg fav" title="Save to your favourites (App home)">${tgIcon(ICONS.fav)}Favourite</button>
@@ -380,6 +385,27 @@
       }
     }
     setInterval(refresh, 1000);
+
+    // Is SteamVR on, and the headset connected (app/actions.js vrstatus)? Asked every 5 s while the panel
+    // shows. Hidden when the app can't answer (it isn't open).
+    const VR_STATES = {
+      'on.on': ['ok', 'Headset connected'],
+      'on.off': ['warn', 'SteamVR is on · headset not connected'],
+      'on.': ['ok', 'SteamVR is on'],   // a headset SteamVR's log says nothing about (wired)
+      'off.': ['', 'SteamVR is off · Cast in VR starts it'],
+      'missing.': ['warn', 'SteamVR isn’t installed'],
+    };
+    async function showVRState() {
+      if (!window.__xrvpApp || document.hidden || active || host.style.display === 'none' || full.style.display === 'none') return;
+      const s = await window.__xrvpApp('vrstatus').catch(() => null);
+      const [cls, words] = (s && VR_STATES[s.steamvr + '.' + (s.headset || '')]) || [];
+      const el = $('.vrstate');
+      el.style.display = words ? '' : 'none';
+      el.className = 'vrstate ' + (cls || '');
+      el.querySelector('span').textContent = words || '';
+    }
+    showVRState();
+    setInterval(showVRState, 5000);
     refresh();
 
     go.addEventListener('click', async () => {

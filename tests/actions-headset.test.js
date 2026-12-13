@@ -39,3 +39,16 @@ test('the Framecast button\'s early start never checks the headset or counts any
   for (steam of ['running', 'started']) assert.equal(await act('startsteamvr', 'early'), steam);
   assert.deepEqual(counted.splice(0), []);
 });
+
+test("the panel's SteamVR line: off, not installed, or on with what the log says of the headset", async () => {
+  let up = false, vrcmd = 'vrcmd.exe';
+  steamvr.steamVRRunning = async () => up;
+  steamvr.findVrcmd = () => vrcmd;
+  assert.deepEqual(await act('vrstatus'), { steamvr: 'off', headset: '' });
+  vrcmd = null;
+  assert.deepEqual(await act('vrstatus'), { steamvr: 'missing', headset: '' });
+  up = true;
+  for (headset of ['on', 'off', '']) assert.deepEqual(await act('vrstatus'), { steamvr: 'on', headset });
+  assert.doesNotMatch(fs.readFileSync(process.env.XRVP_LOG, 'utf8'), /app button: vrstatus/, 'asked every 5 s: not logged');
+  assert.deepEqual(counted.splice(0), [], 'nothing counted');
+});

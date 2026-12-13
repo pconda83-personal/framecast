@@ -351,6 +351,32 @@ test('Cast here, SteamVR still starting at your click: the panel says so, and yo
   await page.close();
 });
 
+test('the panel shows whether SteamVR is on and the headset connected, and nothing when the app is not open', { skip }, async () => {
+  const cases = [
+    [{ steamvr: 'on', headset: 'on' }, 'ok', 'Headset connected'],
+    [{ steamvr: 'on', headset: 'off' }, 'warn', 'SteamVR is on · headset not connected'],
+    [{ steamvr: 'on', headset: '' }, 'ok', 'SteamVR is on'],
+    [{ steamvr: 'off', headset: '' }, '', 'SteamVR is off · Cast in VR starts it'],
+    [{ steamvr: 'missing', headset: '' }, 'warn', 'SteamVR isn’t installed'],
+    [null, null, null],   // the app isn't open
+  ];
+  for (const [answer, cls, words] of cases) {
+    const page = await browser.newPage();
+    await page.evaluateOnNewDocument(answer => {
+      window.__xrvpApp = async action => action === 'vrstatus' ? answer : action === 'settings' ? { straight: false } : null;
+    }, answer);
+    await page.evaluateOnNewDocument(pageScript);
+    await page.goto(base + '/video');
+    await page.waitForFunction(() => document.querySelector('[data-xrvp]')?.shadowRoot?.querySelector('.vrstate'), { timeout: 15000 });
+    await new Promise(r => setTimeout(r, 500));
+    const st = await page.evaluate(() => { const el = document.querySelector('[data-xrvp]').shadowRoot.querySelector('.vrstate');
+      return { shown: el.style.display !== 'none', cls: el.className.replace('vrstate', '').trim(), words: el.textContent }; });
+    if (!answer) assert.equal(st.shown, false, 'hidden');
+    else assert.deepEqual(st, { shown: true, cls, words });
+    await page.close();
+  }
+});
+
 test('Cast in VR with SteamVR off: the app is asked to start it, and the message says what to do', { skip }, async () => {
   for (const [answer, words] of [['started', /Starting SteamVR/], ['missing', /isn't installed/], ['noheadset', /Turn on your headset/]]) {
     const page = await browser.newPage();
@@ -873,7 +899,7 @@ test('every Cast in VR panel button does its job', { skip }, async t => {
       const page = await browser.newPage();
       await page.evaluateOnNewDocument(() => {
         window.calls = [];
-        window.__xrvpApp = async (action, arg) => { if (!['fromchrome', 'font', 'thumb', 'isadult', 'saved', 'settings'].includes(action)) window.calls.push([action, arg === undefined ? null : arg]); return null; };
+        window.__xrvpApp = async (action, arg) => { if (!['fromchrome', 'font', 'thumb', 'isadult', 'saved', 'settings', 'vrstatus'].includes(action)) window.calls.push([action, arg === undefined ? null : arg]); return null; };
       });
       await page.evaluateOnNewDocument(pageScript);
       if (want.goes === 'BACK') await page.goto(base + '/blank');
