@@ -38,3 +38,18 @@ document.getElementById('startapp').addEventListener('click', async () => {
   try { await chrome.runtime.sendNativeMessage(CHANNEL.host, {}); } catch { b.textContent = 'Start Framecast'; }
 });
 checkApp();
+
+// Step 3: Framecast on all sites, so Chrome doesn't ask on each new one (background.js castHere asks
+// per site otherwise). Chrome asks you here, on your click.
+const ALL_SITES = { origins: ['https://*/*', 'http://*/*'] };
+async function showAllSites() {
+  const on = !!(globalThis.chrome && chrome.permissions && await chrome.permissions.contains(ALL_SITES).catch(() => false));
+  document.getElementById('allok').hidden = !on;
+  document.getElementById('allowall').hidden = on;
+}
+document.getElementById('allowall').addEventListener('click', async () => {
+  const on = await chrome.permissions.request(ALL_SITES).catch(() => false);
+  console.info('[Framecast] welcome page:', on ? 'allowed on all sites' : 'all sites not allowed');
+  showAllSites();
+});
+showAllSites();

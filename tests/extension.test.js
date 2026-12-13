@@ -12,7 +12,8 @@ const vm = require('vm');
 function loadExtension({ time = 0, file = '', frames = true, probe = null, appOpen = true, reply = 'ok', allow = true, playerIn = false } = {}) {
   const sent = [], tabs = [], helper = [], registered = [], reloaded = [], asked = [], actions = [], args = [];
   const local = {};
-  let click, message, installed;   // the toolbar button's, the messages' and install's handlers
+  let click, message, installed, menuClick;   // the toolbar button's, the messages', install's and the right-click menu's handlers
+  const menus = [];   // the right-click menu's items
   let gesture = false;   // Chrome asks its permission only straight after a click, before anything is waited for
   const store = {}, badge = {};
   const chrome = {
@@ -21,7 +22,7 @@ function loadExtension({ time = 0, file = '', frames = true, probe = null, appOp
     runtime: { onInstalled: { addListener(f) { installed = f; } }, getManifest: () => ({ version: '9.9.9' }),
       onMessage: { addListener(f) { message = f; } }, getURL: p => 'chrome-extension://id/' + p,
       sendNativeMessage: async (host, m) => { helper.push(m); throw new Error('Specified native messaging host not found.'); } },
-    contextMenus: { onClicked: { addListener() {} }, removeAll() {} },
+    contextMenus: { onClicked: { addListener(f) { menuClick = f; } }, removeAll(f) { menus.length = 0; f(); }, create: m => menus.push(m) },
     permissions: { request: async p => { if (!gesture) throw new Error('This function must be called during a user gesture'); asked.push(...p.origins); return allow; }, contains: async p => allow && p.origins.every(o => asked.includes(o)) },
     scripting: {
       getRegisteredContentScripts: async ({ ids }) => registered.filter(r => ids.includes(r.id)),
@@ -46,7 +47,7 @@ function loadExtension({ time = 0, file = '', frames = true, probe = null, appOp
   ctx.importScripts = f => vm.runInContext(ext(f).replace('const CHANNEL', 'var CHANNEL'), ctx);   // as a service worker does
   vm.runInContext(ext('background.js') + '\n;this.__t = { openInFramecast };', ctx);
   return { ...ctx.__t, sent, helper, logs, tabs, badge, registered, reloaded, asked, actions, args, click: t => { gesture = true; queueMicrotask(() => { gesture = false; }); return click(t); },
-    message: (msg, t) => message(msg, { tab: t }, () => {}), installed: d => installed(d),
+    message: (msg, t) => message(msg, { tab: t }, () => {}), installed: d => installed(d), menus, menuClick: (info, t) => menuClick(info, t),
     ask: (msg, t) => new Promise(r => { if (!message(msg, { tab: t }, r)) r(undefined); }) };
 }
 const tab = url => ({ id: 1, index: 0, url, title: 'A video' });
@@ -137,6 +138,15 @@ test('first install opens the welcome page; an update does not', () => {
   assert.deepEqual(ext.tabs.map(t => t.url), ['welcome.html']);
   assert.ok(ext.logs.some(l => l.includes('extension update')), 'the update is logged');
   assert.ok(ext.logs.some(l => l.includes('installed: opening the welcome page')), 'the install is logged');
+});
+
+test('the button\'s right-click menu: Allow on all sites opens the welcome page\'s step that explains, then asks', () => {
+  const ext = loadExtension();
+  ext.installed({ reason: 'update' });
+  assert.deepEqual(plain(ext.menus.find(m => m.id === 'allsites')), { id: 'allsites', title: 'Allow on all sites', contexts: ['action'] });
+  ext.menuClick({ menuItemId: 'allsites' }, tab('https://example.com/'));
+  assert.deepEqual(ext.tabs.map(t => t.url), ['welcome.html#allsites']);
+  assert.deepEqual(ext.asked, [], 'nothing asked from the menu itself');
 });
 
 test('a page sent back from the app loads in that tab, and the button says what to do', async () => {

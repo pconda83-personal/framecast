@@ -62,3 +62,24 @@ test('step 1: installed but not open: says so and offers Start (not Download); S
   assert.deepEqual(sent.map(([, m]) => m), [{ check: true }, {}], 'checked once, then started');
   await page.close();
 });
+
+test('step 3: Allow on all sites asks Chrome for every site once, then says it is allowed', { skip }, async () => {
+  const page = await browser.newPage();
+  await page.evaluateOnNewDocument(() => {
+    window.__asked = []; let granted = false;
+    window.chrome = { permissions: {
+      contains: async p => granted && p.origins.join() === 'https://*/*,http://*/*',
+      request: async p => { window.__asked.push(p.origins); granted = true; return true; } } };
+  });
+  await page.setRequestInterception(true);
+  page.on('request', r => (r.url().endsWith('/ping') ? r.abort('connectionrefused') : r.continue()));
+  await page.goto(WELCOME + '#allsites');
+  const shown = () => page.evaluate(() => ({ button: !document.getElementById('allowall').hidden, ok: !document.getElementById('allok').hidden }));
+  await new Promise(r => setTimeout(r, 300));
+  assert.deepEqual(await shown(), { button: true, ok: false });
+  await page.evaluate(() => document.getElementById('allowall').click());
+  await page.waitForFunction(() => !document.getElementById('allok').hidden, { timeout: 5000 });
+  assert.deepEqual(await shown(), { button: false, ok: true });
+  assert.deepEqual(await page.evaluate(() => window.__asked), [['https://*/*', 'http://*/*']]);
+  await page.close();
+});

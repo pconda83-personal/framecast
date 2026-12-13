@@ -245,6 +245,7 @@ chrome.runtime.onInstalled.addListener(({ reason }) => {
     chrome.contextMenus.create({ id: 'page', title: 'Open this page in Framecast', contexts: ['page', 'video'] });
     chrome.contextMenus.create({ id: 'link', title: 'Open link in Framecast',      contexts: ['link'] });
     chrome.contextMenus.create({ id: 'home', title: 'Open Framecast home',         contexts: ['page', 'link', 'video', 'action'] });
+    chrome.contextMenus.create({ id: 'allsites', title: 'Allow on all sites',      contexts: ['action'] });   // the welcome page explains, then asks
   });
 });
 
@@ -253,5 +254,6 @@ chrome.contextMenus.onClicked.addListener((info, tab) => {
   log(tab, 'right-click menu', { item: info.menuItemId, site: site(tab.url) });
   if (info.menuItemId === 'link') return openInFramecast(tab, info.linkUrl);
   if (info.menuItemId === 'home') return home(tab);
+  if (info.menuItemId === 'allsites') return chrome.tabs.create({ url: 'welcome.html#allsites' });
   openInFramecast(tab);
 });

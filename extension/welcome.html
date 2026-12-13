@@ -3,8 +3,9 @@
 <head>
 <meta charset="utf-8">
 <title>Welcome to Framecast</title>
-<!-- Opens once, when the extension is first installed (background.js onInstalled). Three steps from
-     design/prototype's "Get started": get the app, pin the button, play a video. Logic: welcome.js. -->
+<!-- Opens once, when the extension is first installed (background.js onInstalled), and from the
+     button's right-click menu (Allow on all sites). Steps from design/prototype's "Get started": get
+     the app, pin the button, allow all sites, play a video. Logic: welcome.js. -->
 <link rel="stylesheet" href="pages.css">
 <style>
   .glass { position: relative; width: 720px; margin: 56px auto; padding: 40px 44px; display: flex; flex-direction: column; gap: 26px; }
@@ -47,9 +48,17 @@
       <p class="muted">Click the puzzle piece next to the address bar, then the pin beside <b>Framecast</b>.</p>
     </div></div>
 
-    <div class="step"><span class="num">3</span><div>
+    <div class="step" id="allsites"><span class="num">3</span><div>
+      <h2>Allow Framecast on all sites</h2>
+      <p class="muted">So Chrome doesn’t ask on every new site. Chrome’s question says Framecast could “read and change all your data on websites”: it only adds its player to a page when you press its button there.</p>
+      <!-- welcome.js shows one of these two -->
+      <p class="ok" id="allok" hidden>✓ Allowed on all sites</p>
+      <button class="button" id="allowall" type="button">Allow on all sites</button>
+    </div></div>
+
+    <div class="step"><span class="num">4</span><div>
       <h2>On a video, click the button</h2>
-      <p class="muted">Framecast’s player loads on the page (Chrome asks once per site). Then click the video to watch it in VR.</p>
+      <p class="muted">Framecast’s player loads on the page. Then click the video to watch it in VR.</p>
     </div></div>
 
     <p class="muted small note"><b>Framecast only links to videos.</b> It opens the site's own page and shows it in VR; it doesn't host, copy or download anything.</p>
