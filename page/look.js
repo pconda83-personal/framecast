@@ -3,7 +3,7 @@
 // menus, App home. (It was shared with the extension's card until the extension became
 // a plain "open in Framecast" button, 2026-12-06.)
 // Only var and plain functions, so it can be put into a page more than once.
-/* exported FORMATS, formatPicture, lookAtFrame, layoutFrom, modeFrom */
+/* exported FORMATS, lookAtFrame, layoutFrom, modeFrom */
 
 // The formats: id (sent between the extension and the app), names, and shape in VR.
 //   kind: a flat 'screen' or a 'sphere' (fov 180°/360°)   stereo: null, or the two eyes 'sbs' / 'tb'
@@ -17,17 +17,6 @@ var FORMATS = [
   { id: '360tb',   label: '360° 3D, top/bottom',      short: '360° 3D TB',   kind: 'sphere', fov: 360, stereo: 'tb' },
   { id: '360sbs',  label: '360° 3D, side by side',    short: '360° 3D SBS',  kind: 'sphere', fov: 360, stereo: 'sbs' },
 ];
-
-// A small picture of a format, as SVG text: the frame (round for 180°/360°, with the number),
-// split for the two eyes. An unknown id (like 'auto') is a plain frame.
-function formatPicture(id, width) {
-  const f = FORMATS.find(x => x.id === id) || {};
-  const deg = f.kind === 'sphere' ? f.fov : '', line = 'stroke="currentColor" stroke-width="1.6" stroke-dasharray="2 2"';
-  return `<svg width="${width}" height="${Math.round(width * 0.6)}" viewBox="0 0 44 26" style="flex:none">
-    <rect x="1" y="1" width="42" height="24" rx="${deg ? 12 : 3}" fill="rgba(255,255,255,.12)" stroke="currentColor" stroke-width="1.6"/>
-    ${f.stereo === 'sbs' ? `<path d="M22 1v24" ${line}/>` : ''}${f.stereo === 'tb' ? `<path d="M1 13h42" ${line}/>` : ''}
-    ${deg ? `<text x="22" y="${f.stereo === 'tb' ? 10 : 17}" text-anchor="middle" font-size="8" font-weight="700" fill="currentColor">${deg}</text>` : ''}</svg>`;
-}
 
 // The current frame, small and in grey. Throws if the site forbids reading the picture.
 function grabFrame(video) {

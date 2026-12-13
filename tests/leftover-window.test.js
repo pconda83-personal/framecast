@@ -42,8 +42,9 @@ for (const quoted of [false, true]) test(`closes the app's leftover window${quot
     assert.ok(!running(leftover), 'the app\'s leftover window is closed');
     assert.ok(running(other), 'the other Chrome is still open');
   } finally {
-    for (const c of [leftover, other]) if (running(c)) c.kill();
-    await wait(1000);
+    // With Chrome's own helper processes (/T), which otherwise keep the profile folder locked.
+    for (const c of [leftover, other]) if (running(c)) spawn('taskkill', ['/PID', String(c.pid), '/T', '/F'], { stdio: 'ignore' });
+    await wait(2000);
   }
 });
 
