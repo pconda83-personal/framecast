@@ -2,7 +2,7 @@
 
 Framecast ships these default controls. Anyone can change them in
 **SteamVR → Settings → Controllers → Manage Controller Bindings → Framecast** (X, Y, Menu, bumpers, D-pad:
-read by the app's helper, `app/buttons.js`) and **→ Google Chrome** (A, B, sticks, trigger, grip: Chrome passes those to the page).
+read by the app's helper, `app/buttons.js`; in your own Chrome the player collects them from the app through the extension, since 2026-12-13) and **→ Google Chrome** (A, B, sticks, trigger, grip: Chrome passes those to the page).
 
 ## Rules
 
@@ -109,7 +109,7 @@ So the plan changes:
 ## Agreed after the experiment (2026-12-05)
 
 Every Frame button except Steam reaches Framecast through the helper, so these work out of the box:
-- **X** 👍 like, **Y** ♡ favourite, **D-pad** (← start again / twice: previous, → next, ↑↓ format).
+- **X** 👍 like, **Y** ♡ favourite, **D-pad** (←→ turn 90°, ↑↓ format; *changed 2026-12-13*, it was ← start again / previous, → next).
 - **Menu ☰** (right): show / hide the menu; hold: the Leave VR menu (same as B).
 - **View ⧉** (left): the labels on the controllers, on / off (also in More). *Changed 2026-12-05: ⧉ is SteamVR's (it ended VR even when bound to Framecast); labels only in More.*
 - **Bumpers:** *since 2026-12-05:* left: full passthrough (the video hidden); right: background passthrough (your room behind the video).

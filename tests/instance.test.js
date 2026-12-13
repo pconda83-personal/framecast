@@ -138,5 +138,7 @@ test('Cast here: the app answers its short list only (controller models and the 
     assert.equal((await askAction({ action, arg: {} }, onAction)).code, 403, action + ' is refused');
   }
   assert.equal((await askAction({ action: 'framecast', arg: { url: 'https://a.com/v', t: 3 } }, onAction)).code, 200, 'the video can go to the Framecast Browser');
-  assert.deepEqual(asked, ['controllermodel', 'settings', 'framecast'], 'refused actions never reach the app');
+  for (const action of ['buttons', 'buttonpresses'])   // the Frame's extra buttons, in VR
+    assert.equal((await askAction({ action, arg: 'on' }, onAction)).code, 200, action + ' is answered');
+  assert.deepEqual(asked, ['controllermodel', 'settings', 'framecast', 'buttons', 'buttonpresses'], 'refused actions never reach the app');
 });

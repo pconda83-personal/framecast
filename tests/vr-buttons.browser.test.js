@@ -68,11 +68,12 @@ function fakeXR() {
   Object.defineProperty(navigator, 'xr', { value: { isSessionSupported: async () => true,
     requestSession: async mode => { window.__sessions.push(mode); return (window.__session = new Session(mode)); } } });
   window.__xrvpNoPanel = true;
-  window.__calls = []; window.__logs = [];
+  window.__calls = []; window.__logs = []; window.__presses = [];
   window.__xrvpLog = m => window.__logs.push(m);
   window.__xrvpApp = async (a, arg) => {
     window.__calls.push([a, arg]);
     if (a === 'controllermodel') return (window.__models || {})[arg] || null;   // none: the simple shapes
+    if (a === 'buttonpresses') { await new Promise(r => setTimeout(r, 50)); return window.__presses.splice(0); }   // Cast here collects the helper's presses
     return { saved: { like: false, fav: false }, like: true, fav: true, vrcheck: '', isadult: false }[a] ?? 'ok';
   };
 }
@@ -80,10 +81,12 @@ function fakeXR() {
 // A page with the pretend headset and the page script, its video playing, and VR started.
 // room: Room was left on last time, so VR starts see-through (the button checks need that);
 // otherwise VR starts plain.
-async function startVR({ room = true, models = null, mode = 'flat', cubeMap = false, play = true } = {}) {
+// castHere: the player in your own Chrome (it collects the helper's presses from the app).
+async function startVR({ room = true, models = null, mode = 'flat', cubeMap = false, play = true, castHere = false } = {}) {
   const page = await browser.newPage();
   page.on('pageerror', e => { throw e; });
   await page.evaluateOnNewDocument(fakeXR);
+  if (castHere) await page.evaluateOnNewDocument(() => { window.__xrvpCastHere = true; });
   if (models) await page.evaluateOnNewDocument(m => { window.__models = m; }, models);
   if (cubeMap) await page.evaluateOnNewDocument(() => addEventListener('DOMContentLoaded', () => {   // YouTube's player, with a cube-map video
     const p = Object.assign(document.createElement('div'), { id: 'movie_player' });
@@ -553,6 +556,20 @@ test('controls: the helper buttons (X, Y, ☰, bumpers, D-pad) do their jobs; th
   assert.equal((await peek(page)).sheet, 'leave', '☰ held: Leave VR');
   await page.evaluate(() => window.__session.end()); await settle(100);
   assert.deepEqual((await calls(page, 'buttons')).map(c => c[1]), ['on', 'off'], 'helper stopped with VR');
+  await page.close();
+});
+
+test('controls, Cast here: the helper presses reach the player through the app; collecting stops with VR', { skip }, async () => {
+  const page = await startVR({ castHere: true });
+  const press = list => page.evaluate(l => window.__presses.push(...l), list);
+  await press([['rotateright', true], ['rotateright', false]]); await settle(300);
+  assert.equal((await peek(page)).rot, 1, 'D-pad right: a quarter turn');
+  await press([['like', true]]); await settle(300);
+  assert.equal((await calls(page, 'like')).length, 1, 'X: like');
+  await page.evaluate(() => window.__session.end()); await settle(300);
+  const asked = (await calls(page, 'buttonpresses')).length;
+  await settle(500);
+  assert.equal((await calls(page, 'buttonpresses')).length, asked, 'no more collecting after VR');
   await page.close();
 });
 

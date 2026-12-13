@@ -50,6 +50,33 @@ test('stop ends the helper', { skip: win }, async () => {
   assert.ok(child.killed);
 });
 
+test('Cast here (no page): presses wait until take() collects them; take() waits for one, else answers empty', { skip: win }, async () => {
+  const script = path.join(path.dirname(LOG), 'cast.ps1');
+  fs.writeFileSync(script, "Write-Output 'ready'; Write-Output 'down rotateright'; Write-Output 'up rotateright'; Start-Sleep 30\n");
+  const child = buttons.start(null, { script });
+  assert.deepEqual(await buttons.take(15000), [['rotateright', true]], 'waits for the first press');
+  await new Promise(r => setTimeout(r, 300));
+  assert.deepEqual(await buttons.take(100), [['rotateright', false]], 'then the ones since');
+  assert.deepEqual(await buttons.take(100), [], 'none: empty after the wait');
+  const older = buttons.take(5000), newer = buttons.take(5000);
+  assert.deepEqual(await older, [], 'a newer take answers the older one');
+  const done = exited(child);
+  buttons.stop();
+  assert.deepEqual(await newer, [], 'stop answers the waiting take');
+  await done;
+});
+
+test('Cast here: nobody collecting keeps only the latest 50 presses', { skip: win }, async () => {
+  const script = path.join(path.dirname(LOG), 'many.ps1');
+  fs.writeFileSync(script, "1..60 | ForEach-Object { Write-Output \"down a$_\" }\n");
+  await exited(buttons.start(null, { script }));
+  await new Promise(r => setTimeout(r, 200));
+  const got = await buttons.take(100);
+  assert.equal(got.length, 50);
+  assert.deepEqual(got[0], ['a11', true]); assert.deepEqual(got.at(-1), ['a60', true]);
+  buttons.stop();
+});
+
 test('SteamVR files: actions, Frame default bindings and the app manifest agree', () => {
   const read = f => JSON.parse(fs.readFileSync(path.join(INPUT, f), 'utf8'));
   const actions = read('actions.json'), binds = read('bindings_frame_controller.json'), app = read('framecast.vrmanifest');

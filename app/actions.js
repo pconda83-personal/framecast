@@ -61,7 +61,9 @@ function makeAppAction({ browser, exe, goHome, openPage, fromChrome = () => fals
     if (action === 'font') return interFont();       // Inter, for the page script's cover and VR panels
     if (action === 'controllermodel') return controllerModel(arg);   // 'left' / 'right': the Steam Frame model, for VR
     // The Frame buttons Chrome doesn't pass on (X, Y, Menu, View, D-pad), while VR is on: app/buttons.js.
-    if (action === 'buttons') { if (arg === 'on' && page) buttons.start(page); else buttons.stop(); return 'ok'; }
+    // Cast here has no page here (null): its player collects the presses with 'buttonpresses'.
+    if (action === 'buttons') { if (arg === 'on') buttons.start(page || null); else buttons.stop(); return 'ok'; }
+    if (action === 'buttonpresses') return buttons.take();
     // Tile pictures (app/thumbs.js): a page asks for its picture to be taken; the home screen reads them.
     if (action === 'thumb') {
       const url = webUrl(arg && arg.url);

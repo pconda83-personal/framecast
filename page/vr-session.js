@@ -527,6 +527,15 @@
       if (id === 'menuhold') return holdButton('☰', down, performance.now());
       if (down) { vlog('control:', action); doAction(id, undefined, true); }
     };
+    // Cast here: the app can't reach this page, so it keeps the presses until we collect them (it
+    // answers once there are some, or after 10 s with none). No answer (app closed): try again in 2 s.
+    if (app && window.__xrvpCastHere) (async (mine) => {
+      while (active === mine) {   // this session only: a next one starts its own
+        const presses = await app('buttonpresses').catch(() => null);
+        if (!Array.isArray(presses)) { await new Promise(r => setTimeout(r, 2000)); continue; }
+        if (active === mine) for (const [action, down] of presses) window.__xrvp.onButton(String(action), !!down);
+      }
+    })(active);
 
     // The Chrome buttons and sticks (page/controls.js): right A, B, stick; either stick click; left stick.
     function handleGamepad(src, now) {
