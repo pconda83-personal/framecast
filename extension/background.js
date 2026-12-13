@@ -211,8 +211,8 @@ async function clearNotice(tab) {
 chrome.tabs.onRemoved.addListener(id => chrome.storage.session.remove(noticeKey({ id })));   // a closed tab's notice goes too
 
 // Cast here's player asks the app (relay.js): only from a site you allowed Framecast on; the app answers only its
-// short list (app/instance.js CAST_HERE_ACTIONS). Restarting the browser is the extension's own (relay.js
-// asked you first): Chrome closes and opens again with your tabs.
+// short list (app/instance.js CAST_HERE_ACTIONS). Restarting the browser (relay.js asked you first) is
+// the app's: Chrome won't let an extension restart it.
 async function askApp(tab, action, arg) {
   if (!tab || !isWeb(tab.url) || !(await chrome.permissions.contains({ origins: [new URL(tab.url).origin + '/*'] }))) return null;
   // The page goes to the Framecast Browser (its video can't be read here): this tab's own address only.
@@ -221,7 +221,7 @@ async function askApp(tab, action, arg) {
   if (action === 'saved' || action === 'isadult') arg = tab.url;
   if (action === 'fav' || action === 'like') arg = { name: tab.title, url: tab.url };
   if (action === 'markadultvideo') arg = { name: tab.title, url: tab.url, on: !!(arg && arg.on) };
-  if (action === 'restartbrowser') { log(tab, 'cast here: restarting the browser (it lost SteamVR)'); chrome.tabs.create({ url: 'chrome://restart' }); return 'ok'; }
+  if (action === 'restartbrowser') { log(tab, 'cast here: restarting the browser (it lost SteamVR)'); arg = null; }
   try {
     const r = await fetch(APP + '/action', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action, arg }) });
     return r.ok ? (await r.json()).result : null;

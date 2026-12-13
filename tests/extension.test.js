@@ -198,9 +198,11 @@ test('Cast here: the player asks the app through the extension, only on a site y
   await ext.click(t);
   assert.equal(await ext.ask({ type: 'ask', action: 'controllermodel', arg: 'left' }, t), 'answer:controllermodel');
   assert.deepEqual([...ext.actions], ['controllermodel']);
-  assert.equal(await ext.ask({ type: 'ask', action: 'restartbrowser' }, t), 'ok');
-  assert.equal(ext.tabs.at(-1).url, 'chrome://restart', 'the browser restarts (relay.js asked you first)');
-  assert.ok(!ext.actions.includes('restartbrowser'), 'that one never goes to the app');
+  // Restarting the browser goes to the app (Chrome won't let an extension do it), with nothing a page could add
+  const opened = ext.tabs.length;
+  assert.equal(await ext.ask({ type: 'ask', action: 'restartbrowser', arg: 'https://evil.com/' }, t), 'answer:restartbrowser');
+  assert.equal(ext.args.at(-1), null);
+  assert.equal(ext.tabs.length, opened, 'no chrome://restart tab (Chrome refuses it)');
   // Its video can't be read here: to the Framecast Browser, but only this tab's own page
   await ext.ask({ type: 'ask', action: 'framecast', arg: { url: 'https://evil.com/', t: 12.5 } }, t);
   assert.deepEqual(plain(ext.args.at(-1)), { url: t.url, t: 12.5 });

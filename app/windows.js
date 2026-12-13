@@ -43,4 +43,32 @@ function closeLeftoverWindow(ms = 30000) {
     { windowsHide: true, timeout: ms, env: { ...process.env, XRVP_PROFILE: PROFILE } }, err => resolve(err ? (err.killed ? 'timed out' : err.message) : '')));
 }
 
-module.exports = { clipboard, focusAppWindow, focusOwnChrome, closeLeftoverWindow };
+// Restart your normal Chrome: Cast here lost its link to SteamVR, which only a browser restart mends,
+// and Chrome won't let an extension restart it (GitHub issue #21). Chrome can't be asked to close from
+// outside, so it is force-closed (anything typed and not sent is lost; the panel's question says so),
+// then started again with --restore-last-session, which opens your windows and tabs again.
+// Only the Chrome on your default profile (started without --user-data-dir) is closed: never the app's
+// window or a Chrome other tools started. dataDir/extra: tests use their own Chrome instead.
+// Resolves 'ok', 'notfound' (no such Chrome running) or what went wrong.
+function restartOwnChrome({ dataDir = '', extra = '', ms = 30000 } = {}) {
+  const ps = [
+    "$all = Get-CimInstance Win32_Process -Filter \"Name='chrome.exe'\"",
+    // The browser process itself (its helpers have --type=), on the profile asked for.
+    "$main = $all | Where-Object { $c = $_.CommandLine -replace '\"', ''; $c -notmatch '--type=' -and $(if ($env:XRVP_DIR) { $c -like ('*--user-data-dir=' + $env:XRVP_DIR + '*') } else { $c -notmatch '--user-data-dir' }) }",
+    'if (-not $main) { exit 2 }',
+    '$exe = @($main)[0].ExecutablePath',
+    '$ids = @($main.ProcessId) + @($all | Where-Object { $main.ProcessId -contains $_.ParentProcessId } | ForEach-Object { $_.ProcessId })',
+    '$ids | ForEach-Object { Stop-Process -Id $_ -Force -ErrorAction SilentlyContinue }',
+    // Wait until they are gone: Chrome keeps the profile locked until then.
+    'for ($i = 0; $i -lt 50 -and (Get-Process -Id $ids -ErrorAction SilentlyContinue); $i++) { Start-Sleep -Milliseconds 200 }',
+    "$a = @('--restore-last-session')",
+    "if ($env:XRVP_DIR) { $a += '--user-data-dir=\"' + $env:XRVP_DIR + '\"' }",
+    "if ($env:XRVP_EXTRA) { $a += $env:XRVP_EXTRA -split ' ' }",
+    'Start-Process -FilePath $exe -ArgumentList $a',
+  ].join('\n');
+  return new Promise(resolve => execFile('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', ps],
+    { windowsHide: true, timeout: ms, env: { ...process.env, XRVP_DIR: dataDir, XRVP_EXTRA: extra } },
+    err => resolve(!err ? 'ok' : err.code === 2 ? 'notfound' : err.killed ? 'timed out' : err.message)));
+}
+
+module.exports = { clipboard, focusAppWindow, focusOwnChrome, closeLeftoverWindow, restartOwnChrome };

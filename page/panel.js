@@ -173,7 +173,12 @@
     $('.back').addEventListener('click', () => history.back());
     $('.inchrome').addEventListener('click', () => window.__xrvpApp ? window.__xrvpApp('openinchrome', location.href) : note('Only works in the Framecast app.'));
     // Cast here: your browser couldn't start VR (it lost SteamVR); a restart fixes it. The extension asks first.
-    $('.restart').addEventListener('click', () => { countProblem('lostlink', 'restart'); if (window.__xrvpApp) window.__xrvpApp('restartbrowser'); });
+    // The app closes Chrome and opens it again; if it can't (null: you said no, or the app isn't open), say how.
+    $('.restart').addEventListener('click', async () => {
+      countProblem('lostlink', 'restart');
+      const r = window.__xrvpApp && await window.__xrvpApp('restartbrowser').catch(() => null);
+      if (r && r !== 'ok') say('Couldn’t restart your browser. Close Chrome yourself and open it again, then press Cast in VR.');
+    });
     $('.apphome').addEventListener('click', () => window.__xrvpApp ? window.__xrvpApp('home') : note('Only works in the Framecast app.'));
     // This video's switches (app/library.js), asked when the panel opens: Favourite and Like ('saved'),
     // Private (its 18+ mark). Each press switches it and the app answers whether it's now on.

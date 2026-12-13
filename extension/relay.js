@@ -5,7 +5,7 @@
 addEventListener('message', async e => {
   const d = e.data;
   if (e.source !== window || !d || d.source !== 'framecast-player') return;
-  if (d.action === 'restartbrowser' && !confirm('Restart your browser? Your tabs open again afterwards.')) return answer(d.id, null);
+  if (d.action === 'restartbrowser' && !confirm('Restart your browser? Your tabs open again, but anything you typed and haven’t sent is lost.')) return answer(d.id, null);
   let result = null;
   try { result = await chrome.runtime.sendMessage({ type: 'ask', action: String(d.action), arg: d.arg }); } catch { /* the extension was reloaded */ }
   answer(d.id, result);

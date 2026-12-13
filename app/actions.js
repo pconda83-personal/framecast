@@ -5,7 +5,7 @@ const { spawn } = require('child_process');
 const { ROOT } = require('./paths');
 const { log, currentRef } = require('./log');
 const { webUrl } = require('./requests');
-const { clipboard, focusAppWindow, focusOwnChrome } = require('./windows');
+const { clipboard, focusAppWindow, focusOwnChrome, restartOwnChrome } = require('./windows');
 const { openSteamVRDesktop, hideSteamVRMenu, startSteamVR } = require('./steamvr');
 const steamvrLog = require('./steamvr-log');
 const errors = require('./errors');
@@ -220,6 +220,12 @@ function makeAppAction({ browser, exe, goHome, openPage, fromChrome = () => fals
       return 'ok';
     }
 
+    // Cast here lost SteamVR: restart your Chrome (you said yes in the page; app/windows.js says how).
+    if (action === 'restartbrowser') {
+      const r = await restartOwnChrome();
+      log('restart your Chrome:', r === 'ok' ? 'closed and started again with your tabs' : r);
+      return r;
+    }
     // Framecast's window lost its link to SteamVR (page/panel.js): only restarting this Chrome mends it.
     // The app starts again with the page (at arg.t) and this copy closes. Not twice in 2 minutes: then
     // the page says to close and reopen Framecast, so a headset that's really off doesn't loop.
