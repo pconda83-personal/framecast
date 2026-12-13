@@ -35,7 +35,8 @@
     askApp('vrrestart');
   }
 
-  async function enterVR(video, modeId) {
+  // onAsk(text): words for the panel just before Chrome may ask about VR ('' once it's asked).
+  async function enterVR(video, modeId, onAsk = () => {}) {
     if (active) return;
     sampleLooks(video);
     vlog('Cast in VR clicked; mode', modeId, 'video', video.videoWidth + 'x' + video.videoHeight);
@@ -74,7 +75,14 @@
     if (arOK && (seeNow || roomNow)) {
       try { session = await navigator.xr.requestSession('immersive-ar'); } catch (e) { vlog('AR session refused:', e.message); }
     }
+    // Chrome asks once per site before VR starts (Allow or Block), only in your Computer Browser: the
+    // Framecast Browser allows VR by itself (app/browser.js). Say which to choose, so Block isn't
+    // pressed by accident. A page can't ask Chrome whether it will ask, so the site remembers VR started.
+    const firstHere = window.__xrvpCastHere && !localStorage.getItem('xrvpVRAllowed');
+    if (firstHere) onAsk('Chrome asks once for this site: choose Allow.');
     if (!session) session = await navigator.xr.requestSession('immersive-vr');
+    localStorage.setItem('xrvpVRAllowed', '1');
+    if (firstHere) onAsk('');
     window.__xrvp.session = session;
     // Every end Framecast asks for goes through here, so an end that didn't is SteamVR's (see recoverVR).
     let endedByUs = false;

@@ -8,8 +8,8 @@ const vm = require('vm');
 
 // Loads the extension with a pretend Chrome. `time` and `file` are the page's video (whereYouAre);
 // `appOpen` whether the app answers; `reply` what answers on the app's port (another program there
-// answers something else).
-function loadExtension({ time = 0, file = '', frames = true, probe = null, appOpen = true, reply = 'ok', allow = true, playerIn = false } = {}) {
+// answers something else); `answers` the app's answers to the player's questions (else 'answer:<action>').
+function loadExtension({ time = 0, file = '', frames = true, probe = null, appOpen = true, reply = 'ok', allow = true, playerIn = false, answers = {} } = {}) {
   const sent = [], tabs = [], helper = [], registered = [], reloaded = [], asked = [], actions = [], args = [];
   const local = {};
   let click, message, installed, menuClick;   // the toolbar button's, the messages', install's and the right-click menu's handlers
@@ -36,7 +36,7 @@ function loadExtension({ time = 0, file = '', frames = true, probe = null, appOp
     storage: { local: { get: async k => ({ [k]: local[k] }), set: async o => Object.assign(local, o) }, session: { get: async k => ({ [k]: store[k] }), set: async o => Object.assign(store, o), remove: async k => { delete store[k]; } } },
   };
   const fetch = async (url, opts) => {
-    if (url.endsWith('/action')) { const b = JSON.parse(opts.body); actions.push(b.action); args.push(b.arg); return { ok: true, json: async () => ({ result: 'answer:' + b.action }) }; }
+    if (url.endsWith('/action')) { const b = JSON.parse(opts.body); actions.push(b.action); args.push(b.arg); return { ok: true, json: async () => ({ result: answers[b.action] || 'answer:' + b.action }) }; }
     sent.push(JSON.parse(opts.body));
     if (!appOpen) throw new Error('closed');
     return { ok: true, text: async () => reply };
@@ -225,4 +225,32 @@ test('Cast here: the player asks the app through the extension, only on a site y
   assert.deepEqual(plain(ext.args.at(-1)), { name: t.title, url: t.url, on: true });
   await ext.ask({ type: 'ask', action: 'saved', arg: 'https://evil.com/' }, t);
   assert.equal(ext.args.at(-1), t.url);
+});
+
+test('a site that blocks reading its video here goes straight to the Framecast Browser next time, until it needs this browser', async () => {
+  const ext = loadExtension({ answers: { framecast: 'ok' } });
+  const t = tab('https://blocks.com/v/1');
+  await ext.click(t);
+  assert.equal(ext.sent.at(-1).kind, 'casthere');
+  await ext.ask({ type: 'ask', action: 'framecast', arg: { t: 3 } }, t);   // VR couldn't read it here: moved
+  await ext.click(t);
+  assert.equal(ext.sent.at(-1).kind, 'page', 'next time: straight to the Framecast Browser');
+  assert.equal(ext.sent.at(-1).url, t.url);
+  assert.ok(ext.logs.some(l => /remembered: this site casts from the Framecast Browser/.test(l)));
+  await ext.click(tab('https://other.com/v'));
+  assert.equal(ext.sent.at(-1).kind, 'casthere', 'other sites still cast here');
+  // The app sent it back (it wants your sign-in): this browser from then on
+  await ext.message({ type: 'back', url: t.url, why: 'signin' }, t);
+  await new Promise(r => setImmediate(r));
+  await ext.click(t);
+  assert.equal(ext.sent.at(-1).kind, 'casthere');
+});
+
+test('a move to the Framecast Browser that failed (app closed) is not remembered', async () => {
+  const ext = loadExtension({ answers: { framecast: 'no' } });
+  const t = tab('https://blocks.com/v/1');
+  await ext.click(t);
+  await ext.ask({ type: 'ask', action: 'framecast', arg: { t: 3 } }, t);
+  await ext.click(t);
+  assert.equal(ext.sent.at(-1).kind, 'casthere');
 });

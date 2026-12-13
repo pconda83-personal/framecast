@@ -351,6 +351,36 @@ test('Cast here, SteamVR still starting at your click: the panel says so, and yo
   await page.close();
 });
 
+test('Cast here, first VR on a site: the panel says to choose Allow in Chrome\'s question; once VR started there, never again', { skip }, async () => {
+  const page = await browser.newPage();
+  await page.evaluateOnNewDocument(() => {
+    window.__xrvpCastHere = true; window.__said = [];
+    window.__xrvpApp = async action => action === 'settings' ? { straight: false } : null;
+    const msg = () => document.querySelector('[data-xrvp]').shadowRoot.querySelector('.msg').textContent;
+    // Chrome's question would show now: note what the panel says. The fake session then stops the start.
+    Object.defineProperty(navigator, 'xr', { value: { isSessionSupported: async () => true,
+      requestSession: async () => { window.__said.push(msg()); if (window.__said.length === 1) throw new DOMException('stop here', 'NotSupportedError'); return {}; } } });
+  });
+  await page.evaluateOnNewDocument(pageScript);
+  await page.goto(base + '/video');
+  await page.waitForFunction(() => document.querySelector('[data-xrvp]'), { timeout: 15000 });
+  await page.evaluate(() => { window.__xrvp.show(); });
+  const press = async n => {
+    await page.waitForFunction(() => !document.querySelector('[data-xrvp]').shadowRoot.querySelector('.go').disabled, { timeout: 15000 });
+    await page.evaluate(() => document.querySelector('[data-xrvp]').shadowRoot.querySelector('.go').click());
+    await page.waitForFunction(k => window.__said.length >= k, { timeout: 15000 }, n);
+  };
+  await press(1);   // VR didn't start (Block, or no VR): still asked next time
+  assert.equal(await page.evaluate(() => localStorage.getItem('xrvpVRAllowed')), null);
+  await press(2);   // VR started this time
+  await page.waitForFunction(() => localStorage.getItem('xrvpVRAllowed') === '1', { timeout: 5000 });
+  await press(3);
+  const said = await page.evaluate(() => window.__said);
+  assert.deepEqual(said.slice(0, 2), ['Chrome asks once for this site: choose Allow.', 'Chrome asks once for this site: choose Allow.']);
+  assert.doesNotMatch(said[2], /choose Allow/, 'VR started here once: no hint');
+  await page.close();
+});
+
 test('the panel shows whether SteamVR is on and the headset connected, and nothing when the app is not open', { skip }, async () => {
   const cases = [
     [{ steamvr: 'on', headset: 'on' }, 'ok', 'Headset connected'],

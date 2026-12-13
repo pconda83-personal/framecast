@@ -426,7 +426,7 @@
       sayErr('');
       try {
         go.disabled = true; go.textContent = 'Starting VR…';
-        const err = await enterVR(v, sel.value);
+        const err = await enterVR(v, sel.value, say);
         if (err && err.wantChrome) window.__xrvpWantChrome = true;   // shows Open in my Chrome
         // Cast here (your Computer Browser) and the site won't let the browser read its video: the
         // Framecast Browser can, so the page opens there at this moment and casts from there.

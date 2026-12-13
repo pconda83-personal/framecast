@@ -142,9 +142,21 @@ async function clickButton(tab) {
   log(tab, 'button clicked', { site: site(tab.url) });
   // Every web page casts from this tab (Cast here). Sites stop or block videos in a browser a program
   // runs, as Framecast's own window is (YouTube stops after about a minute; robot checks loop).
-  // Right-click → Open this page in Framecast still opens it in the Framecast Browser.
+  // Right-click → Open this page in Framecast still opens it in the Framecast Browser. So does a site
+  // that wouldn't let this browser read its video last time (castHere sends it there).
   if (isWeb(tab.url)) return castHere(tab);
   return openInFramecast(tab);
+}
+
+// Which browser casts each site. Every site casts from this one (Cast here), except those that block
+// reading their video here (VR can't show it): those go to the Framecast Browser from then on.
+// A site the app sends back (it needs your sign-in or a robot check) returns here. Kept on this PC only.
+const sitesKey = 'framecastSites';
+const framecastSites = async () => (await chrome.storage.local.get(sitesKey))[sitesKey] || [];
+async function rememberSite(url, framecast) {
+  const mine = await framecastSites();
+  const rest = mine.filter(s => s !== site(url));
+  await chrome.storage.local.set({ [sitesKey]: framecast ? [...rest, site(url)] : rest });
 }
 
 // Framecast's player in this tab: Chrome's permission for the site (asked once; it needs your click,
@@ -157,6 +169,9 @@ async function castHere(tab) {
   try { allowed = await chrome.permissions.request({ origins: [origin + '/*'] }); }
   catch (e) { log(tab, 'cast here: could not ask for permission', { why: e.message }); }
   if (!allowed) return flash(tab, 'problem', 'Framecast needs your OK for this site to cast from here: press the button again');
+  // Checked after Chrome's question, which must come straight after your click. Such a site was
+  // allowed already (it cast from here once), so nothing is asked.
+  if ((await framecastSites()).includes(site(tab.url))) { log(tab, 'site casts from the Framecast Browser: sending it there', { site: site(tab.url) }); return openInFramecast(tab); }
   await clearNotice(tab);   // after Chrome's question: it's asked only straight after your click, before any wait
   // The player in the page, and beside it relay.js, which carries its questions to the app (askApp below).
   const have = (await chrome.scripting.getRegisteredContentScripts({ ids: [id, relay] })).map(s => s.id);
@@ -196,6 +211,7 @@ const noticeKey = tab => 'notice' + tab.id;
 async function backFromApp(tab, url, why) {
   if (!isWeb(url)) return;
   log(tab, 'page came back from the app', { why, site: site(url) });
+  await rememberSite(url, false);   // it needs this browser: the button casts it here from now on
   await chrome.storage.session.set({ [noticeKey(tab)]: why });
   await chrome.tabs.update(tab.id, { url });
   chrome.action.setBadgeBackgroundColor({ tabId: tab.id, color: '#D97706' });
@@ -224,7 +240,10 @@ async function askApp(tab, action, arg) {
   if (action === 'restartbrowser') { arg = arg === 'stalelink' ? 'stalelink' : 'lostlink'; log(tab, 'cast here: restarting the browser', { why: arg }); }   // only why, for the counts
   try {
     const r = await fetch(APP + '/action', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action, arg }) });
-    return r.ok ? (await r.json()).result : null;
+    const result = r.ok ? (await r.json()).result : null;
+    // The site wouldn't let this browser read its video, so it moved to the Framecast Browser: next time too.
+    if (action === 'framecast' && result === 'ok') { await rememberSite(tab.url, true); log(tab, 'remembered: this site casts from the Framecast Browser', { site: site(tab.url) }); }
+    return result;
   } catch { return null; }   // the app isn't open
 }
 

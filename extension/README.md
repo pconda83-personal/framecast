@@ -10,7 +10,8 @@ It is plain Manifest V3 JavaScript: no build step, no libraries.
 
 ```
 click ─┬─ a web page ───────► Cast here: Framecast's player in this tab ─► you press Cast in VR
-       │                        └─ the video can't be read here ─► the Framecast Browser, at that moment
+       │                        └─ the video can't be read here ─► the Framecast Browser, at that moment,
+       │                           and from then on for that site (until the app sends it back)
        └─ not a web page ───► App home
 right-click → Open this page in Framecast ─► the Framecast Browser (browser bar + countdown) ─► VR
 ```
