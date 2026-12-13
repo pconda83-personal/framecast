@@ -423,7 +423,8 @@
           countProblem('lostlinkapp');
           if (r === 'restarting') { countProblem('lostlinkapp', 'restart'); sayErr('Framecast’s window lost its link to SteamVR. Restarting it, then back to this video…'); return; }
         }
-        if (!(noVR || e.lostSteamVR) || window.__xrvpCastHere || !window.__xrvpApp)
+        // A headset that's off was already counted by the app (app/actions.js, startsteamvr).
+        if (!e.noHeadset && (!(noVR || e.lostSteamVR) || window.__xrvpCastHere || !window.__xrvpApp))
           countProblem(siteVR ? 'sitevr' : noVR || e.lostSteamVR ? (window.__xrvpCastHere ? 'lostlink' : 'lostlinkapp') : 'other');
         sayErr(siteVR ? 'The site\'s own VR mode is already running. Leave it first (or keep watching in it).'
           // Cast here (your Computer Browser): Chrome sees the headset but SteamVR won't start a session for
@@ -434,6 +435,7 @@
           : noVR || e.lostSteamVR ? 'Framecast’s window lost its link to SteamVR. Close Framecast and open it again, then press Cast in VR.'
           : e.message || String(e), (noVR || !!e.lostSteamVR) && !!window.__xrvpCastHere);
         if (window.__xrvpCastHere && /^Starting SteamVR/.test(e.message)) armClick(false, 'SteamVR is starting. Once it shows in your headset, click the video to watch it in VR.');
+        if (window.__xrvpCastHere && e.noHeadset) armClick(false, 'Turn on your headset (it may be asleep). Once SteamVR shows it, click the video to watch it in VR.');
       }
       refresh();
     });

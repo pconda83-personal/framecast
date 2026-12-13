@@ -9,7 +9,7 @@ const path = require('path');
 
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'xrvp-steamvr-'));
 process.env.XRVP_LOG = path.join(dir, 'launcher.log');   // the app's log goes here, not the app folder
-const { summarize, diagnose, makeWatcher, findServerLog } = require('../app/steamvr-log');
+const { summarize, diagnose, makeWatcher, findServerLog, headsetState } = require('../app/steamvr-log');
 
 const T = 'Fri Dec 04 2026 22:42:';
 const CHROME = 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
@@ -114,4 +114,20 @@ test('the player closes the SteamVR menu once, before VR starts, never again on 
   assert.equal(src.match(/askApp\('hidedash'\)/g).length, 1);
   assert.ok(src.indexOf("await askApp('hidedash')") < src.indexOf("requestSession('immersive-ar')"), 'closed before VR is asked for');
   assert.doesNotMatch(src, /The SteamVR menu is open/);
+});
+
+test("headsetState: the last headset line in SteamVR's log says whether the Steam Frame is connected", () => {
+  // Real lines from vrserver.txt (headset test, 2026-12-12: the headset was off).
+  const off = 'Sat Dec 12 2026 19:30:09.067 [Info] - Refusing connect from 18100: chrome because VRInitError_Driver_WirelessHmdNotConnected';
+  const none = 'Sat Dec 12 2026 19:29:52.864 [Info] - No connected devices found. Returning best error VRInitError_Driver_WirelessHmdNotConnected';
+  const on = 'Fri Dec 11 2026 21:18:55.861 [Info] - vrlink: Connection active at 39.141431';
+  const asleep = 'Fri Dec 11 2026 22:04:45.076 [Info] - vrlink: Connection inactive at 2788.356484';
+  const file = path.join(dir, 'headset.txt');
+  for (const [lines, want] of [[[none], 'off'], [[none, on], 'on'], [[on, asleep], 'off'], [[on, asleep, on], 'on'],
+    [[on, off], 'off'], [[LINES.noise], ''], [[], '']]) {
+    fs.writeFileSync(file, lines.concat(LINES.noise).join('\r\n') + '\r\n');
+    assert.equal(headsetState(file), want, lines.join(' | '));
+  }
+  assert.equal(headsetState(path.join(dir, 'missing.txt')), '', 'no log: unknown, never throws');
+  assert.equal(headsetState(null), '');
 });

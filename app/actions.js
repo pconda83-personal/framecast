@@ -304,7 +304,11 @@ function makeAppAction({ browser, exe, goHome, openPage, fromChrome = () => fals
     // Cast in VR found no headset; or 'early': you pressed the Framecast button, so it's ready by your click
     if (action === 'startsteamvr') {
       const r = await startSteamVR();
-      if (arg !== 'early' && (r === 'started' || r === 'missing')) usage.problem(r === 'started' ? 'steamvroff' : 'steamvrmissing');
+      if (arg === 'early') return r;
+      if (r === 'started' || r === 'missing') usage.problem(r === 'started' ? 'steamvroff' : 'steamvrmissing');
+      // SteamVR runs but the page sees no headset: its log says whether the headset is off (else
+      // Chrome lost its link to SteamVR, which only a browser restart mends).
+      if (r === 'running' && steamvrLog.headsetState() === 'off') { usage.problem('noheadset'); return 'noheadset'; }
       return r;
     }
     // A protected video, full screen in your Computer Browser: seen in the headset on SteamVR's desktop

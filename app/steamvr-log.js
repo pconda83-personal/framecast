@@ -88,4 +88,28 @@ function makeWatcher(file = findServerLog(require('./steamvr').findVrcmd())) {
   };
 }
 
-module.exports = { makeWatcher, summarize, diagnose, findServerLog };
+// Is a wireless headset (Steam Frame) connected to SteamVR right now? The last of these lines in
+// SteamVR's log says: 'on', 'off' (off, asleep or out of range), or '' when the log doesn't say
+// (no log, or a wired headset, which logs none of them). Seen in the headset test, 2026-12-12.
+const HEADSET_LINES = [
+  [/vrlink: Connection active at/, 'on'],
+  [/vrlink: Connection inactive/, 'off'],
+  [/(No connected devices found|Refusing connect from).*WirelessHmdNotConnected/, 'off'],
+];
+function headsetState(file = findServerLog(require('./steamvr').findVrcmd())) {
+  let text = '';
+  try {
+    // Only the end of the log: the latest line is the one that counts.
+    const size = fs.statSync(file).size, length = Math.min(size, 256 * 1024);
+    const fd = fs.openSync(file, 'r'), buf = Buffer.alloc(length);
+    fs.readSync(fd, buf, 0, length, size - length);
+    fs.closeSync(fd);
+    text = buf.toString('utf8');
+  } catch { return ''; }
+  let state = '';
+  for (const line of text.split(/\r?\n/))
+    for (const [re, s] of HEADSET_LINES) if (re.test(line)) state = s;
+  return state;
+}
+
+module.exports = { makeWatcher, summarize, diagnose, findServerLog, headsetState };

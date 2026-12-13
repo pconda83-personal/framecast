@@ -46,6 +46,8 @@
       const steam = await askApp('startsteamvr');   // the app starts SteamVR if it's off
       if (steam === 'missing') throw expected("SteamVR isn't installed. Install it from Steam (it's free), then press Cast in VR again.");
       if (steam === 'started' || steam === 'starting') throw expected('Starting SteamVR. Put on the headset, wait until SteamVR shows, then press Cast in VR again.');
+      // SteamVR's log says the headset is off, asleep or out of range (app/steamvr-log.js).
+      if (steam === 'noheadset') throw Object.assign(expected('Turn on your headset (it may be asleep). Once SteamVR shows it, press Cast in VR again.'), { noHeadset: true });
       // SteamVR runs, yet this Chrome sees no headset: after SteamVR cut it off (or restarted), Chrome
       // keeps a broken link until it restarts itself (headset test, 2026-12-06). lostSteamVR: the panel
       // restarts the window (or offers to, in your Computer Browser).

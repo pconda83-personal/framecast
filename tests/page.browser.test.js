@@ -352,7 +352,7 @@ test('Cast here, SteamVR still starting at your click: the panel says so, and yo
 });
 
 test('Cast in VR with SteamVR off: the app is asked to start it, and the message says what to do', { skip }, async () => {
-  for (const [answer, words] of [['started', /Starting SteamVR/], ['missing', /isn't installed/]]) {
+  for (const [answer, words] of [['started', /Starting SteamVR/], ['missing', /isn't installed/], ['noheadset', /Turn on your headset/]]) {
     const page = await browser.newPage();
     await page.evaluateOnNewDocument(answer => {
       window.__asked = [];
@@ -366,8 +366,39 @@ test('Cast in VR with SteamVR off: the app is asked to start it, and the message
     await page.waitForFunction(() => document.querySelector('[data-xrvp]')?.shadowRoot?.querySelector('.msg')?.dataset.err === '1', { timeout: 15000 });
     assert.match(await page.evaluate(() => document.querySelector('[data-xrvp]').shadowRoot.querySelector('.msg').textContent), words);
     assert.ok((await page.evaluate(() => window.__asked)).includes('startsteamvr'));
+    // The headset is off: not a lost link, so no restart, and nothing counted twice (the app counts it)
+    if (answer === 'noheadset') {
+      assert.doesNotMatch(await page.evaluate(() => document.querySelector('[data-xrvp]').shadowRoot.querySelector('.msg').textContent), /Restart/);
+      assert.ok(!(await page.evaluate(() => window.__asked)).includes('problem'));
+    }
     await page.close();
   }
+});
+
+test('Cast here, headset off at your click: the panel says to turn it on, and your next click on the video tries again', { skip }, async () => {
+  const page = await browser.newPage();
+  await page.evaluateOnNewDocument(() => {
+    window.__xrvpCastHere = true; window.__tries = 0; window.__asked = [];
+    window.__xrvpApp = async (action, arg) => { window.__asked.push(action);
+      if (action === 'startsteamvr') { window.__tries++; return arg === 'early' ? 'running' : 'noheadset'; }
+      return action === 'settings' ? { straight: false } : null; };
+    Object.defineProperty(navigator, 'xr', { value: { isSessionSupported: async () => false } });   // headset off
+  });
+  await page.evaluateOnNewDocument(pageScript);
+  await page.setViewport({ width: 1600, height: 900 });
+  await page.goto(base + '/video');
+  await page.waitForFunction(() => document.querySelector('[data-xrvp]'), { timeout: 15000 });
+  await page.evaluate(() => { window.__xrvp.show(); });
+  const msg = () => page.evaluate(() => document.querySelector('[data-xrvp]').shadowRoot.querySelector('.msg').textContent);
+  await page.waitForFunction(() => /Click the video/.test(document.querySelector('[data-xrvp]').shadowRoot.querySelector('.msg').textContent), { timeout: 15000 });
+  const early = await page.evaluate(() => window.__tries);
+  await page.mouse.click(200, 100);
+  await page.waitForFunction(() => /Turn on your headset/.test(document.querySelector('[data-xrvp]').shadowRoot.querySelector('.msg').textContent), { timeout: 10000 });
+  assert.match(await msg(), /click the video to watch it in VR/);
+  assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector('[data-xrvp]').shadowRoot.querySelector('.restart')).display), 'none', 'no Restart my browser');
+  await page.mouse.click(200, 100);   // headset on: click again
+  await page.waitForFunction(n => window.__tries > n + 1, { timeout: 10000 }, early);
+  await page.close();
 });
 
 test("the app's own home page gets no Cast in VR panel (and no \"site VR button\" from its own buttons)", { skip }, async () => {
