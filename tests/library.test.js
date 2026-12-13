@@ -31,16 +31,6 @@ test('your own sites (Sites → Add a site) are a list of their own', () => {
   assert.equal(library.toggle('mysites', s), false);
 });
 
-test('next and previous move along the list a video came from, and stop at its ends', () => {
-  library.setQueue(['https://a.com/1', 'https://a.com/2', 'file:///C:/x'], 0);   // the file link is dropped
-  assert.equal(library.step(1), 'https://a.com/2');
-  assert.equal(library.step(1), null);
-  assert.equal(library.step(-1), 'https://a.com/1');
-  assert.equal(library.step(-1), null);
-  library.setQueue([], 0);
-  assert.equal(library.step(1), null);
-});
-
 test('adult sites: hidden at every start; On always needs the PIN, chosen with the 18+ agreement the first time', () => {
   assert.equal(library.adult().on, false, 'hidden at the start');
   assert.equal(library.setAdult({ on: true, pin: '1234' }).on, false, 'no agreement, stays hidden');

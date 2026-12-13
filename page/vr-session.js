@@ -45,10 +45,12 @@
     // Wait up to 4 s for it (Chrome only lets VR start within a few seconds of your click).
     if (!(await waitForHeadset(4000))) {
       const steam = await askApp('startsteamvr');   // the app starts SteamVR if it's off
-      if (steam === 'missing') throw expected("SteamVR isn't installed. Install it from Steam (it's free), then press Cast in VR again.");
-      if (steam === 'started' || steam === 'starting') throw expected('Starting SteamVR. Put on the headset, wait until SteamVR shows, then press Cast in VR again.');
+      // counted: the app counted these (app/actions.js; SteamVR already starting isn't a problem), so the
+      // panel doesn't count them again.
+      if (steam === 'missing') throw Object.assign(expected("SteamVR isn't installed. Install it from Steam (it's free), then press Cast in VR again."), { counted: true });
+      if (steam === 'started' || steam === 'starting') throw Object.assign(expected('Starting SteamVR. Put on the headset, wait until SteamVR shows, then press Cast in VR again.'), { counted: true });
       // SteamVR's log says the headset is off, asleep or out of range (app/steamvr-log.js).
-      if (steam === 'noheadset') throw Object.assign(expected('Turn on your headset (it may be asleep). Once SteamVR shows it, press Cast in VR again.'), { noHeadset: true });
+      if (steam === 'noheadset') throw Object.assign(expected('Turn on your headset (it may be asleep). Once SteamVR shows it, press Cast in VR again.'), { noHeadset: true, counted: true });
       // SteamVR runs, yet this Chrome sees no headset: after SteamVR cut it off (or restarted), Chrome
       // keeps a broken link until it restarts itself (headset test, 2026-12-06). lostSteamVR: the panel
       // restarts the window (or offers to, in your Computer Browser).
@@ -279,7 +281,7 @@
     }
     if (app && pageUrl) app('saved', pageUrl).then(saved => { st.saved = saved; st.menuDirty = true; }).catch(() => {});
     if (app && pageUrl) app('watched', { name: pageTitle, url: pageUrl });   // History (app/library.js)
-    // A short message in the menu's top line for two seconds ("No next video").
+    // A short message in the menu's top line for two seconds ("Not rotated").
     // open: also open the menu to show it (for news you didn't ask for, like a quality step down).
     const flash = (text, ms = 2000, open = false) => { st.flash = text; st.flashUntil = performance.now() + ms; st.flashOpen = open; st.menuDirty = true; };
     // What a controller press did ("⏸ Paused", "+10 s"): in the menu's top line, and on its own
@@ -292,7 +294,6 @@
       st.toast = { words, until: performance.now() + 1500, at: st.toast && st.toast.at };   // keeps its place while presses follow
     };
     // Next on a site without an "up next" list: press the site's own Next button, if it has one.
-    const siteNext = () => { const b = document.querySelector('.ytp-next-button, [aria-label="Next"], [aria-label="Next video"]'); if (b) b.click(); return !!b; };
 
     // quiet: pressed on a controller (not pointed at in the menu): don't open the menu for it.
     const doAction = (id, frac, quiet = false) => {
@@ -303,17 +304,6 @@
         video.currentTime = Math.max(0, isFinite(d) ? Math.min(d - 0.5, t) : t);
       }
       else if (id === 'bar' && isFinite(d)) video.currentTime = frac * d;
-      else if (id === 'prev') {                                // twice within 0.4 s: previous video
-        const twice = performance.now() - (st.lastPrev || 0) < 400;
-        st.lastPrev = performance.now();
-        if (twice && app) app('previous').then(r => r === 'none' && say('No previous video'));
-        else { video.currentTime = 0; if (quiet) say('⏮ From the start · again: previous video'); }
-      }
-      else if (id === 'next') {
-        const done = r => r === 'ok' || siteNext() || say('No next video');
-        if (quiet) say('⏭ Next video');
-        app ? app('next').then(done) : done('none');
-      }
       else if ((id === 'like' || id === 'fav') && app && st.saved) {
         app(id, { name: pageTitle, url: pageUrl }).then(on => {
           st.saved = { ...st.saved, [id]: on }; st.menuDirty = true;
@@ -566,7 +556,7 @@
           say(`🔊 ${Math.round(video.volume * 100)}%`);
         }
       } else {
-        if (repeat('rotate', dirX, [Infinity, Infinity])) doAction(dirX > 0 ? 'rotr' : 'rotl', undefined, true);   // once per push
+        // Left stick ←→: nothing, so a slip of the thumb can't turn the video (the D-pad turns it).
         if (Math.abs(y) > 0.3) {                                    // larger / smaller screen, smoothly
           if (mode.kind === 'screen') screen.width = Math.min(40, Math.max(1, screen.width * (1 - y * 0.015)));
           else view.zoom = Math.min(2.5, Math.max(0.4, view.zoom * (1 - y * 0.01)));

@@ -195,14 +195,6 @@ function makeAppAction({ browser, exe, goHome, openPage, fromChrome = () => fals
     if (action === 'isadult') return likes.isAdult(arg);
     if (action === 'detected') { log('adult label found on', arg && arg.url); return library.markAdult(arg, 'detected'); }
 
-    // Up next: the home page says which list a video came from; the player's previous/next move along it.
-    if (action === 'queue') { library.setQueue(arg && arg.urls, arg && arg.at); return 'ok'; }
-    if (action === 'next' || action === 'previous') {
-      const url = library.step(action === 'next' ? 1 : -1);
-      if (url) await openPage(url);
-      return url ? 'ok' : 'none';
-    }
-
     // Open this page in your own Chrome (its normal profile): a new tab in your open window.
     if (action === 'openinchrome') {
       const url = webUrl(arg);

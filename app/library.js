@@ -66,21 +66,6 @@ function setSetting({ name, value } = {}) {
   return settings();
 }
 
-// Up next: the list a video was started from on the home page (a site group, Top videos or
-// Favourites), so the player's previous/next buttons can move along it.
-let queue = { urls: [], at: -1 };
-function setQueue(urls, at) {
-  urls = (Array.isArray(urls) ? urls : []).map(webUrl).filter(Boolean);
-  queue = { urls, at: Number.isInteger(at) && at >= 0 && at < urls.length ? at : -1 };
-}
-// The next (step 1) or previous (step -1) address, or null at either end / without a list.
-function step(by) {
-  const at = queue.at + by;
-  if (queue.at < 0 || at < 0 || at >= queue.urls.length) return null;
-  queue.at = at;
-  return queue.urls[at];
-}
-
 // ---------- Adult (18+) sites ----------
 // Hidden every time the app starts. You show them with Settings → Adult sites → On, which always
 // needs the 4-digit PIN: the first time you agree to the 18+ terms and choose the PIN; after that
@@ -146,4 +131,4 @@ const markAdultVideo = ({ name, url } = {}, on = true) => changeAdult(a => {
 });
 const unmarkAdult = host => changeAdult(a => { a.sites = a.sites.filter(x => x.host !== host); a.cleared = [...a.cleared, String(host)].slice(-MAX_ITEMS); });
 
-module.exports = { installId, list, has, toggle, watched, clearHistory, settings, setSetting, setQueue, step, adult, setAdult, setPin, unlock, markAdult, unmarkAdult, markAdultVideo };
+module.exports = { installId, list, has, toggle, watched, clearHistory, settings, setSetting, adult, setAdult, setPin, unlock, markAdult, unmarkAdult, markAdultVideo };

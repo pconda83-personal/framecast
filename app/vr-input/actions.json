@@ -21,11 +21,11 @@
       "type": "boolean"
     },
     {
-      "name": "/actions/player/in/restart",
+      "name": "/actions/player/in/rotateleft",
       "type": "boolean"
     },
     {
-      "name": "/actions/player/in/next",
+      "name": "/actions/player/in/rotateright",
       "type": "boolean"
     },
     {
@@ -58,8 +58,8 @@
       "/actions/player/in/menu": "Menu (hold: leave VR)",
       "/actions/player/in/passthrough": "Background passthrough (your room behind the video), on / off",
       "/actions/player/in/fullpassthrough": "Full passthrough: hide / show the video",
-      "/actions/player/in/restart": "Start again (twice: previous video)",
-      "/actions/player/in/next": "Next video",
+      "/actions/player/in/rotateleft": "Turn the video 90° left",
+      "/actions/player/in/rotateright": "Turn the video 90° right",
       "/actions/player/in/formatnext": "Next format",
       "/actions/player/in/formatprev": "Previous format"
     }

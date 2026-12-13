@@ -163,7 +163,7 @@ test('pointing at the VR menu finds the right button', { skip }, async () => {
     const on = (x, y, W = MENU_W, H = MENU_H) => ({ u: x / W, v: 1 - y / H });   // a point on a panel, in its pixels
     const sheet = (kind, x, y) => sheetTarget(kind, on(x, y, SHEETS[kind].w, SHEETS[kind].h)).id;
     // The bottom row, left to right, through its middle (y 270)
-    const row = [100, 589, 710, 850, 990, 1111, 1300, 1604].map(x => menuTarget(on(x, 270)).id);
+    const row = [100, 710, 850, 990, 1300, 1604].map(x => menuTarget(on(x, 270)).id);
     const icons = [MENU_W - 186, MENU_W - 94].map(x => menuTarget(on(x, 70)).id);
     const more = [[80, 140], [440, 140], [600, 140], [600, 260], [1200, 140], [1060, 260], [200, 540], [700, 540]].map(([x, y]) => sheet('more', x, y));
     const leave = [[200, 200], [600, 200], [400, 360]].map(([x, y]) => sheet('leave', x, y));
@@ -182,7 +182,7 @@ test('pointing at the VR menu finds the right button', { skip }, async () => {
       beam: (m => [[m[4] * -0.5 + m[12], m[5] * -0.5 + m[13], m[6] * -0.5 + m[14]], [m[4] * 0.5 + m[12], m[5] * 0.5 + m[13], m[6] * 0.5 + m[14]]])(
         beamMatrix({ o: [0, 1, 0], d: [0, 0, -1], len: 2 }, [0, 1.6, 0.3])) };
   });
-  assert.deepEqual(got.row, ['mode', 'prev', 'back', 'play', 'fwd', 'next', 'more', 'leave']);
+  assert.deepEqual(got.row, ['mode', 'back', 'play', 'fwd', 'more', 'leave']);
   assert.deepEqual(got.icons, ['like', 'fav']);
   assert.deepEqual(got.more, ['small', 'big', 'room', 'see', 'formats', 'slower', 'labels', 'adult18']);   // More (Screen: under Passthrough): the settings (beside Labels: Private video)
   assert.deepEqual(got.tags, ['labels', 'labelsoff'], 'Labels on controllers: a tag, struck through when off');
@@ -357,14 +357,17 @@ test('Cast here, first VR on a site: the panel says to choose Allow in Chrome\'s
     window.__xrvpCastHere = true; window.__said = [];
     window.__xrvpApp = async action => action === 'settings' ? { straight: false } : null;
     const msg = () => document.querySelector('[data-xrvp]').shadowRoot.querySelector('.msg').textContent;
-    // Chrome's question would show now: note what the panel says. The fake session then stops the start.
+    // Chrome's question shows now (open 1.5 s, the panel refreshing meanwhile): note what the panel says
+    // as it closes. The fake session then stops the start.
     Object.defineProperty(navigator, 'xr', { value: { isSessionSupported: async () => true,
-      requestSession: async () => { window.__said.push(msg()); if ([1, 4].includes(window.__said.length)) throw new DOMException('stop here', 'NotSupportedError'); return {}; } } });
+      requestSession: async () => { await new Promise(r => setTimeout(r, 1500)); window.__said.push(msg()); if ([1, 4].includes(window.__said.length)) throw new DOMException('stop here', 'NotSupportedError'); return {}; } } });
   });
   await page.evaluateOnNewDocument(pageScript);
+  await page.setViewport({ width: 1600, height: 900 });   // wide: the test video isn't "only a small video" (that message would cover these)
   await page.goto(base + '/video');
   await page.waitForFunction(() => document.querySelector('[data-xrvp]'), { timeout: 15000 });
   await page.evaluate(() => { localStorage.removeItem('xrvpVRAllowed'); window.__xrvp.show(); });   // other tests start VR on this site too
+  await page.waitForFunction(() => /Click the video/.test(document.querySelector('[data-xrvp]').shadowRoot.querySelector('.msg').textContent), { timeout: 15000 });   // ready, as you see it
   const press = async n => {
     await page.waitForFunction(() => !document.querySelector('[data-xrvp]').shadowRoot.querySelector('.go').disabled, { timeout: 15000 });
     await page.evaluate(() => document.querySelector('[data-xrvp]').shadowRoot.querySelector('.go').click());
@@ -428,11 +431,10 @@ test('Cast in VR with SteamVR off: the app is asked to start it, and the message
     await page.waitForFunction(() => document.querySelector('[data-xrvp]')?.shadowRoot?.querySelector('.msg')?.dataset.err === '1', { timeout: 15000 });
     assert.match(await page.evaluate(() => document.querySelector('[data-xrvp]').shadowRoot.querySelector('.msg').textContent), words);
     assert.ok((await page.evaluate(() => window.__asked)).includes('startsteamvr'));
-    // The headset is off: not a lost link, so no restart, and nothing counted twice (the app counts it)
-    if (answer === 'noheadset') {
-      assert.doesNotMatch(await page.evaluate(() => document.querySelector('[data-xrvp]').shadowRoot.querySelector('.msg').textContent), /Restart/);
-      assert.ok(!(await page.evaluate(() => window.__asked)).includes('problem'));
-    }
+    // Nothing counted twice: the app counts these itself (steamvroff, steamvrmissing, noheadset)
+    assert.ok(!(await page.evaluate(() => window.__asked)).includes('problem'), answer + ': not counted again as other');
+    // The headset is off: not a lost link, so no restart
+    if (answer === 'noheadset') assert.doesNotMatch(await page.evaluate(() => document.querySelector('[data-xrvp]').shadowRoot.querySelector('.msg').textContent), /Restart/);
     await page.close();
   }
 });

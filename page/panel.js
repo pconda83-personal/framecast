@@ -155,6 +155,7 @@
 
     const say = t => { msg.textContent = t; msg.style.display = t ? '' : 'none'; };
     let armed = null;   // waiting for your one click to VR (armClick, below): its words stay on the panel
+    let asking = false;   // Chrome's VR question is open: the "choose Allow" words above it stay too
     const note = t => { msg.dataset.err = '1'; say(t); setTimeout(() => { msg.dataset.err = ''; say(''); }, 3000); };
     const openPanel = () => { full.style.display = ''; mini.style.display = 'none'; };
     // Casting couldn't finish by itself (app/browser.js autoStartVR): open the panel with what went
@@ -366,10 +367,10 @@
 
       const low = v && v.videoHeight && v.videoHeight < 720;
       go.title = v && v.videoWidth ? `Video found: ${v.videoWidth}×${v.videoHeight}` : '';
-      if (!active && !msg.dataset.err && !armed && vrBtn) {
+      if (!active && !msg.dataset.err && !armed && !asking && vrBtn) {
         say('⚠ This player has its own VR button (outlined in orange). Click it before playing: it starts the site\'s own VR mode in SteamVR. ' +
             'If that doesn\'t work, use ▶ Cast in VR instead, but not both at once.');
-      } else if (!active && !msg.dataset.err && !armed) say(low
+      } else if (!active && !msg.dataset.err && !armed && !asking) say(low
         ? (videos.length > 1
           ? `The selected video is only ${v.videoWidth}×${v.videoHeight}. Press play on the main video, or pick it in the first list.`
           : `Only a small ${v.videoWidth}×${v.videoHeight} video is on this page (probably a preview or ad). Start the main video first.`)
@@ -426,7 +427,7 @@
       sayErr('');
       try {
         go.disabled = true; go.textContent = 'Starting VR…';
-        const err = await enterVR(v, sel.value, say);
+        const err = await enterVR(v, sel.value, t => { asking = !!t; say(t); });
         if (err && err.wantChrome) window.__xrvpWantChrome = true;   // shows Open in my Chrome
         // Cast here (your Computer Browser) and the site won't let the browser read its video: the
         // Framecast Browser can, so the page opens there at this moment and casts from there.
@@ -441,6 +442,7 @@
           ? 'This site blocks other code from reading its video (or it is DRM-protected), so it cannot be shown in VR.'
           : 'VR stopped: ' + err.message);
       } catch (e) {
+        asking = false;   // Chrome's question (if any) is over
         vlog('enter VR failed:', e.name, e.message);
         const siteVR = e.name === 'InvalidStateError' && /already an active/i.test(e.message);
         // NotSupportedError: Chrome found no VR to start, after SteamVR cut it off (restarting SteamVR
@@ -454,8 +456,8 @@
           countProblem('lostlinkapp');
           if (r === 'restarting') { countProblem('lostlinkapp', 'restart'); sayErr('Framecast’s window lost its link to SteamVR. Restarting it, then back to this video…'); return; }
         }
-        // A headset that's off was already counted by the app (app/actions.js, startsteamvr).
-        if (!e.noHeadset && (!(noVR || e.lostSteamVR) || window.__xrvpCastHere || !window.__xrvpApp))
+        // SteamVR off or missing, or the headset off: already counted by the app (app/actions.js, startsteamvr).
+        if (!e.counted && (!(noVR || e.lostSteamVR) || window.__xrvpCastHere || !window.__xrvpApp))
           countProblem(siteVR ? 'sitevr' : noVR || e.lostSteamVR ? (window.__xrvpCastHere ? 'lostlink' : 'lostlinkapp') : 'other');
         sayErr(siteVR ? 'The site\'s own VR mode is already running. Leave it first (or keep watching in it).'
           // Cast here (your Computer Browser): Chrome sees the headset but SteamVR won't start a session for

@@ -8,7 +8,7 @@ read by the app's helper, `app/buttons.js`) and **→ Google Chrome** (A, B, sti
 
 1. **The right hand alone runs the player.** Most people are right-handed; the left hand only adds extras.
 2. **One job per control, always.** A control never changes meaning with the video type (flat, 3D, 180°, 360°).
-3. **Every Chrome slot has a job,** including the ones the Steam Frame leaves empty by default. If you rebind a button in SteamVR, it just works.
+3. **Every Chrome slot has a job** (except the left stick ←→, left empty on purpose), including the ones the Steam Frame leaves empty by default. If you rebind a button in SteamVR, it just works.
 4. **You can always see what a button does:** labels on the controllers, a flash after each press, a first-time tip. (The help card was dropped on 2026-12-05: the labels show every button.)
 
 ## What Chrome passes to the page
@@ -35,7 +35,7 @@ That's all: other buttons reach Framecast only if they're bound to one of these 
 
 | Slot | Steam Frame button | Job |
 |---|---|---|
-| Stick ←→ | Stick | Rotate the video 90° left / right (for phone videos filmed sideways). Remembered per video; the screen keeps a sensible size; reset doesn't undo it |
+| Stick ←→ | Stick | Nothing (changed 2026-12-13): a slip of the thumb turned the video. The D-pad turns it now |
 | Stick ↑↓ | Stick | Larger / smaller screen (zoom, in 180° / 360°) |
 | Stick click | Stick | Reset (same as right) |
 | Bumper | Bumper | Full passthrough: the video hides and you see only your room; again: the video is back (as Passthrough in More) |
@@ -45,15 +45,17 @@ That's all: other buttons reach Framecast only if they're bound to one of these 
 
 | Slot | Job | Suggested Steam Frame button |
 |---|---|---|
-| Touchpad ← (D-pad ←) | Back to the start of this video; pressed twice quickly, the previous video | D-pad |
-| Touchpad → (D-pad →) | Next video | D-pad |
+| Touchpad ← (D-pad ←) | Rotate the video 90° left (for phone videos filmed sideways). Remembered per video; the screen keeps a sensible size; reset doesn't undo it | D-pad |
+| Touchpad → (D-pad →) | Rotate the video 90° right | D-pad |
 | Touchpad ↑ (D-pad ↑) | Next format (flashes its name; remembered for the site, like the Format button) | D-pad |
 | Touchpad ↓ (D-pad ↓) | Previous format | D-pad |
 | Left upper button | 👍 Like (press again: un-like) | X |
 | Left lower button | ♡ Favourite (press again: remove) | Y |
 | Right touchpad press | Show / hide the menu; hold: the Leave menu (same as B) | Menu ☰ |
 
-The menu still has every action: format, rotate, next and previous video, like, favourite, More.
+The menu still has every action: format, rotate, like, favourite, More.
+
+Next and previous video were removed everywhere (2026-12-13): they didn't work on most sites.
 
 ## Learning the controls
 

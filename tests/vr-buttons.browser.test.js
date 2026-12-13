@@ -73,7 +73,7 @@ function fakeXR() {
   window.__xrvpApp = async (a, arg) => {
     window.__calls.push([a, arg]);
     if (a === 'controllermodel') return (window.__models || {})[arg] || null;   // none: the simple shapes
-    return { saved: { like: false, fav: false }, like: true, fav: true, next: 'ok', previous: 'none', vrcheck: '', isadult: false }[a] ?? 'ok';
+    return { saved: { like: false, fav: false }, like: true, fav: true, vrcheck: '', isadult: false }[a] ?? 'ok';
   };
 }
 
@@ -151,19 +151,6 @@ const CHECKS = {
     await press(page, 'bar', 0.5); await settle(200);
     const s = await peek(page);
     assert.ok(Math.abs(s.t - s.d / 2) < 1.5, 'the middle of the bar: ' + JSON.stringify(s));
-  },
-  async prev(page) {
-    await seekTo(page, 25);
-    await press(page, 'prev'); await settle(200);
-    assert.ok((await peek(page)).t < 1.5, 'once: back to the start');
-    await settle(500);                                                  // so the next two count as a new double press
-    await page.evaluate(() => { const a = window.__xrvp.vrActive(); a.press('prev'); a.press('prev'); });   // twice quickly: the previous video
-    await settle(100);
-    assert.equal((await calls(page, 'previous')).length, 1);
-  },
-  async next(page) {
-    await press(page, 'next'); await settle(100);
-    assert.equal((await calls(page, 'next')).length, 1, 'asks the app for the next video');
   },
   async like(page) {
     await press(page, 'like'); await settle(100);
@@ -514,15 +501,13 @@ test('controls: right stick skips 10 s (30 s after holding 2 s) and changes the 
   await page.close();
 });
 
-test('controls: left stick rotates (remembered for this video) and sizes; a stick click resets the view', { skip }, async () => {
+test('controls: left stick sizes, and ←→ does nothing (the D-pad turns the video); a stick click resets the view', { skip }, async () => {
   const page = await startVR();
   await addHand(page, 'left');
   await hold(page, 'left', { x: 1 }, 600);
-  assert.equal((await peek(page)).rot, 1, 'one quarter turn per push, however long');
-  assert.equal(await page.evaluate(() => localStorage.getItem('xrvpRot:' + location.href)), '1', 'remembered for this video');
-  await hold(page, 'left', { x: -1 });
-  assert.equal((await peek(page)).rot, 0, 'back the other way');
-  assert.equal(await page.evaluate(() => localStorage.getItem('xrvpRot:' + location.href)), null, 'not rotated: forgotten');
+  await hold(page, 'left', { x: -1 }, 600);
+  await hold(page, 'left', { x: -1 }, 600);
+  assert.equal((await peek(page)).rot, 0, 'not turned by the stick');
   const w = (await peek(page)).width;
   await hold(page, 'left', { y: -1 }, 300);
   assert.ok((await peek(page)).width > w, 'up: bigger');
@@ -540,9 +525,13 @@ test('controls: the helper buttons (X, Y, ☰, bumpers, D-pad) do their jobs; th
   assert.notEqual((await peek(page)).mode, before, 'D-pad up: next format');
   await btn('formatprev'); await settle(50);
   assert.equal((await peek(page)).mode, before, 'D-pad down: back');
-  await btn('like'); await btn('favourite'); await btn('next'); await settle(100);
+  await btn('like'); await btn('favourite'); await settle(100);
   assert.equal((await calls(page, 'like')).length, 1); assert.equal((await calls(page, 'fav')).length, 1);
-  assert.equal((await calls(page, 'next')).length, 1);
+  await btn('rotateright'); await settle(50);
+  assert.equal((await peek(page)).rot, 1, 'D-pad right: a quarter turn');
+  assert.equal(await page.evaluate(() => localStorage.getItem('xrvpRot:' + location.href)), '1', 'remembered for this video');
+  await btn('rotateleft'); await settle(50);
+  assert.equal((await peek(page)).rot, 0, 'D-pad left: back');
   { const was = (await peek(page)).room;
     await btn('passthrough'); await settle(50);
     assert.equal((await peek(page)).room, !was, 'right bumper: passthrough around the video, on / off');

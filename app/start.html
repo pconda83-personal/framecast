@@ -425,12 +425,11 @@
     wantPics.push({ url, el });
   }
 
-  function tile(name, url, list = [url], mark = null, note = hostOf(url)) {
+  function tile(name, url, mark = null, note = hostOf(url)) {
     const a = document.createElement('a');
     a.className = 'tile'; a.href = url;
     a.addEventListener('click', e => {
       if (!app) return;
-      app('queue', { urls: list, at: list.indexOf(url) });
       // Go straight to VR is for videos. A site opens as a page, with the Framecast panel, so you can
       // find a video on it and press Cast in VR (starting VR on a site's home page can't work).
       if (prefs.straight && !isSite) { e.preventDefault(); app('play', url); }   // isSite: below
@@ -494,7 +493,7 @@
   const tiles = (items, mark, n = Infinity, onHome = false, priv = isPrivate) => {
     items = items.filter(([, u], i) => (onHome ? !priv(u) : shown(u, priv)) && items.findIndex(([, x]) => videoKey(x) === videoKey(u)) === i).slice(0, n);
     return items.map(([n, u]) => {
-      const t = tile(n, u, items.map(i => i[1]), mark);
+      const t = tile(n, u, mark);
       if (priv(u)) t.append(Object.assign(document.createElement('span'), { className: 'badge18', textContent: 'Private' }));
       return t;
     });

@@ -63,8 +63,6 @@
     hide: 'M3 3l18 18M10.6 6.1A10 10 0 0 1 12 6c5 0 9 6 9 6a16 16 0 0 1-2.4 3M6.6 6.6C4.3 8.1 3 12 3 12s4 6 9 6a9 9 0 0 0 4.4-1.2M9.9 9.9a3 3 0 0 0 4.2 4.2',
   };
   const SOLID = {   // filled icons
-    prev: 'M18.5 5.2v13.6c0 .7-.8 1.1-1.4.7l-9.6-6.8c-.5-.4-.5-1.1 0-1.4l9.6-6.8c.6-.4 1.4 0 1.4.7zM5.3 4.5a1.2 1.2 0 0 1 1.2 1.2v12.6a1.2 1.2 0 0 1-2.4 0V5.7a1.2 1.2 0 0 1 1.2-1.2z',
-    next: 'M5.5 5.2v13.6c0 .7.8 1.1 1.4.7l9.6-6.8c.5-.4.5-1.1 0-1.4L6.9 4.5c-.6-.4-1.4 0-1.4.7zM18.7 4.5a1.2 1.2 0 0 1 1.2 1.2v12.6a1.2 1.2 0 0 1-2.4 0V5.7a1.2 1.2 0 0 1 1.2-1.2z',
     play: 'M7 4 20 12 7 20z',
     pause: 'M7 4h3v16H7zM14 4h3v16h-3z',
     favon: 'M12 20s-7-4.5-9-9a4.5 4.5 0 0 1 9-3 4.5 4.5 0 0 1 9 3c-2 4.5-9 9-9 9z',
@@ -126,7 +124,7 @@
 
   // ---------- the player bar ----------
   // Top: logo, title, what's playing, time, Hide, Like and Favourite. Then the progress track.
-  // Bottom: Format on the left; previous, back 10 s, play, forward 10 s, next in the middle; More and ✕ on the right.
+  // Bottom: Format on the left; back 10 s, play, forward 10 s in the middle; More and ✕ on the right.
   const MENU_W = 1700, MENU_H = 380;
   const BAR = { x: 48, y: 150, w: MENU_W - 96, h: 12 };
   const circle = (id, cx, d, extra) => ({ id, x: cx - d / 2, y: 270 - d / 2, w: d, h: d, r: d / 2, ...extra });
@@ -136,8 +134,7 @@
     { id: 'like', x: MENU_W - 228, y: 28, w: 84, h: 84, r: 26, ghost: true },
     { id: 'fav',  x: MENU_W - 136, y: 28, w: 84, h: 84, r: 26, ghost: true },
     { id: 'mode', x: 48, y: 222, w: 340, h: 96, r: 32 },   // tap: next format; hold: pick from all
-    circle('prev', 589, 90), circle('back', 710, 100), circle('play', 850, 128, { white: true }),
-    circle('fwd', 990, 100), circle('next', 1111, 90),
+    circle('back', 710, 100), circle('play', 850, 128, { white: true }), circle('fwd', 990, 100),
     { id: 'more', x: 1270, y: 222, w: 250, h: 96, r: 32 },
     circle('leave', 1604, 96, { red: true }),
   ];

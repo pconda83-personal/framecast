@@ -1,6 +1,6 @@
 // app/buttons.js: the Steam Frame buttons Chrome doesn't pass to web pages (X, Y, Menu, View, D-pad),
 // read from SteamVR by app/vr-input/buttons.ps1 while VR is on, and sent to the VR page as actions
-// ('like', 'next', ...: app/vr-input/actions.json). The page calls start(page) when VR starts and
+// ('like', 'rotateleft', ...: app/vr-input/actions.json). The page calls start(page) when VR starts and
 // stop() when it ends. Users can rebind them in SteamVR → Controller Bindings → Framecast.
 const path = require('path');
 const readline = require('readline');

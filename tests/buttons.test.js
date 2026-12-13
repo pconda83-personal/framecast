@@ -21,14 +21,14 @@ const logText = () => (fs.existsSync(LOG) ? fs.readFileSync(LOG, 'utf8') : '');
 
 test('each helper line reaches the page as onButton(action, down); presses are logged', { skip: win }, async () => {
   const script = path.join(path.dirname(LOG), 'fake.ps1');
-  fs.writeFileSync(script, "Write-Output 'app framecast.player'; Write-Output 'ready'; Write-Output 'down like'; Write-Output 'up like'; Write-Output 'down next'\n");
+  fs.writeFileSync(script, "Write-Output 'app framecast.player'; Write-Output 'ready'; Write-Output 'down like'; Write-Output 'up like'; Write-Output 'down rotateright'\n");
   const page = fakePage();
   await exited(buttons.start(page, { script }));
   await new Promise(r => setTimeout(r, 100));
-  assert.deepEqual(page.got, [['like', true], ['like', false], ['next', true]]);
+  assert.deepEqual(page.got, [['like', true], ['like', false], ['rotateright', true]]);
   const log = logText();
   assert.match(log, /buttons: app framecast\.player/); assert.match(log, /buttons: ready/);
-  assert.match(log, /button: like/); assert.match(log, /button: next/);
+  assert.match(log, /button: like/); assert.match(log, /button: rotateright/);
   assert.doesNotMatch(log, /button: up/, 'let-gos are not logged');
 });
 
@@ -65,7 +65,7 @@ test('SteamVR files: actions, Frame default bindings and the app manifest agree'
   const by = Object.fromEntries(binds.bindings['/actions/player'].sources.map(s => [s.inputs.click.output.split('/').pop(), s.path]));
   assert.deepEqual(by, {
     like: '/user/hand/right/input/x', favourite: '/user/hand/right/input/y', menu: '/user/hand/right/input/menu',
-    passthrough: '/user/hand/right/input/bumper', fullpassthrough: '/user/hand/left/input/bumper', restart: '/user/hand/left/input/dpad_left', next: '/user/hand/left/input/dpad_right',
+    passthrough: '/user/hand/right/input/bumper', fullpassthrough: '/user/hand/left/input/bumper', rotateleft: '/user/hand/left/input/dpad_left', rotateright: '/user/hand/left/input/dpad_right',
     formatnext: '/user/hand/left/input/dpad_up', formatprev: '/user/hand/left/input/dpad_down',
   });
 });

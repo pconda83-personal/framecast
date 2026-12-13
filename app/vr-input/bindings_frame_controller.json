@@ -55,7 +55,7 @@
           "mode": "button",
           "inputs": {
             "click": {
-              "output": "/actions/player/in/restart"
+              "output": "/actions/player/in/rotateleft"
             }
           }
         },
@@ -64,7 +64,7 @@
           "mode": "button",
           "inputs": {
             "click": {
-              "output": "/actions/player/in/next"
+              "output": "/actions/player/in/rotateright"
             }
           }
         },
