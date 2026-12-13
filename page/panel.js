@@ -428,8 +428,9 @@
         sayErr(siteVR ? 'The site\'s own VR mode is already running. Leave it first (or keep watching in it).'
           // Cast here (your Computer Browser): Chrome sees the headset but SteamVR won't start a session for
           // it. Chrome connects to SteamVR when it starts, so a browser left open across a SteamVR restart
-          // keeps a broken link; restarting the browser fixed it (headset test, 2026-12-06).
-          : (noVR || e.lostSteamVR) && window.__xrvpCastHere ? 'Your browser couldn’t start VR. Restart it (keep SteamVR running), then press Cast in VR.'
+          // keeps a broken link; restarting the browser fixed it (headset test, 2026-12-06). A headset
+          // that's off or asleep looks the same to the page, so that comes first.
+          : (noVR || e.lostSteamVR) && window.__xrvpCastHere ? 'Your browser doesn’t see the headset. Turn it on (it may be asleep), then press Cast in VR. Still not working? Restart your browser (keep SteamVR running).'
           : noVR || e.lostSteamVR ? 'Framecast’s window lost its link to SteamVR. Close Framecast and open it again, then press Cast in VR.'
           : e.message || String(e), (noVR || !!e.lostSteamVR) && !!window.__xrvpCastHere);
         if (window.__xrvpCastHere && /^Starting SteamVR/.test(e.message)) armClick(false, 'SteamVR is starting. Once it shows in your headset, click the video to watch it in VR.');
