@@ -351,7 +351,7 @@ test('Cast here, SteamVR still starting at your click: the panel says so, and yo
   await page.close();
 });
 
-test('Cast here, first VR on a site: the panel says to choose Allow in Chrome\'s question; once VR started there, never again', { skip }, async () => {
+test('Cast here, first VR on a site: the panel says to choose Allow in Chrome\'s question, and how to undo Block; once VR started there, neither', { skip }, async () => {
   const page = await browser.newPage();
   await page.evaluateOnNewDocument(() => {
     window.__xrvpCastHere = true; window.__said = [];
@@ -359,18 +359,22 @@ test('Cast here, first VR on a site: the panel says to choose Allow in Chrome\'s
     const msg = () => document.querySelector('[data-xrvp]').shadowRoot.querySelector('.msg').textContent;
     // Chrome's question would show now: note what the panel says. The fake session then stops the start.
     Object.defineProperty(navigator, 'xr', { value: { isSessionSupported: async () => true,
-      requestSession: async () => { window.__said.push(msg()); if (window.__said.length === 1) throw new DOMException('stop here', 'NotSupportedError'); return {}; } } });
+      requestSession: async () => { window.__said.push(msg()); if ([1, 4].includes(window.__said.length)) throw new DOMException('stop here', 'NotSupportedError'); return {}; } } });
   });
   await page.evaluateOnNewDocument(pageScript);
   await page.goto(base + '/video');
   await page.waitForFunction(() => document.querySelector('[data-xrvp]'), { timeout: 15000 });
-  await page.evaluate(() => { window.__xrvp.show(); });
+  await page.evaluate(() => { localStorage.removeItem('xrvpVRAllowed'); window.__xrvp.show(); });   // other tests start VR on this site too
   const press = async n => {
     await page.waitForFunction(() => !document.querySelector('[data-xrvp]').shadowRoot.querySelector('.go').disabled, { timeout: 15000 });
     await page.evaluate(() => document.querySelector('[data-xrvp]').shadowRoot.querySelector('.go').click());
     await page.waitForFunction(k => window.__said.length >= k, { timeout: 15000 }, n);
   };
+  const shown = () => page.evaluate(() => { const r = document.querySelector('[data-xrvp]').shadowRoot; return { msg: r.querySelector('.msg').textContent, restart: r.querySelector('.restart').style.display !== 'none' }; });
   await press(1);   // VR didn't start (Block, or no VR): still asked next time
+  await page.waitForFunction(() => /Chrome didn’t start VR/.test(document.querySelector('[data-xrvp]').shadowRoot.querySelector('.msg').textContent), { timeout: 10000 });
+  assert.match((await shown()).msg, /chose Block.*set Virtual reality to Allow/);
+  assert.ok((await shown()).restart, 'Restart your browser is there too');
   assert.equal(await page.evaluate(() => localStorage.getItem('xrvpVRAllowed')), null);
   await press(2);   // VR started this time
   await page.waitForFunction(() => localStorage.getItem('xrvpVRAllowed') === '1', { timeout: 5000 });
@@ -378,6 +382,8 @@ test('Cast here, first VR on a site: the panel says to choose Allow in Chrome\'s
   const said = await page.evaluate(() => window.__said);
   assert.deepEqual(said.slice(0, 2), ['Chrome asks once for this site: choose Allow.', 'Chrome asks once for this site: choose Allow.']);
   assert.doesNotMatch(said[2], /choose Allow/, 'VR started here once: no hint');
+  await press(4);   // VR started here before, so not a Block: the lost-link message
+  await page.waitForFunction(() => /doesn’t see the headset/.test(document.querySelector('[data-xrvp]').shadowRoot.querySelector('.msg').textContent), { timeout: 10000 });
   await page.close();
 });
 

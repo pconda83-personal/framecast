@@ -40,6 +40,11 @@ until it restarts; restarting SteamVR doesn't help.
   Framecast closes Chrome and opens it again with your tabs. When your Chrome was open while SteamVR
   closed and started again, the Framecast button offers this restart first, before VR fails.
 
+### "Chrome didn't start VR" on a site, and Chrome doesn't ask any more
+Chrome asks once per site before VR starts. If you chose **Block**, it never asks again and VR can't
+start there. Click the icon left of the address, set **Virtual reality** to **Allow**, then press
+Cast in VR.
+
 ## The video won't start
 
 ### "Something went wrong" (YouTube) or the picture freezes
