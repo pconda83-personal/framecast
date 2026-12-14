@@ -226,11 +226,35 @@ async function clearNotice(tab) {
 }
 chrome.tabs.onRemoved.addListener(id => chrome.storage.session.remove(noticeKey({ id })));   // a closed tab's notice goes too
 
+// Before VR (page/vr-session.js): is the app open, and is this extension as new as the one that came
+// with it? 'ok', 'noapp' or 'oldextension'. Only for an extension loaded from a folder (the Beta test
+// copy): Chrome doesn't reload those after an app update; the Web Store updates its own.
+async function ready() {
+  let app = null;
+  try { app = await (await fetch(APP + '/ping')).json(); } catch { return 'noapp'; }
+  if (!app || app.app !== 'framecast') return 'noapp';
+  const parts = v => String(v || '').split('.').map(Number);
+  const older = (a, b) => { for (let i = 0; i < 4; i++) if ((a[i] || 0) !== (b[i] || 0)) return (a[i] || 0) < (b[i] || 0); return false; };
+  const mine = chrome.runtime.getManifest().version;
+  if (app.extension && older(parts(mine), parts(app.extension)) && (await chrome.management.getSelf()).installType === 'development') {
+    log(null, 'cast here: the extension is older than the app\'s', { extension: mine, app: app.extension });
+    return 'oldextension';
+  }
+  return 'ok';
+}
+
 // Cast here's player asks the app (relay.js): only from a site you allowed Framecast on; the app answers only its
 // short list (app/instance.js CAST_HERE_ACTIONS). Restarting the browser (relay.js asked you first) is
 // the app's: Chrome won't let an extension restart it.
 async function askApp(tab, action, arg) {
   if (!tab || !isWeb(tab.url) || !(await chrome.permissions.contains({ origins: [new URL(tab.url).origin + '/*'] }))) return null;
+  if (action === 'ready') return ready();
+  // Leave VR → Computer Browser: this tab, in front (the app then shows the desktop in the headset).
+  if (action === 'backtotab') {
+    await chrome.windows.update(tab.windowId, { focused: true }).catch(() => {});
+    await chrome.tabs.update(tab.id, { active: true }).catch(() => {});
+    arg = null;
+  }
   // The page goes to the Framecast Browser (its video can't be read here): this tab's own address only.
   if (action === 'framecast') arg = { url: tab.url, t: Math.max(0, Number(arg && arg.t) || 0) };
   // Favourite, Like, Private: this tab's video only, so a site's script can't add other pages.

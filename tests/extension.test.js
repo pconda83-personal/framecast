@@ -9,8 +9,10 @@ const vm = require('vm');
 // Loads the extension with a pretend Chrome. `time` and `file` are the page's video (whereYouAre);
 // `appOpen` whether the app answers; `reply` what answers on the app's port (another program there
 // answers something else); `answers` the app's answers to the player's questions (else 'answer:<action>').
-function loadExtension({ time = 0, file = '', frames = true, probe = null, appOpen = true, reply = 'ok', allow = true, playerIn = false, answers = {} } = {}) {
-  const sent = [], tabs = [], helper = [], registered = [], reloaded = [], asked = [], actions = [], args = [];
+// appExtension: the extension version that came with the app (its /ping); installType: how this one was installed.
+function loadExtension({ time = 0, file = '', frames = true, probe = null, appOpen = true, reply = 'ok', allow = true, playerIn = false, answers = {},
+  appExtension = '9.9.9', installType = 'development' } = {}) {
+  const sent = [], tabs = [], helper = [], registered = [], reloaded = [], asked = [], actions = [], args = [], focused = [];
   const local = {};
   let click, message, installed, menuClick;   // the toolbar button's, the messages', install's and the right-click menu's handlers
   const menus = [];   // the right-click menu's items
@@ -32,10 +34,13 @@ function loadExtension({ time = 0, file = '', frames = true, probe = null, appOp
       if (target.allFrames && !frames) throw new Error('Cannot access contents of the frame');   // a frame from another site
       return func.name === 'whereYouAre' ? [{ result: time || file ? { t: time, file, found: file ? 'file' : 'stream', area: 100 } : { t: 0, found: 'none', probe } }] : [];
     } },
+    management: { getSelf: async () => ({ installType }) },
+    windows: { update: async (id, w) => { if (w.focused) focused.push(id); } },
     tabs: { create: t => tabs.push(t), update: async (id, t) => tabs.push(t), reload: async id => reloaded.push(id), onRemoved: { addListener() {} } },
     storage: { local: { get: async k => ({ [k]: local[k] }), set: async o => Object.assign(local, o) }, session: { get: async k => ({ [k]: store[k] }), set: async o => Object.assign(store, o), remove: async k => { delete store[k]; } } },
   };
   const fetch = async (url, opts) => {
+    if (url.endsWith('/ping')) { if (!appOpen) throw new Error('closed'); return { json: async () => ({ app: 'framecast', extension: appExtension }) }; }
     if (url.endsWith('/action')) { const b = JSON.parse(opts.body); actions.push(b.action); args.push(b.arg); return { ok: true, json: async () => ({ result: answers[b.action] || 'answer:' + b.action }) }; }
     sent.push(JSON.parse(opts.body));
     if (!appOpen) throw new Error('closed');
@@ -46,7 +51,7 @@ function loadExtension({ time = 0, file = '', frames = true, probe = null, appOp
   const ctx = vm.createContext({ chrome, fetch, URL, URLSearchParams, setTimeout() {}, console: { ...console, info: (...a) => logs.push(a.join(' ')) } });
   ctx.importScripts = f => vm.runInContext(ext(f).replace('const CHANNEL', 'var CHANNEL'), ctx);   // as a service worker does
   vm.runInContext(ext('background.js') + '\n;this.__t = { openInFramecast };', ctx);
-  return { ...ctx.__t, sent, helper, logs, tabs, badge, registered, reloaded, asked, actions, args, click: t => { gesture = true; queueMicrotask(() => { gesture = false; }); return click(t); },
+  return { ...ctx.__t, sent, helper, logs, tabs, focused, badge, registered, reloaded, asked, actions, args, click: t => { gesture = true; queueMicrotask(() => { gesture = false; }); return click(t); },
     message: (msg, t) => message(msg, { tab: t }, () => {}), installed: d => installed(d), menus, menuClick: (info, t) => menuClick(info, t),
     ask: (msg, t) => new Promise(r => { if (!message(msg, { tab: t }, r)) r(undefined); }) };
 }
@@ -225,6 +230,29 @@ test('Cast here: the player asks the app through the extension, only on a site y
   assert.deepEqual(plain(ext.args.at(-1)), { name: t.title, url: t.url, on: true });
   await ext.ask({ type: 'ask', action: 'saved', arg: 'https://evil.com/' }, t);
   assert.equal(ext.args.at(-1), t.url);
+});
+
+test('Cast here, before VR: ready says whether the app is open and this extension is as new as the app\'s', async () => {
+  const t = tab('https://a.com/v');
+  const ready = async opts => { const ext = loadExtension(opts); await ext.click(t); return ext.ask({ type: 'ask', action: 'ready' }, t); };
+  assert.equal(await ready({}), 'ok');
+  assert.equal(await ready({ appOpen: false }), 'noapp');
+  assert.equal(await ready({ appExtension: '9.10.0.0' }), 'oldextension', 'compared as numbers: 9.9.9 is older than 9.10');
+  assert.equal(await ready({ appExtension: '9.9.9.0' }), 'ok', 'the same version');
+  assert.equal(await ready({ appExtension: '9.8.0' }), 'ok', 'newer than the app\'s is fine');
+  assert.equal(await ready({ appExtension: '9.10.0', installType: 'normal' }), 'ok', 'from the Web Store: Chrome updates it itself');
+  assert.equal(await ready({ appExtension: null }), 'ok', 'an app that doesn\'t say');
+});
+
+test('Cast here: Leave VR → Computer Browser brings this tab to the front, then asks the app for the desktop view', async () => {
+  const ext = loadExtension();
+  const t = { ...tab('https://a.com/v'), windowId: 7 };
+  await ext.click(t);
+  await ext.ask({ type: 'ask', action: 'backtotab', arg: { url: 'https://evil.com/' } }, t);
+  assert.deepEqual([...ext.focused], [7], 'its window in front');
+  assert.deepEqual(plain(ext.tabs.at(-1)), { active: true }, 'its tab chosen');
+  assert.equal(ext.actions.at(-1), 'backtotab');
+  assert.equal(ext.args.at(-1), null, 'nothing the page sent goes on');
 });
 
 test('a site that blocks reading its video here goes straight to the Framecast Browser next time, until it needs this browser', async () => {

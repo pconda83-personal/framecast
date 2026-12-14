@@ -74,7 +74,8 @@ function fakeXR() {
     window.__calls.push([a, arg]);
     if (a === 'controllermodel') return (window.__models || {})[arg] || null;   // none: the simple shapes
     if (a === 'buttonpresses') { await new Promise(r => setTimeout(r, 50)); return window.__presses.splice(0); }   // Cast here collects the helper's presses
-    return { saved: { like: false, fav: false }, like: true, fav: true, vrcheck: '', isadult: false }[a] ?? 'ok';
+    const answers = { saved: { like: false, fav: false }, like: true, fav: true, vrcheck: '', isadult: false, ...window.__answers };
+    return a in answers ? answers[a] : 'ok';
   };
 }
 
@@ -82,11 +83,15 @@ function fakeXR() {
 // room: Room was left on last time, so VR starts see-through (the button checks need that);
 // otherwise VR starts plain.
 // castHere: the player in your own Chrome (it collects the helper's presses from the app).
-async function startVR({ room = true, models = null, mode = 'flat', cubeMap = false, play = true, castHere = false } = {}) {
+// arAllowed (Cast here): Chrome's passthrough question was answered on the panel.
+async function startVR({ room = true, models = null, mode = 'flat', cubeMap = false, play = true, castHere = false, arAllowed = false } = {}) {
   const page = await browser.newPage();
   page.on('pageerror', e => { throw e; });
   await page.evaluateOnNewDocument(fakeXR);
-  if (castHere) await page.evaluateOnNewDocument(() => { window.__xrvpCastHere = true; });
+  if (castHere) await page.evaluateOnNewDocument(ok => {
+    window.__xrvpCastHere = true;
+    ok ? localStorage.setItem('xrvpARAllowed', '1') : localStorage.removeItem('xrvpARAllowed');
+  }, arAllowed);
   if (models) await page.evaluateOnNewDocument(m => { window.__models = m; }, models);
   if (cubeMap) await page.evaluateOnNewDocument(() => addEventListener('DOMContentLoaded', () => {   // YouTube's player, with a cube-map video
     const p = Object.assign(document.createElement('div'), { id: 'movie_player' });
@@ -570,6 +575,39 @@ test('controls, Cast here: the helper presses reach the player through the app; 
   const asked = (await calls(page, 'buttonpresses')).length;
   await settle(500);
   assert.equal((await calls(page, 'buttonpresses')).length, asked, 'no more collecting after VR');
+  await page.close();
+});
+
+test('Cast here: passthrough waits for Allow passthrough on the panel (Chrome would ask outside the headset); Leave → Computer Browser', { skip }, async () => {
+  const page = await startVR({ castHere: true, room: false });
+  await page.evaluate(() => window.__xrvp.onButton('passthrough', true)); await settle(100);
+  assert.equal((await peek(page)).flash, 'Passthrough: first press Allow passthrough on the panel, outside VR');
+  assert.equal(await page.evaluate(() => window.__sessions.join()), 'immersive-vr', 'VR not restarted see-through');
+  await page.evaluate(() => window.__xrvp.vrActive().press('chrome')); await settle(100);
+  assert.equal((await calls(page, 'backtotab')).length, 1, 'back to this tab in your own Chrome');
+  assert.equal((await calls(page, 'browser')).length, 0, 'not the Framecast Browser');
+  await page.close();
+  const page2 = await startVR({ castHere: true, room: false, arAllowed: true });
+  await page2.evaluate(() => window.__xrvp.onButton('passthrough', true)); await settle(1500);
+  assert.equal(await page2.evaluate(() => window.__sessions.join()), 'immersive-vr,immersive-ar', 'allowed: VR restarts see-through');
+  await page2.close();
+});
+
+test('Cast here, before VR: the app closed or an old extension stops VR, saying what to do', { skip }, async () => {
+  const page = await browser.newPage();
+  await page.evaluateOnNewDocument(fakeXR);
+  await page.evaluateOnNewDocument(() => { window.__xrvpCastHere = true; });
+  await page.evaluateOnNewDocument(pageScript);
+  await page.goto(base + '/watch');
+  await page.waitForFunction(() => document.querySelector('video').readyState >= 2);
+  const tryVR = answer => page.evaluate(async a => {
+    window.__answers = { ready: a }; window.__sessions.length = 0;
+    try { await window.__xrvp.enterVR(document.querySelector('video'), 'flat'); return 'started'; } catch (e) { return e.message; }
+  }, answer);
+  assert.equal(await tryVR('noapp'), 'Open Framecast first, then press Cast in VR.');
+  assert.match(await tryVR('oldextension'), /^Framecast was updated: open chrome:\/\/extensions, press ↻ on Framecast/);
+  assert.equal(await tryVR(null), 'Reload this page, then press Cast in VR.');
+  assert.equal(await page.evaluate(() => window.__sessions.length), 0, 'VR never started');
   await page.close();
 });
 

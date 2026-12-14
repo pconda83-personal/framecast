@@ -110,6 +110,7 @@
         <div class="msg" style="display:none"></div>
         <button class="sb wide inchrome" style="display:none" title="Open this page in your Computer Browser, where you're signed in">Open in Computer Browser</button>
         <button class="sb wide restart" style="display:none" title="Chrome closes and opens again with your tabs">Restart my browser</button>
+        <button class="sb wide allowar" style="display:none" title="Chrome asks once for this site; then the bumpers and Room work in VR">Allow passthrough</button>
         <div class="label vidlabel" style="display:none">Video</div>
         <select class="vid" title="Which video on the page to show in VR" style="display:none"></select>
         <div class="label fmtlabel">Format in VR</div>
@@ -407,6 +408,32 @@
     }
     showVRState();
     setInterval(showVRState, 5000);
+
+    // Passthrough in your Computer Browser: Chrome asks once per site, on this screen. Inside VR you
+    // couldn't answer, so it's asked here, before VR (page/vr-session.js arNeedsOK). Starting
+    // passthrough for a moment makes Chrome ask; it ends at once.
+    async function showAllowAR() {
+      const need = castHere && !active && localStorage.getItem('xrvpNoAR') !== '1' && !localStorage.getItem('xrvpARAllowed')
+        && navigator.xr && await navigator.xr.isSessionSupported('immersive-ar').catch(() => false);
+      $('.allowar').style.display = need ? '' : 'none';
+    }
+    $('.allowar').addEventListener('click', async () => {
+      asking = true; say('Chrome asks once for this site: choose Allow.');
+      try {
+        const s = await navigator.xr.requestSession('immersive-ar');
+        localStorage.setItem('xrvpARAllowed', '1');
+        await s.end().catch(() => {});
+        asking = false; note('Passthrough allowed for this site.');
+        vlog('passthrough allowed for this site');
+      } catch (e) {
+        asking = false; msg.dataset.err = '1';
+        say('Chrome didn’t start passthrough. If you chose Block: click the icon left of the address, set Augmented reality to Allow, then press Allow passthrough. Otherwise turn on your headset first.');
+        vlog('passthrough not allowed:', e.name, e.message);
+      }
+      showAllowAR();
+    });
+    showAllowAR();
+    setInterval(showAllowAR, 5000);
     refresh();
 
     go.addEventListener('click', async () => {

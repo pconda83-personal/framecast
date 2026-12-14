@@ -41,6 +41,15 @@
     sampleLooks(video);
     vlog('Cast in VR clicked; mode', modeId, 'video', video.videoWidth + 'x' + video.videoHeight);
     if (!navigator.xr) throw new Error('WebXR is not available in this browser.');
+    // Cast here: the app must be open (buttons, controllers, likes) and the extension as new as the app's,
+    // else VR doesn't start (extension/background.js ready). No answer within 2 s: VR starts anyway.
+    if (window.__xrvpCastHere) {
+      const ready = await Promise.race([askApp('ready'), new Promise(r => setTimeout(() => r('ok'), 2000))]);
+      if (ready === 'noapp') throw Object.assign(expected('Open Framecast first, then press Cast in VR.'), { counted: true });
+      // null: the extension can't be reached from this page (it was reloaded since the page opened).
+      if (ready === null) throw Object.assign(expected('Reload this page, then press Cast in VR.'), { counted: true });
+      if (ready === 'oldextension') throw Object.assign(expected('Framecast was updated: open chrome://extensions, press ↻ on Framecast, reload this page, then press Cast in VR.'), { counted: true });
+    }
     // SteamVR just started, or the headset was asleep: Chrome says "no headset" for a few seconds.
     // Wait up to 4 s for it (Chrome only lets VR start within a few seconds of your click).
     if (!(await waitForHeadset(4000))) {
@@ -73,9 +82,13 @@
     let session = null;
     const seeNow = sessionStorage.getItem('xrvpSeeNow') === '1', roomNow = sessionStorage.getItem('xrvpRoomNow') === '1';
     sessionStorage.removeItem('xrvpSeeNow'); sessionStorage.removeItem('xrvpRoomNow');
-    const arOK = localStorage.getItem('xrvpNoAR') !== '1' && await navigator.xr.isSessionSupported('immersive-ar').catch(() => false);
+    const arSupported = localStorage.getItem('xrvpNoAR') !== '1' && await navigator.xr.isSessionSupported('immersive-ar').catch(() => false);
+    // Chrome asks once per site before passthrough too, on the computer screen. Inside VR you couldn't
+    // answer, so in your Computer Browser passthrough waits until the panel's Allow passthrough was used.
+    const arNeedsOK = arSupported && window.__xrvpCastHere && !localStorage.getItem('xrvpARAllowed');
+    const arOK = arSupported && !arNeedsOK;
     if (arOK && (seeNow || roomNow)) {
-      try { session = await navigator.xr.requestSession('immersive-ar'); } catch (e) { vlog('AR session refused:', e.message); }
+      try { session = await navigator.xr.requestSession('immersive-ar'); localStorage.setItem('xrvpARAllowed', '1'); } catch (e) { vlog('AR session refused:', e.message); }
     }
     // Chrome asks once per site before VR starts (Allow or Block), only in your Computer Browser: the
     // Framecast Browser allows VR by itself (app/browser.js). Say which to choose, so Block isn't
@@ -333,7 +346,8 @@
       else if (id === 'hide') { st.menu = null; st.sheet = null; return; }   // until the trigger opens it again
       else if (id === 'more' || id === 'leave' || id === 'formats') st.sheet = st.sheet === id ? null : id;   // open / close a sheet
       else if (id === 'stay') st.sheet = null;
-      else if (id === 'chrome') { session.end(); if (window.__xrvpApp) window.__xrvpApp('browser', { url: location.href, t: video.currentTime || 0 }); return; }   // the Framecast Browser, on this page
+      // The browser you cast from, on this page: the Framecast Browser, or (Cast here) this tab in your own Chrome.
+      else if (id === 'chrome') { session.end(); if (window.__xrvpApp) window.__xrvpApp(window.__xrvpCastHere ? 'backtotab' : 'browser', { url: location.href, t: video.currentTime || 0 }); return; }
       else if (id === 'apphome') { session.end(); if (window.__xrvpApp) window.__xrvpApp('home', 'fromvr'); return; }
       else if (id === 'rotate' || id === 'rotr' || id === 'rotl') {   // a quarter turn; rotl: the other way
         view.rot = (view.rot + (id === 'rotl' ? 3 : 1)) % 4; saveRot();
@@ -368,6 +382,7 @@
         view.see = !view.see;
         if (quiet) say(view.see ? 'Full passthrough: video hidden' : 'Video back');
       }
+      else if ((id === 'room' || id === 'see') && arNeedsOK) say('Passthrough: first press Allow passthrough on the panel, outside VR');
       else if ((id === 'room' || id === 'see') && quiet && !canSwitch) say("Passthrough isn't available on this headset");   // the bumpers
       // In plain VR: restart VR see-through, with Room or Passthrough on (pressing a VR button counts
       // as a click, so Chrome lets VR start again). The video carries on from where it is.
@@ -665,7 +680,7 @@
       if (!st.menu) st.sheet = null;
       if (st.menu && (st.menuDirty || now - st.lastMenuDraw > 500)) {
         const s = {
-          notice: ui.notice, paused: video.paused, modeLabel: mode.short, hover: st.hover, sphere: mode.kind === 'sphere', stereo: !!mode.stereo, zoom: view.zoom, depth: view.depth, yaw: view.yaw, rot: view.rot, kind: mode.kind, canSee: canSee || canSwitch, room: view.room, see: view.see,
+          notice: ui.notice, paused: video.paused, modeLabel: mode.short, hover: st.hover, sphere: mode.kind === 'sphere', stereo: !!mode.stereo, zoom: view.zoom, depth: view.depth, yaw: view.yaw, rot: view.rot, kind: mode.kind, canSee: canSee || canSwitch || arNeedsOK, room: view.room, see: view.see,
           subs: captions.on(), subsOff: !captions.available(),
           modeId: mode.id, saved: st.saved, flash: st.flash, title: pageTitle, rate: video.playbackRate, labels: labelsOn, screenMode, adult18, size: screen.width / 6.5,
           time: video.currentTime, duration: video.duration,

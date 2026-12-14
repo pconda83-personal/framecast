@@ -102,6 +102,15 @@ const EXT_PORT = CHANNEL.port;   // 47810; the Beta 47811
 // PROTOCOL. The extension asks /ping before casting and says which one needs an update.
 const PROTOCOL = 1;
 const VERSION = require('../package.json').version;
+// The extension that came with this app (its folder's copy): a Cast here player older than it is told
+// to reload it (extension/background.js ready).
+let extensionVersion;   // read once
+function bundledExtension() {
+  if (extensionVersion === undefined) {
+    try { extensionVersion = JSON.parse(fs.readFileSync(path.join(ROOT, 'extension', 'manifest.json'), 'utf8')).version; } catch { extensionVersion = null; }
+  }
+  return extensionVersion;
+}
 const ALLOWED_ORIGINS = new Set(require('./setup.js').allowedIds().map(id => 'chrome-extension://' + id));
 // Which of our extensions last talked to the app (normal or Web Store copy), so the app can open its
 // pages (back.html). Kept in DATA/extension.json so it survives a restart; the native helper
@@ -124,7 +133,8 @@ function extensionOrigin() {
 const CAST_HERE_ACTIONS = new Set(['controllermodel', 'font', 'settings', 'startsteamvr', 'hidedash',
   'vrstarting', 'vrstarted', 'vrcheck', 'vrended', 'log', 'framecast',
   'saved', 'fav', 'like', 'isadult', 'markadultvideo', 'home', 'bigscreen', 'problem', 'restartbrowser', 'vrstatus', 'stalechrome',   // the panel's switches; the extension fixes their page to the tab's own
-  'buttons', 'buttonpresses']);   // the Frame's X, Y, D-pad, ☰ and bumpers (app/buttons.js), read only while VR is on
+  'buttons', 'buttonpresses',   // the Frame's X, Y, D-pad, ☰ and bumpers (app/buttons.js), read only while VR is on
+  'backtotab']);   // Leave VR → Computer Browser: the desktop in the headset
 function listenForExtension(onOpen, onAction = async () => null) {
   const server = http.createServer((req, res) => {
     const origin = String(req.headers.origin || '');
@@ -135,7 +145,7 @@ function listenForExtension(onOpen, onAction = async () => null) {
     if (req.method === 'GET' && req.url === '/ping') {
       res.writeHead(200, { ...cors, 'Content-Type': 'application/json' });
       const latest = require('./updates').known();   // a newer app on GitHub: the card shows it
-      return res.end(JSON.stringify({ app: 'framecast', version: VERSION, protocol: PROTOCOL,
+      return res.end(JSON.stringify({ app: 'framecast', version: VERSION, protocol: PROTOCOL, extension: bundledExtension(),
         update: latest ? { version: latest.version, url: latest.url } : null }));
     }
     if (req.method === 'POST' && req.url === '/action') return castHereAction(req, res, cors, onAction);

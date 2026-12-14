@@ -139,6 +139,10 @@ function makeAppAction({ browser, exe, goHome, openPage, fromChrome = () => fals
       return 'ok';
     }
 
+    // Leave VR to your own Chrome (Cast here): the extension brought its tab to the front; the headset
+    // shows the desktop so you see it.
+    if (action === 'backtotab') { await openSteamVRDesktop(); return 'ok'; }
+
     // Favourites and likes (app/library.js), shared by the home page and the player.
     if (action === 'favs' || action === 'likes' || action === 'history' || action === 'mysites') return library.list(action);
     // Your own sites (App home → Sites → Add a site): add one, or take it off (on: false)

@@ -103,6 +103,17 @@ If SteamVR also asks to restart, restart it, then press Cast in VR.
 - Close other programs, games especially.
 - On YouTube, 8K (4320p) needs a fast PC. 4K (2160p) is usually smoother.
 
+### Passthrough says "first press Allow passthrough on the panel"
+In your Computer Browser, Chrome asks once per site before passthrough, on the computer screen,
+where you can't answer from inside the headset. Leave VR, press **Allow passthrough** on the
+Framecast panel, choose **Allow**, then press Cast in VR. If you chose Block: click the icon left of
+the address, set **Augmented reality** to Allow, then press Allow passthrough again.
+
+### Cast in VR says "Open Framecast first" or "Framecast was updated"
+In your Computer Browser, VR starts only when the Framecast app is open (the extra buttons, the
+controllers and Like need it) and its extension is as new as the app. After an update of a test
+copy: open `chrome://extensions`, press ↻ on Framecast, reload the page.
+
 ### The room flickers through (passthrough)
 - Your room shows when **Room** or **Passthrough** is on (in **More** in VR, or the bumpers). Turn
   them off there.

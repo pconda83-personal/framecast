@@ -113,3 +113,5 @@ Every Frame button except Steam reaches Framecast through the helper, so these w
 - **Menu ☰** (right): show / hide the menu; hold: the Leave VR menu (same as B).
 - **View ⧉** (left): the labels on the controllers, on / off (also in More). *Changed 2026-12-05: ⧉ is SteamVR's (it ended VR even when bound to Framecast); labels only in More.*
 - **Bumpers:** *since 2026-12-05:* left: full passthrough (the video hidden); right: background passthrough (your room behind the video).
+  *Since 2026-12-14,* in your Computer Browser, only after **Allow passthrough** on the panel (Chrome asks once per site, on the computer screen).
+- **Leave VR → Computer Browser** (*2026-12-14*): when you cast from your own Chrome, the tile brings back that tab (it said Framecast Browser and did nothing).

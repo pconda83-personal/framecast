@@ -77,7 +77,8 @@ test('a second launch hands its link to the running app, and the ports check who
     // /ping says it's Framecast, which message version it speaks (the extension compares it) and
     // whether a newer app is out (none known in this test)
     const ping = await get(EXT_PORT, '/ping', 'chrome-extension://' + extensionId());
-    assert.deepEqual({ ...JSON.parse(ping.body), version: 'x' }, { app: 'framecast', version: 'x', protocol: PROTOCOL, update: null });
+    assert.deepEqual({ ...JSON.parse(ping.body), version: 'x' }, { app: 'framecast', version: 'x', protocol: PROTOCOL, update: null,
+      extension: require('../extension/manifest.json').version });   // the extension that came with the app (Cast here checks it)
     // That request had no version (an older extension): the log says to update the older one
     assert.match(logText(), /extension and app versions differ: extension old/);
     // The extension that talked is remembered, also on disk (for after a restart)
@@ -138,7 +139,7 @@ test('Cast here: the app answers its short list only (controller models and the 
     assert.equal((await askAction({ action, arg: {} }, onAction)).code, 403, action + ' is refused');
   }
   assert.equal((await askAction({ action: 'framecast', arg: { url: 'https://a.com/v', t: 3 } }, onAction)).code, 200, 'the video can go to the Framecast Browser');
-  for (const action of ['buttons', 'buttonpresses'])   // the Frame's extra buttons, in VR
+  for (const action of ['buttons', 'buttonpresses', 'backtotab'])   // the Frame's extra buttons; Leave VR → Computer Browser
     assert.equal((await askAction({ action, arg: 'on' }, onAction)).code, 200, action + ' is answered');
-  assert.deepEqual(asked, ['controllermodel', 'settings', 'framecast', 'buttons', 'buttonpresses'], 'refused actions never reach the app');
+  assert.deepEqual(asked, ['controllermodel', 'settings', 'framecast', 'buttons', 'buttonpresses', 'backtotab'], 'refused actions never reach the app');
 });
