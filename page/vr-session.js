@@ -79,6 +79,9 @@
     // player, and in the headset test (2026-12-05) it showed through while SteamVR switched over: the
     // room and the video took turns for the first second. So every video starts in plain VR (no Room
     // remembered); AR only when you just pressed Room / Passthrough in plain VR (VR restarts in AR, below).
+    // In your Computer Browser, once passthrough is allowed on the site, VR starts see-through with
+    // the room hidden: that restart took 10 s there, with the SteamVR menu in between (headset test,
+    // 2026-12-14), so the bumpers now switch at once instead.
     let session = null;
     const seeNow = sessionStorage.getItem('xrvpSeeNow') === '1', roomNow = sessionStorage.getItem('xrvpRoomNow') === '1';
     sessionStorage.removeItem('xrvpSeeNow'); sessionStorage.removeItem('xrvpRoomNow');
@@ -87,8 +90,12 @@
     // answer, so in your Computer Browser passthrough waits until the panel's Allow passthrough was used.
     const arNeedsOK = arSupported && window.__xrvpCastHere && !localStorage.getItem('xrvpARAllowed');
     const arOK = arSupported && !arNeedsOK;
-    if (arOK && (seeNow || roomNow)) {
-      try { session = await navigator.xr.requestSession('immersive-ar'); localStorage.setItem('xrvpARAllowed', '1'); } catch (e) { vlog('AR session refused:', e.message); }
+    if (arOK && (seeNow || roomNow || window.__xrvpCastHere)) {
+      try { session = await navigator.xr.requestSession('immersive-ar'); localStorage.setItem('xrvpARAllowed', '1'); } catch (e) {
+        vlog('AR session refused:', e.message);
+        // Blocked since? Forget it, so the panel offers Allow passthrough again and VR starts plain.
+        if (window.__xrvpCastHere) localStorage.removeItem('xrvpARAllowed');
+      }
     }
     // Chrome asks once per site before VR starts (Allow or Block), only in your Computer Browser: the
     // Framecast Browser allows VR by itself (app/browser.js). Say which to choose, so Block isn't
@@ -374,6 +381,8 @@
         say({ normal: 'Screen: normal', lying: 'Lying down: the screen follows when you settle', locked: 'Locked: the screen moves with your head' }[screenMode]);
       }
       else if (id === 'labels') { labelsOn = !labelsOn; localStorage.setItem('xrvpLabels', labelsOn ? '1' : '0'); say(labelsOn ? 'Labels on' : 'Labels off'); }
+      // A 360° video fills the whole view: no space around it for your room to show in.
+      else if (id === 'room' && mode.fov === 360 && !view.room) say('Background passthrough: not with 360° video, it fills the view');
       else if (id === 'room' && canSee) {   // background passthrough: your room behind the video (right bumper, or Room in More)
         view.room = !view.room;
         if (quiet) say(view.room ? 'Background passthrough on' : 'Background passthrough off');
@@ -680,7 +689,7 @@
       if (!st.menu) st.sheet = null;
       if (st.menu && (st.menuDirty || now - st.lastMenuDraw > 500)) {
         const s = {
-          notice: ui.notice, paused: video.paused, modeLabel: mode.short, hover: st.hover, sphere: mode.kind === 'sphere', stereo: !!mode.stereo, zoom: view.zoom, depth: view.depth, yaw: view.yaw, rot: view.rot, kind: mode.kind, canSee: canSee || canSwitch || arNeedsOK, room: view.room, see: view.see,
+          notice: ui.notice, paused: video.paused, modeLabel: mode.short, hover: st.hover, sphere: mode.kind === 'sphere', stereo: !!mode.stereo, zoom: view.zoom, depth: view.depth, yaw: view.yaw, rot: view.rot, kind: mode.kind, canSee: canSee || canSwitch || arNeedsOK, fills: mode.fov === 360, room: view.room, see: view.see,
           subs: captions.on(), subsOff: !captions.available(),
           modeId: mode.id, saved: st.saved, flash: st.flash, title: pageTitle, rate: video.playbackRate, labels: labelsOn, screenMode, adult18, size: screen.width / 6.5,
           time: video.currentTime, duration: video.duration,

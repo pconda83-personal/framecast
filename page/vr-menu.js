@@ -208,7 +208,7 @@
       stepper('small', 'big', 'Size', sizeText, cx(0), 90, COL),
       stepper('dless', 'dmore', 'Depth', s => String(Math.round((s.depth || 0) / 0.004)), cx(0), 210, COL, s => !s.stereo),
       row('rotate', 'Rotate 90°', s => (s.rot ? `${s.rot * 90}°` : ''), cx(0), 330, COL, { icon: 'rotate' }),
-      row('room', 'Room', s => onOff(s.room), cx(1), 90, COL, { on: s => s.room, off: s => !s.canSee }),
+      row('room', 'Room', s => onOff(s.room), cx(1), 90, COL, { on: s => s.room, off: s => !s.canSee || s.fills }),
       row('see', 'Passthrough', s => onOff(s.see), cx(1), 210, COL, { on: s => s.see, off: s => !s.canSee }),
       row('screenmode', 'Screen', s => SCREEN_LABELS[s.screenMode], cx(1), 330, COL,
         { on: s => s.screenMode !== 'normal', icon: s => ({ normal: 'chrome', lying: 'lying', locked: 'locked' })[s.screenMode] }),

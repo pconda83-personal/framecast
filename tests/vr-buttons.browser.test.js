@@ -66,7 +66,11 @@ function fakeXR() {
   WebGL2RenderingContext.prototype.makeXRCompatible = async () => {};
   window.__sessions = [];   // the kind of each session asked for, in order
   Object.defineProperty(navigator, 'xr', { value: { isSessionSupported: async () => true,
-    requestSession: async mode => { window.__sessions.push(mode); return (window.__session = new Session(mode)); } } });
+    requestSession: async mode => {
+      window.__sessions.push(mode);
+      if (mode === 'immersive-ar' && window.__refuseAR) throw new Error('passthrough blocked');   // Block chosen for passthrough
+      return (window.__session = new Session(mode));
+    } } });
   window.__xrvpNoPanel = true;
   window.__calls = []; window.__logs = []; window.__presses = [];
   window.__xrvpLog = m => window.__logs.push(m);
@@ -587,10 +591,42 @@ test('Cast here: passthrough waits for Allow passthrough on the panel (Chrome wo
   assert.equal((await calls(page, 'backtotab')).length, 1, 'back to this tab in your own Chrome');
   assert.equal((await calls(page, 'browser')).length, 0, 'not the Framecast Browser');
   await page.close();
-  const page2 = await startVR({ castHere: true, room: false, arAllowed: true });
-  await page2.evaluate(() => window.__xrvp.onButton('passthrough', true)); await settle(1500);
-  assert.equal(await page2.evaluate(() => window.__sessions.join()), 'immersive-vr,immersive-ar', 'allowed: VR restarts see-through');
-  await page2.close();
+});
+
+test('Cast here, passthrough allowed: VR starts see-through with the room hidden, so the bumpers switch at once; blocked since: plain VR, Allow passthrough again', { skip }, async () => {
+  const page = await startVR({ castHere: true, room: false, arAllowed: true });
+  assert.equal(await page.evaluate(() => window.__sessions.join()), 'immersive-ar', 'see-through from the start');
+  let s = await peek(page);
+  assert.ok(!s.room && !s.see, 'the room hidden at the start');
+  await page.evaluate(() => window.__xrvp.onButton('passthrough', true)); await settle(300);
+  s = await peek(page);
+  assert.ok(s.room, 'right bumper: background passthrough on at once');
+  await page.evaluate(() => window.__xrvp.onButton('fullpassthrough', true)); await settle(300);
+  assert.ok((await peek(page)).see, 'left bumper: full passthrough on at once');
+  assert.equal(await page.evaluate(() => window.__sessions.join()), 'immersive-ar', 'no restart');
+  await page.evaluate(() => window.__session.end()); await settle(100);
+  // Passthrough blocked in Chrome since it was allowed: plain VR starts, and the panel offers Allow passthrough again.
+  await page.evaluate(() => {
+    window.__refuseAR = true; window.__sessions.length = 0;
+    window.__xrvp.enterVR(document.querySelector('video'), 'flat');   // resolves only when VR ends
+  });
+  await page.waitForFunction(() => window.__sessions.length === 2, { timeout: 5000 });
+  const next = await page.evaluate(() => ({ sessions: window.__sessions.join(), allowed: localStorage.getItem('xrvpARAllowed') }));
+  assert.deepEqual(next, { sessions: 'immersive-ar,immersive-vr', allowed: null });
+  await page.close();
+});
+
+test('360° video: background passthrough stays off (the video fills the view); full passthrough still works', { skip }, async () => {
+  const page = await startVR({ mode: '360mono', room: false });
+  await page.evaluate(() => window.__xrvp.onButton('passthrough', true)); await settle(100);
+  let s = await peek(page);
+  assert.ok(!s.room, 'right bumper: not on');
+  assert.equal(await page.evaluate(() => window.__sessions.join()), 'immersive-vr', 'VR not restarted for it');
+  assert.equal(s.flash, 'Background passthrough: not with 360° video, it fills the view');
+  await page.evaluate(() => window.__xrvp.onButton('fullpassthrough', true)); await settle(100);
+  s = await peek(page);
+  assert.ok(s.see, 'left bumper: full passthrough on');
+  await page.close();
 });
 
 test('Cast here, before VR: the app closed or an old extension stops VR, saying what to do', { skip }, async () => {
