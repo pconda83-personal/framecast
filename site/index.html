@@ -207,6 +207,16 @@ footer a { color: var(--t2); text-decoration: none; }
 #getit { position: fixed; right: 24px; bottom: 24px; z-index: 20; transform: translateY(120px); transition: transform .4s cubic-bezier(.2,.7,.2,1); }
 #getit.show { transform: none; }
 
+/* two ways to watch: with your PC (free, out now), or on the headset alone (planned, paid) */
+.ways { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-top: 50px; }
+.way { padding: 34px; display: flex; flex-direction: column; align-items: flex-start; }
+.way h3 { font-size: 28px; margin: 16px 0 10px; }
+.way .list { margin: 22px 0 30px; }
+.way .btn { margin-top: auto; }
+.way .state { padding: 5px 13px; border-radius: 99px; font-size: 13px; font-weight: 700; background: rgba(48,209,88,.18); color: #30D158; }
+.way .state.soon { background: rgba(168,85,247,.22); color: #D8B4FE; }
+.way .list.soon li::before { content: '○'; background: rgba(168,85,247,.22); color: #D8B4FE; }
+
 /* contact */
 .contact { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; margin-top: 50px; text-align: left; }
 .contact a { text-decoration: none; padding: 26px; display: block; transition: transform .3s, border-color .3s; }
@@ -223,7 +233,8 @@ footer a { color: var(--t2); text-decoration: none; }
   .story .sticky { position: relative; top: 0; height: 340px; }
   .step { min-height: auto; padding: 30px 0; opacity: 1; }
   .formats { grid-template-columns: repeat(2, 1fr); }
-  .features, .contact { grid-template-columns: 1fr; }
+  .features, .contact, .ways { grid-template-columns: 1fr; }
+  .way { padding: 26px; }
   .keys { grid-template-columns: repeat(2, 1fr); }
   #getit { left: 20px; right: 20px; justify-content: center; }
   section { padding: 80px 0; }
@@ -264,7 +275,7 @@ footer a { color: var(--t2); text-decoration: none; }
 <header class="bar">
   <div class="wrap">
     <a class="brand" href="#top"><img src="logo.svg" alt="">Framecast</a>
-    <nav class="links"><a href="#features">Features</a><a href="#how">How it works</a><a href="#headset">In the headset</a><a href="#faq">Questions</a><a href="#contact">Contact</a></nav>
+    <nav class="links"><a href="#features">Features</a><a href="#how">How it works</a><a href="#go">No PC?</a><a href="#headset">In the headset</a><a href="#faq">Questions</a><a href="#contact">Contact</a></nav>
     <a class="btn small" href="https://github.com/pconda83-personal/framecast/releases/latest">Download</a>
   </div>
   <div id="progress"></div>
@@ -337,6 +348,37 @@ footer a { color: var(--t2); text-decoration: none; }
       <div class="shot"><img src="img/extension-card.png" alt="The Framecast button's card in Chrome: Opening in your headset as 180° 3D, with Change format and Cast in 4" loading="lazy"></div>
       <figcaption>Step 2, for real: the card that opens when you click the Framecast button in Chrome.</figcaption>
     </figure>
+  </div>
+</section>
+
+<!-- two ways to watch. Framecast Go isn't built yet: no price, date or store link here until it is -->
+<section id="go">
+  <div class="wrap">
+    <div class="center"><p class="eyebrow reveal">Two ways to watch</p><h2 class="reveal d1">With your PC.<br><span class="grad">Or without one.</span></h2></div>
+    <div class="ways">
+      <div class="glass way reveal">
+        <span class="state">Available now · free</span>
+        <h3>Framecast</h3>
+        <p class="muted">Your PC plays the video and sends it to your headset. Best if you already watch in Chrome.</p>
+        <ul class="list">
+          <li>Click once in Chrome to watch in VR</li>
+          <li>Needs a Windows PC with SteamVR</li>
+          <li>Free and open source, and staying that way</li>
+        </ul>
+        <a class="btn" href="https://github.com/pconda83-personal/framecast/releases/latest">Download Framecast</a>
+      </div>
+      <div class="glass way reveal d1">
+        <span class="state soon">Planned · paid app</span>
+        <h3>Framecast Go</h3>
+        <p class="muted">A separate app that would run on the Steam Frame by itself. It isn't ready to download yet.</p>
+        <ul class="list soon">
+          <li>Open Framecast's home page in the headset</li>
+          <li>Enter a website and play its VR videos</li>
+          <li>No computer needed; planned for Steam</li>
+        </ul>
+        <a class="btn ghost" href="https://github.com/pconda83-personal/framecast/discussions/new?category=ideas&amp;title=Framecast%20Go%3A%20I%27d%20use%20this">Tell us if you'd use it</a>
+      </div>
+    </div>
   </div>
 </section>
 
@@ -484,7 +526,7 @@ footer a { color: var(--t2); text-decoration: none; }
       <p class="eyebrow reveal">Private by design</p>
       <h2 class="reveal d1">What you watch stays on your PC.</h2>
       <ul class="list reveal d2">
-        <li>No account, no sign-in, nothing to sell.</li>
+        <li>No account and no sign-in.</li>
         <li>The button only reads the tab you click it on, and only when you click.</li>
         <li>Your history, favourites and settings live on your PC.</li>
         <li>Likes are anonymous. Usage counts are anonymous too, and you can turn them off.</li>
@@ -502,7 +544,7 @@ footer a { color: var(--t2); text-decoration: none; }
     <p class="eyebrow reveal">Free and open source</p>
     <h2 class="reveal d1">A personal project,<br>built with AI.</h2>
     <p class="lead reveal d2">Framecast started as a personal project: watching web videos properly on a Steam Frame. It was vibe coded, written together with an AI coding assistant, and every update is tried in a real headset before it ships. It's free.</p>
-    <p class="lead reveal d2" style="margin-top:14px">You never have to pay. If you'd like more features sooner, a sponsorship is appreciated and goes into building them.</p>
+    <p class="lead reveal d2" style="margin-top:14px">You never have to pay for the PC app. If you'd like more features sooner, a sponsorship is appreciated and goes into building them.</p>
     <div class="reveal d3" style="display:flex;gap:14px;justify-content:center;flex-wrap:wrap;margin-top:32px">
       <a class="btn ghost" href="https://github.com/pconda83-personal/framecast">All open source on GitHub</a>
       <a class="btn ghost" href="https://github.com/sponsors/pconda83-personal">♥ Sponsor new features</a>
@@ -516,11 +558,12 @@ footer a { color: var(--t2); text-decoration: none; }
     <div class="center"><p class="eyebrow reveal">Questions</p><h2 class="reveal d1">Good to know</h2></div>
     <div class="reveal d2" style="margin-top:40px">
       <details><summary>What do I need?</summary><p>A Steam Frame, a Windows 10 or 11 PC with SteamVR, and Google Chrome or Microsoft Edge. Framecast is two parts: the free app for your PC and a button for Chrome.</p></details>
+      <details><summary>Can I use it without a PC?</summary><p>Not yet. Framecast needs a Windows PC today. A separate paid app, Framecast Go, is planned to run on the Steam Frame by itself. There's no release date or price yet.</p></details>
       <details><summary>How do I install it?</summary><p>Download it, unzip it anywhere and open Framecast.exe once: it sets itself up for your Windows account, no installer or admin password. Then add the Chrome button. Windows may warn about a new app the first time: choose More info, then Run anyway.</p></details>
       <details><summary>Does it work with other headsets?</summary><p>No. Framecast is built around the Steam Frame's controllers and passthrough; other headsets have about half as many controls, so many of its features wouldn't work.</p></details>
       <details><summary>Which sites work?</summary><p>Most sites with a normal video player, including YouTube and VR video sites. If a site needs you to sign in or prove you're not a robot, Framecast sends you back to your own Chrome to do that first.</p></details>
       <details><summary>Does it download videos?</summary><p>No. Framecast opens the site's own page in its own window and shows it in VR. It doesn't host, copy or download anything.</p></details>
-      <details><summary>Is it really free?</summary><p>Yes, with no ads and no account. You can sponsor it on GitHub if you'd like to support it.</p></details>
+      <details><summary>Is it really free?</summary><p>Yes. Framecast for your PC is free, with no ads and no account, and will stay free. Framecast Go, the planned app for the headset alone, will be a separate paid app. You can sponsor Framecast on GitHub if you'd like to support it.</p></details>
       <details><summary>What's the Beta?</summary><p>A preview of the next version for people who like trying new things first and saying what they think. It installs beside the normal app with its own history and settings.</p></details>
     </div>
   </div>
