@@ -121,7 +121,7 @@ Found something wrong or badly done? Please say so: [CONTRIBUTING.md](CONTRIBUTI
 
 ## Support Framecast
 
-Framecast is a personal project, vibe coded with an AI coding assistant and tested in a real headset. It's free to download. If you'd like more features sooner, a sponsorship on [GitHub Sponsors](https://github.com/sponsors/pconda83-personal) (or **♥ Donate now** on the app's About & donate page) is appreciated and goes into building them.
+Framecast is a personal project, vibe coded with an AI coding assistant and tested in a real headset. It's free, and so is Framecast Go. If you'd like more features sooner, a sponsorship on [GitHub Sponsors](https://github.com/sponsors/pconda83-personal) (or **♥ Donate now** on the app's About & donate page) is appreciated and goes into building them.
 
 ## License
 
