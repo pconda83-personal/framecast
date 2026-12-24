@@ -55,6 +55,10 @@ When something goes wrong, the app keeps a short record of the error on your PC 
 
 Nothing is sent automatically. If you click **Report it** or **Report a problem**, the app opens a GitHub issue form in your own Chrome with that record filled in. You can read and change all of it, and it is only sent if you press Submit on GitHub, under your GitHub account and GitHub's privacy policy. A submitted issue is public.
 
+### Emailing support
+
+If you email <support@framecastvr.com>, Cloudflare forwards your message to our Gmail inbox, and we use it only to answer you and fix the problem. An AI assistant (Claude, made by Anthropic) may help us read and sort these emails. We may add the problem or idea to our public list on GitHub, in our own words, without your name, email address or any private site.
+
 The websites you open in the app see your visit as they would in any browser, under their own privacy policies.
 
 ## Sharing and selling
