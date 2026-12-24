@@ -38,6 +38,7 @@ document.getElementById('startapp').addEventListener('click', async () => {
   b.textContent = 'Starting…';
   try { await chrome.runtime.sendNativeMessage(CHANNEL.host, {}); } catch { b.textContent = 'Start Framecast'; }
 });
+if (CHANNEL.name.includes('Beta')) document.querySelector('#getapp a').href = 'https://framecastvr.com/#beta';
 checkApp();
 
 // Step 3: Framecast on all sites, so Chrome doesn't ask on each new one (background.js castHere asks

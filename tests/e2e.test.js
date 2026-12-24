@@ -26,8 +26,8 @@ const { findBrowser } = require('../app/paths');
 // XRVP_E2E_ROOT: a built app folder (dist/Framecast Beta), to test exactly what people get (scripts/verify.js).
 const ROOT = path.resolve(process.env.XRVP_E2E_ROOT || path.join(__dirname, '..'));
 // The built Alpha uses names of its own inside pages (scripts/alpha.js); this test then looks for those.
-const ALPHA = fs.existsSync(path.join(ROOT, 'channel.json')) && JSON.parse(fs.readFileSync(path.join(ROOT, 'channel.json'), 'utf8')).channel === 'alpha';
-const own = code => (ALPHA ? require('../scripts/alpha').ownNames(String(code)) : String(code));
+const BETA = fs.existsSync(path.join(ROOT, 'channel.json')) && JSON.parse(fs.readFileSync(path.join(ROOT, 'channel.json'), 'utf8')).channel === 'beta';
+const own = code => (BETA ? require('../scripts/beta-extension').ownNames(String(code)) : String(code));
 // How long a step may take: GitHub's Windows machines are much slower than a PC, especially the first time.
 const SLOW = 45000;
 const PORT = +process.env.XRVP_E2E_PORT || 47899;   // the test's own port (normally 47810: app/channel.js, extension/channel.js)

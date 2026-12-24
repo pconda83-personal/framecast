@@ -48,7 +48,7 @@ function counted(format, now = Date.now()) {
 
 // Sends today's note if it hasn't gone yet; on success the counts start again from zero.
 async function sendDaily({ now = day(), post = fetch } = {}) {
-  if (!library.settings().usage || CHANNEL.id === 'alpha') return 'off';   // the counter knows only the normal app and the Beta
+  if (!library.settings().usage) return 'off';
   const u = load();
   if (u.sent === now) return 'already sent';
   try {

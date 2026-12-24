@@ -1,7 +1,5 @@
 # Releases (docs/RELEASING.md). Started by pushing a version tag on a commit that is on main:
 #
-#   v1.2.0-alpha.1 The newest changes. Checks and tests run, then only the Alpha app is built and published as a
-#                  GitHub pre-release.
 #   v1.2.0-beta.1  Staging. Checks and tests run, then the Beta (side by side with the normal app) AND the
 #                  normal app's files are built from this commit, once, and published as a GitHub
 #                  pre-release. Testers use the Beta; the normal app's files wait there, untouched.
@@ -39,8 +37,8 @@ jobs:
 
       - name: Check the tag
         run: |
-          if [[ ! "$TAG" =~ ^v([0-9]+\.[0-9]+\.[0-9]+)(-(alpha|beta)\.([0-9]+))?$ ]]; then
-            echo "::error::Tags look like v1.2.0-alpha.1 (Alpha), v1.2.0-beta.1 (Beta) or v1.2.0 (release); got $TAG"; exit 1
+          if [[ ! "$TAG" =~ ^v([0-9]+\.[0-9]+\.[0-9]+)(-(beta)\.([0-9]+))?$ ]]; then
+            echo "::error::Tags look like v1.2.0-beta.1 (Beta) or v1.2.0 (release); got $TAG"; exit 1
           fi
           git merge-base --is-ancestor "$GITHUB_SHA" origin/main || { echo "::error::$TAG is not on main. Release only from main."; exit 1; }
           echo "VERSION=${TAG#v}" >> "$GITHUB_ENV"
@@ -88,20 +86,6 @@ jobs:
           Then tag the same commit \`v$BASE\`: the \`Framecast-$BASE-…\` files below become the release as they are.
           EOF
           gh release create "$TAG" dist/*.zip --prerelease --title "Framecast Beta $VERSION" --notes-file notes.md --verify-tag
-
-      # ---------- Alpha: the newest changes, only the Alpha app ----------
-      - name: Build and publish the Alpha
-        if: env.KIND == 'alpha'
-        run: |
-          npm run build -- --channel alpha --version "$VERSION"
-          cat > notes.md <<EOF
-          **Framecast Alpha $VERSION**: the newest changes, before they reach the Beta. Expect rough edges.
-          Built from $(git rev-parse --short HEAD). For something steadier, use the newest **Framecast Beta**.
-
-          Download \`Framecast-Alpha-$VERSION-windows.zip\`, unzip it and open **Framecast Alpha.exe**. It installs next to
-          the Beta with its own name, settings and purple Chrome button (in the ZIP's \`extension\` folder).
-          EOF
-          gh release create "$TAG" dist/*.zip --prerelease --title "Framecast Alpha $VERSION" --notes-file notes.md --verify-tag
 
       # ---------- Production: promote the files the beta tested ----------
       - name: Find the beta of this commit

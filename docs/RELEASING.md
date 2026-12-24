@@ -14,7 +14,6 @@ flowchart LR
 | Channel | Who uses it | Where it comes from | What makes it move on |
 |---|---|---|---|
 | **Dev** | You, while changing code | `npm start` in your copy; extension loaded unpacked | `npm test` and `npm run lint` pass; a pull request |
-| **Alpha** | The owner, and anyone who wants the newest changes first | Tag `v1.2.0-alpha.1` → GitHub **pre-release** with only the Alpha app | It works in the headset: the same code becomes the next Beta |
 | **Integ** | Reviewers | GitHub **Checks** (`.github/workflows/ci.yml`) on every pull request and push to `main`; ZIPs under the run's Artifacts | All checks green, pull request merged into `main` |
 | **Staging (Beta)** | You and a few testers | Tag `v1.2.0-beta.1` → GitHub **pre-release** (`.github/workflows/release.yml`) | The [headset checklist](HEADSET-CHECKLIST.md) passes on the Beta |
 | **Production** | Everyone | Tag `v1.2.0` on the **same commit** → the **latest** GitHub release | — |
@@ -27,15 +26,15 @@ flowchart LR
    testers tried is what everyone gets.
 3. **Versions follow [semver](https://semver.org):** `MAJOR.MINOR.PATCH`. Fixes raise PATCH (1.2.1), new
    features MINOR (1.3.0), changes that break something people rely on MAJOR (2.0.0). Betas add `-beta.N`.
-   The version lives in `package.json`; the tags must match it.
+   The version lives in `package.json`; the tags must match it. (1.2.0 is being promoted from beta.3, so the code after it is 1.3.0.)
 4. **A Beta is polished, and rare.** Everyday builds are integ: try them from the Checks run's Artifacts or a
    build on your PC, never as a Beta. Tag a Beta only when the owner says a set of changes is ready for
    testers: it may still have a few known bugs, but nothing half-done. Expect one to three Betas a version
    (`v1.2.0-beta.1`, then `beta.2` only for fixes found in testing), and the number starts again at 1 for
    each new version. (Until 1.1.0 a Beta was tagged for almost every change: 43 of them.)
 
-5. **One Alpha, one Beta.** Every change goes into the Alpha first. When it works in the headset, that same code
-   becomes the next Beta. There is one copy of each on the owner's PC, and one of each on the website.
+5. **Two apps: Framecast and Framecast Beta** (the owner, 2026-12-24; the Alpha is gone). The Beta has the latest changes. When a Beta has proven
+   itself in the headset, its own waiting files become Framecast, the most stable one. The next Beta then gets the next version number.
 
 ## The Beta next to the normal app
 
@@ -52,9 +51,8 @@ Testers keep their normal app and add the Beta. Each build has a `channel.json` 
 | Extension | Framecast – VR Video Player | Framecast (Beta), its own ID |
 | Home page | | orange **BETA** mark |
 
-The Alpha has its own set in the same way (`Framecast-Alpha`, port 47812, purple button). Its extension also uses
-its own names inside pages (`scripts/alpha.js`), so the Alpha and Beta buttons can both be on in one Chrome. It
-offers newer Alphas only, and sends no usage counts.
+The Beta's extension also uses its own names inside pages and a purple button (`scripts/beta-extension.js`), so both buttons can be on in one
+Chrome. (Betas up to 1.2.0-beta.4 don't: keep only one of the two buttons on until the next Beta.)
 
 Uninstalling one leaves the other alone. A copy run from source (no `channel.json`) is the normal app.
 
@@ -83,8 +81,8 @@ Uninstalling one leaves the other alone. A copy run from source (no `channel.jso
 6. Testers install the Beta and go through the [headset checklist](HEADSET-CHECKLIST.md). Found a problem?
    Fix it on `main` and tag `v1.2.0-beta.2` (a new commit needs a new beta).
 
-**Website downloads.** After an Alpha or a Beta appears under Releases, put its version in the matching download link in
-`site/index.html` (`#alpha`, `#beta`) and merge that to `main`. Not before: until the release is there, the link fails.
+**Website downloads.** After Framecast or a Beta appears under Releases, put its version in the matching download link in
+`site/index.html` (`#stable`, `#beta`) and merge that to `main`. Not before: until the release is there, the link fails.
 
 **Production**
 

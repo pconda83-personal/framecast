@@ -1,4 +1,4 @@
-// Which version of the app this copy is: the normal app ("production") or the Beta ("staging", for testers).
+// Which version of the app this copy is: Framecast ("production", the most stable) or Framecast Beta (the latest changes).
 // Each build has a channel.json in the app folder saying which (scripts/build-release.js writes it); a copy
 // run from source has none and is the normal app. Everything that would clash if both were on one PC
 // comes from here, so the Beta and the normal app can be installed side by side:
@@ -13,15 +13,6 @@ const path = require('path');
 // those names is moved over on the first start (app/migrate.js), and the old helper and link keep
 // working for a few versions so an old extension can still start the new app (docs/RENAME.md).
 const CHANNELS = {
-  // The Alpha: the newest changes, for people who like trying them first. A pre-release on GitHub, never in the
-  // store. What works here becomes the next Beta (docs/RELEASING.md).
-  alpha: {
-    id: 'alpha', name: 'Framecast Alpha', data: 'Framecast-Alpha', port: 47812,
-    host: 'com.framecast.launcher.alpha', scheme: 'framecast-alpha', appsKey: 'Framecast-Alpha',
-    old: { name: 'XR Video Player Alpha', data: 'XRVideoPlayer-Alpha', host: 'com.xrvideoplayer.launcher.alpha', scheme: 'xrplayer-alpha', appsKey: 'XRVideoPlayer-Alpha' },   // never existed: only so every channel has the same fields
-    storeIds: [],
-    extensionKey: 'MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAjl4ySvk4w/ym6pU60sN61VvbsEMqD67D6QzD9Z8EOS7wlj6XP0qVrZqh/UmfP8by+CthaQrPKX7LyAggUZi7tD1ew7Ow0/xNh9oB6aPkbU+xZDZ4AUU4XPDyoza2GJ/fh065iKXsCVCNQLPTFZWmjSACSfUtCvj+DL2kQU/NRtN3aetBQ3jak48VG8yPgU8Kp1PbyDpSzWJCv0q7UQnNM64M793UMJQcStid2k8AoIAlJnIhBgyF0+6VYylQG/J3s7g5FFjzCwY1Q6toqUXnU6UnhM9yYMXr+Yg/cfaFOEv/bWKFyNQMCf2IYMPOSrwtBz8ogKlKCO83SEOFRhDI2QIDAQAB',   // its ID: kcibhlamgeeegdbjpeilmffdcchkdbln
-  },
   production: {
     id: 'production', name: 'Framecast', data: 'Framecast', port: 47810,
     host: 'com.framecast.launcher', scheme: 'framecast', appsKey: 'Framecast',

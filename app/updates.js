@@ -1,6 +1,5 @@
 // "Update available": the app asks GitHub Releases whether there is a newer version for this
-// channel (docs/RELEASING.md). The normal app looks at normal releases; the Beta also at newer Betas; the Alpha
-// at newer Alphas only.
+// channel (docs/RELEASING.md). The normal app looks at normal releases; the Beta also at newer Betas.
 // It asks when the app starts (app/browser.js) and when the home page opens. App home shows the notice,
 // and so does the extension's card (it reads the last answer through /ping: known()).
 // It only shows a notice with a Download link (the release page, in your own Chrome): nothing is
@@ -17,22 +16,22 @@ const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'))
 const REPO = String(pkg.homepage || '').replace(/\/$/, '');                 // https://github.com/<owner>/<repo>
 const API = REPO.replace('https://github.com/', 'https://api.github.com/repos/') + '/releases?per_page=30';
 
-// Versions: 1.2.0, 1.2.0-beta.3 (a Beta comes before its release) or 1.2.0-alpha.3 (before the Betas). null if it isn't one.
+// Versions: 1.2.0, 1.2.0-beta.3 (a Beta comes before its release). null if it isn't one.
 function parse(v) {
-  const m = /^v?(\d+)\.(\d+)\.(\d+)(?:-(alpha|beta)\.(\d+))?$/.exec(String(v || '').trim());
+  const m = /^v?(\d+)\.(\d+)\.(\d+)(?:-(beta)\.(\d+))?$/.exec(String(v || '').trim());
   return m ? { nums: [+m[1], +m[2], +m[3]], stage: m[4] || 'production', n: +(m[5] || 0) } : null;
 }
 function newer(a, b) {   // is version a newer than b?
   const x = parse(a), y = parse(b);
   if (!x || !y) return false;
   for (let i = 0; i < 3; i++) if (x.nums[i] !== y.nums[i]) return x.nums[i] > y.nums[i];
-  const order = ['alpha', 'beta', 'production'];   // 1.2.0 is newer than 1.2.0-beta.5
+  const order = ['beta', 'production'];   // 1.2.0 is newer than 1.2.0-beta.5
   return x.stage === y.stage ? x.n > y.n : order.indexOf(x.stage) > order.indexOf(y.stage);
 }
 
 // From GitHub's list of releases: the newest one this channel should offer, or null.
-// The normal app: published normal releases only. The Beta: Betas and normal releases. The Alpha: Alphas.
-const OFFERS = { production: ['production'], beta: ['beta', 'production'], alpha: ['alpha'] };
+// The normal app: published normal releases only. The Beta: Betas and normal releases.
+const OFFERS = { production: ['production'], beta: ['beta', 'production'] };
 function pick(releases, channelId, current) {
   let best = null;
   for (const r of releases || []) {

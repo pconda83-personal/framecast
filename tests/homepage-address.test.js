@@ -49,7 +49,7 @@ test('STORE: nothing in the Chrome extension sends people to GitHub, and its hom
   for (const f of fs.readdirSync(path.join(ROOT, 'extension')).filter(n => /\.(js|html|json)$/.test(n) && n !== 'player.js')) {
     const text = read('extension', f);
     assert.doesNotMatch(text, /github\.com/i, f);
-    for (const [, id] of text.matchAll(/framecastvr\.com\/#([\w-]+)/g)) assert.ok(id === 'alpha' || site.includes(`id="${id}"`), `${f}: #${id}`);
+    for (const [, id] of text.matchAll(/framecastvr\.com\/#([\w-]+)/g)) assert.ok(site.includes(`id="${id}"`), `${f}: #${id}`);
   }
 });
 

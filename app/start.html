@@ -227,7 +227,8 @@
     <div class="card glass"><b>1 · Install</b><ol>
       <li>Download Framecast from its releases page on GitHub</li>
       <li>Unzip it anywhere and open <b style="display:inline">Framecast.exe</b>: it sets itself up (no installer, no admin rights)</li>
-      <li>Add the browser button (Home → Add the browser button) and pin it next to the address bar</li></ol></div>
+      <li>Add the browser button (Home → Add the browser button) and pin it next to the address bar</li>
+      <li>For when this PC is off: get <a href="https://framecastvr.com/#go" target="_blank" rel="noopener">Framecast Go</a>, our free app for the Steam Frame itself</li></ol></div>
     <div class="steps">
       <div class="card glass"><b>2 · Start at your PC</b><ol>
         <li>Turn on your Steam Frame (Framecast starts SteamVR if it isn’t running)</li><li>Play the video in Chrome, on any site</li>
@@ -306,7 +307,7 @@
   const query = new URLSearchParams(location.search);
 
   // The Beta says so, so nobody mistakes it for the normal app.
-  if (window.__xrvpChannel && ['beta', 'alpha'].includes(window.__xrvpChannel.id)) {
+  if (window.__xrvpChannel && window.__xrvpChannel.id === 'beta') {
     $('appname').querySelector('small').insertAdjacentHTML('beforebegin', `<span class="beta" title="A test version: thanks for trying it">${window.__xrvpChannel.id.toUpperCase()}</span>`);
     document.title = window.__xrvpChannel.name;
   }

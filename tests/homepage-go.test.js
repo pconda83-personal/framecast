@@ -1,27 +1,33 @@
 'use strict';
-// The homepage shows Framecast Go (the headset-only app) as planned. Until it is released, the page must
-// not look like you can download it. Change this test on release day.
+// The homepage asks people to use both apps: Framecast on the PC and Framecast Go on the headset. Until Framecast Go
+// is released, the page must not look like you can download it. The branch go-launch changes this test on release day.
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('fs');
 const path = require('path');
 
-const html = fs.readFileSync(path.join(__dirname, '..', 'site', 'index.html'), 'utf8');
-const goCard = (html.match(/<div class="glass way reveal d1">[\s\S]*?<\/section>/) || [''])[0];
+const html = fs.readFileSync(path.join(__dirname, '..', 'site', 'index.html'), 'utf8').replace(/\r\n/g, '\n');
+const goCard = html.split('id="go">')[1].split('</div>')[0];
 
-test('the homepage offers both apps, and the menu leads there', () => {
-  assert.match(html, /<section id="go">/);
+test('the homepage asks for both apps, side by side, and the menu leads there', () => {
+  const downloads = html.split('<section id="download">')[1].split('</section>')[0];
+  assert.match(downloads, /Get both\./);
+  assert.match(downloads, /1 · On your Windows PC[^]*<h3>Framecast<\/h3>[^]*2 · On your Steam Frame[^]*<h3>Framecast Go<\/h3>/);
   assert.match(html, /<a href="#go">/);
-  assert.match(goCard, /<h3>Framecast Go<\/h3>/);
 });
 
-test('Framecast Go is marked as planned, with no price, download or store link', () => {
-  assert.match(goCard, /Planned/);
+test('Framecast Go is marked as in testing, with no price, download or store link', () => {
+  assert.match(goCard, /in testing/);
   assert.match(goCard, /isn't ready to download yet/);
-  assert.doesNotMatch(goCard, /\$\d|releases\/|store\.steampowered\.com/);
+  assert.doesNotMatch(goCard, /\$\d|releases\/|store\.steampowered\.com|Download Framecast Go/);
 });
 
 test('both apps are described as free', () => {
-  assert.match(goCard, /Planned · free/);
+  assert.match(goCard, /Free/);
   assert.doesNotMatch(html.replace(/\/\*[\s\S]*?\*\//g, ''), /\bpaid\b/i);
+});
+
+test('Framecast itself asks for Framecast Go too: on the welcome page and in the app\'s setup steps', () => {
+  for (const f of [['extension', 'welcome.html'], ['app', 'start.html']])
+    assert.match(fs.readFileSync(path.join(__dirname, '..', ...f), 'utf8'), /href="https:\/\/framecastvr\.com\/#go"[^>]*>[^<]*Framecast Go/, f.join('/'));
 });
