@@ -37,7 +37,9 @@
     pick:   { label: 'Pick a video on this page', where: 'here', done: '', quiet: true },
     here:   { label: 'I’ll do it here', where: 'here', sub: 'Sort it out on the page; Framecast waits.', done: '', quiet: true },
     back:   { label: '← Go back', where: 'here', done: '', run: () => history.back() },
-    report: { label: 'Report this problem', sub: 'An email opens with the details', done: '', run: () => window.__xrvpApp && window.__xrvpApp('report') },
+    // In your Computer Browser any script on the site could ask the app, so it answers nothing that opens something: the support page instead.
+    report: { label: 'Report this problem', get sub() { return window.__xrvpCastHere ? 'Opens framecastvr.com: email us from there' : 'Opens a report for you to check and send'; }, done: '',
+      run: () => window.__xrvpCastHere ? window.open('https://framecastvr.com/#contact', '_blank', 'noopener') : window.__xrvpApp && window.__xrvpApp('report') },
   };
 
   // Counted for Help improve Framecast (app/usage.js): a problem showing (once per page, so a reload

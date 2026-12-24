@@ -1240,6 +1240,29 @@ test('Cast here, a protected video: Watch on the big screen, first in the steps 
   await page.close();
 });
 
+test('STORE: Report this problem opens the support page from your own Chrome, and the app\'s report in the Framecast Browser', { skip }, async () => {
+  for (const castHere of [true, false]) {
+    const page = await browser.newPage();
+    await page.evaluateOnNewDocument(here => {
+      if (here) window.__xrvpCastHere = true;
+      window.__xrvpShown = true; window.asked = []; window.opened = [];
+      window.open = url => { window.opened.push(url); return null; };
+      Object.defineProperty(navigator, 'xr', { value: { isSessionSupported: async () => false } });   // not this PC's real headset, if one is on
+      window.__xrvpApp = async action => { window.asked.push(action); return null; };
+      Object.defineProperty(HTMLMediaElement.prototype, 'mediaKeys', { get: () => ({}) });   // as if DRM-protected
+      sessionStorage.setItem('xrvpSteps:' + location.href, JSON.stringify({ tried: ['bigscreen', 'chrome', 'back'], said: [], quiet: [] }));   // the other steps are done
+    }, castHere);
+    await page.evaluateOnNewDocument(pageScript);
+    await page.goto(base + '/video');
+    await page.waitForFunction(() => document.querySelector('[data-xrvp]')?.shadowRoot?.querySelector('.steps')?.style.display === '', { timeout: 15000 });
+    assert.equal((await stepsShown(page)).next, 'Report this problem');
+    await page.evaluate(() => document.querySelector('[data-xrvp]').shadowRoot.querySelector('.sp-next').click());
+    const got = await page.evaluate(() => ({ opened: window.opened, report: window.asked.includes('report') }));
+    assert.deepEqual(got, castHere ? { opened: ['https://framecastvr.com/#contact'], report: false } : { opened: [], report: true });
+    await page.close();
+  }
+});
+
 test('a page with no video says so after a while, with "Pick a video" first', { skip }, async () => {
   const page = await open('/novideo', { panel: true });
   await page.waitForFunction(() => document.querySelector('[data-xrvp]')?.shadowRoot?.querySelector('.steps')?.style.display === '', { timeout: 15000 });

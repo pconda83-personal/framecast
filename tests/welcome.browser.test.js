@@ -72,7 +72,7 @@ test('the welcome page says what the button reads and where it goes, with the pr
     return { text: p.textContent, link: p.querySelector('a').href, seen: p.getBoundingClientRect().height > 0 }; });
   assert.ok(seen);
   for (const words of ['address, title and video', 'Framecast app on this PC', 'like counter', 'private videos are never sent', 'usage count']) assert.ok(text.includes(words), words);
-  assert.match(link, /PRIVACY\.md$/);
+  assert.equal(link, 'https://framecastvr.com/privacy.html');
   await page.close();
 });
 

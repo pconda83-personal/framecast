@@ -40,8 +40,17 @@ test('the extension\'s Download button opens framecastvr.com', () => {
   assert.deepEqual(downloadPage('Framecast'), [HOME]);
 });
 
-test('the Beta\'s Download button still opens the releases list', () => {
-  assert.deepEqual(downloadPage('Framecast (Beta)'), ['https://github.com/pconda83-personal/framecast/releases']);
+test('the Beta\'s Download button opens the Beta on framecastvr.com', () => {
+  assert.deepEqual(downloadPage('Framecast (Beta)'), [HOME + '#beta']);
+});
+
+test('STORE: nothing in the Chrome extension sends people to GitHub, and its homepage links exist', () => {
+  const site = read('site', 'index.html');
+  for (const f of fs.readdirSync(path.join(ROOT, 'extension')).filter(n => /\.(js|html|json)$/.test(n) && n !== 'player.js')) {
+    const text = read('extension', f);
+    assert.doesNotMatch(text, /github\.com/i, f);
+    for (const [, id] of text.matchAll(/framecastvr\.com\/#([\w-]+)/g)) assert.ok(id === 'alpha' || site.includes(`id="${id}"`), `${f}: #${id}`);
+  }
 });
 
 test('the old homepage address is nowhere in what we ship', () => {
