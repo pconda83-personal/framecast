@@ -132,8 +132,9 @@ function extensionOrigin() {
 // changes your library, likes or private marks, and nothing that opens anything.
 const CAST_HERE_ACTIONS = new Set(['controllermodel', 'font', 'settings', 'startsteamvr', 'hidedash',
   'vrstarting', 'vrstarted', 'vrcheck', 'vrended', 'log', 'framecast',
-  'saved', 'fav', 'like', 'isadult', 'markadultvideo', 'home', 'bigscreen', 'problem', 'restartbrowser', 'vrstatus', 'stalechrome',   // the panel's switches; the extension fixes their page to the tab's own
-  'buttons', 'buttonpresses',   // the Frame's X, Y, D-pad, ☰ and bumpers (app/buttons.js), read only while VR is on
+  'saved', 'fav', 'like', 'isadult', 'markadultvideo', 'home', 'bigscreen', 'problem', 'restartbrowser', 'reconnectvr', 'vrstatus', 'stalechrome',   // the panel's switches; the extension fixes their page to the tab's own
+  'buttons', 'buttonpresses',   // the Frame's X, Y, D-pad and bumpers (app/buttons.js), read only while VR is on
+  'skipadhere',   // YouTube's own Skip button, and only that one (app/windows.js pressSkipAd)
   'backtotab']);   // Leave VR → Computer Browser: the desktop in the headset
 function listenForExtension(onOpen, onAction = async () => null) {
   const server = http.createServer((req, res) => {
@@ -142,7 +143,7 @@ function listenForExtension(onOpen, onAction = async () => null) {
     rememberExtension(origin);
     const cors = { 'Access-Control-Allow-Origin': origin, 'Access-Control-Allow-Headers': 'Content-Type' };
     if (req.method === 'OPTIONS') { res.writeHead(204, cors); return res.end(); }
-    if (req.method === 'GET' && req.url === '/ping') {
+    if ((req.method === 'POST' || req.method === 'GET') && req.url === '/ping') {   // the extension POSTs: Chrome leaves Origin out of its GETs
       res.writeHead(200, { ...cors, 'Content-Type': 'application/json' });
       const latest = require('./updates').known();   // a newer app on GitHub: the card shows it
       return res.end(JSON.stringify({ app: 'framecast', version: VERSION, protocol: PROTOCOL, extension: bundledExtension(),

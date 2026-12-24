@@ -10,6 +10,7 @@ const { allowVideoReading } = require('./video-access.js');
 const errors = require('./errors');
 const pageScript = require('../page');
 const { startSteamVR } = require('./steamvr');
+const { makeLinkCheck } = require('./steamvr-log');
 
 function launchOptions(exe) {
   return ({
@@ -82,6 +83,8 @@ async function run(browser, wanted, exe, welcome) {
   require('./updates').status().catch(() => {});
   // Help improve Framecast: the anonymous daily note (app/usage.js). Not from tests, which run the real app.
   if (!process.env.XRVP_TEST) require('./usage').start();
+  // SteamVR and your Chrome made ready as soon as the headset connects, so one press is enough.
+  if (!process.env.XRVP_TEST) require('./get-ready').watch();
 
   const goHome = async () => {
     const [page] = await browser.pages();
@@ -203,6 +206,8 @@ async function run(browser, wanted, exe, welcome) {
     // SteamVR off: start it, and wait up to 90 s for it to see the headset before pressing Cast in VR.
     const steam = await startSteamVR();
     const until = Date.now() + (steam === 'started' || steam === 'starting' ? 90000 : 30000);
+    const linkBroken = makeLinkCheck();
+    let linkCheckedAt = 0;
     let noHeadset = 0;   // when the video was ready but SteamVR didn't see the headset yet (0: not so)
     while (run === autoRun && Date.now() < until) {
       await new Promise(r => setTimeout(r, 250));   // check often: VR starts the moment the video is ready
@@ -215,6 +220,15 @@ async function run(browser, wanted, exe, welcome) {
         else if (noHeadset > 0 && Date.now() - noHeadset > 5000) {
           noHeadset = -1; log('auto VR: the video is ready; waiting for SteamVR to see the headset');
           await page.evaluate(() => window.__xrvp.needsYou && window.__xrvp.needsYou('The video is ready. Waiting for SteamVR to see your headset: turn it on and put it on (it may be asleep). VR starts as soon as SteamVR shows it ready.')).catch(() => {});
+        }
+        // The headset is connected but this window can't see it: only a new window can. Checked every 2 s.
+        if (Date.now() - linkCheckedAt > 2000) {
+          linkCheckedAt = Date.now();
+          if (await linkBroken()) {
+            const t = await page.evaluate(() => { const v = document.querySelector('video'); return v ? v.currentTime : 0; }).catch(() => 0);
+            if (run !== autoRun) return;
+            if (await appAction('restartwindow', { url: page.url(), t }) === 'restarting') { log('auto VR: this window cannot see the connected headset: restarting it'); return; }
+          }
         }
         continue;
       }

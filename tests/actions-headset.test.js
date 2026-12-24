@@ -20,6 +20,8 @@ const restarts = [];
 windows.ownChromeStart = async () => chromeStart;   // your Chrome: pretend, never touched here
 windows.restartOwnChrome = async () => { restarts.push(1); return restartAnswer; };
 steamvrLog.staleChrome = (start, running) => stale && start === chromeStart && typeof running === 'boolean';
+let reconnected = 0;
+windows.reconnectOwnChromeVR = async () => { reconnected++; return 'ok'; };
 let steam = 'running', headset = 'off';
 steamvr.startSteamVR = async () => steam;   // before actions.js takes it
 steamvrLog.headsetState = () => headset;
@@ -48,13 +50,16 @@ test('the Framecast button\'s early start never checks the headset or counts any
 
 test("the panel's SteamVR line: off, not installed, or on with what the log says of the headset", async () => {
   let up = false, vrcmd = 'vrcmd.exe';
+  let steamApp = 'on';
+  steamvr.steamState = async () => steamApp;
   steamvr.steamVRRunning = async () => up;
   steamvr.findVrcmd = () => vrcmd;
-  assert.deepEqual(await act('vrstatus'), { steamvr: 'off', headset: '' });
+  assert.deepEqual(await act('vrstatus'), { steamvr: 'off', headset: '', steam: 'on' });
   vrcmd = null;
-  assert.deepEqual(await act('vrstatus'), { steamvr: 'missing', headset: '' });
+  assert.deepEqual(await act('vrstatus'), { steamvr: 'missing', headset: '', steam: 'on' });
   up = true;
-  for (headset of ['on', 'off', '']) assert.deepEqual(await act('vrstatus'), { steamvr: 'on', headset });
+  for (headset of ['on', 'off', '']) assert.deepEqual(await act('vrstatus'), { steamvr: 'on', headset, steam: 'on' });
+  for (steamApp of ['off', 'signin']) assert.equal((await act('vrstatus')).steam, steamApp, 'the panel can say Steam is the problem');
   assert.doesNotMatch(fs.readFileSync(process.env.XRVP_LOG, 'utf8'), /app button: vrstatus/, 'asked every 5 s: not logged');
   assert.deepEqual(counted.splice(0), [], 'nothing counted');
 });
@@ -78,4 +83,11 @@ test('Restart my browser: counted by why, only when the restart happened', async
   assert.equal(await act('restartbrowser', 'lostlink'), 'notfound');
   assert.equal(restarts.length, 3);
   assert.deepEqual(counted.splice(0), ['stalelink.restart', 'lostlink.restart']);
+});
+
+test('reconnecting your Chrome to VR: a site can ask through the extension, but not over and over', async () => {
+  assert.ok(require('../app/instance').CAST_HERE_ACTIONS.has('reconnectvr'));
+  assert.equal(await act('reconnectvr'), 'ok');
+  assert.equal(await act('reconnectvr'), 'recent');
+  assert.equal(reconnected, 1);
 });

@@ -1,5 +1,5 @@
 # app/vr-input/buttons.ps1: reads the Steam Frame buttons that Chrome doesn't pass to web pages
-# (X, Y, Menu, View, D-pad) straight from SteamVR, and prints one line per press for app/buttons.js:
+# (X, Y, bumpers, D-pad) straight from SteamVR, and prints one line per press for app/buttons.js:
 #   ready <app key>   connected
 #   down like         an action's button went down (actions.json beside this file)
 #   up like           ... and up again

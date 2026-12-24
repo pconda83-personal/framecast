@@ -97,10 +97,14 @@ const HEADSET_LINES = [
   [/(No connected devices found|Refusing connect from).*WirelessHmdNotConnected/, 'off'],
 ];
 function headsetState(file = findServerLog(require('./steamvr').findVrcmd())) {
+  // The end of the log first: the latest line is the one that counts. After a long session it isn't there any
+  // more, so then all of it (up to 32 MB).
+  return headsetIn(file, 256 * 1024) || headsetIn(file, 32 * 1024 * 1024);
+}
+function headsetIn(file, most) {
   let text = '';
   try {
-    // Only the end of the log: the latest line is the one that counts.
-    const size = fs.statSync(file).size, length = Math.min(size, 256 * 1024);
+    const size = fs.statSync(file).size, length = Math.min(size, most);
     const fd = fs.openSync(file, 'r'), buf = Buffer.alloc(length);
     fs.readSync(fd, buf, 0, length, size - length);
     fs.closeSync(fd);
@@ -132,4 +136,16 @@ function staleChrome(chromeStart, steamRunning, file = findServerLog(require('./
   return ended.some(f => ownChromeConnects(f).some(t => t > chromeStart));
 }
 
-module.exports = { makeWatcher, summarize, diagnose, findServerLog, headsetState, staleChrome };
+// For a wait on a browser that sees no headset: call the answer now and then; true once SteamVR has had
+// the headset connected for 15 s, so it's the browser's link to SteamVR that is broken, not the headset.
+const LINK_WAIT_MS = 15000;
+function makeLinkCheck({ running = require('./steamvr').steamVRRunning, state = headsetState, now = Date.now } = {}) {
+  let connectedAt = 0;
+  return async () => {
+    if (!(await running()) || state() !== 'on') { connectedAt = 0; return false; }
+    connectedAt = connectedAt || now();
+    return now() - connectedAt >= LINK_WAIT_MS;
+  };
+}
+
+module.exports = { makeWatcher, summarize, diagnose, findServerLog, headsetState, staleChrome, makeLinkCheck };

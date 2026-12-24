@@ -1,7 +1,7 @@
 // Your library: favourites, likes, history, settings and adult-content settings (kept in
 // library.json in the data folder, so the home page and the player share them), and the
 // "up next" list (in memory). Videos are told apart by their key (app/video-key.js): no duplicates.
-// Likes stay on this PC for now; the anonymous like counter comes later (docs/REBUILD.md, step 8).
+// app/likes.js shares likes with the anonymous counter, never private ones.
 const fs = require('fs');
 const crypto = require('crypto');
 const path = require('path');

@@ -1,7 +1,7 @@
 # VR controls (agreed 2026-12-05, built in Beta 38)
 
 Framecast ships these default controls. Anyone can change them in
-**SteamVR → Settings → Controllers → Manage Controller Bindings → Framecast** (X, Y, Menu, bumpers, D-pad:
+**SteamVR → Settings → Controllers → Manage Controller Bindings → Framecast** (X, Y, bumpers, D-pad:
 read by the app's helper, `app/buttons.js`; in your own Chrome the player collects them from the app through the extension, since 2026-12-13) and **→ Google Chrome** (A, B, sticks, trigger, grip: Chrome passes those to the page).
 
 ## Rules
@@ -28,7 +28,7 @@ That's all: other buttons reach Framecast only if they're bound to one of these 
 | Stick ↑↓ | Stick | Volume |
 | Stick click | Stick | Reset: face front, normal size and tilt |
 | Trigger | Trigger | Point and click; with the menu hidden, show it |
-| Bumper | Bumper | Background passthrough: your room behind the video, or none (as Room in More). The first time in a video that started without it, VR restarts see-through (a blink; not in your Computer Browser once passthrough is allowed there). Not with 360° video: it fills the view |
+| Bumper | Bumper | Show / hide the menu; hold: the Leave menu (same as B) |
 | Grip (hold and move) | Grip | Drag: look around, or move the screen |
 
 ### Left hand (works out of the box)
@@ -110,8 +110,9 @@ So the plan changes:
 
 Every Frame button except Steam reaches Framecast through the helper, so these work out of the box:
 - **X** 👍 like, **Y** ♡ favourite, **D-pad** (←→ turn 90°, ↑↓ format; *changed 2026-12-13*, it was ← start again / previous, → next).
-- **Menu ☰** (right): show / hide the menu; hold: the Leave VR menu (same as B).
+- **Menu ☰** (right): *since 2026-12-23:* no job. The founder believes SteamVR uses it (not confirmed: SteamVR's own Frame settings file doesn't list it). The right bumper does its old job.
 - **View ⧉** (left): the labels on the controllers, on / off (also in More). *Changed 2026-12-05: ⧉ is SteamVR's (it ended VR even when bound to Framecast); labels only in More.*
-- **Bumpers:** *since 2026-12-05:* left: full passthrough (the video hidden); right: background passthrough (your room behind the video).
-  *Since 2026-12-14,* in your Computer Browser, only after **Allow passthrough** on the panel (Chrome asks once per site, on the computer screen). After that VR starts see-through there, the room hidden, so the bumpers switch at once (the first press restarted VR, about 10 s).
+- **Bumpers:** *since 2026-12-05:* left: full passthrough (the video hidden); right: *since 2026-12-23:* show / hide the menu; hold: the Leave VR menu (same as B).
+  Background passthrough is now a setting, **Room behind video** in More, remembered per site for VR that starts see-through. In plain VR, turning it on restarts VR see-through (a blink). Not with 360° video: it fills the view.
+  *Since 2026-12-14,* in your Computer Browser, only after **Allow passthrough** on the panel (Chrome asks once per site, on the computer screen). After that VR starts see-through there, the room hidden, so passthrough switches at once (the first press restarted VR, about 10 s).
 - **Leave VR → Computer Browser** (*2026-12-14*): when you cast from your own Chrome, the tile brings back that tab (it said Framecast Browser and did nothing).

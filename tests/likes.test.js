@@ -54,28 +54,79 @@ test('only the newest choice for a video waits (like, then un-like = un-like)', 
   assert.deepEqual(got.map(l => l.on), [false]);
 });
 
-test('a like is tagged 18+ when it is: a well-known adult site, or one you marked 18+', async () => {
+// Everything the counter was sent, in any request.
+const sentText = () => JSON.stringify(got) + JSON.stringify(asked);
+
+test('PRIVATE: a like on a private video or site, or an adult site, never reaches the counter', async () => {
   const library = require('../app/library');
-  answer = 200; got.length = 0;
-  await likes.send({ name: 'Reef', url: 'https://youtu.be/ddddddddddd' }, true);
-  await likes.send({ name: 'Adult', url: 'https://www.sexlikereal.com/scenes/1' }, true);
+  answer = 200; got.length = 0; asked.length = 0;
+  const like = async (name, url) => { const on = library.toggle('likes', { name, url }); await likes.send({ name, url }, on); };
+  await like('Reef', 'https://youtu.be/ddddddddddd');
+  await like('Adult', 'https://www.sexlikereal.com/scenes/1');
   library.markAdult({ name: 'My site', url: 'https://my-adult.example/home' });
-  await likes.send({ name: 'Marked', url: 'https://my-adult.example/v/2' }, true);
-  assert.deepEqual(got.map(l => [l.title, l.adult]), [['Reef', false], ['Adult', true], ['Marked', true]]);
+  await like('Marked', 'https://my-adult.example/v/2');
+  library.markAdultVideo({ name: 'One video', url: 'https://youtu.be/jjjjjjjjjjj' });
+  await like('One video', 'https://youtu.be/jjjjjjjjjjj');
+  await like('Marked', 'https://my-adult.example/v/2');   // un-liked: not even that is sent
+  await likes.takeBackPrivate();                          // nothing to take back, so nothing is asked
+  assert.deepEqual(got.map(l => l.title), ['Reef']);
+  assert.doesNotMatch(sentText(), /sexlikereal|my-adult|jjjjjjjjjjj/);
+  assert.equal('adult' in got[0], false, 'and the counter is not told what is 18+');
+  assert.equal(library.has('likes', 'https://youtu.be/jjjjjjjjjjj'), true, 'the like is kept on this PC');
 });
 
-test('Most liked: 18+ videos only while adult sites are turned on (and only then asked for)', async () => {
+test('PRIVATE: made private after you shared it: the like is taken back, once, and again later if offline', async () => {
   const library = require('../app/library');
+  const v = { name: 'Later private', url: 'https://youtu.be/kkkkkkkkkkk' };
   answer = 200;
+  library.toggle('likes', v); await likes.send(v, true);
+  got.length = 0;
+  library.markAdultVideo(v);
+  answer = 'offline'; await likes.takeBackPrivate();
+  assert.deepEqual(got, []);
+  answer = 200; await likes.takeBackPrivate(); await likes.takeBackPrivate();
+  assert.deepEqual(got.map(l => [l.key, l.on]), [['youtube:kkkkkkkkkkk', false]]);
+  assert.equal(library.has('likes', v.url), true, 'still liked on this PC');
+});
+
+test('PRIVATE: a like still waiting to be sent is dropped when you make it private', async () => {
+  const library = require('../app/library');
+  const v = { name: 'Waiting', url: 'https://youtu.be/lllllllllll' };
+  answer = 503; library.toggle('likes', v); await likes.send(v, true);
+  assert.ok(waiting().includes('youtube:lllllllllll'));
+  library.markAdultVideo(v);
+  answer = 200; got.length = 0;
+  await likes.takeBackPrivate();
+  await likes.send({ name: 'Next', url: 'https://youtu.be/mmmmmmmmmmm' }, true);
+  assert.deepEqual(got.map(l => l.title), ['Next']);
+  assert.deepEqual(waiting(), []);
+});
+
+test('PRIVATE: likes shared by an older Framecast are taken back too, but not ones it never sent', async () => {
+  const library = require('../app/library');
+  const old = { name: 'Old', url: 'https://youtu.be/nnnnnnnnnnn' };
+  library.toggle('likes', old); library.markAdultVideo(old);
+  library.setSetting({ name: 'sharelikes', value: false });
+  fs.rmSync(likes.SHARED, { force: true });   // as after an update, with Share my likes off: nothing had been sent
+  answer = 200; got.length = 0;
+  await likes.takeBackPrivate();
+  assert.deepEqual(got, []);
+  library.setSetting({ name: 'sharelikes', value: true });
+  fs.rmSync(likes.SHARED, { force: true });   // and with it on
+  await likes.takeBackPrivate();
+  assert.ok(got.some(l => l.key === 'youtube:nnnnnnnnnnn' && l.on === false));
+  assert.ok(got.every(l => l.on === false));
+});
+
+test('PRIVATE: nobody\'s 18+ videos are listed, even while Show private is on, and they are never asked for', async () => {
+  const library = require('../app/library');
+  answer = 200; asked.length = 0;
   listAnswer = [{ key: 'a', url: 'https://youtu.be/eeeeeeeeeee', title: 'Beach', count: 3, adult: false },
-    { key: 'b', url: 'https://vrporn.com/v/1', title: 'X', count: 9, adult: true },
-    { key: 'c', url: 'https://pornhub.com/view?v=1', title: 'Y', count: 2 }];   // an older counter: no tag, known here
-  const titles = l => l.map(v => v.title + (v.adult ? ' 18+' : ''));
-  assert.deepEqual(titles(await likes.recentlyLiked()), ['Beach'], 'adult sites off: none');
-  assert.ok(!asked.at(-1).includes('adult=1'), 'and not asked for');
+    { key: 'b', url: 'https://unknown.example/v/1', title: 'X', count: 9, adult: true },   // an older counter's tag
+    { key: 'c', url: 'https://pornhub.com/view?v=1', title: 'Y', count: 2 }];
   assert.ok(library.setAdult({ on: true, agreed: true, pin: '1234' }).on);
-  assert.deepEqual(titles(await likes.recentlyLiked()), ['Beach', 'X 18+', 'Y 18+'], 'on: shown, tagged');
-  assert.ok(asked.at(-1).endsWith('/recent?adult=1'));
+  assert.deepEqual((await likes.recentlyLiked()).map(v => v.title), ['Beach']);
+  assert.ok(asked.length > 0 && asked.every(u => !u.includes('adult')));
   library.setAdult({ on: false });
 });
 

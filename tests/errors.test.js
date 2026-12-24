@@ -31,6 +31,18 @@ test('nothing private is kept: addresses, the user folder and the user name are 
   assert.ok(entry.node && entry.app);
 });
 
+test('a report never names a private site: one you made private, or a well-known adult one', () => {
+  const library = require('../app/library');
+  library.markAdult({ name: 'Mine', url: 'https://my-secret.example/' });
+  errors.record('page', new Error('could not open https://www.my-secret.example/v/1, https://m.vrporn.com/x and https://youtu.be/a'));
+  const g = errors.groups()[0], form = decodeURIComponent(errors.issueUrl(g).replace(/\+/g, ' '));
+  for (const text of [errors.reportText(g), form]) {
+    assert.doesNotMatch(text, /my-secret|vrporn/);
+    assert.match(text, /<private site>/);
+    assert.match(text, /youtu\.be/, 'other sites are still named');
+  }
+});
+
 test('the same problem gets the same fingerprint, even with different numbers in it', () => {
   const a = errors.record('page: starting VR', { name: 'Error', message: 'timed out after 3000 ms', stack: 'Error\n    at x (C:\\a\\vr-session.js:40:5)' });
   const b = errors.record('page: starting VR', { name: 'Error', message: 'timed out after 4500 ms', stack: 'Error\n    at x (D:\\b\\vr-session.js:40:5)' });

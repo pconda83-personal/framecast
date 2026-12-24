@@ -24,20 +24,11 @@
           }
         },
         {
-          "path": "/user/hand/right/input/menu",
-          "mode": "button",
-          "inputs": {
-            "click": {
-              "output": "/actions/player/in/menu"
-            }
-          }
-        },
-        {
           "path": "/user/hand/right/input/bumper",
           "mode": "button",
           "inputs": {
             "click": {
-              "output": "/actions/player/in/passthrough"
+              "output": "/actions/player/in/menu"
             }
           }
         },

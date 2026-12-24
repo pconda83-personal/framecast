@@ -17,7 +17,7 @@ Free and open source, for Windows and Steam Frame. Built around its controllers 
 - **Made for the headset.** A menu you point at with your controller, labels on your controllers if you want them, grab and drag to look around, and your room around the video if your headset can show it.
 - **Sharp, with subtitles, without the wait.** On YouTube it asks for the best quality the video has, skips an ad as soon as YouTube offers Skip, and shows the subtitles under the picture (More → Subtitles).
 - **Your own VR library.** Top VR videos and sites to start with, Favourites, History and likes, with no account. The same video is never listed twice.
-- **Safe by default.** Adult (18+) sites are off unless you turn them on, can sit behind a PIN, and never show on the home screen.
+- **Private stays private.** Videos you make private are hidden behind your PIN and never shared.
 
 ## Install (about 5 minutes)
 

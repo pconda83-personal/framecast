@@ -10,9 +10,9 @@ const vm = require('vm');
 // `appOpen` whether the app answers; `reply` what answers on the app's port (another program there
 // answers something else); `answers` the app's answers to the player's questions (else 'answer:<action>').
 // appExtension: the extension version that came with the app (its /ping); installType: how this one was installed.
-function loadExtension({ time = 0, file = '', frames = true, probe = null, appOpen = true, reply = 'ok', allow = true, playerIn = false, answers = {},
+function loadExtension({ time = 0, file = '', frames = true, probe = null, appOpen = true, reply = 'ok', allow = true, playerIn = false, relayIn = playerIn, videoIn = false, origins = [], answers = {},
   appExtension = '9.9.9', installType = 'development' } = {}) {
-  const sent = [], tabs = [], helper = [], registered = [], reloaded = [], asked = [], actions = [], args = [], focused = [];
+  const injected = [], sent = [], tabs = [], helper = [], registered = [], reloaded = [], asked = [], actions = [], args = [], focused = [];
   const local = {};
   let click, message, installed, menuClick;   // the toolbar button's, the messages', install's and the right-click menu's handlers
   const menus = [];   // the right-click menu's items
@@ -25,18 +25,19 @@ function loadExtension({ time = 0, file = '', frames = true, probe = null, appOp
       onMessage: { addListener(f) { message = f; } }, getURL: p => 'chrome-extension://id/' + p,
       sendNativeMessage: async (host, m) => { helper.push(m); throw new Error('Specified native messaging host not found.'); } },
     contextMenus: { onClicked: { addListener(f) { menuClick = f; } }, removeAll(f) { menus.length = 0; f(); }, create: m => menus.push(m) },
-    permissions: { request: async p => { if (!gesture) throw new Error('This function must be called during a user gesture'); asked.push(...p.origins); return allow; }, contains: async p => allow && p.origins.every(o => asked.includes(o)) },
+    permissions: { getAll: async () => ({ origins }), request: async p => { if (!gesture) throw new Error('This function must be called during a user gesture'); asked.push(...p.origins); return allow; }, contains: async p => allow && p.origins.every(o => asked.includes(o)) },
     scripting: {
       getRegisteredContentScripts: async ({ ids }) => registered.filter(r => ids.includes(r.id)),
       registerContentScripts: async list => { registered.push(...list); },
-      executeScript: async ({ func, target, world }) => {
-      if (world === 'MAIN') return [{ result: playerIn }];   // is Framecast's player in the tab yet?
+      executeScript: async ({ func, files, target, world }) => {
+      if (files) { injected.push(files[0] + ':' + world); return [{}]; }
+      if (world === 'MAIN') return [{ result: func.name === 'whatIsThere' ? { player: playerIn, video: videoIn } : playerIn }];   // is Framecast's player in the tab yet? a video?
       if (target.allFrames && !frames) throw new Error('Cannot access contents of the frame');   // a frame from another site
       return func.name === 'whereYouAre' ? [{ result: time || file ? { t: time, file, found: file ? 'file' : 'stream', area: 100 } : { t: 0, found: 'none', probe } }] : [];
     } },
     management: { getSelf: async () => ({ installType }) },
     windows: { update: async (id, w) => { if (w.focused) focused.push(id); } },
-    tabs: { create: t => tabs.push(t), update: async (id, t) => tabs.push(t), reload: async id => reloaded.push(id), onRemoved: { addListener() {} } },
+    tabs: { sendMessage: async () => { if (!relayIn) throw new Error('Could not establish connection. Receiving end does not exist.'); return true; }, create: t => tabs.push(t), update: async (id, t) => tabs.push(t), reload: async id => reloaded.push(id), onRemoved: { addListener() {} } },
     storage: { local: { get: async k => ({ [k]: local[k] }), set: async o => Object.assign(local, o) }, session: { get: async k => ({ [k]: store[k] }), set: async o => Object.assign(store, o), remove: async k => { delete store[k]; } } },
   };
   const fetch = async (url, opts) => {
@@ -51,7 +52,7 @@ function loadExtension({ time = 0, file = '', frames = true, probe = null, appOp
   const ctx = vm.createContext({ chrome, fetch, URL, URLSearchParams, setTimeout() {}, console: { ...console, info: (...a) => logs.push(a.join(' ')) } });
   ctx.importScripts = f => vm.runInContext(ext(f).replace('const CHANNEL', 'var CHANNEL'), ctx);   // as a service worker does
   vm.runInContext(ext('background.js') + '\n;this.__t = { openInFramecast };', ctx);
-  return { ...ctx.__t, sent, helper, logs, tabs, focused, badge, registered, reloaded, asked, actions, args, click: t => { gesture = true; queueMicrotask(() => { gesture = false; }); return click(t); },
+  return { ...ctx.__t, injected, local, sent, helper, logs, tabs, focused, badge, registered, reloaded, asked, actions, args, click: t => { gesture = true; queueMicrotask(() => { gesture = false; }); return click(t); },
     message: (msg, t) => message(msg, { tab: t }, () => {}), installed: d => installed(d), menus, menuClick: (info, t) => menuClick(info, t),
     ask: (msg, t) => new Promise(r => { if (!message(msg, { tab: t }, r)) r(undefined); }) };
 }
@@ -188,13 +189,38 @@ test('the button casts every site from this tab: the Framecast player loads into
   assert.deepEqual([...ext.reloaded], [1], 'the tab reloads so the player loads first');
 });
 
+test('Cast here, the first press on a page with a video: the player goes in without a reload (a reload would cost you a click)', async () => {
+  const ext = loadExtension({ videoIn: true });
+  await ext.click(tab('https://www.youtube.com/watch?v=abc'));
+  assert.deepEqual([...ext.injected], ['relay.js:ISOLATED', 'player.js:MAIN'], 'the relay first: the player asks through it at once');
+  assert.equal(ext.reloaded.length, 0);
+  assert.equal(ext.registered.length, 2, 'and it loads by itself on this site from now on');
+});
+
+test('Cast here, the extension was updated under an open page: that page reloads (its old player can no longer reach the app)', async () => {
+  const ext = loadExtension({ playerIn: true, relayIn: false, videoIn: true });
+  await ext.click(tab('https://www.youtube.com/watch?v=abc'));
+  assert.equal(ext.reloaded.length, 1);
+  assert.equal(ext.injected.length, 0);
+});
+
+test('an extension update puts the player back on the sites you allowed, and only those', async () => {
+  const ext = loadExtension({ origins: ['https://www.youtube.com/*', 'https://astalavr.com/*', 'http://127.0.0.1:47810/*', 'https://*/*'] });
+  ext.local.framecastSites = ['astalavr.com'];   // this one casts from the Framecast Browser
+  ext.installed({ reason: 'update' });
+  await new Promise(r => setTimeout(r, 50));
+  assert.deepEqual(plain(ext.registered.map(r => [r.id, r.matches[0]])), [['casthere-www.youtube.com', 'https://www.youtube.com/*'], ['castrelay-www.youtube.com', 'https://www.youtube.com/*']]);
+  await ext.click(tab('https://www.youtube.com/watch?v=abc'));
+  assert.equal(ext.registered.length, 2, 'not registered twice');
+});
+
 test('Cast here: a player already in the tab is not loaded again', async () => {
   const ext = loadExtension({ playerIn: true });
   const t = tab('https://www.youtube.com/watch?v=abc');
   await ext.click(t);
   await ext.click(t);
   assert.equal(ext.registered.length, 2, 'registered once (player and relay)');
-  assert.equal(ext.reloaded.length, 1, 'one reload, when the parts were added; none once the player is there');
+  assert.equal(ext.reloaded.length, 0, 'the player is there and answers: no reload');
 });
 
 test('Cast here: no permission, nothing loads, and the button says why', async () => {

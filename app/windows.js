@@ -71,6 +71,26 @@ function restartOwnChrome({ dataDir = '', extra = '', ms = 30000 } = {}) {
     err => resolve(!err ? 'ok' : err.code === 2 ? 'notfound' : err.killed ? 'timed out' : err.message)));
 }
 
+// Reconnect your normal Chrome to VR without restarting it. Chrome talks to SteamVR from a helper process of its
+// own (XRDeviceService); one started before SteamVR never notices it (headset test, 2026-12-23). Ending only
+// that helper makes Chrome start a new one: your windows, tabs and anything typed stay. Which Chrome: as above.
+// onlyOlder: only a helper older than the running SteamVR (a newer one sees it already): else 'fresh'.
+// Resolves 'ok', 'fresh', 'notfound' (no such Chrome, or it has no VR helper) or what went wrong.
+function reconnectOwnChromeVR({ dataDir = '', onlyOlder = false, ms = 15000 } = {}) {
+  const ps = [
+    "$all = Get-CimInstance Win32_Process -Filter \"Name='chrome.exe'\"",
+    "$main = $all | Where-Object { $c = $_.CommandLine -replace '\"', ''; $c -notmatch '--type=' -and $(if ($env:XRVP_DIR) { $c -like ('*--user-data-dir=' + $env:XRVP_DIR + '*') } else { $c -notmatch '--user-data-dir' }) }",
+    "$vr = $all | Where-Object { $main -and @($main.ProcessId) -contains $_.ParentProcessId -and $_.CommandLine -match '--utility-sub-type=device\\.mojom\\.XRDeviceService' }",
+    'if (-not $vr) { exit 2 }',
+    ...(onlyOlder ? ['$s = Get-Process vrserver -ErrorAction SilentlyContinue | Sort-Object StartTime | Select-Object -First 1',
+      '$vr = $vr | Where-Object { $s -and $_.CreationDate -lt $s.StartTime }', 'if (-not $vr) { exit 3 }'] : []),
+    '$vr | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction Stop }',
+  ].join('\n');
+  return new Promise(resolve => execFile('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', ps],
+    { windowsHide: true, timeout: ms, env: { ...process.env, XRVP_DIR: dataDir } },
+    err => resolve(!err ? 'ok' : err.code === 2 ? 'notfound' : err.code === 3 ? 'fresh' : err.killed ? 'timed out' : err.message)));
+}
+
 // When your normal Chrome (the one restartOwnChrome restarts) started, in ms; null if it isn't running.
 function ownChromeStart() {
   const ps = "$m = Get-CimInstance Win32_Process -Filter \"Name='chrome.exe'\" | Where-Object { $_.CommandLine -notmatch '--type=' -and $_.CommandLine -notmatch '--user-data-dir' } | " +
@@ -79,4 +99,32 @@ function ownChromeStart() {
     { windowsHide: true, timeout: 10000, encoding: 'utf8' }, (err, out) => resolve(!err && Number(out.trim()) || null)));
 }
 
-module.exports = { clipboard, focusAppWindow, focusOwnChrome, closeLeftoverWindow, restartOwnChrome, ownChromeStart };
+// Press YouTube's Skip button in your own Chrome, while you cast from it. The press goes through Windows'
+// accessibility tools: Chrome counts it as a real one (YouTube ignores clicks made by page code), and your
+// mouse isn't moved. className: the button's class, as the page read it. Only YouTube's Skip names are
+// accepted, so a page can't use this to press anything else. It goes in through an environment variable.
+// Resolves 'pressed', 'no button', 'not a Skip button' or what went wrong. dataDir: tests use their own Chrome.
+function pressSkipAd(className, { dataDir = '', ms = 10000 } = {}) {
+  const name = String(className || '').trim();
+  if (!/^[\w -]{1,150}$/.test(name) || !/(^| )(ytp-skip-ad-button|ytp-ad-skip-button|ytp-ad-skip-button-modern)( |$)/.test(name)) return Promise.resolve('not a Skip button');
+  const ps = [
+    'Add-Type -AssemblyName UIAutomationClient,UIAutomationTypes',
+    "$ids = Get-CimInstance Win32_Process -Filter \"Name='chrome.exe'\" | Where-Object { $c = $_.CommandLine -replace '\"', ''; $c -notmatch '--type=' -and $(if ($env:XRVP_DIR) { $c -like ('*--user-data-dir=' + $env:XRVP_DIR + '*') } else { $c -notmatch '--user-data-dir' }) } | ForEach-Object { $_.ProcessId }",
+    '$A = [System.Windows.Automation.AutomationElement]; $T = [System.Windows.Automation.TreeScope]',
+    '$is = New-Object System.Windows.Automation.PropertyCondition($A::ClassNameProperty, $env:XRVP_CLASS)',
+    // Chrome builds its accessibility tree when first asked, so the first look can come back empty.
+    'for ($i = 0; $i -lt 6; $i++) {',
+    '  foreach ($id in $ids) { foreach ($w in $A::RootElement.FindAll($T::Children, (New-Object System.Windows.Automation.PropertyCondition($A::ProcessIdProperty, [int]$id)))) {',
+    '    $b = $w.FindFirst($T::Descendants, $is)',
+    '    if ($b) { $b.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke(); exit 0 }',
+    '  } }',
+    '  Start-Sleep -Milliseconds 250',
+    '}',
+    'exit 2',
+  ].join('\n');
+  return new Promise(resolve => execFile('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', ps],
+    { windowsHide: true, timeout: ms, env: { ...process.env, XRVP_DIR: dataDir, XRVP_CLASS: name } },
+    err => resolve(!err ? 'pressed' : err.killed ? 'timed out' : err.code === 2 ? 'no button' : 'failed')));
+}
+
+module.exports = { pressSkipAd, clipboard, focusAppWindow, focusOwnChrome, closeLeftoverWindow, restartOwnChrome, reconnectOwnChromeVR, ownChromeStart };

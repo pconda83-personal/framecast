@@ -105,8 +105,17 @@
     const min = window.__xrvpMinClip ?? 30, w = v.getBoundingClientRect().width;
     return (isFinite(v.duration) && v.duration > 0 && v.duration < min) || (w > 0 && w < 400);
   };
+  // YouTube's hover previews (they can be shown wider than 400 px).
+  const hoverPreview = v => !!v.closest('#inline-preview-player, ytd-video-preview, #video-preview');
+  const shownWide = v => v.getBoundingClientRect().width >= 400;
   function pickVideo(list = listVideos()) {
-    list = list.filter(v => !isPreview(v));
+    // YouTube's own player is the video, also while a short ad plays in it (the film follows in the same
+    // <video>). A muted video with no size on the page is never it while a real player shows: one was
+    // cast in its place and was empty a second later (a dark player: launcher.log, 2026-12-23).
+    const main = list.find(v => v.closest('#movie_player') && shownWide(v));
+    if (main && (!userPlayed || userPlayed === main || !list.includes(userPlayed) || isPreview(userPlayed))) return main;
+    const real = list.some(v => shownWide(v) && !hoverPreview(v));
+    list = list.filter(v => !isPreview(v) && !hoverPreview(v) && !(real && v.muted && v.isConnected && !v.getBoundingClientRect().width));
     if (!list.length) return null;
     return list.slice().sort((a, b) => score(b) - score(a))[0];
   }

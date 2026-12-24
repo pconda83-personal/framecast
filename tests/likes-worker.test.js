@@ -88,17 +88,31 @@ test('the database stops (the free plan\'s daily limit): 503, so the app keeps t
   } finally { await mf.dispose(); }
 });
 
-test('18+: a tagged like (or one from a well-known adult site) is listed only when asked for with ?adult=1', { skip }, async () => {
-  const { mf, call } = await counter();
+test('PRIVATE: the counter keeps no 18+ like, and lists none, whatever an older app sends or asks', { skip }, async () => {
+  const { mf, db, call } = await counter();
   try {
     await call('/like', v(id(1)));                                                         // a normal video
-    await call('/like', { ...v(id(1), true, 'tagged'), adult: true });                     // the app said 18+
-    await call('/like', { key: 'known', url: 'https://www.pornhub.com/view?v=1', title: 'known', install: id(1), on: true });   // an older app: no tag
-    await call('/like', { ...v(id(2), true, 'tagged'), adult: false });                    // another app didn't know: still 18+
-    const keys = l => l.map(x => x.key + (x.adult ? ' 18+' : '')).sort();
-    assert.deepEqual(keys((await call('/top')).body), ['youtube:abcdefghijk'], 'not asked: no 18+');
-    assert.deepEqual(keys((await call('/recent')).body), ['youtube:abcdefghijk']);
-    assert.deepEqual(keys((await call('/top?adult=1')).body), ['known 18+', 'tagged 18+', 'youtube:abcdefghijk']);
+    assert.equal((await call('/like', { ...v(id(1), true, 'tagged'), adult: true })).status, 200, 'an older app: answered, so it does not try again');
+    await call('/like', { key: 'known', url: 'https://www.pornhub.com/view?v=1', title: 'known', install: id(1), on: true });
+    assert.deepEqual((await db.prepare('SELECT key FROM videos').all()).results.map(r => r.key), ['youtube:abcdefghijk'], 'not kept');
+    assert.equal((await db.prepare('SELECT COUNT(*) AS n FROM likes').first()).n, 1);
+    // One kept from before this rule
+    await db.prepare("INSERT INTO videos (key, url, title, count, adult, liked_at) VALUES ('old', 'https://a.com/old', 'old', 5, 1, 1)").run();
+    for (const p of ['/top', '/recent', '/top?adult=1', '/recent?adult=1']) assert.deepEqual((await call(p)).body.map(x => x.key), ['youtube:abcdefghijk'], p);
+    const report = (await call('/stats?day=' + day(), null, { Authorization: 'Bearer secret' })).body;
+    assert.ok(!report.top.some(t => t.title === 'old'), 'nor in the daily report');
+  } finally { await mf.dispose(); }
+});
+
+test('PRIVATE: the last like taken back: the counter forgets the video, title and address too', { skip }, async () => {
+  const { mf, db, call } = await counter();
+  try {
+    await call('/like', v(id(1))); await call('/like', v(id(2)));
+    await call('/like', v(id(1), false));
+    assert.equal((await db.prepare('SELECT COUNT(*) AS n FROM videos').first()).n, 1, 'someone still likes it');
+    assert.equal((await call('/like', v(id(2), false))).body.count, 0);
+    assert.equal((await db.prepare('SELECT COUNT(*) AS n FROM videos').first()).n, 0);
+    assert.equal((await db.prepare('SELECT COUNT(*) AS n FROM likes').first()).n, 0);
   } finally { await mf.dispose(); }
 });
 

@@ -110,7 +110,7 @@
         <div class="msg" style="display:none"></div>
         <button class="sb wide inchrome" style="display:none" title="Open this page in your Computer Browser, where you're signed in">Open in Computer Browser</button>
         <button class="sb wide restart" style="display:none" title="Chrome closes and opens again with your tabs">Restart my browser</button>
-        <button class="sb wide allowar" style="display:none" title="Chrome asks once for this site; then the bumpers and Room work in VR">Allow passthrough</button>
+        <button class="sb wide allowar" style="display:none" title="Chrome asks once for this site; then the left bumper and Room behind video work in VR">Allow passthrough</button>
         <div class="label vidlabel" style="display:none">Video</div>
         <select class="vid" title="Which video on the page to show in VR" style="display:none"></select>
         <div class="label fmtlabel">Format in VR</div>
@@ -156,6 +156,7 @@
 
     const say = t => { msg.textContent = t; msg.style.display = t ? '' : 'none'; };
     let armed = null;   // waiting for your one click to VR (armClick, below): its words stay on the panel
+    let waiting = false;  // waiting for SteamVR and the headset (headsetReady, below): its words stay too
     let asking = false;   // Chrome's VR question is open: the "choose Allow" words above it stay too
     const note = t => { msg.dataset.err = '1'; say(t); setTimeout(() => { msg.dataset.err = ''; say(''); }, 3000); };
     const openPanel = () => { full.style.display = ''; mini.style.display = 'none'; };
@@ -368,10 +369,10 @@
 
       const low = v && v.videoHeight && v.videoHeight < 720;
       go.title = v && v.videoWidth ? `Video found: ${v.videoWidth}×${v.videoHeight}` : '';
-      if (!active && !msg.dataset.err && !armed && !asking && vrBtn) {
+      if (!active && !msg.dataset.err && !armed && !asking && !waiting && vrBtn) {
         say('⚠ This player has its own VR button (outlined in orange). Click it before playing: it starts the site\'s own VR mode in SteamVR. ' +
             'If that doesn\'t work, use ▶ Cast in VR instead, but not both at once.');
-      } else if (!active && !msg.dataset.err && !armed && !asking) say(low
+      } else if (!active && !msg.dataset.err && !armed && !asking && !waiting) say(low
         ? (videos.length > 1
           ? `The selected video is only ${v.videoWidth}×${v.videoHeight}. Press play on the main video, or pick it in the first list.`
           : `Only a small ${v.videoWidth}×${v.videoHeight} video is on this page (probably a preview or ad). Start the main video first.`)
@@ -437,6 +438,9 @@
     refresh();
 
     go.addEventListener('click', async () => {
+      // Still waiting for the headset: VR can't start, and a try would end the wait. Its words stay on the panel.
+      if (waiting && !(await navigator.xr.isSessionSupported('immersive-vr').catch(() => false))) return vlog('Cast in VR pressed before the headset is ready: still waiting');
+      waitRun++; waiting = false;   // pressed: this try says how it went, not the wait for the headset
       if (armed) { removeEventListener('click', armed, true); armed = null; }   // pressed: no click waits to cast again later
       const v = chosen;
       if (!v && embed) { vlog('opening embedded player from', new URL(embed).hostname); location.href = youTubeWatch(embed) || embed; return; }
@@ -545,7 +549,7 @@
     };
     window.__xrvp.autoGo = () => { if (window.__xrvp.autoReady()) { vlog('starting VR automatically'); go.click(); return true; } return false; };
     // One click to VR (Cast here): Chrome starts VR only within a few seconds of a click on the page
-    // (the toolbar button doesn't count), so your next click on a video does it all: picks that video,
+    // (the toolbar button counts too, when all is ready: show, below), so your next click on a video does it all: picks that video,
     // plays it and casts it, in the format the panel worked out. anywhere: any click on the page counts
     // (after Go straight to VR's countdown). A click elsewhere stays yours (links, menus).
     const onVideoAt = (x, y) => videos.find(v => { const r = v.getBoundingClientRect(); return r.width && x >= r.left && x <= r.right && y >= r.top && y <= r.bottom; });
@@ -564,6 +568,49 @@
       };
       addEventListener('click', armed, true);
     }
+    // Before the panel asks for your click: wait until Chrome sees the headset, saying what it waits for.
+    // SteamVR can take a minute to start, and a click before it's ready fails after 4 s (enterVR).
+    // Answers true when it's time to click, false if you pressed Cast in VR meanwhile. True too when the
+    // app doesn't answer or after 5 minutes: the click then says what's wrong.
+    const HEADSET_WAIT_MS = 5 * 60000;
+    const RECONNECT_MS = 4000;    // connected this long, not seen: Chrome opened before SteamVR; the app reconnects it (once)
+    const LINK_WAIT_MS = 15000;   // headset connected this long, still not seen by Chrome: its link to SteamVR is broken
+    let waitRun = 0;
+    async function headsetReady() {
+      const run = ++waitRun, began = Date.now();
+      let connectedAt = 0, said = '', reconnected = false;
+      const done = ok => {
+        if (run !== waitRun) return false;
+        waiting = false;
+        if (said) { say(''); $('.restart').style.display = 'none'; }
+        return ok;
+      };
+      while (run === waitRun && Date.now() - began < HEADSET_WAIT_MS) {
+        if (!navigator.xr || await navigator.xr.isSessionSupported('immersive-vr').catch(() => false)) return done(true);
+        const s = window.__xrvpApp && await window.__xrvpApp('vrstatus').catch(() => null);
+        if (!s) return done(true);
+        if (run !== waitRun) return false;
+        connectedAt = s.headset === 'on' ? connectedAt || Date.now() : 0;
+        if (connectedAt && !reconnected && window.__xrvpCastHere && Date.now() - connectedAt >= RECONNECT_MS) {
+          reconnected = true; said = 'Connecting your browser to VR…'; waiting = true; msg.dataset.err = ''; say(said); vlog('before your click:', said);
+          if (await window.__xrvpApp('reconnectvr').catch(() => null) === 'ok') connectedAt = Date.now();   // give it time again
+          await new Promise(r => setTimeout(r, 1000));
+          continue;
+        }
+        const lostLink = connectedAt && Date.now() - connectedAt >= LINK_WAIT_MS;
+        const words = s.steamvr === 'missing' ? 'SteamVR isn’t installed. Install it from Steam (it’s free).'
+          : s.steam === 'off' && s.headset !== 'on' ? 'Steam is closed, and your headset connects through it. Starting Steam…'
+          : s.steam === 'signin' && s.headset !== 'on' ? 'Waiting for Steam. If it asks, sign in on your PC. This says when to click.'
+          : s.steamvr === 'off' ? 'Starting SteamVR… Put on your headset. This says when to click.'
+          : lostLink ? 'Your headset is connected, but your browser can’t see it. Restart your browser (keep SteamVR running). Your tabs open again.'
+          : s.headset === 'on' ? (reconnected ? 'Connecting your browser to VR…' : 'Headset connected. Getting VR ready…')
+          : 'SteamVR is on. Turn on your headset and put it on (it may be asleep). This says when to click.';
+        if (words !== said) { said = words; waiting = true; msg.dataset.err = ''; say(words); vlog('before your click:', words); }
+        $('.restart').style.display = lostLink && window.__xrvpCastHere ? '' : 'none';
+        await new Promise(r => setTimeout(r, 1000));
+      }
+      return done(true);
+    }
     // Cast here (your Computer Browser): the panel shows only once you press the Framecast button (the
     // extension calls show(), or leaves a note for after the page reloads). SteamVR starts now if it's
     // off, so it's ready by your click; then one click on the video casts. With Go straight to VR on,
@@ -573,7 +620,9 @@
       // Your Chrome was open across a SteamVR restart, after using VR: its link to SteamVR is broken (only
       // a restart mends it), so restart it now rather than after a failed try. You're asked first (relay.js);
       // the panel shows again on this page once your tabs are back (xrvpShowFor, below).
-      if (window.__xrvpCastHere && await window.__xrvpApp('stalechrome').catch(() => false)) {
+      // Chrome sees the headset now: nothing to mend or wait for, so your press can start VR itself (below).
+      const sees = !!navigator.xr && await navigator.xr.isSessionSupported('immersive-vr').catch(() => false);
+      if (window.__xrvpCastHere && !sees && await window.__xrvpApp('stalechrome').catch(() => false)) {
         countProblem('stalelink');
         sessionStorage.setItem('xrvpShowFor', location.href);
         say('Your browser was open when SteamVR last closed, so it needs a restart to reach SteamVR. Your tabs open again.');
@@ -584,12 +633,23 @@
       if (window.__xrvpApp) window.__xrvpApp('startsteamvr', 'early').catch(() => {});
       await prefsLoaded;
       for (let i = 0; i < 40 && !chosen; i++) await new Promise(r => setTimeout(r, 250));   // the video, up to 10 s
-      if (active || !chosen) return;
+      if (active) return;
+      if (!chosen) return vlog('no video found on this page');   // the panel's steps say what to do (page/steps.js)
+      // One click: the press on the Framecast button counts as a click on this page for about 5 s (the extension
+      // calls this straight from it), so VR starts now. Not after a reload, or a wait: Chrome then wants a new click.
+      if (sees && navigator.userActivation && navigator.userActivation.isActive) {
+        vlog('Framecast button: starting VR from your press');
+        if (chosen.paused && !chosen.mediaKeys) chosen.play().catch(() => {});
+        return go.click();
+      }
+      // A protected video goes to the big screen instead, which needs no VR from Chrome.
+      if (!chosen.mediaKeys && (!(await headsetReady()) || active)) return;
       if (prefs.straight) {
         vlog('Framecast button: casting after the countdown');
         if (!(await window.__xrvp.castSoon()) || active) return;
         if (navigator.userActivation && navigator.userActivation.isActive) return go.click();
       }
+      vlog('a click is needed:', sees ? 'Chrome no longer counts the press (a page that just loaded, or a slow one)' : 'VR was not ready at the press');
       armClick(prefs.straight);
     };
     if (castHere) {

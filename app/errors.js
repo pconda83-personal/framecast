@@ -85,10 +85,17 @@ function markHandled(fp) {
   try { fs.mkdirSync(DATA, { recursive: true }); fs.writeFileSync(STATE, JSON.stringify({ handled: [...done].slice(-500) })); } catch {}
 }
 
+// The sites you keep private (and well-known adult ones) are never named in a report. Done when the report is
+// made, so a site you made private after the error counts too.
+function hidePrivate(text) {
+  const hosts = [...require('./library').adult().sites.map(s => s.host), ...require('./adult-hosts.json').hosts];
+  return hosts.reduce((t, h) => t.replace(new RegExp('(?:[\\w-]+\\.)*' + reEscape(h) + '\\b', 'gi'), '<private site>'), String(text));
+}
+
 // The report, as it appears in the GitHub issue (people see all of it before they submit).
 function reportText(g) {
   const e = g.latest;
-  return [
+  return hidePrivate([
     `Fingerprint: ${g.fp}`,
     `Where: ${g.where}`,
     `Error: ${g.name}: ${g.message}`,
@@ -97,14 +104,14 @@ function reportText(g) {
     '',
     'Stack:',
     e.stack || '(none)',
-  ].join('\n');
+  ].join('\n'));
 }
 
 // A new GitHub issue, filled in (GitHub issue forms take their fields from the address).
 // Kept under ~7,000 characters: longer addresses can fail, so the stack is cut first.
 function issueUrl(g) {
   const base = `${REPO}/issues/new?`;
-  const params = text => new URLSearchParams({ template: 'error-report.yml', title: `Error: ${g ? `${g.where}: ${g.message}`.slice(0, 120) : ''}`, report: text });
+  const params = text => new URLSearchParams({ template: 'error-report.yml', title: `Error: ${g ? hidePrivate(`${g.where}: ${g.message}`).slice(0, 120) : ''}`, report: text });
   if (!g) return base + new URLSearchParams({ template: 'error-report.yml' });
   let text = reportText(g);
   while (text.length > 200 && (base + params(text)).length > 7000) text = text.slice(0, Math.floor(text.length * 0.8)) + '\n…(cut; use Copy report for all of it)';

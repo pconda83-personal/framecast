@@ -299,21 +299,21 @@ test('Recommended and Top likes are separate: our picks always, viewers’ likes
 });
 
 test('Show private: private videos sit with the others in the tabs, with a Private badge, never on Home; off, they are hidden', { skip }, async () => {
-  const mostliked = [{ title: 'Beach', url: 'https://www.youtube.com/watch?v=ioVU8ZIrVl4', count: 3, adult: false },
-    { title: 'Grown-up', url: 'https://vrporn.com/v/1', count: 9, adult: true }];
+  const mostliked = [{ title: 'Beach', url: 'https://www.youtube.com/watch?v=ioVU8ZIrVl4', count: 3 }];
+  const mine = { likes: [{ name: 'Grown-up', url: 'https://vrporn.com/v/1' }], sites: [{ host: 'vrporn.com', how: 'marked', name: 'VR', url: 'https://vrporn.com/' }] };   // you liked it, and it's private
   const look = page => page.evaluate(() => ({ top: [...document.querySelectorAll('#vrtop b')].map(b => b.textContent),
     badges: [...document.querySelectorAll('#vrtop .badge18')].map(b => b.closest('.tile').querySelector('b').textContent),
     top3: [...document.querySelectorAll('#hometop b')].map(b => b.textContent), note: !document.getElementById('privnote').hidden,
     nav: document.getElementById('navprivate').getAttribute('aria-checked'), only: !document.getElementById('navonly').hidden }));
-  let page = await openHome('', { mostliked, unlocked: true });
+  let page = await openHome('', { mostliked, ...mine, unlocked: true });
   let got = await look(page);
-  assert.deepEqual(got.top, ['Beach', 'Grown-up'], 'on: in the same list as the others');
+  assert.deepEqual(got.top, ['Beach', 'Grown-up'], 'on: your own private like, on the same page as the others');
   assert.deepEqual(got.badges, ['Grown-up'], 'with the badge');
   assert.deepEqual(got.top3, ['Beach'], 'never on Home');
   assert.equal(got.note, true, 'Home says where private videos are');
   assert.deepEqual([got.nav, got.only], ['true', true], 'the menu switch is on, with Only private under it');
   await page.close();
-  page = await openHome('', { mostliked, unlocked: false });
+  page = await openHome('', { mostliked, ...mine, unlocked: false });
   got = await look(page);
   assert.deepEqual(got.top, ['Beach'], 'off: hidden');
   assert.equal(got.note, false);
@@ -324,7 +324,7 @@ test('Show private: private videos sit with the others in the tabs, with a Priva
 test('Only private (left menu): every list shows only private videos; Show private off asks nothing', { skip }, async () => {
   const beach = { name: 'Beach', url: 'https://www.youtube.com/watch?v=ioVU8ZIrVl4' }, grown = { name: 'Grown-up', url: 'https://vrporn.com/v/1' };
   const opts = { history: [beach, grown], sites: [{ host: 'vrporn.com', how: 'marked', name: 'VR', url: 'https://vrporn.com/' }],
-    mostliked: [{ title: 'Beach', url: beach.url, count: 3, adult: false }, { title: 'Grown-up', url: grown.url, count: 9, adult: true }] };
+    mostliked: [{ title: 'Beach', url: beach.url, count: 3 }], likes: [grown] };
   const get = page => page.evaluate(() => {
     const n = sel => [...document.querySelectorAll(sel + ' b')].map(b => b.textContent);
     const groups = sel => [...document.querySelectorAll(sel + ' .group')].map(g => g.textContent);
@@ -335,16 +335,16 @@ test('Only private (left menu): every list shows only private videos; Show priva
   let got = await get(page);
   assert.deepEqual(got.history, ['Beach', 'Grown-up'], 'everything');
   assert.deepEqual(got.histGroups, ['Public', '🔒 Private'], 'History: public and private apart');
-  assert.deepEqual(got.topGroups, ['Most liked', '🔒 Private · most liked'], 'Top likes too');
+  assert.deepEqual(got.topGroups, ['Most liked', '🔒 Private · your likes'], 'Top likes: private ones are only your own');
   assert.deepEqual(got.cont, ['Beach'], 'Home: never private');
-  assert.ok(got.rec.includes('🔒 Private · most liked by viewers'));
+  assert.ok(got.rec.length > 0 && !got.rec.some(g => /private/i.test(g)), 'Recommended: nothing private');
   await page.evaluate(() => document.getElementById('navonly').click());
   got = await get(page);
   assert.deepEqual(got.history, ['Grown-up'], 'Only private: History');
   assert.deepEqual(got.histGroups, ['🔒 Private'], 'only the private section');
   assert.deepEqual(got.top, ['Grown-up'], 'Top likes');
   assert.deepEqual(got.cont, ['Beach'], 'Home stays public, even with Only private');
-  assert.deepEqual(got.rec, ['🔒 Private · most liked by viewers'], 'Recommended');
+  assert.deepEqual(got.rec, [], 'Recommended has nothing private to show');
   await page.close();
 
   // Remembered: after a restart it filters again as soon as Show private is on, and not before.
@@ -361,10 +361,16 @@ test('Only private (left menu): every list shows only private videos; Show priva
   got = await get(page);
   assert.deepEqual(got.history, ['Beach']);
   assert.deepEqual(got.histGroups, [], 'Show private off: one list, no titles');
-  assert.ok(!got.rec.includes('🔒 Private · most liked by viewers'));
   // Show private in the menu is the same as Settings → Private videos → On: it asks for the PIN.
   await page.evaluate(() => document.getElementById('navprivate').click());
   assert.match(await page.evaluate(() => document.getElementById('dlgtitle').textContent), /PIN|private/i);
+  await page.close();
+});
+
+test('PRIVATE: another person\'s private video is never shown or recommended, even with Show private on', { skip }, async () => {
+  const page = await openHome('', { unlocked: true, hosts: ['vrporn.com'], mostliked: [{ title: 'Beach', url: 'https://www.youtube.com/watch?v=ioVU8ZIrVl4', count: 3 },
+    { title: 'Someone else’s', url: 'https://vrporn.com/v/2', count: 9 }] });
+  assert.ok(!(await page.evaluate(() => document.body.textContent)).includes('Someone else’s'));
   await page.close();
 });
 

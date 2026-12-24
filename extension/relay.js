@@ -10,4 +10,6 @@ addEventListener('message', async e => {
   try { result = await chrome.runtime.sendMessage({ type: 'ask', action: String(d.action), arg: d.arg }); } catch { /* the extension was reloaded */ }
   answer(d.id, result);
 });
+// The extension asks whether this page can still reach it (after an extension update, an open page can't).
+chrome.runtime.onMessage.addListener((m, sender, reply) => { if (m && m.type === 'there') reply(true); });
 function answer(id, result) { postMessage({ source: 'framecast-relay', id, result }, location.origin); }

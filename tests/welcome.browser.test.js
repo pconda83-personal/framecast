@@ -63,6 +63,19 @@ test('step 1: installed but not open: says so and offers Start (not Download); S
   await page.close();
 });
 
+test('the welcome page says what the button reads and where it goes, with the privacy policy', { skip }, async () => {
+  const page = await browser.newPage();
+  await page.setRequestInterception(true);
+  page.on('request', r => (r.url().endsWith('/ping') ? r.abort('connectionrefused') : r.continue()));
+  await page.goto(WELCOME);
+  const { text, link, seen } = await page.evaluate(() => { const p = document.getElementById('yourdata');
+    return { text: p.textContent, link: p.querySelector('a').href, seen: p.getBoundingClientRect().height > 0 }; });
+  assert.ok(seen);
+  for (const words of ['address, title and video', 'Framecast app on this PC', 'like counter', 'private videos are never sent', 'usage count']) assert.ok(text.includes(words), words);
+  assert.match(link, /PRIVACY\.md$/);
+  await page.close();
+});
+
 test('step 3: Allow on all sites asks Chrome for every site once, then says it is allowed', { skip }, async () => {
   const page = await browser.newPage();
   await page.evaluateOnNewDocument(() => {

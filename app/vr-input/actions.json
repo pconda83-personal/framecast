@@ -13,10 +13,6 @@
       "type": "boolean"
     },
     {
-      "name": "/actions/player/in/passthrough",
-      "type": "boolean"
-    },
-    {
       "name": "/actions/player/in/fullpassthrough",
       "type": "boolean"
     },
@@ -55,8 +51,7 @@
       "/actions/player": "Framecast player",
       "/actions/player/in/like": "Like (👍)",
       "/actions/player/in/favourite": "Favourite (♡)",
-      "/actions/player/in/menu": "Menu (hold: leave VR)",
-      "/actions/player/in/passthrough": "Background passthrough (your room behind the video), on / off",
+      "/actions/player/in/menu": "Show / hide the menu (hold: leave VR)",
       "/actions/player/in/fullpassthrough": "Full passthrough: hide / show the video",
       "/actions/player/in/rotateleft": "Turn the video 90° left",
       "/actions/player/in/rotateright": "Turn the video 90° right",

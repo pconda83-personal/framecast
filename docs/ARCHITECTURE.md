@@ -146,7 +146,7 @@ flowchart LR
 | `app/controller-models.js` | Reads the Steam Frame controller models from your SteamVR install for the page |
 | `page/vr-menu.js` | The menu (with the Framecast logo), the format list and the labels beside the controller buttons |
 | `page/vr-log.js` | The VR player's log: start, visibility, timing each second, video stalls, a summary at the end. See `docs/VR-LOG.md` |
-| `page/ads.js` | Skips a YouTube ad as soon as YouTube shows its Skip button (the app presses it: the `skipad` action) |
+| `page/ads.js` | Skips a YouTube ad as soon as YouTube shows its Skip button (the app presses it: `skipad`; in your own Chrome during VR, `skipadhere`) |
 | `page/captions.js` | Subtitles in VR: the site's subtitles drawn under the picture; More → Subtitles flips the site's own switch |
 | `page/quality.js` | Asks YouTube for its best quality while in VR |
 | `page/recover.js` | When the site's player dies in VR (YouTube's "Something went wrong"), opens the page again at that moment and restarts VR (the `reopen` action) |

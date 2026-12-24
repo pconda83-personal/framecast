@@ -38,7 +38,7 @@ writeExtensionPlayer), not kept in Git. You can take the site permission back on
 The player reaches the app through `relay.js` and the extension (`POST /action { action, arg }`). Any
 script on the site could send those messages too, so the extension answers only on Cast here sites and
 the app answers only a short list (`app/instance.js` CAST_HERE_ACTIONS: controller models, the font, the
-skip-short-clips setting, starting SteamVR and closing its menu, the VR log, the Frame's X, Y, D-pad, ☰ and bumper presses
+skip-short-clips setting, starting SteamVR and closing its menu, the VR log, the Frame's X, Y, D-pad and bumper presses
 while VR is on, and the desktop view in the headset for Leave VR → Computer Browser). Before VR the
 player asks the extension itself whether the app is open and the extension as new as the app's. Nothing that changes your
 library, likes or private marks. **Restart my browser** (when Chrome lost SteamVR) asks you first.

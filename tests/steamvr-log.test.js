@@ -155,3 +155,22 @@ test('staleChrome: your Chrome used VR in a SteamVR session that has ended since
   assert.equal(staleChrome(0, false, path.join(d, 'missing.txt')), false);
   assert.equal(staleChrome(0, false, null), false);
 });
+
+test('makeLinkCheck: broken only once the headset has been connected for 15 s without a break', async () => {
+  const { makeLinkCheck } = require('../app/steamvr-log');
+  let on = true, state = 'on', time = 1000;
+  const broken = makeLinkCheck({ running: async () => on, state: () => state, now: () => time });
+  assert.equal(await broken(), false);
+  time += 14000; assert.equal(await broken(), false);
+  state = 'off'; assert.equal(await broken(), false, 'headset off: starts over');
+  state = 'on'; time += 2000; assert.equal(await broken(), false);
+  time += 15000; assert.equal(await broken(), true);
+  on = false; assert.equal(await broken(), false, 'SteamVR off: not the link');
+});
+
+test('the headset connected hours ago: still known, however much SteamVR wrote since', () => {
+  const file = path.join(dir, 'long.txt');
+  fs.writeFileSync(file, 'Wed Dec 23 2026 21:32:38.873 [Info] - vrlink: Connection active at 2.721384\n' + (LINES.noise + '\n').repeat(8000));
+  assert.ok(fs.statSync(file).size > 512 * 1024);
+  assert.equal(headsetState(file), 'on');
+});

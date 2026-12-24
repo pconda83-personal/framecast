@@ -164,7 +164,10 @@ async function rememberSite(url, framecast) {
 // the site keeps off the page, as astalavr does), the tab reloaded if the player isn't in it yet. The
 // app starts SteamVR. Then you press play on the site, and Cast in VR on Framecast's panel.
 async function castHere(tab) {
-  const origin = new URL(tab.url).origin, id = 'casthere-' + site(tab.url), relay = 'castrelay-' + site(tab.url);
+  // Your press counts as a click on the page (for about 5 s) only if something is put in the page straight from it,
+  // before any wait. That click is what lets the player start VR at once (page/panel.js show).
+  chrome.scripting.executeScript({ target: { tabId: tab.id }, func: () => {} }).catch(() => {});
+  const origin = new URL(tab.url).origin;
   let allowed = false;
   try { allowed = await chrome.permissions.request({ origins: [origin + '/*'] }); }
   catch (e) { log(tab, 'cast here: could not ask for permission', { why: e.message }); }
@@ -174,27 +177,62 @@ async function castHere(tab) {
   if ((await framecastSites()).includes(site(tab.url))) { log(tab, 'site casts from the Framecast Browser: sending it there', { site: site(tab.url) }); return openInFramecast(tab); }
   await clearNotice(tab);   // after Chrome's question: it's asked only straight after your click, before any wait
   // The player in the page, and beside it relay.js, which carries its questions to the app (askApp below).
+  const added = await addPlayer(origin);
+  if (added.length) log(tab, 'cast here: player added for this site', { site: site(tab.url), parts: added });
+  send(tab, { kind: 'casthere', url: tab.url });   // the app starts SteamVR and logs it
+  // The panel shows only now that you pressed the button. A reload would cost you a click (Chrome starts VR
+  // only just after one), so the tab reloads only when it must (a note in its sessionStorage then shows the panel):
+  //  - the player is there and its relay answers: shown at once;
+  //  - no player, but the page has its video: the player goes in now;
+  //  - no video to be found (some sites keep it off the page: the player must load before the site's code), or
+  //    the extension was updated under this page (its old player can't reach the app any more): reload.
+  const target = { tabId: tab.id };
+  const [r] = await chrome.scripting.executeScript({ target, world: 'MAIN', func: whatIsThere }).catch(() => []);
+  const { player = false, video = false } = (r && r.result) || {};
+  if (player && await chrome.tabs.sendMessage(tab.id, { type: 'there' }, { frameId: 0 }).catch(() => false)) {
+    await chrome.scripting.executeScript({ target, world: 'MAIN', func: () => { window.__xrvp.show(); } }).catch(() => {});
+    return flash(tab, 'sending', 'Framecast is on this page');
+  }
+  if (!player && video) {
+    try {
+      await chrome.scripting.executeScript({ target, world: 'ISOLATED', files: ['relay.js'] });   // first: the player asks through it at once
+      await chrome.scripting.executeScript({ target, world: 'MAIN', func: () => { window.__xrvpShown = true; } });
+      await chrome.scripting.executeScript({ target, world: 'MAIN', files: ['player.js'] });
+      log(tab, 'cast here: player put in the open page');
+      return flash(tab, 'sending', 'Framecast is on this page');
+    } catch (e) { log(tab, 'cast here: could not put the player in the open page', { why: e.message }); }
+  }
+  await chrome.scripting.executeScript({ target, world: 'MAIN', func: () => { sessionStorage.setItem('xrvpShowFor', location.href); } }).catch(() => {});
+  await chrome.tabs.reload(tab.id);
+  log(tab, 'cast here: reloading the tab with the player');
+  flash(tab, 'sending', 'Loading Framecast’s player here: press play, then Cast in VR on the panel');
+}
+
+// Runs in the page: is Framecast's player in it, and a video that has begun to load?
+function whatIsThere() {
+  return { player: !!(window.__xrvp && window.__xrvp.show), video: [...document.querySelectorAll('video')].some(v => v.readyState > 0) };
+}
+
+// The player and its relay load by themselves on this site from now on. Answers the parts that were missing.
+async function addPlayer(origin) {
+  const id = 'casthere-' + site(origin), relay = 'castrelay-' + site(origin);
   const have = (await chrome.scripting.getRegisteredContentScripts({ ids: [id, relay] })).map(s => s.id);
   const add = [
     { id, matches: [origin + '/*'], js: ['player.js'], runAt: 'document_start', world: 'MAIN', persistAcrossSessions: true },
     { id: relay, matches: [origin + '/*'], js: ['relay.js'], runAt: 'document_start', world: 'ISOLATED', persistAcrossSessions: true },
   ].filter(s => !have.includes(s.id));
-  if (add.length) {
-    await chrome.scripting.registerContentScripts(add);
-    log(tab, 'cast here: player added for this site', { site: site(tab.url), parts: add.map(s => s.js[0]) });
+  if (add.length) await chrome.scripting.registerContentScripts(add);
+  return add.map(s => s.js[0]);
+}
+// Chrome drops the player from your sites whenever the extension updates (or you press its ↻). Put it back on
+// each site you allowed by name, so your next press there needn't. Not on "all sites", nor the app's own address.
+async function restorePlayers() {
+  const framecast = await framecastSites();
+  for (const pattern of (await chrome.permissions.getAll()).origins || []) {
+    const origin = pattern.replace(/\/\*$/, '');
+    if (origin.includes('*') || !isWeb(origin) || origin === APP || framecast.includes(site(origin))) continue;
+    await addPlayer(origin).catch(e => log(null, 'could not put the player back', { site: site(origin), why: e.message }));
   }
-  send(tab, { kind: 'casthere', url: tab.url });   // the app starts SteamVR and logs it
-  // The panel shows only now that you pressed the button: at once if the player is in the tab, else
-  // after the reload (a note in the tab's sessionStorage says this page asked for it).
-  const [r] = await chrome.scripting.executeScript({ target: { tabId: tab.id }, world: 'MAIN', func: () => {
-    if (window.__xrvp && window.__xrvp.show) { window.__xrvp.show(); return true; }
-    sessionStorage.setItem('xrvpShowFor', location.href);
-    return false;
-  } }).catch(() => []);
-  if (r && r.result && !add.length) return flash(tab, 'sending', 'Framecast is on this page');
-  await chrome.tabs.reload(tab.id);
-  log(tab, 'cast here: reloading the tab with the player');
-  flash(tab, 'sending', 'Loading Framecast’s player here: press play, then Cast in VR on the panel');
 }
 
 // Back from the app: the page needed your own Chrome (why: 'robot' check, 'signin', 'age' check, or a
@@ -231,7 +269,8 @@ chrome.tabs.onRemoved.addListener(id => chrome.storage.session.remove(noticeKey(
 // copy): Chrome doesn't reload those after an app update; the Web Store updates its own.
 async function ready() {
   let app = null;
-  try { app = await (await fetch(APP + '/ping')).json(); } catch { return 'noapp'; }
+  // POST: Chrome sends no Origin with an extension's GET, and the app answers only our extension's Origin.
+  try { app = await (await fetch(APP + '/ping', { method: 'POST' })).json(); } catch { return 'noapp'; }
   if (!app || app.app !== 'framecast') return 'noapp';
   const parts = v => String(v || '').split('.').map(Number);
   const older = (a, b) => { for (let i = 0; i < 4; i++) if ((a[i] || 0) !== (b[i] || 0)) return (a[i] || 0) < (b[i] || 0); return false; };
@@ -283,6 +322,7 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
 
 chrome.runtime.onInstalled.addListener(({ reason }) => {
   log(null, reason === 'install' ? 'installed: opening the welcome page' : 'extension ' + reason, { version: chrome.runtime.getManifest().version });
+  if (reason === 'update') restorePlayers().catch(e => log(null, 'could not put the player back', { why: e.message }));
   if (reason === 'install') chrome.tabs.create({ url: 'welcome.html' });   // first install only, not updates
   chrome.contextMenus.removeAll(() => {
     chrome.contextMenus.create({ id: 'page', title: 'Open this page in Framecast', contexts: ['page', 'video'] });

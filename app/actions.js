@@ -5,7 +5,7 @@ const { spawn } = require('child_process');
 const { ROOT } = require('./paths');
 const { log, currentRef } = require('./log');
 const { webUrl } = require('./requests');
-const { clipboard, focusAppWindow, focusOwnChrome, restartOwnChrome, ownChromeStart } = require('./windows');
+const { pressSkipAd, clipboard, focusAppWindow, focusOwnChrome, restartOwnChrome, reconnectOwnChromeVR, ownChromeStart } = require('./windows');
 const steamvr = require('./steamvr');
 const { openSteamVRDesktop, hideSteamVRMenu, startSteamVR } = steamvr;
 const steamvrLog = require('./steamvr-log');
@@ -32,6 +32,7 @@ let interB64 = null;
 const interFont = () => interB64 || (interB64 = require('fs').readFileSync(path.join(ROOT, 'app', 'fonts', 'InterVariable.woff2')).toString('base64'));
 
 function makeAppAction({ browser, exe, goHome, openPage, fromChrome = () => false, playSentFile = async () => false }) {
+  let reconnectedAt = 0;   // when your Chrome was last reconnected to VR
   const startChrome = args => spawn(exe, args, { detached: true, stdio: 'ignore' }).unref();
   // SteamVR's own log, read around each VR start (app/steamvr-log.js). Made on first use.
   let vrWatch = null;
@@ -91,6 +92,8 @@ function makeAppAction({ browser, exe, goHome, openPage, fromChrome = () => fals
         return gone ? 'skipped' : 'not skipped';
       } catch (e) { log('ad skip failed:', e.message); return 'failed'; }
     }
+    // The same while you cast from your own Chrome: the app can't reach into it, so Windows presses the button.
+    if (action === 'skipadhere') { const r = await pressSkipAd(arg); log('ad: Skip in your Chrome:', r); return r; }
     // A VR start, as the page goes through it. Around it the app copies SteamVR's side of the story
     // into the log, so a VR that shows nothing can be explained afterwards (app/steamvr-log.js).
     if (action === 'vrstarting') { watcher().mark(); return 'ok'; }   // just before asking for VR
@@ -103,10 +106,11 @@ function makeAppAction({ browser, exe, goHome, openPage, fromChrome = () => fals
     // view away from Chrome? Answers what went wrong ('' if SteamVR's log shows nothing wrong).
     if (action === 'vrcheck') return watcher().report('VR still covered').problem;
     if (action === 'vrended') { watcher().report('VR ended'); return 'ok'; }
-    // The panel's SteamVR line, asked every 5 s (so not logged): { steamvr: 'on' | 'off' | 'missing', headset: 'on' | 'off' | '' (unknown) }.
+    // The panel's SteamVR line, asked every 5 s (so not logged): { steamvr: 'on' | 'off' | 'missing', headset: 'on' | 'off' | '' (unknown), steam: 'on' | 'signin' | 'off' }.
     if (action === 'vrstatus') {
-      if (!(await steamvr.steamVRRunning())) return { steamvr: steamvr.findVrcmd() ? 'off' : 'missing', headset: '' };
-      return { steamvr: 'on', headset: steamvrLog.headsetState() };
+      const [up, steam] = await Promise.all([steamvr.steamVRRunning(), steamvr.steamState()]);
+      if (!up) return { steamvr: steamvr.findVrcmd() ? 'off' : 'missing', headset: '', steam };
+      return { steamvr: 'on', headset: steamvrLog.headsetState(), steam };
     }
     log('app button:', action);
 
@@ -194,12 +198,14 @@ function makeAppAction({ browser, exe, goHome, openPage, fromChrome = () => fals
     if (action === 'setadult') return library.setAdult(arg);
     if (action === 'setpin') return library.setPin(arg);
     if (action === 'unlock') return library.unlock(arg);
-    if (action === 'markadult') return library.markAdult(arg, 'marked');
+    // Made private: a like you shared before is taken back from the counter (app/likes.js).
+    const madePrivate = answer => { likes.takeBackPrivate().catch(() => {}); return answer; };
+    if (action === 'markadult') return madePrivate(library.markAdult(arg, 'marked'));
     if (action === 'unmarkadult') return library.unmarkAdult(arg);
     // One video (App home, the page's panel, More in VR): arg { name, url, on }. 'isadult' answers for a link.
-    if (action === 'markadultvideo') return library.markAdultVideo(arg, !arg || arg.on !== false);
+    if (action === 'markadultvideo') return madePrivate(library.markAdultVideo(arg, !arg || arg.on !== false));
     if (action === 'isadult') return likes.isAdult(arg);
-    if (action === 'detected') { log('adult label found on', arg && arg.url); return library.markAdult(arg, 'detected'); }
+    if (action === 'detected') { log('adult label found on', arg && arg.url); return madePrivate(library.markAdult(arg, 'detected')); }
 
     // Open this page in your own Chrome (its normal profile): a new tab in your open window.
     if (action === 'openinchrome') {
@@ -227,13 +233,25 @@ function makeAppAction({ browser, exe, goHome, openPage, fromChrome = () => fals
     // The Framecast button, before SteamVR starts: was your Chrome open across a SteamVR restart, after
     // using VR? Then its link is broken, and the panel restarts it first (app/steamvr-log.js staleChrome).
     if (action === 'stalechrome') {
+      if (process.env.XRVP_TEST) return false;   // the end-to-end test: your own Chrome is never looked at, nor restarted
       const start = await ownChromeStart();
       const stale = !!start && steamvrLog.staleChrome(start, await steamvr.steamVRRunning());
       if (stale) log('your Chrome was open across a SteamVR restart: its link to SteamVR is broken');
       return stale;
     }
+    // The headset is connected but your Chrome, open since before SteamVR, doesn't see it: reconnect it to VR
+    // (app/windows.js). Once a minute at most: a site could ask for it too.
+    if (action === 'reconnectvr') {
+      if (process.env.XRVP_TEST) return 'test';   // the end-to-end test never touches your own Chrome
+      if (Date.now() - reconnectedAt < 60000) return 'recent';
+      reconnectedAt = Date.now();
+      const r = await reconnectOwnChromeVR();
+      log('your Chrome does not see the connected headset: reconnecting it to VR:', r);
+      return r;
+    }
     // Cast here lost SteamVR: restart your Chrome (you said yes in the page; app/windows.js says how).
     if (action === 'restartbrowser') {
+      if (process.env.XRVP_TEST) return 'test';
       // Counted here, not in the page: the page asking closes with Chrome.
       const why = arg === 'stalelink' ? 'stalelink' : 'lostlink';
       const r = await restartOwnChrome();

@@ -1,8 +1,8 @@
 # Privacy policy
 
-*Framecast (formerly XR Video Player) and the Framecast Chrome extension. Last updated: 6 December 2026.*
+*Framecast (formerly XR Video Player) and the Framecast Chrome extension. Last updated: 23 December 2026.*
 
-**In short: what you watch stays on your PC. Only two things leave it, both anonymous, with no account, and each with an off switch in Settings: a like you give a video, to count it in Most liked, and a daily count of how many videos you started in VR. Nothing is sold or shared.**
+**In short: what you watch stays on your PC. Only two things leave it, both anonymous, with no account, and each with an off switch in Settings: a like you give a video, to count it in Most liked, and a daily count of how many videos you started in VR. What you make private is never sent. Nothing is sold or shared.**
 
 ## The Chrome extension
 
@@ -15,7 +15,7 @@ It passes these to the Framecast app **on your own PC**: either to the open app 
 
 The extension does not store this information, does not track your browsing, has no analytics or ads, and does not run on pages you don't click it on, with one exception you choose:
 
-**Cast here.** The Framecast button plays videos from your own Chrome. The first time you press it on a site, it asks Chrome for your permission for that one site, unless you allowed Framecast on all sites (on the welcome page, or the button's right-click menu: Allow on all sites). Either way, the player loads on a site only after you press the button there. If you allow it, Framecast's player loads on that site's pages in your Chrome so the video can play in VR from there. It reads the video on the page to show it in your headset. The player asks the Framecast app on your PC only for what VR needs (your controllers' 3D models, starting SteamVR, its log), and if your Chrome can't show that page's video in VR, it asks the app to open that page in Framecast's own window. The extension then remembers that site's name, on your PC only, so the button sends it there next time. Nothing is sent anywhere else. You can take the permission back on Chrome's extensions page (Framecast → Site access).
+**Cast here.** The Framecast button plays videos from your own Chrome. The first time you press it on a site, it asks Chrome for your permission for that one site, unless you allowed Framecast on all sites (on the welcome page, or the button's right-click menu: Allow on all sites). Either way, the player loads on a site only after you press the button there. If you allow it, Framecast's player loads on that site's pages in your Chrome so the video can play in VR from there. It reads the video on the page to show it in your headset. The player asks the Framecast app on your PC only for what VR needs (your controllers' 3D models, starting SteamVR, its log) and for the buttons you press on it, such as Favourite, Like and Private, and if your Chrome can't show that page's video in VR, it asks the app to open that page in Framecast's own window. The extension then remembers that site's name, on your PC only, so the button sends it there next time. The extension itself sends nothing anywhere else; if you press **Like**, the app shares that like as described under [Likes](#likes). You can take the permission back on Chrome's extensions page (Framecast → Site access).
 
 ## The Framecast app
 
@@ -32,7 +32,7 @@ When you like a video or a site (👍 in the player or on App home), the app sen
 - the video's (or site's) web address, its title, and a short key that identifies it. For a site you added yourself, that is the name you gave it. Addresses on your own network (localhost, `.local` names, private addresses such as 192.168.x.x) are never sent.
 - a random ID made by the app when it was installed, so each install can like a video only once. It isn't linked to you, your PC, or any account.
 
-The counter keeps each video's address, title, number of likes and whether it is 18+, and which random IDs liked it. Like any web service, it sees your internet address; it uses it only to limit how many likes one place can send in an hour, as a salted one-way hash that is deleted after at most two hours. A like from an adult (18+) site (one you marked, one that labels itself adult, or a well-known adult site) is sent tagged 18+; the counter lists 18+ videos only to apps that have adult sites turned on. The counter's list of most-liked videos is public: it is the Most liked list in the app. Un-liking a video takes your like back. If a like can't be sent (no internet, or the counter is busy), it waits on your PC (`likes-pending.json`) and is sent later. To keep your likes on your PC only, turn off App home → Settings → **Share my likes**; that also deletes any likes still waiting to be sent.
+The counter keeps each video's address, title, number of likes and whether it is 18+, and which random IDs liked it. Like any web service, it sees your internet address; it uses it only to limit how many likes one place can send in an hour, as a salted one-way hash that is deleted after at most two hours. The counter's list of most-liked videos is public: it is the Most liked list in the app. Un-liking a video takes your like back, and when no one likes a video any more the counter deletes it. If a like can't be sent (no internet, or the counter is busy), it waits on your PC (`likes-pending.json`) and is sent later. To keep your likes on your PC only, turn off App home → Settings → **Share my likes**; that also deletes any likes still waiting to be sent.
 
 ### Usage counts (Help improve Framecast)
 
@@ -45,9 +45,9 @@ Unless you turn it off (App home → Settings → **Help improve Framecast** →
 
 Never which videos, web addresses, titles, sites, your name or anything else about you. The counts wait on your PC (`usage.json`) until they are sent. Turning it off stops it straight away and deletes the counts not yet sent. They are used only to see how many people use Framecast, which formats matter and which problems to fix first, as daily totals.
 
-### Adult sites
+### Private videos and adult sites
 
-Marking a site as 18+ is kept on your PC. If a site labels itself as adult (the standard "RTA" label), the app marks it on your PC so it stays hidden; nothing is sent.
+What you make private stays on your PC. This covers videos and sites you make private, sites that label themselves adult (the standard "RTA" label), and well-known adult sites. A like on one is kept only on your PC. If you liked a video or site before making it private, the app takes that like back from the counter; if you're offline, it does so later. Framecast never shows or recommends other people's private or adult videos to you. An error report never names a private site.
 
 ### Error reports (only if you send one)
 

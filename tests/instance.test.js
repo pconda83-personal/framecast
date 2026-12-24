@@ -79,6 +79,8 @@ test('a second launch hands its link to the running app, and the ports check who
     const ping = await get(EXT_PORT, '/ping', 'chrome-extension://' + extensionId());
     assert.deepEqual({ ...JSON.parse(ping.body), version: 'x' }, { app: 'framecast', version: 'x', protocol: PROTOCOL, update: null,
       extension: require('../extension/manifest.json').version });   // the extension that came with the app (Cast here checks it)
+    assert.equal(await post(EXT_PORT, '/ping', {}, 'chrome-extension://' + extensionId()), 200, 'as the extension asks it');
+    assert.equal(await post(EXT_PORT, '/ping', {}, 'https://evil.com'), 403, 'not a website');
     // That request had no version (an older extension): the log says to update the older one
     assert.match(logText(), /extension and app versions differ: extension old/);
     // The extension that talked is remembered, also on disk (for after a restart)

@@ -26,9 +26,11 @@ Chrome and pressing the Framecast button.
 Framecast needs SteamVR. It's free: [SteamVR on Steam](https://store.steampowered.com/app/250820/SteamVR/).
 
 ### "Starting SteamVR…" never finishes
-Framecast starts SteamVR when you press Cast in VR.
+Framecast starts SteamVR when you press its button (and Steam first, if it's closed: the headset connects
+through it), and the panel says when to click the video. If Steam asks you to sign in, do that on your PC.
 1. Turn on the headset and wait until SteamVR shows it as ready (green).
-2. Press **Cast in VR** again.
+2. A browser that was open before SteamVR doesn't notice it. Framecast reconnects it by itself (your tabs stay
+   open). If the panel still says your browser can't see the headset, press **Restart my browser** (keep SteamVR running).
 3. Still nothing? Close SteamVR, start it again, then press Cast in VR.
 
 ### "SteamVR isn't ready" again and again, even after restarting SteamVR
@@ -115,7 +117,7 @@ controllers and Like need it) and its extension is as new as the app. After an u
 copy: open `chrome://extensions`, press ↻ on Framecast, reload the page.
 
 ### The room flickers through (passthrough)
-- Your room shows when **Room** or **Passthrough** is on (in **More** in VR, or the bumpers). Turn
+- Your room shows when **Room behind video** or **Passthrough** is on (in **More** in VR; the left bumper is Passthrough too). Turn
   them off there.
 - A flash of your room also appears whenever VR restarts (when SteamVR takes the view, or when a
   stopped video is reloaded). Framecast now reloads stopped videos without restarting VR. If it

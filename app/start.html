@@ -80,7 +80,7 @@
   .tile:hover .heart, .heart.on { opacity: 1; }
   .heart.on { color: #FF5C6C; }
   .badge18 { position: absolute; top: 8px; left: 8px; padding: 3px 8px; border-radius: 999px; background: #BE123C; color: #fff;
-             font-size: 12px; font-weight: 700; }   /* on 18+ videos (Most liked, while adult sites are on) */
+             font-size: 12px; font-weight: 700; }   /* on private videos, while Show private is on */
   .likebtn { right: 46px; }          /* Like beside the heart, on video tiles (not sites) */
   .likebtn.on { color: #7FA6FF; }
   .privbtn { right: 84px; }          /* Private (a lock) beside Like, on video tiles */
@@ -287,11 +287,11 @@
       <div style="margin-top:10px;display:flex;align-items:center;gap:12px"><input type="range" id="minclip" min="0" max="60" step="5" style="flex:1"><b id="minclipval"></b></div></div>
     <div class="card glass"><b>Help improve Framecast</b><span class="muted">Sends anonymous counts once a day, never what you watch. <a href="https://github.com/pconda83-personal/framecast/blob/main/PRIVACY.md#usage-counts-help-improve-framecast" id="usagewhat">What&rsquo;s sent</a></span>
       <div class="seg" style="margin-top:10px"><button type="button" class="alt" id="usageoff">Off</button><button type="button" class="alt" id="usageon">On</button></div></div>
-    <div class="card glass"><b>Share my likes</b><span class="muted">Your likes count in Most liked. No one sees it was you.</span>
+    <div class="card glass"><b>Share my likes</b><span class="muted">Your likes count in Most liked. No one sees it was you. Private ones are never shared.</span>
       <div class="seg" style="margin-top:10px"><button type="button" class="alt" id="likesoff">Off</button><button type="button" class="alt" id="likeson">On</button></div></div>
     <div class="card glass"><b>Error log</b><span class="muted">Notes problems on this PC. Sent only if you report one.</span>
       <div style="margin-top:10px"><span class="seg"><button type="button" class="alt" id="logoff">Off</button><button type="button" class="alt" id="logon">On</button></span> <button type="button" class="alt" id="openlogs">Open folder</button></div></div>
-    <div class="card glass"><b>Private videos</b><span class="muted">Videos and sites you make private, and adult sites. Hidden until you turn them on with your PIN.</span>
+    <div class="card glass"><b>Private videos</b><span class="muted">Videos and sites you make private, and adult sites. Only on this PC, never shared. Hidden until you turn them on with your PIN.</span>
       <div class="seg" style="margin-top:10px"><button type="button" class="alt" id="adultoff">Off</button><button type="button" class="alt" id="adulton">On</button></div>
       <div id="pinrow" hidden style="margin-top:12px"><span class="muted" id="pinline"></span>
         <div style="margin-top:8px"><button type="button" id="setpin">Change PIN</button></div></div></div>
@@ -458,7 +458,7 @@
     const isSite = mark || isSiteUrl(url);
     if (app) {
       const like = Object.assign(document.createElement('button'), { className: 'heart likebtn' + (isLiked(url) ? ' on' : ''), innerHTML: iconSvg('like', isLiked(url)),
-        title: isLiked(url) ? 'Liked: tap to take back' : 'Like' });
+        title: isLiked(url) ? 'Liked: tap to take back' : isPrivate(url) ? 'Like (private: only on this PC)' : 'Like' });
       like.setAttribute('aria-pressed', String(isLiked(url)));
       like.addEventListener('click', async e => { e.preventDefault(); e.stopPropagation(); await app('like', isSite ? { name, url, site: true } : { name, url }); loadFavs(); });
       a.append(like);
@@ -489,12 +489,11 @@
   }
   // Tiles for a row of [name, url] pairs, without the same video twice, and only what's shown
   // (shown: below), the first n. A private one has a Private badge. Home (onHome) is always public only.
-  // priv: the rule for "private" (isPrivate; the liked lists use likedPrivate).
-  const tiles = (items, mark, n = Infinity, onHome = false, priv = isPrivate) => {
-    items = items.filter(([, u], i) => (onHome ? !priv(u) : shown(u, priv)) && items.findIndex(([, x]) => videoKey(x) === videoKey(u)) === i).slice(0, n);
+  const tiles = (items, mark, n = Infinity, onHome = false) => {
+    items = items.filter(([, u], i) => (onHome ? !isPrivate(u) : shown(u)) && items.findIndex(([, x]) => videoKey(x) === videoKey(u)) === i).slice(0, n);
     return items.map(([n, u]) => {
       const t = tile(n, u, mark);
-      if (priv(u)) t.append(Object.assign(document.createElement('span'), { className: 'badge18', textContent: 'Private' }));
+      if (isPrivate(u)) t.append(Object.assign(document.createElement('span'), { className: 'badge18', textContent: 'Private' }));
       return t;
     });
   };
@@ -502,7 +501,7 @@
   function fillGroups(boxId, groups, mark) {
     const box = $(boxId); box.textContent = '';
     for (const g of groups) {
-      const t = tiles(g.items, mark, Infinity, false, g.priv);
+      const t = tiles(g.items, mark);
       if (!t.length) continue;
       const grid = document.createElement('div'); grid.className = 'grid'; grid.append(...t);
       if (g.group) box.append(Object.assign(document.createElement('p'), { className: 'group', textContent: g.group }));
@@ -512,32 +511,31 @@
   // Public and private apart: the public ones first (titled only while there's a private section
   // to tell them from), then the private ones under their own title (only while Show private is on).
   // Only private leaves just the private section (tiles: shown).
-  const pub = (items, p = isPrivate) => items.filter(([, u]) => !p(u)), priv = (items, p = isPrivate) => items.filter(([, u]) => p(u));
-  const split = (items, title, privTitle = '🔒 Private', p = isPrivate) =>
-    [{ group: title || (adultState.unlocked ? 'Public' : ''), items: pub(items, p), priv: p }, { group: privTitle, items: priv(items, p), priv: p }];
+  const pub = items => items.filter(([, u]) => !isPrivate(u)), priv = items => items.filter(([, u]) => isPrivate(u));
+  const split = items => [{ group: adultState.unlocked ? 'Public' : '', items: pub(items) }, { group: '🔒 Private', items: priv(items) }];
   // A list's groups, or a line saying it's empty.
   const fillOrSay = (id, groups, text, mark) => { fillGroups(id, groups, mark); if (!$(id).children.length) $(id).append(...empty(text)); };
   // A home shelf: its first n public tiles, hidden when it has none.
-  const fillShelf = (id, items, n, p = isPrivate) => { const t = tiles(items, null, n, true, p); $(id).replaceChildren(...t); $(id).closest('.shelf').hidden = !t.length; };
+  const fillShelf = (id, items, n) => { const t = tiles(items, null, n, true); $(id).replaceChildren(...t); $(id).closest('.shelf').hidden = !t.length; };
   const empty = text => [Object.assign(document.createElement('p'), { className: 'muted', textContent: text })];
   // Draws every list again (after a heart changes).
   function renderAll() {
     if (typeof VR_SITES === 'undefined') return;
-    // Liked videos the app knows are private (app/likes.js), as well as the ones isAdult knows
-    taggedKeys = new Set([...mostLiked, ...recentlyLiked, ...likedSitesList].filter(v => v.adult).map(v => videoKey(v.url)));
     // Most liked holds sites and videos: sites go to Sites (Most liked sites), videos everywhere else
     const liked = mostLiked.filter(v => !isSiteUrl(v.url)).map(v => [v.title, v.url]);
     // Liked sites: the counter lists them apart; older likes of sites came with the videos
     const likedSites = [...likedSitesList, ...mostLiked.filter(v => isSiteUrl(v.url))].map(v => [v.title, v.url]), mine = mySites.map(x => [x.name, x.url]);
-    // Sites: the public groups, then Private sites (every private one: marked, yours or liked) on their own
+    // Sites: the public groups, then Private sites (yours only: marked, added or liked by you) on their own
     fillGroups('mysites', [{ group: 'My sites', items: pub(mine) }], 'mine');
-    fillGroups('vrsites', [{ group: 'Most liked sites', items: pub(likedSites, likedPrivate), priv: likedPrivate }, ...VR_SITES.map(g => ({ ...g, items: pub(g.items) }))], 'site');
+    fillGroups('vrsites', [{ group: 'Most liked sites', items: pub(likedSites) }, ...VR_SITES.map(g => ({ ...g, items: pub(g.items) }))], 'site');
+    // What you liked that's private: never shared (app/likes.js), so only you see it, and only here.
+    const myPrivateLikes = priv(likeList.map(l => [l.name, l.url]).reverse());
     $('adultsites').textContent = '';
-    if (adultState.unlocked) fillOrSay('adultsites', [{ group: '🔒 Private sites', items: [...priv([...adultState.sites.map(x => [x.name, x.url]), ...mine, ...VR_SITES.flatMap(g => g.items)]), ...priv(likedSites, likedPrivate)], priv: likedPrivate }],
+    if (adultState.unlocked) fillOrSay('adultsites', [{ group: '🔒 Private sites', items: [...priv([...adultState.sites.map(x => [x.name, x.url]), ...mine, ...VR_SITES.flatMap(g => g.items)]), ...myPrivateLikes.filter(([, u]) => isSiteUrl(u))] }],
       'No private sites yet. Press the lock on a site to make it private.', 'site');
-    // Recommended: our picks, then what viewers liked that's private (there's no hand-picked private list)
-    fillGroups('vrrec', [...VR_TOP.map(g => ({ ...g, items: pub(g.items) })), { group: '🔒 Private · most liked by viewers', items: priv(liked, likedPrivate), priv: likedPrivate }]);
-    fillOrSay('vrtop', split(liked, 'Most liked', '🔒 Private · most liked', likedPrivate), adultOnly ? 'No private likes yet.' : 'No likes yet. Press 👍 on a video you enjoy.');
+    // Recommended: our picks only. Nothing private is ever recommended.
+    fillOrSay('vrrec', VR_TOP.map(g => ({ ...g, items: pub(g.items) })), 'These are public picks. Turn off Only private to see them.');
+    fillOrSay('vrtop', [{ group: 'Most liked', items: pub(liked) }, { group: '🔒 Private · your likes', items: myPrivateLikes.filter(([, u]) => !isSiteUrl(u)) }], adultOnly ? 'No private likes yet.' : 'No likes yet. Press 👍 on a video you enjoy.');
     // Home: Continue watching (newest 4), 6 sites, 3 recommended, 3 most liked, 3 you liked lately.
     // Never private, whatever the menu switches say: the note says where they are while Show private is on.
     $('privnote').hidden = !adultState.unlocked;
@@ -547,8 +545,8 @@
     const oneEach = sites.filter((x, i) => hosts.indexOf(hosts[i]) === i);   // a different site in each card first
     fillShelf('homesites', [...oneEach, ...sites.filter(x => !oneEach.includes(x))], 6);
     fillShelf('homerec', VR_TOP.flatMap(g => g.items), 3);
-    fillShelf('hometop', liked, 3, likedPrivate);
-    fillShelf('homerecent', recentlyLiked.filter(v => !isSiteUrl(v.url)).map(v => [v.title, v.url]), 3, likedPrivate);
+    fillShelf('hometop', liked, 3);
+    fillShelf('homerecent', recentlyLiked.filter(v => !isSiteUrl(v.url)).map(v => [v.title, v.url]), 3);
     // History and Favourites: public, then private (newest first in each)
     fillOrSay('histlist', split(seen), adultOnly ? 'No private videos in your history.' : 'Nothing here yet.');
     fillOrSay('favlist', split(favList.map(f => [f.name, f.url])), adultOnly ? 'No private favourites.' : 'Nothing here yet.');
@@ -566,14 +564,11 @@
     return was !== adultOnly;
   };
   let adultLoaded = false;   // the app has answered 'adult' (till then Show private does nothing)
-  let taggedKeys = new Set();   // liked videos the like counter says are 18+ (set by renderAll)
   // Private: what you made private, and adult sites. It never depends on the switches, so a video
-  // doesn't move between lists (or onto Home) as you flip them. The liked lists also count the
-  // counter's 18+ tag (likedPrivate): the counter only sends those while Show private is on.
+  // doesn't move between lists (or onto Home) as you flip them.
   const isPrivate = url => isAdult(url);
-  const likedPrivate = url => isAdult(url) || taggedKeys.has(videoKey(url));
   // Private ones show only while Show private is on; Only private hides the rest.
-  const shown = (url, p = isPrivate) => adultState.unlocked ? !adultOnly || p(url) : !p(url);
+  const shown = url => adultState.unlocked ? !adultOnly || isPrivate(url) : !isPrivate(url);
   const isFrontPage = url => { try { const u = new URL(url); return u.pathname.length <= 1 && !u.search; } catch { return false; } };
   const hostOf = u => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return ''; } };
   // Our own lists are checked by hand: a detected label doesn't hide them, only your own mark does.

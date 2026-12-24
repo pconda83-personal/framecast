@@ -91,8 +91,8 @@ test('SteamVR files: actions, Frame default bindings and the app manifest agree'
   // The default buttons agreed in docs/CONTROLS.md.
   const by = Object.fromEntries(binds.bindings['/actions/player'].sources.map(s => [s.inputs.click.output.split('/').pop(), s.path]));
   assert.deepEqual(by, {
-    like: '/user/hand/right/input/x', favourite: '/user/hand/right/input/y', menu: '/user/hand/right/input/menu',
-    passthrough: '/user/hand/right/input/bumper', fullpassthrough: '/user/hand/left/input/bumper', rotateleft: '/user/hand/left/input/dpad_left', rotateright: '/user/hand/left/input/dpad_right',
+    like: '/user/hand/right/input/x', favourite: '/user/hand/right/input/y', menu: '/user/hand/right/input/bumper',
+    fullpassthrough: '/user/hand/left/input/bumper', rotateleft: '/user/hand/left/input/dpad_left', rotateright: '/user/hand/left/input/dpad_right',
     formatnext: '/user/hand/left/input/dpad_up', formatprev: '/user/hand/left/input/dpad_down',
   });
 });

@@ -1,5 +1,6 @@
 // The welcome page's step 1: is the Framecast app running? Asks it every few seconds (its /ping
 // the app answers, app/instance.js), so the step turns to "✓ running" as soon as you start the app.
+// (POST: with a GET Chrome doesn't say which extension asks, and the app then refuses.)
 // Not running: is it installed? Then it says so and offers Start, not Download (people who set up
 // the app first, then added the extension, were told to download it again).
 const PING = 'http://127.0.0.1:' + CHANNEL.port + '/ping';   // CHANNEL: channel.js
@@ -20,7 +21,7 @@ async function isInstalled() {
 
 async function checkApp() {
   let running = false;
-  try { running = (await fetch(PING)).ok; } catch { /* not running */ }
+  try { running = (await fetch(PING, { method: 'POST' })).ok; } catch { /* not running */ }
   if (!running && installed === null) installed = await isInstalled();
   const state = running ? 'running' : installed ? 'installed' : 'missing';
   document.getElementById('appok').hidden = state !== 'running';
