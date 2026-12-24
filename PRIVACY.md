@@ -57,7 +57,7 @@ Nothing is sent automatically. If you click **Report it** or **Report a problem*
 
 ### Emailing support
 
-If you email <support@framecastvr.com>, Cloudflare forwards your message to our Gmail inbox, and we use it only to answer you and fix the problem. An AI assistant (Claude, made by Anthropic) may help us read and sort these emails. We may add the problem or idea to our public list on GitHub, in our own words, without your name, email address or any private site.
+If you email <support@framecastvr.com>, Cloudflare forwards your message to our Gmail inbox, and we use it only to answer you and fix the problem. An AI assistant (Claude, made by Anthropic) may help us read and sort these emails. We may add the problem or idea to our public list on GitHub, in our own words, without your name, email address or any private site. If your email includes the details the app filled in, we may add the error message, its code (the "fingerprint") and the version numbers too.
 
 The websites you open in the app see your visit as they would in any browser, under their own privacy policies.
 
