@@ -1,6 +1,6 @@
 // Error reports (docs/ERROR-TRIAGE.md). Every failure is kept on this PC as one line of
 // %LOCALAPPDATA%\Framecast\errors.jsonl, private details removed. Nothing is sent anywhere:
-// the home page offers "Report it", which opens app/report.html in your own Chrome with an email to
+// the home page offers "Report it", which opens extension/report.html in your own Chrome with an email to
 // support filled in. It shows exactly what would be sent, and you choose whether to press Send.
 const fs = require('fs');
 const os = require('os');
@@ -107,14 +107,14 @@ function reportText(g) {
   ].join('\n'));
 }
 
-// The page that fills in an email to support (app/report.html), with the message after the # so it never leaves this
+// The page that fills in an email to support (extension/report.html), with the message after the # so it never leaves this
 // PC. g: the error to report, or null; kind 'question': ask or suggest, with no error.
 function supportUrl(g, kind = 'problem') {
   const versions = `App: ${context.app} (${context.channel}), Chrome ${context.chrome || 'unknown'}, Windows ${context.windows}`;
   const subject = kind === 'question' ? 'Framecast: question or idea' : g ? 'Framecast problem: ' + hidePrivate(`${g.where}: ${g.message}`).replace(/\s+/g, ' ').slice(0, 100) : 'Framecast problem';
   const ask = kind === 'question' ? 'Your question or idea:\n\n\n' : 'What happened:\n\n\nWebsite you were on (only if you want to share it):\n\n\nHeadset:\n\n\n';
   const body = `${ask}Details from Framecast:\n${kind !== 'question' && g ? reportText(g) : versions}`;
-  return pathToFileURL(path.join(ROOT, 'app', 'report.html')).href + '#' + new URLSearchParams({ kind, subject, body });
+  return pathToFileURL(path.join(ROOT, 'extension', 'report.html')).href + '#' + new URLSearchParams({ kind, subject, body });
 }
 
 module.exports = { record, groups, pending, markHandled, reportText, supportUrl, scrub, fingerprint, setContext, FILE };

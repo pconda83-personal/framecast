@@ -16,7 +16,7 @@ const IMPROVEMENTS = [
   ['Chrome Web Store: the store extension can reach the app, and says what it does with your data', ['the Beta app answers the Beta store extension', 'the short description fits', 'the welcome page says what the button reads']],
   ['The homepage address is framecastvr.com everywhere', ['the homepage gives framecastvr.com', 'Download button opens framecastvr.com', 'Download button opens the Beta on framecastvr.com', 'the old homepage address is nowhere']],
   ['Report of your tries: each site, how it went and why', ['each press is one try', 'each way a try can fail', 'cast again on the same page']],
-  ['The store extension never sends people to GitHub, and its Report button works', ['STORE: nothing in the Chrome extension', 'STORE: Report this problem']],
+  ['The store extension never sends people to GitHub, and its Report button works', ['STORE: nothing in the Chrome extension', 'STORE: Report this problem asks', 'STORE: Report this problem opens an email']],
   ['Report a problem is an email to support: no GitHub account needed', ['EMAIL: Report a problem', 'EMAIL: a long report', 'EMAIL: with no error', 'EMAIL: Copy message', 'EMAIL: the app, the panel']],
   ['The website downloads the Beta and the Alpha, from every Download button', ['downloads: the Beta card', 'downloads: the Alpha card', 'downloads: every other Download button']],
   ['Alpha and Beta side by side: nothing shared, and both buttons work in one Chrome', ['Alpha: its name, data', 'Alpha: it offers newer Alphas only', 'Alpha: its Chrome button', 'Alpha and Beta buttons in one Chrome']],

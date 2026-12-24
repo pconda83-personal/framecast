@@ -15,7 +15,7 @@ How error reports work, and the instructions Claude follows when asked to **"rev
    with the reason (SteamVR not ready, SteamVR took the view away), to see how often VR fails to start.
 2. **The person decides to send it.** The app's home page shows "⚠ Something went wrong" with **Report it**,
    **Copy report** and **Dismiss**; under the tips there is **Report a problem**. Report it opens
-   `app/report.html` in their own Chrome: an email to support@framecastvr.com, filled in. They see everything and press
+   `extension/report.html` in their own Chrome: an email to support@framecastvr.com, filled in. They see everything and press
    Send. The app sends nothing. Emails are written up as issues labelled `error-report` and `from-email`, without personal
    details. People can still open an issue themselves with `.github/ISSUE_TEMPLATE/error-report.yml`.
 3. **Claude reviews it only when asked** (below). Nothing is fixed until the owner picks a direction.

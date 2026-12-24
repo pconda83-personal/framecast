@@ -1,4 +1,4 @@
-// Report a problem is by email, no GitHub account: the real app action, then the page it opens (app/report.html) in a
+// Report a problem is by email, no GitHub account: the real app action, then the page it opens (extension/report.html) in a
 // hidden Chrome. No email app or Gmail is opened: the test reads each button's link and stops the click.
 const os = require('os');
 const fs = require('fs');
@@ -102,6 +102,6 @@ test('EMAIL: Copy message copies it, or selects it when Chrome refuses', { skip 
 });
 
 test('EMAIL: the app, the panel and the help never send people to GitHub to report', () => {
-  for (const f of ['app/start.html', 'app/report.html', 'app/errors.js', 'app/actions.js', 'page/steps.js', 'docs/TROUBLESHOOTING.md'])
+  for (const f of ['app/start.html', 'extension/report.html', 'extension/report.js', 'extension/background.js', 'app/errors.js', 'app/actions.js', 'page/steps.js', 'docs/TROUBLESHOOTING.md'])
     assert.doesNotMatch(fs.readFileSync(path.join(__dirname, '..', f), 'utf8'), /GitHub (issue|account)|issues\/new|discussions\/new/, f);
 });

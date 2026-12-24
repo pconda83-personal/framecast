@@ -49,7 +49,7 @@ function loadExtension({ time = 0, file = '', frames = true, probe = null, appOp
   };
   const ext = f => fs.readFileSync(path.join(__dirname, '..', 'extension', f), 'utf8');
   const logs = [];   // the extension's log lines ([Framecast] #ref what {details})
-  const ctx = vm.createContext({ chrome, fetch, URL, URLSearchParams, setTimeout() {}, console: { ...console, info: (...a) => logs.push(a.join(' ')) } });
+  const ctx = vm.createContext({ navigator: { userAgent: 'Chrome/143.0.0.0' }, chrome, fetch, URL, URLSearchParams, setTimeout() {}, console: { ...console, info: (...a) => logs.push(a.join(' ')) } });
   ctx.importScripts = f => vm.runInContext(ext(f).replace('const CHANNEL', 'var CHANNEL'), ctx);   // as a service worker does
   vm.runInContext(ext('background.js') + '\n;this.__t = { openInFramecast };', ctx);
   return { ...ctx.__t, injected, local, sent, helper, logs, tabs, focused, badge, registered, reloaded, asked, actions, args, click: t => { gesture = true; queueMicrotask(() => { gesture = false; }); return click(t); },
@@ -307,4 +307,19 @@ test('a move to the Framecast Browser that failed (app closed) is not remembered
   await ext.ask({ type: 'ask', action: 'framecast', arg: { t: 3 } }, t);
   await ext.click(t);
   assert.equal(ext.sent.at(-1).kind, 'casthere');
+});
+
+test('STORE: Report this problem opens an email to support, with nothing about the page, and a site can\'t flood you with them', async () => {
+  const ext = loadExtension({ appOpen: false, origins: ['https://secret.example/*'] });
+  const t = { ...tab('https://secret.example/v?x=1'), title: 'Private title', active: true };
+  await ext.click(t);
+  const reports = () => ext.tabs.filter(x => x.url.startsWith('report.html#'));
+  assert.equal(await ext.ask({ type: 'ask', action: 'report', arg: 'drm' }, { ...t, active: false }), null, 'only from the tab in front');
+  assert.equal(await ext.ask({ type: 'ask', action: 'report', arg: 'https://evil.com/<script>' }, t), 'ok', 'the app needn\'t be open');
+  assert.equal(await ext.ask({ type: 'ask', action: 'report', arg: 'drm' }, t), null, 'not twice in a row');
+  assert.equal(reports().length, 1);
+  const p = new URLSearchParams(reports()[0].url.split('#')[1]), all = p.get('subject') + p.get('body');
+  assert.match(p.get('body'), /^What happened:[^]*Error: panel in your own browser: unknown\nApp: .* button 9\.9\.9, Chrome 143\.0\.0\.0$/);
+  for (const secret of ['secret.example', 'Private title', 'evil.com']) assert.ok(!all.includes(secret), secret);
+  assert.ok(!ext.actions.includes('report'), 'the app is not asked');
 });

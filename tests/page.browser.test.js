@@ -1240,15 +1240,14 @@ test('Cast here, a protected video: Watch on the big screen, first in the steps 
   await page.close();
 });
 
-test('STORE: Report this problem opens the support page from your own Chrome, and the app\'s report in the Framecast Browser', { skip }, async () => {
+test('STORE: Report this problem asks for the email, and from your own Chrome says which problem showed', { skip }, async () => {
   for (const castHere of [true, false]) {
     const page = await browser.newPage();
     await page.evaluateOnNewDocument(here => {
       if (here) window.__xrvpCastHere = true;
-      window.__xrvpShown = true; window.asked = []; window.opened = [];
-      window.open = url => { window.opened.push(url); return null; };
+      window.__xrvpShown = true; window.asked = [];
       Object.defineProperty(navigator, 'xr', { value: { isSessionSupported: async () => false } });   // not this PC's real headset, if one is on
-      window.__xrvpApp = async action => { window.asked.push(action); return null; };
+      window.__xrvpApp = async (action, arg) => { if (action === 'report') window.asked.push([action, arg === undefined ? null : arg]); return null; };
       Object.defineProperty(HTMLMediaElement.prototype, 'mediaKeys', { get: () => ({}) });   // as if DRM-protected
       sessionStorage.setItem('xrvpSteps:' + location.href, JSON.stringify({ tried: ['bigscreen', 'chrome', 'back'], said: [], quiet: [] }));   // the other steps are done
     }, castHere);
@@ -1257,8 +1256,7 @@ test('STORE: Report this problem opens the support page from your own Chrome, an
     await page.waitForFunction(() => document.querySelector('[data-xrvp]')?.shadowRoot?.querySelector('.steps')?.style.display === '', { timeout: 15000 });
     assert.equal((await stepsShown(page)).next, 'Report this problem');
     await page.evaluate(() => document.querySelector('[data-xrvp]').shadowRoot.querySelector('.sp-next').click());
-    const got = await page.evaluate(() => ({ opened: window.opened, report: window.asked.includes('report') }));
-    assert.deepEqual(got, castHere ? { opened: ['https://framecastvr.com/#contact'], report: false } : { opened: [], report: true });
+    assert.deepEqual(await page.evaluate(() => window.asked), [['report', castHere ? 'drm' : null]]);
     await page.close();
   }
 });

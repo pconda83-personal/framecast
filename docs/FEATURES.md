@@ -61,7 +61,7 @@ headset test, read `launcher.log` with [VR-LOG.md](VR-LOG.md).
 | Troubleshooting guide | Help → Troubleshooting guide opens `docs/TROUBLESHOOTING.md` in your Chrome: what to do for each problem, including the ones Framecast can't fix | `app/start.html` | `home-buttons.browser.test.js` | — | |
 | Welcome page knows an installed app | The extension's welcome page asks the app's helper whether Framecast is installed (without starting it): installed but closed shows ✓ installed and Start Framecast, not Download | `extension/welcome.js`, `app/native-host.js` | `welcome.browser.test.js` | 🔜 | |
 | Updates | "Update available" on App home | `app/updates.js` | `updates.test.js` | — | |
-| Error reports | Report it opens a filled-in email to support; Settings → Error log | `app/errors.js`, `app/report.html` | `errors.test.js`, `report.browser.test.js` | — | |
+| Error reports | Report it opens a filled-in email to support; Settings → Error log | `app/errors.js`, `extension/report.html` | `errors.test.js`, `report.browser.test.js` | — | |
 
 ## Finding out what went wrong
 

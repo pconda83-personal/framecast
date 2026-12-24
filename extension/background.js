@@ -288,6 +288,7 @@ async function ready() {
 async function askApp(tab, action, arg) {
   if (!tab || !isWeb(tab.url) || !(await chrome.permissions.contains({ origins: [new URL(tab.url).origin + '/*'] }))) return null;
   if (action === 'ready') return ready();
+  if (action === 'report') return report(tab, arg);
   // Leave VR → Computer Browser: this tab, in front (the app then shows the desktop in the headset).
   if (action === 'backtotab') {
     await chrome.windows.update(tab.windowId, { focused: true }).catch(() => {});
@@ -308,6 +309,20 @@ async function askApp(tab, action, arg) {
     if (action === 'framecast' && result === 'ok') { await rememberSite(tab.url, true); log(tab, 'remembered: this site casts from the Framecast Browser', { site: site(tab.url) }); }
     return result;
   } catch { return null; }   // the app isn't open
+}
+
+// Report this problem: a filled-in email to support in a new tab beside this one (report.html). No app needed. A site's script
+// could ask for it too, so: only from the tab you're looking at, not twice within 5 s, and nothing about the page is in it.
+let reportedAt = 0;
+async function report(tab, kind) {
+  if (!tab.active || Date.now() - reportedAt < 5000) return null;
+  reportedAt = Date.now();
+  const what = /^[a-z]{1,12}$/.test(kind) ? kind : 'unknown', chromeVersion = (navigator.userAgent.match(/Chrome\/([\d.]+)/) || [])[1] || 'unknown';
+  const body = 'What happened:\n\n\nWebsite you were on (only if you want to share it):\n\n\nHeadset:\n\n\n'
+    + `Details from Framecast:\nError: panel in your own browser: ${what}\nApp: ${CHANNEL.name} button ${chrome.runtime.getManifest().version}, Chrome ${chromeVersion}`;
+  await chrome.tabs.create({ url: 'report.html#' + new URLSearchParams({ kind: 'problem', subject: 'Framecast problem: ' + what, body }), index: tab.index + 1, openerTabId: tab.id });
+  log(tab, 'opened an error report email', { why: what });
+  return 'ok';
 }
 
 // back.html's message: { type: 'back', url, why, ref }. relay.js's: { type: 'ask', action, arg }.

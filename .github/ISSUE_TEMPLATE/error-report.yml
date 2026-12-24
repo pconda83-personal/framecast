@@ -1,4 +1,4 @@
-# For people who prefer GitHub (the app's "Report it" writes an email instead: app/report.html). Reviewed on request: docs/ERROR-TRIAGE.md.
+# For people who prefer GitHub (the app's "Report it" writes an email instead: extension/report.html). Reviewed on request: docs/ERROR-TRIAGE.md.
 name: Error report
 description: Something went wrong in Framecast (the app fills in the details).
 title: "Error: "

@@ -768,7 +768,7 @@
     });
     $('dismiss').addEventListener('click', async () => { await app('dismiss', g.fp); $('problem').style.display = 'none'; });
   })();
-  // Report a problem / Ask or suggest: an email to support, filled in, in your own Chrome (app/report.html).
+  // Report a problem / Ask or suggest: an email to support, filled in, in your own Chrome (extension/report.html).
   const support = action => () => { if (app) app(action); else open('https://framecastvr.com/#contact'); };
   $('reportproblem').addEventListener('click', support('report'));
   $('contactbug').addEventListener('click', support('report'));
