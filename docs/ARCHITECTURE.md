@@ -115,7 +115,7 @@ flowchart LR
 | `launcher.js` | The app's entry point: single instance, first-run setup, start Chrome. Short on purpose |
 | `Uninstall Framecast.bat` | Runs `app/uninstall.ps1` |
 | `app/channel.js` | Normal app or Beta (from `channel.json`, written by the build): name, data folder, port, helper, link type. See `docs/RELEASING.md` |
-| `app/errors.js` | Error reports: keeps failures in `errors.jsonl` (private details removed), the home page's "Report it" opens a filled-in GitHub issue. See `docs/ERROR-TRIAGE.md` |
+| `app/errors.js` | Error reports: keeps failures in `errors.jsonl` (private details removed), the home page's "Report it" opens a filled-in email to support (`app/report.html`). See `docs/ERROR-TRIAGE.md` |
 | `app/updates.js` | "Update available": asks GitHub Releases (at most every 12 hours) for a newer version of this channel; the home page links to it |
 | `app/starter.js` | What the exe runs: the app (`launcher.js`), the extension helper (`--native-host`) or a self-check (`--selftest`) |
 | `app/paths.js` | Where things are: app folder, data folder, Chrome's location |

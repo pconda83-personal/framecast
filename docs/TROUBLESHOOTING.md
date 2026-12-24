@@ -4,8 +4,8 @@ Something not working? Find it below. Each problem says what Framecast already d
 then what you can do. Some problems come from the website or from SteamVR and **can't be fixed
 by Framecast**: those say so, with the best way around them.
 
-Still stuck? In App home, go to **Help → Report a problem**. It opens a GitHub issue with the
-newest error already filled in.
+Still stuck? In App home, go to **Help → Report a problem**. It opens an email to
+support@framecastvr.com with the newest error already filled in. No account needed.
 
 **Two browsers.** Framecast has its own browser window. That's where App home, the sites and VR run,
 and you're **not signed in** to sites there. **Your Chrome** is your normal Chrome. You're signed in

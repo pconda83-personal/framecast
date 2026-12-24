@@ -307,16 +307,17 @@ function makeAppAction({ browser, exe, goHome, openPage, fromChrome = () => fals
     }
 
     // Error reports (app/errors.js): the home page's notice lists what went wrong; Report opens a
-    // pre-filled GitHub issue in your own Chrome (you see it all and choose to submit); nothing is sent by the app.
+    // filled-in email to support in your own Chrome (you see it all and choose to send it); nothing is sent by the app.
     if (action === 'errors') return errors.pending().map(g => ({ fp: g.fp, where: g.where, message: g.message, count: g.count, last: g.last }));
     const group = () => errors.groups().find(g => g.fp === arg);
     if (action === 'report') {
       const g = arg ? group() : errors.groups()[0];   // no fingerprint: "Report a problem", with the newest error if any
-      startChrome([errors.issueUrl(g || null)]);
+      startChrome([errors.supportUrl(g || null)]);
       if (g) errors.markHandled(g.fp);
-      log('opened an error report form on GitHub');
+      log('opened an error report email');
       return 'ok';
     }
+    if (action === 'contact') { startChrome([errors.supportUrl(null, 'question')]); log('opened a question email'); return 'ok'; }   // Ask or suggest
     if (action === 'copyreport') { const g = group(); return g ? clipboard('write', errors.reportText(g)) : 'none'; }
     if (action === 'dismiss') { errors.markHandled(arg); return 'ok'; }
 

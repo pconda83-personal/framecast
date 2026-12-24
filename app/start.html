@@ -173,7 +173,7 @@
     <div id="problem" class="card glass" role="alert" style="display:none">
       <b>Something went wrong</b>
       <div id="problemwhat" style="word-break:break-word"></div>
-      <p class="muted">Report it opens a GitHub issue in your Chrome with the details filled in. You see everything before you press Submit.
+      <p class="muted">Report it opens an email in your Chrome with the details filled in. You see everything before you press Send.
         It names sites, never full addresses, video titles or your Windows user name.</p>
       <button type="button" id="report">Report it</button> <button type="button" id="copyreport" class="alt">Copy report</button>
       <button type="button" id="dismiss" class="alt">Dismiss</button>
@@ -249,10 +249,10 @@
     <div class="card glass"><b>Support Framecast</b><span class="muted">Framecast is free with no ads. If it brings you a great VR
       moment, a small donation helps keep it going.</span>
       <div style="margin-top:10px"><button type="button" id="donate">♥ Donate now</button></div></div>
-    <div class="card glass"><b>Contact me</b><span class="muted">Questions and ideas go on GitHub, where I read every one and others
-      can find the answer too. A free GitHub account is all you need.</span>
-      <div style="margin-top:10px"><button type="button" id="contactask" class="contact" data-href="https://github.com/pconda83-personal/framecast/discussions/new/choose">💬 Ask or suggest</button>
-        <button type="button" id="contactbug" class="alt contact" data-href="https://github.com/pconda83-personal/framecast/issues/new/choose">🐞 Report a problem</button></div></div>
+    <div class="card glass"><b>Contact me</b><span class="muted">Questions, ideas and problems: email support@framecastvr.com.
+      The buttons start the email for you.</span>
+      <div style="margin-top:10px"><button type="button" id="contactask">💬 Ask or suggest</button>
+        <button type="button" id="contactbug" class="alt">🐞 Report a problem</button></div></div>
   </section>
 
   <section id="help" hidden>
@@ -270,7 +270,7 @@
       <span class="muted">If a site wants you to sign in, open the video in your Computer Browser and press the Framecast button there.</span></div>
     <div class="card glass"><b>Good to know</b><span class="muted">SteamVR starts by itself when you press Cast in VR.
       Protected videos (Netflix, Disney+ and similar) can't be shown in VR. On YouTube, set Quality to the highest number first (2160p = 4K, 4320p = 8K).</span></div>
-    <div class="card glass"><b>Something not working?</b><span class="muted">The troubleshooting guide says what to do for each problem, including the ones Framecast can't fix. Still stuck? Report it: a GitHub issue opens in your Chrome with the newest error filled in.</span>
+    <div class="card glass"><b>Something not working?</b><span class="muted">The troubleshooting guide says what to do for each problem, including the ones Framecast can't fix. Still stuck? Report it: an email opens in your Chrome with the newest error filled in.</span>
       <div style="margin-top:10px;display:flex;gap:8px"><button type="button" id="troubleshoot">Troubleshooting guide</button><button type="button" id="reportproblem">Report a problem</button></div></div>
   </section>
 
@@ -760,21 +760,23 @@
     $('problem').style.display = 'block';
     $('report').addEventListener('click', async () => {
       await app('report', g.fp);
-      $('problemmsg').textContent = 'Opened in your Chrome: check it, then press Submit there. Thank you!';
+      $('problemmsg').textContent = 'Opened in your Chrome: check it, then send it from there. Thank you!';
       setTimeout(() => { $('problem').style.display = 'none'; }, 4000);
     });
     $('copyreport').addEventListener('click', async () => {
-      $('problemmsg').textContent = (await app('copyreport', g.fp)) === 'ok' ? 'Copied: paste it into an email or a GitHub issue.' : 'Could not copy.';
+      $('problemmsg').textContent = (await app('copyreport', g.fp)) === 'ok' ? 'Copied: paste it into an email to support@framecastvr.com.' : 'Could not copy.';
     });
     $('dismiss').addEventListener('click', async () => { await app('dismiss', g.fp); $('problem').style.display = 'none'; });
   })();
-  $('reportproblem').addEventListener('click', () => { if (app) app('report'); });
+  // Report a problem / Ask or suggest: an email to support, filled in, in your own Chrome (app/report.html).
+  const support = action => () => { if (app) app(action); else open('https://framecastvr.com/#contact'); };
+  $('reportproblem').addEventListener('click', support('report'));
+  $('contactbug').addEventListener('click', support('report'));
+  $('contactask').addEventListener('click', support('contact'));
   // Donate: the page opens in your own Chrome (where you're signed in to pay). Hidden until there's a page.
   const DONATE_URL = 'https://github.com/sponsors/pconda83-personal';   // GitHub Sponsors (also .github/FUNDING.yml)
   $('donate').hidden = !DONATE_URL;
   $('donate').addEventListener('click', () => { if (app) app('openinchrome', DONATE_URL); else open(DONATE_URL); });
-  // Contact me: GitHub Discussions (questions, ideas) and Issues (problems), in your own Chrome too.
-  for (const b of document.querySelectorAll('.contact')) b.addEventListener('click', () => { if (app) app('openinchrome', b.dataset.href); else open(b.dataset.href); });
 
   // First start: open the browser-button help. After the rename: say so once.
   $('extopen').addEventListener('click', () => { $('extsteps').hidden = !$('extsteps').hidden; });
