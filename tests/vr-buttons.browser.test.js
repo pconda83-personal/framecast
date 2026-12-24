@@ -1346,6 +1346,46 @@ test(
   },
 );
 
+test(
+  'Cast here: NO MENU SWITCH after VR starts, except once, for the desktop shown while Chrome asks about passthrough',
+  { skip },
+  async () => {
+    const page = await startVR({ castHere: true, room: false, arAllowed: true });
+    // Chrome's question stays open for a while before you choose Allow.
+    const slowAnswer = () =>
+      page.evaluate(() => {
+        const real = navigator.xr.requestSession;
+        navigator.xr.requestSession = async mode => {
+          if (mode === 'immersive-ar') await new Promise(r => setTimeout(r, 1200));
+          return real(mode);
+        };
+        Object.defineProperty(navigator, 'userActivation', { configurable: true, value: { isActive: true } });
+      });
+    const count = async name => (await calls(page, name)).length;
+    await settle(500);
+    assert.equal(await count('hidedash'), 1, 'a normal start: closed once, before VR');
+    assert.equal(await count('backtotab'), 0, 'a normal start never opens the desktop');
+    await slowAnswer();
+    await page.evaluate(() => window.__xrvp.vrActive().press('see'));
+    await page.waitForFunction(() => window.__sessions.length === 2 && window.__xrvp.vrActive(), { timeout: 20000 });
+    await settle(300);
+    assert.equal(await count('backtotab'), 1, 'the question is on the computer screen: the headset shows it');
+    assert.equal(await count('hidedash'), 3, 'once before this start, once to put the desktop away');
+    // Allowed now: the next time there is no question, so no desktop, however slow the start.
+    await page.evaluate(() => window.__session.end());
+    await page.waitForFunction(() => !window.__xrvp.vrActive(), { timeout: 20000 });
+    await page.evaluate(() => {
+      sessionStorage.setItem('xrvpSeeNow', '1');
+      window.__xrvp.enterVR(document.querySelector('video'), 'flat'); // resolves only when VR ends
+    });
+    await page.waitForFunction(() => window.__sessions.length === 3 && window.__xrvp.vrActive(), { timeout: 20000 });
+    await settle(300);
+    assert.equal(await count('backtotab'), 1, 'allowed: no desktop');
+    assert.equal(await count('hidedash'), 4, 'only the one before VR');
+    await page.close();
+  },
+);
+
 test('Cast here, passthrough blocked in Chrome: plain VR comes back, and says how to allow it', { skip }, async () => {
   const page = await startVR({ castHere: true, room: false });
   await page.evaluate(() => {

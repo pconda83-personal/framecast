@@ -167,7 +167,7 @@ async function enterVROnce(video, modeId, onAsk = () => {}) {
     try {
       session = await navigator.xr.requestSession('immersive-ar');
       clearTimeout(asking);
-      if (desktop) askApp('hidedash');
+      if (desktop) askApp('hidedash'); // the desktop we opened for the question; a normal start never closes it here
       remember('xrvpARAllowed');
       localStorage.removeItem('xrvpARBlocked');
     } catch (e) {

@@ -112,7 +112,9 @@ test('the player closes the SteamVR menu once, before VR starts, never again on 
   // Closing it after VR started made SteamVR switch the view twice, and closing it on every
   // "covered" made it switch over and over: both made the start flicker.
   const src = fs.readFileSync(path.join(__dirname, '..', 'page', 'vr-session.js'), 'utf8');
-  assert.equal(src.match(/askApp\('hidedash'\)/g).length, 1);
+  // The one other place: the desktop Framecast itself opened for Chrome's passthrough question (NO MENU SWITCH test).
+  assert.equal(src.match(/askApp\('hidedash'\)/g).length, 2);
+  assert.equal(src.match(/if \(desktop\) askApp\('hidedash'\)/g).length, 1);
   assert.ok(
     src.indexOf("await askApp('hidedash')") < src.indexOf("requestSession('immersive-ar')"),
     'closed before VR is asked for',

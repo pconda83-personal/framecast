@@ -190,6 +190,7 @@ const IMPROVEMENTS = [
     [
       'ONE question, for plain VR',
       'NO PASSTHROUGH until you press it',
+      'NO MENU SWITCH after VR starts',
       'passthrough blocked in Chrome: plain VR',
       'player not in the page yet: the first press starts VR',
     ],
