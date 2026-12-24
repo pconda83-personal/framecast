@@ -1,3 +1,4 @@
+// NOT USED by the homepage any more: Valve's licence is non-commercial. The homepage has our own drawing (draw.js).
 // scripts/site-controllers/render.js: makes the homepage's controller picture from Valve's own Steam
 // Frame controller CAD (CC BY-NC-SA 4.0, © Valve: https://gitlab.steamos.cloud/SteamHardware/SteamFrame).
 //
