@@ -33,7 +33,7 @@ function failedFiles(out) {
   return [...files];
 }
 
-const first = run(process.argv.length > 2 ? process.argv.slice(2) : ['tests/']);
+const first = run(process.argv.length > 2 ? process.argv.slice(2) : ['tests/*.test.js']); // a pattern: Node 22 and newer take no folder
 if (first.ok) {
   console.log(first.out);
   process.exit(0);

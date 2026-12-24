@@ -45,3 +45,18 @@ test('many failing files: no second try', () => {
   assert.equal(code, 1);
   assert.doesNotMatch(out, /Once more/);
 });
+// Node 22 and newer refuse a folder name: GitHub ran no test at all, and called it one failure (24 December 2026).
+test('with nothing named, it runs the files in tests/', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'fc-ci-'));
+  try {
+    fs.mkdirSync(path.join(dir, 'tests'));
+    fs.writeFileSync(path.join(dir, 'tests', 'good.test.js'), "require('node:test')('found me', () => {});\n");
+    const r = spawnSync(process.execPath, [script], { cwd: dir, encoding: 'utf8' });
+    assert.equal(r.status, 0, r.stdout);
+    assert.match(r.stdout, /^ok 1 - found me/m);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+  const npmTest = require('../package.json').scripts.test;
+  assert.match(npmTest, /"tests\/\*\.test\.js"$/, 'npm test names files too');
+});
