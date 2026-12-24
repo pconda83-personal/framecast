@@ -16,7 +16,7 @@ if (skip && process.env.CI) throw new Error('Welcome page tests: ' + skip);
 const WELCOME = pathToFileURL(path.join(__dirname, '..', 'extension', 'welcome.html')).href;
 let browser;
 test.before(async () => { if (!skip) browser = await puppeteer.launch({ executablePath: exe, headless: true, args: ['--no-first-run'] }); });
-test.after(async () => { if (browser) await browser.close(); });
+test.after(async () => { if (browser) await browser.close().catch(e => { if (e.code !== 'EPERM') throw e; }); });   // a busy PC: Windows may keep its temporary folder a moment longer
 
 test('step 1: Download until the app runs, then "running"; each change logged once', { skip }, async () => {
   const page = await browser.newPage();

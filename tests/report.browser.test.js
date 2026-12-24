@@ -23,7 +23,7 @@ try { puppeteer = require('puppeteer-core'); } catch {}
 const skip = !exe || !puppeteer ? 'needs Chrome (or Edge) and npm install' : false;
 if (skip && process.env.CI) throw new Error('Report page tests: ' + skip);
 test.before(async () => { if (!skip) browser = await puppeteer.launch({ executablePath: exe, headless: true, args: ['--no-first-run'] }); });
-test.after(async () => { if (browser) await browser.close(); fs.rmSync(tmp, { recursive: true, force: true }); });
+test.after(async () => { if (browser) await browser.close().catch(e => { if (e.code !== 'EPERM') throw e; }); fs.rmSync(tmp, { recursive: true, force: true }); });
 
 const act = makeAppAction({ browser: { pages: async () => [] }, exe: 'your-chrome', goHome: async () => {}, openPage: async () => {} });
 const MAIL = 'support@framecastvr.com';
