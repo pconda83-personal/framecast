@@ -128,7 +128,7 @@ flowchart LR
 | `app/video-key.js` | One key per video from any of its links, and "is this title the same video?" (used by the app and the home page) |
 | `app/thumbs.js` | Tile pictures: a small screenshot of each page you open (its video, or the whole page), kept on this PC |
 | `app/likes.js` | Sends likes to the anonymous like counter (`cloud/likes`) and reads the most liked for Top likes; online at framecast-likes.pconda83.workers.dev |
-| `app/migrate.js` | Moves an old XR Video Player install's data over once (see `docs/RENAME.md`) |
+| `app/migrate.js` | Moves an old XR Video Player install's data over once (see `docs/history/RENAME.md`) |
 | `app/steamvr.js` | Show the SteamVR desktop view in the headset, or close the SteamVR menu (with SteamVR's own `vrcmd.exe`) |
 | `app/steamvr-log.js` | Copies SteamVR's own log lines about a VR start into `launcher.log` (`[steamvr]`) and names the problem when SteamVR takes the view away. See `docs/VR-LOG.md` |
 | `app/windows.js` + `app/focus-chrome.ps1` | Clipboard and bringing windows to the front |

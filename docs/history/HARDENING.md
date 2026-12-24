@@ -49,7 +49,7 @@ Rules for every step
 
 ## Phase 1b: make the code easy for other developers (approved by the user, do after Phase 1)
 
-The user asked: "make sure the app and Chrome extension are easy to read as a developer and are
+The goal: "make sure the app and Chrome extension are easy to read as a developer and are
 broken up in an experienced-developer way so anyone can improve it quickly."
 
 - [x] **R1. Split inject.js** (~1100 lines, one IIFE) into files by job under `page/`, joined in a fixed

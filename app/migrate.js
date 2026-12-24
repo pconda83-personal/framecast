@@ -2,7 +2,7 @@
 // %LOCALAPPDATA%\XRVideoPlayer (XRVideoPlayer-Beta for the Beta) and had its own Installed apps entry and
 // shortcuts. On the first start under the new name this moves that folder over (history, favourites,
 // settings and the app window's sign-ins) and removes the old entry and shortcuts, once.
-// Delete this file a few versions after 1.1 (docs/RENAME.md).
+// Delete this file a few versions after 1.1 (docs/history/RENAME.md).
 const fs = require('fs');
 const path = require('path');
 const { execFileSync } = require('child_process');

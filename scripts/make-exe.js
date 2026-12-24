@@ -7,7 +7,7 @@
 // In this order: the tool that builds the starter in (postject) misreads an exe whose file details
 // changed ("Relocation corrupted") or that still has its signature ("signature seems corrupted").
 // Unsigned: Windows SmartScreen may say "unknown publisher" for a download (code signing costs money:
-// the owner's decision, docs/HARDENING.md step 3).
+// the owner's decision, docs/history/HARDENING.md step 3).
 const fs = require('fs');
 const os = require('os');
 const path = require('path');

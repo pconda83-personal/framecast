@@ -1,0 +1,8 @@
+# Only code is formatted by Prettier: *.js and *.mjs (npm run format).
+node_modules
+dist
+design
+extension/player.js
+# These two open and close one function that the other parts of the page script sit in, so alone they aren't complete code.
+page/begin.js
+page/end.js

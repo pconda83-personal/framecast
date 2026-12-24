@@ -10,6 +10,11 @@ const fs = require('fs');
 const path = require('path');
 const { spawn } = require('child_process');
 
+if (Number(process.versions.node.split('.')[0]) < 22) {
+  console.log(`Framecast needs Node.js 22.12 or newer; this is ${process.version}. Get it from nodejs.org.`);
+  process.exit(1);
+}
+
 const ROOT = path.join(__dirname, '..');
 const IMPROVEMENTS = [
   ['PRIVATE means only you: never sent, listed, recommended or named in a report', ['PRIVATE: a like on a private', 'PRIVATE: made private after', 'PRIVATE: a like still waiting', 'PRIVATE: likes shared by an older', 'PRIVATE: nobody\'s 18+', 'PRIVATE: another person\'s', 'a report never names a private site']],

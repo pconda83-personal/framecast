@@ -11,8 +11,9 @@
     "build": "node scripts/build-release.js",
     "test": "node --test --test-concurrency=2 --test-timeout=600000 --test-force-exit tests/",
     "test:ci": "node scripts/test-ci.js",
-    "lint": "eslint . && node scripts/lint-page.js",
-    "verify": "node scripts/verify.js"
+    "lint": "eslint . --max-warnings 0 && node scripts/lint-page.js && prettier --check \"**/*.{js,mjs}\"",
+    "verify": "node scripts/verify.js",
+    "format": "prettier --write \"**/*.{js,mjs}\""
   },
   "dependencies": {
     "puppeteer-core": "^26.3.0"
@@ -22,6 +23,10 @@
     "eslint": "^9.39.5",
     "globals": "^17.15.0",
     "postject": "^1.0.0-alpha.6",
+    "prettier": "^3.10.3",
     "resedit": "^3.1.1"
+  },
+  "engines": {
+    "node": ">=22.12"
   }
 }

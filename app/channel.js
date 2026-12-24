@@ -11,7 +11,7 @@ const path = require('path');
 
 // `old`: the names from before the app was called Framecast (XR Video Player). A copy installed under
 // those names is moved over on the first start (app/migrate.js), and the old helper and link keep
-// working for a few versions so an old extension can still start the new app (docs/RENAME.md).
+// working for a few versions so an old extension can still start the new app (docs/history/RENAME.md).
 const CHANNELS = {
   production: {
     id: 'production', name: 'Framecast', data: 'Framecast', port: 47810,
@@ -47,4 +47,4 @@ function channelLabel(root = path.join(__dirname, '..')) {
   return readChannel(root).id;
 }
 
-module.exports = { CHANNEL: readChannel(), CHANNEL_LABEL: channelLabel(), CHANNELS, readChannel, channelLabel };
+module.exports = { CHANNEL: readChannel(), CHANNEL_LABEL: channelLabel(), CHANNELS, readChannel };

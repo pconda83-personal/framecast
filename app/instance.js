@@ -189,4 +189,4 @@ function castHereAction(req, res, cors, onAction) {
   });
 }
 
-module.exports = { CAST_HERE_ACTIONS, castHereAction, handOver, closeOtherChannels, listen, listenForExtension, extensionOrigin, rememberExtension, forgetInstance, EXT_PORT, PROTOCOL };
+module.exports = { CAST_HERE_ACTIONS, castHereAction, handOver, closeOtherChannels, listen, extensionOrigin, rememberExtension, forgetInstance, EXT_PORT, PROTOCOL };

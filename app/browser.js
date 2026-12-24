@@ -289,4 +289,4 @@ async function run(browser, wanted, exe, welcome) {
   });
 }
 
-module.exports = { launch, run, launchOptions, profileBusy };
+module.exports = { launch, run, profileBusy };

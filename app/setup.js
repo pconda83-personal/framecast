@@ -19,7 +19,7 @@ const APP = __dirname;                     // app/: the helper, icon, uninstalle
 const DATA = path.join(process.env.LOCALAPPDATA || DIR, CHANNEL.data);
 const STAMP = path.join(DATA, 'setup.json');
 // The helper and link under the new name and the old one (XR Video Player), so an old extension can
-// still start the new app. The old names can go a few versions after 1.1 (docs/RENAME.md).
+// still start the new app. The old names can go a few versions after 1.1 (docs/history/RENAME.md).
 const HOSTS = [CHANNEL.host, CHANNEL.old.host];
 const SCHEMES = [CHANNEL.scheme, CHANNEL.old.scheme];
 const APPS_KEY = 'HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\' + CHANNEL.appsKey;
