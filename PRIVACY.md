@@ -67,4 +67,4 @@ Uninstall the app from Settings → Apps → Installed apps and choose to delete
 
 ## Contact
 
-Questions: open an issue at <https://github.com/pconda83-personal/framecast/issues>.
+Questions: email <support@framecastvr.com>, or open an issue at <https://github.com/pconda83-personal/framecast/issues> (issues are public).

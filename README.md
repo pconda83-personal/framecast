@@ -25,7 +25,7 @@ You need:
 
 - **Windows 10 or 11**
 - **[SteamVR](https://store.steampowered.com/app/250820/SteamVR/)** (free on Steam) and a **Steam Frame**. Framecast needs SteamVR to show anything in the headset; it starts SteamVR for you if it isn't running.
-- **Google Chrome** (or Microsoft Edge)
+- **Google Chrome**
 
 Nothing else: the download includes everything.
 
