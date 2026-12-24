@@ -264,7 +264,10 @@ footer a { color: var(--t2); text-decoration: none; }
     .ctrl-pic .ar { stroke: #6F9BFF; stroke-width: 2.5; fill: none; }   /* stick / D-pad direction arrows */
     .ctrl-pic .ah { fill: #6F9BFF; }
     .ctrl-pic .ic { fill: none; stroke: #fff; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }   /* Like / Favourite, as in the app */
-    .ctrl-pic .cr { fill: rgba(255,255,255,.38); font: 500 13px Inter, system-ui, sans-serif; }   /* Valve credit (CC BY-NC-SA 4.0) */
+    .ctrl-pic .body1 { fill: url(#cg1); stroke: rgba(255,255,255,.14); stroke-width: 1.5; } .ctrl-pic .body2 { fill: url(#cg2); stroke: rgba(255,255,255,.08); }
+    .ctrl-pic .face { fill: #232936; } .ctrl-pic .well { fill: #12161E; stroke: rgba(255,255,255,.1); } .ctrl-pic .cap { fill: #1D2330; }
+    .ctrl-pic .blue { fill: url(#cg3); } .ctrl-pic .pad { stroke: #3E7BFA; stroke-width: 6; stroke-linejoin: round; }
+    .ctrl-pic .bump { fill: none; stroke: #4A82FB; stroke-width: 20; stroke-linecap: round; }
 .ctrls { display: none; }   /* the lists: on phones, where the picture would be too small */
 @media (max-width: 760px) { .ctrl-card { display: none; } .ctrls { display: grid; grid-template-columns: 1fr; } }
 </style>
@@ -436,63 +439,78 @@ footer a { color: var(--t2); text-decoration: none; }
     <p class="eyebrow reveal">Built for Steam Frame</p>
     <h2 class="reveal d1">Made around its controllers.</h2>
     <p class="lead reveal d2">Framecast uses every button on the Steam Frame controllers, and its passthrough to show your room. Other headsets have about half as many controls, so Framecast is for Steam Frame only.</p>
-    <!-- Quick reference: the controls in docs/CONTROLS.md . The picture is rendered from Valve's own
-         Steam Frame controller CAD (CC BY-NC-SA 4.0, credited in the picture; we are not affiliated with
-         Valve) by scripts/site-controllers/render.js, which also writes this SVG. -->
+    <!-- Quick reference: what page/controls.js does. The picture is our own drawing, written here by
+         scripts/site-controllers/draw.js: change it there, not here. -->
 
     <div class="glass ctrl-card reveal d3"><svg viewBox="0 0 1600 860" role="img" aria-labelledby="ctrl-t" class="ctrl-pic">
 <title id="ctrl-t">Both Steam Frame controllers, with what each button does in Framecast</title>
-<image href="img/controllers.webp" x="0" y="0" width="1600" height="860"/>
-<path d="M484 105 V56" class="ln"/><circle cx="484" cy="56" r="3" class="dot2"/>
-<path d="M1116 105 V56" class="ln"/><circle cx="1116" cy="56" r="3" class="dot2"/>
-<path d="M400 102 L256 70" class="ln"/><circle cx="256" cy="70" r="3" class="dot2"/>
-<path d="M369 160 L256 214" class="ln"/><circle cx="256" cy="214" r="3" class="dot2"/>
-<path d="M341 127 L256 142" class="ln"/><circle cx="256" cy="142" r="3" class="dot2"/>
-<path d="M428 136 L256 286" class="ln"/><circle cx="256" cy="286" r="3" class="dot2"/>
-<path d="M512 150 L738 175" class="ln"/><circle cx="738" cy="175" r="3" class="dot2"/>
-<path d="M1088 150 L862 175" class="ln"/><circle cx="862" cy="175" r="3" class="dot2"/>
-<path d="M621 135 L714 80" class="ln"/><circle cx="714" cy="80" r="3" class="dot2"/>
-<path d="M979 135 L886 80" class="ln"/><circle cx="886" cy="80" r="3" class="dot2"/>
-<path d="M506 414 L630 646" class="ln"/><circle cx="630" cy="646" r="3" class="dot2"/>
-<path d="M1084 415 L970 646" class="ln"/><circle cx="970" cy="646" r="3" class="dot2"/>
-<path d="M1200 102 L1344 70" class="ln"/><circle cx="1344" cy="70" r="3" class="dot2"/>
-<path d="M1171 137 L1344 286" class="ln"/><circle cx="1344" cy="286" r="3" class="dot2"/>
-<path d="M1259 127 L1344 142" class="ln"/><circle cx="1344" cy="142" r="3" class="dot2"/>
-<path d="M1231 161 L1344 214" class="ln"/><circle cx="1344" cy="214" r="3" class="dot2"/>
-<text x="484" y="24" text-anchor="middle" class="tt">Labels on / off</text>
-<text x="484" y="111" class="bt sm">⧉</text>
-<text x="1116" y="24" text-anchor="middle" class="tt">Show / hide menu</text>
-<text x="1116" y="46" text-anchor="middle" class="t2">hold: leave VR</text>
-<text x="1116" y="111" class="bt sm">☰</text>
-<path d="M607.351853257784 277.7010147335179H647.351853257784M627.351853257784 257.7010147335179V297.7010147335179" class="ar"/><path d="M647.351853257784 277.7010147335179l-7 -5l0 10z" class="ah"/><path d="M607.351853257784 277.7010147335179l7 5l0 -10z" class="ah"/><path d="M627.351853257784 257.7010147335179l5 7l-10 0z" class="ah"/><path d="M627.351853257784 297.7010147335179l-5 -7l10 0z" class="ah"/><text x="627" y="246" text-anchor="middle" class="tt">Larger screen</text><text x="627" y="326" text-anchor="middle" class="tt">Smaller screen</text><text x="595" y="285" text-anchor="end" class="tt">⟲ Turn 90°</text><text x="659" y="285" text-anchor="start" class="tt">⟳ Turn 90°</text>
-<path d="M952.6481467422159 277.7010147335179H992.6481467422159M972.6481467422159 257.7010147335179V297.7010147335179" class="ar"/><path d="M992.6481467422159 277.7010147335179l-7 -5l0 10z" class="ah"/><path d="M952.6481467422159 277.7010147335179l7 5l0 -10z" class="ah"/><path d="M972.6481467422159 257.7010147335179l5 7l-10 0z" class="ah"/><path d="M972.6481467422159 297.7010147335179l-5 -7l10 0z" class="ah"/><text x="973" y="246" text-anchor="middle" class="tt">🔊 Volume up</text><text x="973" y="326" text-anchor="middle" class="tt">🔉 Volume down</text><text x="941" y="285" text-anchor="end" class="tt">⏪ 10 s</text><text x="1005" y="285" text-anchor="start" class="tt">10 s ⏩</text>
-<text x="62" y="77" text-anchor="start" class="tt">↑ Next format</text>
-<text x="62" y="221" text-anchor="start" class="tt">↓ Previous format</text>
-<text x="62" y="149" text-anchor="start" class="tt">← Start over</text>
-<text x="62" y="172" text-anchor="start" class="t2">twice: previous video</text>
-<text x="62" y="293" text-anchor="start" class="tt">→ Next video</text>
-<text x="800" y="182" text-anchor="middle" class="tt">Reset view</text>
-<text x="800" y="205" text-anchor="middle" class="t2">Click stick</text>
-<rect x="755" y="42" width="90" height="24" rx="12" class="badge"/><text x="800" y="59" class="bt xs2">TRIGGERS</text>
-<text x="800" y="87" text-anchor="middle" class="tt">Point and click</text>
-<text x="800" y="653" text-anchor="middle" class="tt">Hold to look around</text>
-<text x="800" y="676" text-anchor="middle" class="t2">grips</text>
-<rect x="479" y="402" width="54" height="24" rx="12" class="badge"/><text x="506" y="419" class="bt xs2">GRIP</text>
-<rect x="1057" y="403" width="54" height="24" rx="12" class="badge"/><text x="1084" y="420" class="bt xs2">GRIP</text>
-<text x="1528" y="77" text-anchor="end" class="tt">Favourite</text>
-<path d="M12 20s-7-4.5-9-9a4.5 4.5 0 0 1 9-3 4.5 4.5 0 0 1 9 3c-2 4.5-9 9-9 9z" transform="translate(1411 58) scale(0.95)" class="ic"/>
-<text x="1200" y="108" class="bt">Y</text>
-<text x="1528" y="293" text-anchor="end" class="tt">Like</text>
-<path d="M7 10v11H4V10zM7 10l4-7a2 2 0 0 1 3 2l-1 5h6a2 2 0 0 1 2 2.3l-1.4 7A2 2 0 0 1 17.6 21H7" transform="translate(1459 274) scale(0.95)" class="ic"/>
-<text x="1171" y="143" class="bt">X</text>
-<text x="1528" y="149" text-anchor="end" class="tt">Show / hide menu</text>
-<text x="1528" y="172" text-anchor="end" class="t2">hold: leave VR</text>
-<text x="1259" y="133" class="bt">B</text>
-<text x="1528" y="221" text-anchor="end" class="tt">Play / pause</text>
-<text x="1231" y="167" class="bt">A</text>
-<text x="369" y="846" class="hd">LEFT</text>
-<text x="1231" y="846" class="hd">RIGHT · RUNS THE PLAYER</text>
-<text x="800" y="846" text-anchor="middle" class="cr">Controller model © Valve, CC BY-NC-SA 4.0 · not affiliated with Valve</text>
+<defs><linearGradient id="cg1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4A5266"/><stop offset="1" stop-color="#1B202B"/></linearGradient>
+<linearGradient id="cg2" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#1A1F2A"/><stop offset=".4" stop-color="#3B4354"/><stop offset="1" stop-color="#141821"/></linearGradient>
+<linearGradient id="cg3" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5A8FFF"/><stop offset="1" stop-color="#2F66DE"/></linearGradient></defs>
+<g transform="translate(430 300)"><path d="M34 -118C36 -158 52 -172 80 -166C116 -158 138 -128 142 -72Z" class="blue"/>
+<path d="M-134 -76A156 140 0 0 1 60 -129" class="bump"/>
+<path d="M-70 80C-74 220 -72 340 -58 432C-48 496 48 496 58 432C72 340 74 220 70 80Z" class="body2"/>
+<path d="M66 160H78Q92 160 92 176V236Q92 252 78 252H64Z" class="blue"/>
+<ellipse rx="150" ry="130" class="body1"/>
+<ellipse rx="134" ry="114" cy="-3" class="face"/>
+<circle cx="62" cy="14" r="42" class="well"/><circle cx="62" cy="14" r="33" class="blue"/><circle cx="62" cy="10" r="23" class="cap"/>
+<circle cx="-44" cy="76" r="15" class="well"/>
+<path d="M-86 -52H-58V-24H-30V4H-58V32H-86V4H-114V-24H-86Z" class="blue pad"/><rect x="4" y="-84" width="40" height="17" rx="8.5" class="well"/></g>
+<g transform="translate(1170 300)"><g transform="scale(-1 1)"><path d="M34 -118C36 -158 52 -172 80 -166C116 -158 138 -128 142 -72Z" class="blue"/>
+<path d="M-134 -76A156 140 0 0 1 60 -129" class="bump"/>
+<path d="M-70 80C-74 220 -72 340 -58 432C-48 496 48 496 58 432C72 340 74 220 70 80Z" class="body2"/>
+<path d="M66 160H78Q92 160 92 176V236Q92 252 78 252H64Z" class="blue"/>
+<ellipse rx="150" ry="130" class="body1"/>
+<ellipse rx="134" ry="114" cy="-3" class="face"/>
+<circle cx="62" cy="14" r="42" class="well"/><circle cx="62" cy="14" r="33" class="blue"/><circle cx="62" cy="10" r="23" class="cap"/>
+<circle cx="-44" cy="76" r="15" class="well"/></g>
+<rect x="-44" y="-84" width="40" height="17" rx="8.5" class="blue"/><text x="-24" y="-70" text-anchor="middle" class="bt xs2">☰</text>
+<circle cx="72" cy="-50" r="19" class="blue"/><text x="72" y="-43" text-anchor="middle" class="bt">Y</text><circle cx="108" cy="-14" r="19" class="blue"/><text x="108" y="-7" text-anchor="middle" class="bt">B</text><circle cx="72" cy="22" r="19" class="blue"/><text x="72" y="29" text-anchor="middle" class="bt">A</text><circle cx="36" cy="-14" r="19" class="blue"/><text x="36" y="-7" text-anchor="middle" class="bt">X</text></g>
+<path d="M360 176L264 90" class="ln"/><circle cx="264" cy="90" r="3" class="dot2"/>
+<rect x="178" y="44" width="72" height="24" rx="12" class="badge"/><text x="214" y="61" text-anchor="middle" class="bt xs2">BUMPER</text>
+<text x="250" y="90" text-anchor="end" class="tt">Full passthrough</text>
+<text x="250" y="113" text-anchor="end" class="t2">hide / show video</text>
+<path d="M330 290L264 262" class="ln"/><circle cx="264" cy="262" r="3" class="dot2"/>
+<rect x="187" y="180" width="63" height="24" rx="12" class="badge"/><text x="218.5" y="197" text-anchor="middle" class="bt xs2">D-PAD</text>
+<text x="250" y="230" text-anchor="end" class="tt">↑ Next format</text>
+<text x="250" y="262" text-anchor="end" class="tt">↓ Previous format</text>
+<text x="250" y="294" text-anchor="end" class="tt">← Start over</text>
+<text x="250" y="317" text-anchor="end" class="t2">twice: previous video</text>
+<text x="250" y="349" text-anchor="end" class="tt">→ Next video</text>
+<path d="M1240 176L1336 90" class="ln"/><circle cx="1336" cy="90" r="3" class="dot2"/>
+<rect x="1350" y="44" width="72" height="24" rx="12" class="badge"/><text x="1386" y="61" text-anchor="middle" class="bt xs2">BUMPER</text>
+<text x="1350" y="90" text-anchor="start" class="tt">Background passthrough</text>
+<text x="1350" y="113" text-anchor="start" class="t2">your room, on / off</text>
+<path d="M1242 250L1336 205" class="ln"/><circle cx="1336" cy="205" r="3" class="dot2"/>
+<path d="M12 20s-7-4.5-9-9a4.5 4.5 0 0 1 9-3 4.5 4.5 0 0 1 9 3c-2 4.5-9 9-9 9z" transform="translate(1350 193) scale(.95)" class="ic"/>
+<text x="1380" y="212" text-anchor="start" class="tt">Favourite</text>
+<path d="M1278 286L1336 271" class="ln"/><circle cx="1336" cy="271" r="3" class="dot2"/>
+<text x="1350" y="278" text-anchor="start" class="tt">Show / hide menu</text>
+<text x="1350" y="301" text-anchor="start" class="t2">hold: leave VR</text>
+<path d="M1242 322L1336 347" class="ln"/><circle cx="1336" cy="347" r="3" class="dot2"/>
+<text x="1350" y="354" text-anchor="start" class="tt">Play / pause</text>
+<path d="M1206 305L1206 413L1336 413" class="ln"/><circle cx="1336" cy="413" r="3" class="dot2"/>
+<path d="M7 10v11H4V10zM7 10l4-7a2 2 0 0 1 3 2l-1 5h6a2 2 0 0 1 2 2.3l-1.4 7A2 2 0 0 1 17.6 21H7" transform="translate(1350 401) scale(.95)" class="ic"/>
+<text x="1380" y="420" text-anchor="start" class="tt">Like</text>
+<rect x="755" y="70" width="90" height="24" rx="12" class="badge"/><text x="800" y="87" text-anchor="middle" class="bt xs2">TRIGGERS</text>
+<text x="800" y="117" text-anchor="middle" class="tt">Point and click</text>
+<path d="M526 152L712 110" class="ln"/><circle cx="712" cy="110" r="3" class="dot2"/>
+<path d="M1074 152L888 110" class="ln"/><circle cx="888" cy="110" r="3" class="dot2"/>
+<text x="800" y="217" text-anchor="middle" class="tt">Show / hide menu</text>
+<text x="800" y="240" text-anchor="middle" class="t2">hold: leave VR</text>
+<path d="M1124 224L896 212" class="ln"/><circle cx="896" cy="212" r="3" class="dot2"/>
+<text x="800" y="312" text-anchor="middle" class="tt">Reset view</text>
+<text x="800" y="335" text-anchor="middle" class="t2">click stick</text>
+<path d="M492 310L732 306" class="ln"/><circle cx="732" cy="306" r="3" class="dot2"/>
+<path d="M1108 310L868 306" class="ln"/><circle cx="868" cy="306" r="3" class="dot2"/>
+<path d="M658 440H694M676 422V458" class="ar"/><path d="M0 0L-8 -6V6Z" transform="translate(700 440) rotate(0)" class="ah"/><path d="M0 0L-8 -6V6Z" transform="translate(652 440) rotate(180)" class="ah"/><path d="M0 0L-8 -6V6Z" transform="translate(676 416) rotate(270)" class="ah"/><path d="M0 0L-8 -6V6Z" transform="translate(676 464) rotate(90)" class="ah"/><text x="676" y="404" text-anchor="middle" class="tt">Larger screen</text><text x="676" y="490" text-anchor="middle" class="tt">Smaller screen</text><text x="642" y="447" text-anchor="end" class="tt">⟲ Turn 90°</text><text x="710" y="447" text-anchor="start" class="tt">⟳ Turn 90°</text>
+<path d="M926 440H962M944 422V458" class="ar"/><path d="M0 0L-8 -6V6Z" transform="translate(968 440) rotate(0)" class="ah"/><path d="M0 0L-8 -6V6Z" transform="translate(920 440) rotate(180)" class="ah"/><path d="M0 0L-8 -6V6Z" transform="translate(944 416) rotate(270)" class="ah"/><path d="M0 0L-8 -6V6Z" transform="translate(944 464) rotate(90)" class="ah"/><text x="944" y="404" text-anchor="middle" class="tt">🔊 Volume up</text><text x="944" y="490" text-anchor="middle" class="tt">🔉 Volume down</text><text x="910" y="447" text-anchor="end" class="tt">⏪ 10 s</text><text x="978" y="447" text-anchor="start" class="tt">10 s ⏩</text>
+<rect x="768.5" y="588" width="63" height="24" rx="12" class="badge"/><text x="800" y="605" text-anchor="middle" class="bt xs2">GRIPS</text>
+<text x="800" y="635" text-anchor="middle" class="tt">Hold to look around</text>
+<path d="M518 510L690 628" class="ln"/><circle cx="690" cy="628" r="3" class="dot2"/>
+<path d="M1082 510L910 628" class="ln"/><circle cx="910" cy="628" r="3" class="dot2"/>
+<text x="430" y="840" text-anchor="middle" class="hd">LEFT</text>
+<text x="1170" y="840" text-anchor="middle" class="hd">RIGHT · RUNS THE PLAYER</text>
 </svg></div>
     <div class="ctrls reveal d3" id="controls">
       <div class="glass"><h3>Right controller</h3><p class="sub">Runs the player</p><dl>
@@ -504,6 +522,8 @@ footer a { color: var(--t2); text-decoration: none; }
         <dt><kbd>Stick ↑ ↓</kbd></dt><dd>Volume</dd>
         <dt><kbd>Trigger</kbd></dt><dd>Point and click</dd>
         <dt><kbd>Grip</kbd></dt><dd>Hold and move to look around</dd>
+        <dt><kbd>☰</kbd></dt><dd>Show / hide the menu · hold: leave VR</dd>
+        <dt><kbd>Bumper</kbd></dt><dd>Background passthrough: your room behind the video, on / off</dd>
       </dl></div>
       <div class="glass"><h3>Left controller</h3><p class="sub">Fixes the picture, changes videos</p><dl>
         <dt><kbd>D-pad ←</kbd></dt><dd>Start again · twice: previous video</dd>
@@ -512,6 +532,7 @@ footer a { color: var(--t2); text-decoration: none; }
         <dt><kbd>Stick ← →</kbd></dt><dd>Rotate 90° (sideways phone videos)</dd>
         <dt><kbd>Stick ↑ ↓</kbd></dt><dd>Bigger / smaller</dd>
         <dt><kbd>Stick click</kbd></dt><dd>Reset the view (either stick)</dd>
+        <dt><kbd>Bumper</kbd></dt><dd>Full passthrough: hide the video and see only your room, or show it again</dd>
       </dl></div>
     </div>
     <p class="reveal" style="color:var(--t3);font-size:14px;margin-top:18px">Change any of these in SteamVR → Settings → Controllers → Manage Controller Bindings → Framecast.</p>
