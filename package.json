@@ -10,6 +10,7 @@
     "start": "node launcher.js",
     "build": "node scripts/build-release.js",
     "test": "node --test --test-concurrency=2 --test-timeout=600000 --test-force-exit tests/",
+    "test:ci": "node scripts/test-ci.js",
     "lint": "eslint . && node scripts/lint-page.js",
     "verify": "node scripts/verify.js"
   },

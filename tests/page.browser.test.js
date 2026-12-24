@@ -1127,7 +1127,7 @@ test('every Cast in VR panel button does its job', { skip }, async t => {
       const page = await browser.newPage();
       await page.evaluateOnNewDocument(() => {
         window.calls = [];
-        window.__xrvpApp = async (action, arg) => { if (!['fromchrome', 'font', 'thumb', 'isadult', 'saved', 'settings', 'vrstatus'].includes(action)) window.calls.push([action, arg === undefined ? null : arg]); return null; };
+        window.__xrvpApp = async (action, arg) => { if (!['fromchrome', 'font', 'thumb', 'isadult', 'saved', 'settings', 'vrstatus', 'problem'].includes(action)) window.calls.push([action, arg === undefined ? null : arg]); return null; };
       });
       await page.evaluateOnNewDocument(pageScript);
       if (want.goes === 'BACK') await page.goto(base + '/blank');

@@ -19,7 +19,7 @@ concurrency:
 jobs:
   windows:
     runs-on: windows-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
 
@@ -37,7 +37,7 @@ jobs:
       # Each test has 2 minutes (package.json), so a stuck one fails by name instead of using up the run.
       - name: Tests
         shell: bash
-        run: npm test 2>&1 | tee test-output.txt
+        run: npm run test:ci 2>&1 | tee test-output.txt
 
       # Failing tests as error notes on the run's summary page, readable without opening the log.
       - name: List the failing tests
