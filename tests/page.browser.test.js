@@ -2321,11 +2321,37 @@ test(
       all,
       /VR session ended after [\d.]+ s: frames 10\d video frames 1 covered [3-9]\.\d s, problem: Chrome lost/,
     );
-    assert.deepEqual(out.asked, ['vrcheck', 'vrended']);
+    assert.deepEqual(out.asked, ['vrheld', 'vrcheck', 'vrended']);
     assert.equal(out.lines.filter(l => /visibility ->/.test(l)).length, 1);
     await page.close();
   },
 );
+
+test('CLASH: SteamVR drops the picture while Chrome says visible: noticed within 2 s, once', { skip }, async () => {
+  const page = await open('/blank');
+  const out = await page.evaluate(async () => {
+    let dropped = 0,
+      held = 0;
+    window.__xrvpLog = () => {};
+    const run = async answer => {
+      window.__xrvpApp = async a => (a === 'vrheld' ? answer : 'ok');
+      const session = Object.assign(new EventTarget(), { visibilityState: 'visible', environmentBlendMode: 'opaque' });
+      return window.__xrvp.makeVRLog(session, document.createElement('video'), {
+        onDropped: () => (answer.dropped ? dropped++ : held++),
+      });
+    };
+    const bad = await run({ dropped: true });
+    await new Promise(r => setTimeout(r, 2000));
+    const soon = dropped;
+    const good = await run({ dropped: false });
+    await new Promise(r => setTimeout(r, 4300));
+    bad.end();
+    good.end();
+    return { soon, dropped, held };
+  });
+  assert.deepEqual(out, { soon: 1, dropped: 1, held: 0 });
+  await page.close();
+});
 
 test('the VR log: covered only for a moment is not a problem, and SteamVR is not asked', { skip }, async () => {
   const page = await open('/blank');
@@ -2349,7 +2375,8 @@ test('the VR log: covered only for a moment is not a problem, and SteamVR is not
     return { lines, asked };
   });
   assert.match(out.lines.join('\n'), /VR visibility -> visible at [\d.]+ s \(covered 0\.\d s\)/);
-  assert.deepEqual(out.asked, ['vrended']);
+  assert.ok(!out.asked.includes('vrcheck'), 'not asked why');
+  assert.equal(out.asked.at(-1), 'vrended');
   await page.close();
 });
 

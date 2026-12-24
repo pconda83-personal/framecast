@@ -132,6 +132,7 @@ flowchart LR
 | `app/migrate.js` | Moves an old XR Video Player install's data over once (see `docs/history/RENAME.md`) |
 | `app/steamvr.js` | Show the SteamVR desktop view in the headset, or close the SteamVR menu (with SteamVR's own `vrcmd.exe`) |
 | `app/steamvr-log.js` | Copies SteamVR's own log lines about a VR start into `launcher.log` (`[steamvr]`) and names the problem when SteamVR takes the view away. See `docs/VR-LOG.md` |
+| `app/one-browser.js` | Two browsers can cast, and SteamVR drops the picture of the one that connected last: just before VR starts, moves the other one behind |
 | `app/windows.js` + `app/focus-chrome.ps1` | Clipboard and bringing windows to the front |
 | `app/video-access.js` | Lets the VR view read a video from another site (adds a permission header to video downloads only, for the page you opened) |
 | `app/setup.js` | First run, for your Windows account only: extension helper, `framecast://` link, shortcuts, the Installed apps entry. Runs again if the folder moves |

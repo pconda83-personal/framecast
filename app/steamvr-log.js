@@ -61,6 +61,14 @@ function diagnose(lines) {
   return back && !sceneAgain ? 'Chrome lost the VR view right after starting (SteamVR needs a restart)' : '';
 }
 
+// Two browsers can be connected (app/one-browser.js), and the short lines above don't say which is which.
+// False when the log shows the Chrome that became the VR app staying connected: then it was the other one that left.
+function vrAppLeft(text) {
+  const all = [...text.matchAll(/Changing app type for (\d+): \w+: Transition from \w+ to VRApplication_OpenXRScene/g)];
+  const last = all.at(-1);
+  return !last || text.slice(last.index).includes(`Process ${last[1]}: `);
+}
+
 // Remembers where SteamVR's log ends now (call it just before VR starts), and later reads what was
 // added since then. One start at a time: a new mark() replaces the old one.
 function makeWatcher(file = findServerLog(require('./steamvr').findVrcmd())) {
@@ -92,7 +100,7 @@ function makeWatcher(file = findServerLog(require('./steamvr').findVrcmd())) {
         text = buf.toString('utf8');
       } catch {}
       const lines = text.split(/\r?\n/).map(summarize).filter(Boolean);
-      return { lines, problem: diagnose(lines) };
+      return { lines, problem: vrAppLeft(text) ? diagnose(lines) : '' };
     },
     // Writes them into launcher.log, with a heading saying when (e.g. "4 s after VR started").
     report(when) {

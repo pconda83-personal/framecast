@@ -83,5 +83,6 @@ headset test, read `launcher.log` with [VR-LOG.md](VR-LOG.md).
   apart: the browser says it's controlled by a program (`navigator.webdriver` is true), or the
   fresh profile isn't signed in to YouTube. Framecast recovers by itself (see above). The app will
   not hide from YouTube's checks.
-- **SteamVR can get stuck** so that VR shows only your room and controllers. The log names it, the
-  page says "Restart SteamVR", and restarting SteamVR fixes it.
+- **SteamVR can drop the picture** just after VR starts, so you see only your room and controllers. Cause found
+  24 December 2026: two browsers connected to SteamVR, and the one casting connected last. The app now puts the
+  one you cast from first (`app/one-browser.js`), checks that the picture held, and starts VR again once if not.

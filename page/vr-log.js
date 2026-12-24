@@ -23,11 +23,17 @@ const askApp = (action, arg) =>
 //              app what SteamVR's own log says (app/steamvr-log.js) and passes the answer to
 //              onProblem(text), so the player can tell you instead of showing nothing. Later on,
 //              onBack() when SteamVR hands the view back after covering it (its passthrough on ⧉)
+//   held       1.5 s after the start, and again at 4 s, it asks the app whether SteamVR still shows this
+//              browser's picture (vrheld): Chrome says 'visible' even when it doesn't. If not, onDropped()
 //   end        how long it ran, frames drawn, time covered, and the problem found, if any
 // The session code calls frame(t) on every headset frame, videoFrame() on each new video frame,
 // and end() when the session ends. onSecond({frames, late}) gets each second's headset frames for
 // the whole session (page/quality.js uses it to keep VR smooth).
-function makeVRLog(session, video, { onProblem = () => {}, onSecond = () => {}, onBack = () => {} } = {}) {
+function makeVRLog(
+  session,
+  video,
+  { onProblem = () => {}, onDropped = () => {}, onSecond = () => {}, onBack = () => {} } = {},
+) {
   const t0 = performance.now();
   const at = () => ((performance.now() - t0) / 1000).toFixed(1) + ' s';
   const total = { frames: 0, video: 0, covered: 0, coveredSince: 0, problem: '' };
@@ -35,6 +41,15 @@ function makeVRLog(session, video, { onProblem = () => {}, onSecond = () => {}, 
   const quiet = new AbortController(); // removes the listeners below when the session ends
   let checkTimer = 0,
     checked = false;
+  const heldTimers = [1500, 4000].map(ms =>
+    setTimeout(async () => {
+      const answer = await askApp('vrheld');
+      if (!answer || !answer.dropped || checked || quiet.signal.aborted) return;
+      checked = true;
+      total.problem = 'SteamVR dropped the picture';
+      onDropped();
+    }, ms),
+  );
 
   vlog(
     'VR session started; visibility',
@@ -139,6 +154,7 @@ function makeVRLog(session, video, { onProblem = () => {}, onSecond = () => {}, 
     // The session ended: one summary line, then the app adds SteamVR's side (app/steamvr-log.js).
     end() {
       quiet.abort();
+      heldTimers.forEach(clearTimeout);
       clearTimeout(checkTimer);
       if (total.coveredSince) total.covered += performance.now() - total.coveredSince;
       vlog(

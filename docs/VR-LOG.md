@@ -47,7 +47,9 @@ There are two kinds of VR lines:
   - The app logs `Chrome lost the VR view right after starting (SteamVR needs a restart)`.
   - The player then ends VR, says "Restart SteamVR, then press Cast in VR again" on the page, and
     shows your PC desktop in the headset.
-  - Restarting SteamVR fixes it. (Found on 4 December 2026: plain Chrome failed the same way until
+  - Cause: the other browser (yours, or Framecast's) connected to SteamVR first. The app moves it behind before
+    each start: `VR: casting from the Framecast Browser; the other browser waits behind it`.
+  - Restarting SteamVR fixes it too. (Found on 4 December 2026: plain Chrome failed the same way until
     SteamVR was restarted.)
 - **`vrcmd --hidedashboard`**: the app closed the SteamVR menu you started from. This happens once
   per start, just *before* VR starts, so SteamVR switches the view only once. Closing it after VR

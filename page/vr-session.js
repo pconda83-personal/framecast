@@ -122,7 +122,11 @@ async function enterVROnce(video, modeId, onAsk = () => {}) {
   // and the video taking turns for the first second (the start flicker). Never closed again after.
   // At most 0.7 s: Chrome only starts VR within a few seconds of your click, and a busy SteamVR can
   // keep vrcmd waiting much longer. VR starts anyway; the menu just may stay open.
-  await Promise.race([askApp('hidedash'), new Promise(r => setTimeout(r, 700))]);
+  // Meanwhile the app makes sure this browser comes first in SteamVR, before the other one (app/one-browser.js).
+  await Promise.all([
+    Promise.race([askApp('hidedash'), new Promise(r => setTimeout(r, 700))]),
+    Promise.race([askApp('vrfirst'), new Promise(r => setTimeout(r, 1500))]),
+  ]);
   // Plain VR, unless your room is wanted. A see-through (AR) session puts your real room behind the
   // player, and in the headset test (2026-12-05) it showed through while SteamVR switched over: the
   // room and the video took turns for the first second. So every video starts in plain VR (no Room
@@ -193,7 +197,17 @@ async function enterVROnce(video, modeId, onAsk = () => {}) {
   // This session's log (page/vr-log.js). If SteamVR took the view away from Chrome, a notice in VR
   // can't be seen: end VR, say what to do on the page, and show the PC desktop in the headset.
   let quality = null; // set below (keepBestQuality); the log tells it each second how VR is keeping up
+  let dropped = false; // SteamVR stopped showing the picture just after the start: VR starts again
   const vrlog = makeVRLog(session, video, {
+    // Playing on to an empty headset helps nobody. In the Framecast Browser VR starts again by itself, once;
+    // in your Computer Browser Chrome only starts VR on a click.
+    onDropped: () => {
+      vlog('SteamVR dropped the picture just after the start');
+      if (window.__xrvpCastHere || lost.length)
+        st.error = expected('SteamVR dropped the picture. Press Cast in VR again.');
+      else dropped = true;
+      session.end().catch(() => {});
+    },
     onProblem: () => {
       st.error = expected("SteamVR didn't show the video. Restart SteamVR, then press Cast in VR again.");
       vfail(st.error);
@@ -1312,7 +1326,7 @@ async function enterVROnce(video, modeId, onAsk = () => {}) {
             }),
           0,
         );
-      else if (!endedByUs && !st.error) recoverVR();
+      else if ((dropped || !endedByUs) && !st.error) recoverVR();
     });
     session.requestAnimationFrame(onFrame);
   });

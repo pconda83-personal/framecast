@@ -17,6 +17,7 @@ const {
 const steamvr = require('./steamvr');
 const { openSteamVRDesktop, hideSteamVRMenu, startSteamVR } = steamvr;
 const steamvrLog = require('./steamvr-log');
+const { makeOneBrowser } = require('./one-browser');
 const errors = require('./errors');
 const updates = require('./updates');
 const library = require('./library');
@@ -48,6 +49,8 @@ function makeAppAction({ browser, exe, goHome, openPage, fromChrome = () => fals
   // SteamVR's own log, read around each VR start (app/steamvr-log.js). Made on first use.
   let vrWatch = null;
   const watcher = () => vrWatch || (vrWatch = steamvrLog.makeWatcher());
+  let oneBrowser = null;
+  const putFirst = () => oneBrowser || (oneBrowser = makeOneBrowser());
 
   // After you leave VR, Chrome sometimes hangs: in the headset test (2026-12-06) the window froze for a
   // minute, then SteamVR crashed. 3 s after leaving, the app asks the window for a tiny picture; no picture
@@ -138,6 +141,11 @@ function makeAppAction({ browser, exe, goHome, openPage, fromChrome = () => fals
       setTimeout(() => watcher().report('4 s after VR started'), 4000);
       return 'ok';
     }
+    // Just before VR: the browser that casts goes first in SteamVR, else it loses the picture (app/one-browser.js).
+    // Only the Framecast Browser's own pages come with a page; Cast here comes from the extension.
+    if (action === 'vrfirst') return putFirst()(page ? 'framecast' : 'own');
+    // A moment into VR: does SteamVR still show this browser's picture? The page can't tell.
+    if (action === 'vrheld') return { dropped: !!watcher().read().problem };
     // The page's VR is still covered a few seconds in: is it the SteamVR menu, or did SteamVR take the
     // view away from Chrome? Answers what went wrong ('' if SteamVR's log shows nothing wrong).
     if (action === 'vrcheck') return watcher().report('VR still covered').problem;

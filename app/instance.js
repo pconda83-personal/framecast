@@ -201,6 +201,8 @@ const CAST_HERE_ACTIONS = new Set([
   'vrstarting',
   'vrstarted',
   'vrcheck',
+  'vrfirst',
+  'vrheld',
   'vrended',
   'log',
   'framecast',

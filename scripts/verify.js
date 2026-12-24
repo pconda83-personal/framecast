@@ -43,6 +43,17 @@ const IMPROVEMENTS = [
     ],
   ],
   [
+    'Two browsers, one headset: the one you cast from keeps the picture, from the Framecast Browser and from your own Chrome',
+    [
+      'CLASH: workflow 1',
+      'CLASH: workflow 2',
+      'CLASH: going back and forth',
+      'CLASH: nothing in the way',
+      'CLASH: SteamVR drops the picture',
+      'CLASH: the picture counts',
+    ],
+  ],
+  [
     'Release rules: tried in a headset, downloads that exist, and a counter whose database is ready',
     ['RELEASE: a Beta', 'RELEASE: the homepage', 'RELEASE: a database', 'with nothing named, it runs'],
   ],
