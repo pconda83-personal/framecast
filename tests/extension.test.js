@@ -10,62 +10,220 @@ const vm = require('vm');
 // `appOpen` whether the app answers; `reply` what answers on the app's port (another program there
 // answers something else); `answers` the app's answers to the player's questions (else 'answer:<action>').
 // appExtension: the extension version that came with the app (its /ping); installType: how this one was installed.
-function loadExtension({ time = 0, file = '', frames = true, probe = null, appOpen = true, reply = 'ok', allow = true, playerIn = false, relayIn = playerIn, videoIn = false, origins = [], answers = {},
-  appExtension = '9.9.9', installType = 'development' } = {}) {
-  const injected = [], sent = [], tabs = [], helper = [], registered = [], reloaded = [], asked = [], actions = [], args = [], focused = [];
+function loadExtension({
+  time = 0,
+  file = '',
+  frames = true,
+  probe = null,
+  appOpen = true,
+  reply = 'ok',
+  allow = true,
+  playerIn = false,
+  relayIn = playerIn,
+  videoIn = false,
+  origins = [],
+  answers = {},
+  appExtension = '9.9.9',
+  installType = 'development',
+} = {}) {
+  const injected = [],
+    sent = [],
+    tabs = [],
+    helper = [],
+    registered = [],
+    reloaded = [],
+    asked = [],
+    actions = [],
+    args = [],
+    focused = [];
   const local = {};
-  let click, message, installed, menuClick;   // the toolbar button's, the messages', install's and the right-click menu's handlers
-  const menus = [];   // the right-click menu's items
-  let gesture = false;   // Chrome asks its permission only straight after a click, before anything is waited for
-  const store = {}, badge = {};
+  let click, message, installed, menuClick; // the toolbar button's, the messages', install's and the right-click menu's handlers
+  const menus = []; // the right-click menu's items
+  let gesture = false; // Chrome asks its permission only straight after a click, before anything is waited for
+  const store = {},
+    badge = {};
   const chrome = {
-    action: { onClicked: { addListener(f) { click = f; } }, setBadgeText: async ({ text }) => { badge.text = text; },
-      setBadgeBackgroundColor: async () => {}, setTitle: async ({ title }) => { badge.title = title; } },
-    runtime: { onInstalled: { addListener(f) { installed = f; } }, getManifest: () => ({ version: '9.9.9' }),
-      onMessage: { addListener(f) { message = f; } }, getURL: p => 'chrome-extension://id/' + p,
-      sendNativeMessage: async (host, m) => { helper.push(m); throw new Error('Specified native messaging host not found.'); } },
-    contextMenus: { onClicked: { addListener(f) { menuClick = f; } }, removeAll(f) { menus.length = 0; f(); }, create: m => menus.push(m) },
-    permissions: { getAll: async () => ({ origins }), request: async p => { if (!gesture) throw new Error('This function must be called during a user gesture'); asked.push(...p.origins); return allow; }, contains: async p => allow && p.origins.every(o => asked.includes(o)) },
+    action: {
+      onClicked: {
+        addListener(f) {
+          click = f;
+        },
+      },
+      setBadgeText: async ({ text }) => {
+        badge.text = text;
+      },
+      setBadgeBackgroundColor: async () => {},
+      setTitle: async ({ title }) => {
+        badge.title = title;
+      },
+    },
+    runtime: {
+      onInstalled: {
+        addListener(f) {
+          installed = f;
+        },
+      },
+      getManifest: () => ({ version: '9.9.9' }),
+      onMessage: {
+        addListener(f) {
+          message = f;
+        },
+      },
+      getURL: p => 'chrome-extension://id/' + p,
+      sendNativeMessage: async (host, m) => {
+        helper.push(m);
+        throw new Error('Specified native messaging host not found.');
+      },
+    },
+    contextMenus: {
+      onClicked: {
+        addListener(f) {
+          menuClick = f;
+        },
+      },
+      removeAll(f) {
+        menus.length = 0;
+        f();
+      },
+      create: m => menus.push(m),
+    },
+    permissions: {
+      getAll: async () => ({ origins }),
+      request: async p => {
+        if (!gesture) throw new Error('This function must be called during a user gesture');
+        asked.push(...p.origins);
+        return allow;
+      },
+      contains: async p => allow && p.origins.every(o => asked.includes(o)),
+    },
     scripting: {
       getRegisteredContentScripts: async ({ ids }) => registered.filter(r => ids.includes(r.id)),
-      registerContentScripts: async list => { registered.push(...list); },
+      registerContentScripts: async list => {
+        registered.push(...list);
+      },
       executeScript: async ({ func, files, target, world }) => {
-      if (files) { injected.push(files[0] + ':' + world); return [{}]; }
-      if (world === 'MAIN') return [{ result: func.name === 'whatIsThere' ? { player: playerIn, video: videoIn } : playerIn }];   // is Framecast's player in the tab yet? a video?
-      if (target.allFrames && !frames) throw new Error('Cannot access contents of the frame');   // a frame from another site
-      return func.name === 'whereYouAre' ? [{ result: time || file ? { t: time, file, found: file ? 'file' : 'stream', area: 100 } : { t: 0, found: 'none', probe } }] : [];
-    } },
+        if (files) {
+          injected.push(files[0] + ':' + world);
+          return [{}];
+        }
+        if (world === 'MAIN')
+          return [{ result: func.name === 'whatIsThere' ? { player: playerIn, video: videoIn } : playerIn }]; // is Framecast's player in the tab yet? a video?
+        if (target.allFrames && !frames) throw new Error('Cannot access contents of the frame'); // a frame from another site
+        return func.name === 'whereYouAre'
+          ? [
+              {
+                result:
+                  time || file
+                    ? { t: time, file, found: file ? 'file' : 'stream', area: 100 }
+                    : { t: 0, found: 'none', probe },
+              },
+            ]
+          : [];
+      },
+    },
     management: { getSelf: async () => ({ installType }) },
-    windows: { update: async (id, w) => { if (w.focused) focused.push(id); } },
-    tabs: { sendMessage: async () => { if (!relayIn) throw new Error('Could not establish connection. Receiving end does not exist.'); return true; }, create: t => tabs.push(t), update: async (id, t) => tabs.push(t), reload: async id => reloaded.push(id), onRemoved: { addListener() {} } },
-    storage: { local: { get: async k => ({ [k]: local[k] }), set: async o => Object.assign(local, o) }, session: { get: async k => ({ [k]: store[k] }), set: async o => Object.assign(store, o), remove: async k => { delete store[k]; } } },
+    windows: {
+      update: async (id, w) => {
+        if (w.focused) focused.push(id);
+      },
+    },
+    tabs: {
+      sendMessage: async () => {
+        if (!relayIn) throw new Error('Could not establish connection. Receiving end does not exist.');
+        return true;
+      },
+      create: t => tabs.push(t),
+      update: async (id, t) => tabs.push(t),
+      reload: async id => reloaded.push(id),
+      onRemoved: { addListener() {} },
+    },
+    storage: {
+      local: { get: async k => ({ [k]: local[k] }), set: async o => Object.assign(local, o) },
+      session: {
+        get: async k => ({ [k]: store[k] }),
+        set: async o => Object.assign(store, o),
+        remove: async k => {
+          delete store[k];
+        },
+      },
+    },
   };
   const fetch = async (url, opts) => {
-    if (url.endsWith('/ping')) { if (!appOpen) throw new Error('closed'); return { json: async () => ({ app: 'framecast', extension: appExtension }) }; }
-    if (url.endsWith('/action')) { const b = JSON.parse(opts.body); actions.push(b.action); args.push(b.arg); return { ok: true, json: async () => ({ result: answers[b.action] || 'answer:' + b.action }) }; }
+    if (url.endsWith('/ping')) {
+      if (!appOpen) throw new Error('closed');
+      return { json: async () => ({ app: 'framecast', extension: appExtension }) };
+    }
+    if (url.endsWith('/action')) {
+      const b = JSON.parse(opts.body);
+      actions.push(b.action);
+      args.push(b.arg);
+      return { ok: true, json: async () => ({ result: answers[b.action] || 'answer:' + b.action }) };
+    }
     sent.push(JSON.parse(opts.body));
     if (!appOpen) throw new Error('closed');
     return { ok: true, text: async () => reply };
   };
   const ext = f => fs.readFileSync(path.join(__dirname, '..', 'extension', f), 'utf8');
-  const logs = [];   // the extension's log lines ([Framecast] #ref what {details})
-  const ctx = vm.createContext({ navigator: { userAgent: 'Chrome/143.0.0.0' }, chrome, fetch, URL, URLSearchParams, setTimeout() {}, console: { ...console, info: (...a) => logs.push(a.join(' ')) } });
-  ctx.importScripts = f => vm.runInContext(ext(f).replace('const CHANNEL', 'var CHANNEL'), ctx);   // as a service worker does
+  const logs = []; // the extension's log lines ([Framecast] #ref what {details})
+  const ctx = vm.createContext({
+    navigator: { userAgent: 'Chrome/143.0.0.0' },
+    chrome,
+    fetch,
+    URL,
+    URLSearchParams,
+    setTimeout() {},
+    console: { ...console, info: (...a) => logs.push(a.join(' ')) },
+  });
+  ctx.importScripts = f => vm.runInContext(ext(f).replace('const CHANNEL', 'var CHANNEL'), ctx); // as a service worker does
   vm.runInContext(ext('background.js') + '\n;this.__t = { openInFramecast };', ctx);
-  return { ...ctx.__t, injected, local, sent, helper, logs, tabs, focused, badge, registered, reloaded, asked, actions, args, click: t => { gesture = true; queueMicrotask(() => { gesture = false; }); return click(t); },
-    message: (msg, t) => message(msg, { tab: t }, () => {}), installed: d => installed(d), menus, menuClick: (info, t) => menuClick(info, t),
-    ask: (msg, t) => new Promise(r => { if (!message(msg, { tab: t }, r)) r(undefined); }) };
+  return {
+    ...ctx.__t,
+    injected,
+    local,
+    sent,
+    helper,
+    logs,
+    tabs,
+    focused,
+    badge,
+    registered,
+    reloaded,
+    asked,
+    actions,
+    args,
+    click: t => {
+      gesture = true;
+      queueMicrotask(() => {
+        gesture = false;
+      });
+      return click(t);
+    },
+    message: (msg, t) => message(msg, { tab: t }, () => {}),
+    installed: d => installed(d),
+    menus,
+    menuClick: (info, t) => menuClick(info, t),
+    ask: (msg, t) =>
+      new Promise(r => {
+        if (!message(msg, { tab: t }, r)) r(undefined);
+      }),
+  };
 }
 const tab = url => ({ id: 1, index: 0, url, title: 'A video' });
-const plain = o => JSON.parse(JSON.stringify(o));   // the vm's objects, comparable here
+const plain = o => JSON.parse(JSON.stringify(o)); // the vm's objects, comparable here
 
 test('right-click → Open this page in Framecast sends the page you are on, with where you were in its video', async () => {
   const ext = loadExtension({ time: 42.37 });
-  await ext.openInFramecast({ ...tab('https://vimeo.com/76979871'), ref: 'ab12' });   // the menu gives each click a reference
+  await ext.openInFramecast({ ...tab('https://vimeo.com/76979871'), ref: 'ab12' }); // the menu gives each click a reference
   const { ref, found, ...rest } = ext.sent[0];
   assert.equal(found, 'stream');
   assert.ok(ref, 'each click has a reference for the logs');
-  assert.deepEqual(plain(rest), { kind: 'page', url: 'https://vimeo.com/76979871', t: '42.4', title: 'A video', protocol: 1 });
+  assert.deepEqual(plain(rest), {
+    kind: 'page',
+    url: 'https://vimeo.com/76979871',
+    t: '42.4',
+    title: 'A video',
+    protocol: 1,
+  });
 });
 
 test('a plain video file goes along, for the app to play if the page hits a robot check there', async () => {
@@ -80,7 +238,10 @@ test('a frame the extension may not read: it reads the page itself instead', asy
   await ext.openInFramecast(tab('https://a.com/watch'));
   assert.equal(ext.sent[0].file, 'https://cdn.example.com/v.mp4');
   assert.equal(ext.sent[0].found, 'file');
-  assert.ok(ext.logs.some(l => l.includes('could not read the page')), 'the failed read is logged');
+  assert.ok(
+    ext.logs.some(l => l.includes('could not read the page')),
+    'the failed read is logged',
+  );
 });
 
 test('a streamed video (no file): the page is sent with found: stream, for the app log', async () => {
@@ -91,7 +252,9 @@ test('a streamed video (no file): the page is sent with found: stream, for the a
 });
 
 test('no video element: the probe says what the player is made of (canvas, frames), for the app log', async () => {
-  const ext = loadExtension({ probe: { canvases: 1, canvasArea: 900, page: 1000, frames: ['player.example.com'], top: true } });
+  const ext = loadExtension({
+    probe: { canvases: 1, canvasArea: 900, page: 1000, frames: ['player.example.com'], top: true },
+  });
   await ext.openInFramecast(tab('https://a.com/watch'));
   assert.equal(ext.sent[0].found, 'none');
   assert.equal(ext.sent[0].probe, 'canvas 90% of the page | 1 frame read | frames: player.example.com');
@@ -141,17 +304,33 @@ test('first install opens the welcome page; an update does not', () => {
   ext.installed({ reason: 'update' });
   assert.equal(ext.tabs.length, 0);
   ext.installed({ reason: 'install' });
-  assert.deepEqual(ext.tabs.map(t => t.url), ['welcome.html']);
-  assert.ok(ext.logs.some(l => l.includes('extension update')), 'the update is logged');
-  assert.ok(ext.logs.some(l => l.includes('installed: opening the welcome page')), 'the install is logged');
+  assert.deepEqual(
+    ext.tabs.map(t => t.url),
+    ['welcome.html'],
+  );
+  assert.ok(
+    ext.logs.some(l => l.includes('extension update')),
+    'the update is logged',
+  );
+  assert.ok(
+    ext.logs.some(l => l.includes('installed: opening the welcome page')),
+    'the install is logged',
+  );
 });
 
-test('the button\'s right-click menu: Allow on all sites opens the welcome page\'s step that explains, then asks', () => {
+test("the button's right-click menu: Allow on all sites opens the welcome page's step that explains, then asks", () => {
   const ext = loadExtension();
   ext.installed({ reason: 'update' });
-  assert.deepEqual(plain(ext.menus.find(m => m.id === 'allsites')), { id: 'allsites', title: 'Allow on all sites', contexts: ['action'] });
+  assert.deepEqual(plain(ext.menus.find(m => m.id === 'allsites')), {
+    id: 'allsites',
+    title: 'Allow on all sites',
+    contexts: ['action'],
+  });
   ext.menuClick({ menuItemId: 'allsites' }, tab('https://example.com/'));
-  assert.deepEqual(ext.tabs.map(t => t.url), ['welcome.html#allsites']);
+  assert.deepEqual(
+    ext.tabs.map(t => t.url),
+    ['welcome.html#allsites'],
+  );
   assert.deepEqual(ext.asked, [], 'nothing asked from the menu itself');
 });
 
@@ -163,7 +342,7 @@ test('a page sent back from the app loads in that tab, and the button says what 
   assert.equal(ext.tabs.at(-1).url, t.url, 'the page loads in that tab');
   assert.equal(ext.badge.text, '!');
   assert.match(ext.badge.title, /sign in/);
-  await ext.click(t);   // signed in: pressing the button again sends it, and the notice goes
+  await ext.click(t); // signed in: pressing the button again sends it, and the notice goes
   assert.equal(ext.sent.at(-1).url, t.url);
   await ext.message({ type: 'back', url: 'javascript:alert(1)', why: 'robot' }, t);
   assert.equal(ext.tabs.length, 1, 'only web pages');
@@ -182,9 +361,15 @@ test('the button casts every site from this tab: the Framecast player loads into
   assert.deepEqual([...ext.asked], ['https://astalavr.com/*'], 'Chrome is asked for this site only');
   assert.equal(ext.registered.length, 2, 'the player, and the relay beside it');
   const r = ext.registered[0];
-  assert.deepEqual(plain({ js: ext.registered[1].js, world: ext.registered[1].world }), { js: ['relay.js'], world: 'ISOLATED' });
-  assert.deepEqual(plain({ js: r.js, runAt: r.runAt, world: r.world, matches: r.matches }),
-    { js: ['player.js'], runAt: 'document_start', world: 'MAIN', matches: ['https://astalavr.com/*'] }, 'before the code of the site, in the page');
+  assert.deepEqual(plain({ js: ext.registered[1].js, world: ext.registered[1].world }), {
+    js: ['relay.js'],
+    world: 'ISOLATED',
+  });
+  assert.deepEqual(
+    plain({ js: r.js, runAt: r.runAt, world: r.world, matches: r.matches }),
+    { js: ['player.js'], runAt: 'document_start', world: 'MAIN', matches: ['https://astalavr.com/*'] },
+    'before the code of the site, in the page',
+  );
   assert.equal(ext.sent.at(-1).kind, 'casthere', 'the app is told (it starts SteamVR)');
   assert.deepEqual([...ext.reloaded], [1], 'the tab reloads so the player loads first');
 });
@@ -192,7 +377,11 @@ test('the button casts every site from this tab: the Framecast player loads into
 test('Cast here, the first press on a page with a video: the player goes in without a reload (a reload would cost you a click)', async () => {
   const ext = loadExtension({ videoIn: true });
   await ext.click(tab('https://www.youtube.com/watch?v=abc'));
-  assert.deepEqual([...ext.injected], ['relay.js:ISOLATED', 'player.js:MAIN'], 'the relay first: the player asks through it at once');
+  assert.deepEqual(
+    [...ext.injected],
+    ['relay.js:ISOLATED', 'player.js:MAIN'],
+    'the relay first: the player asks through it at once',
+  );
   assert.equal(ext.reloaded.length, 0);
   assert.equal(ext.registered.length, 2, 'and it loads by itself on this site from now on');
 });
@@ -205,11 +394,16 @@ test('Cast here, the extension was updated under an open page: that page reloads
 });
 
 test('an extension update puts the player back on the sites you allowed, and only those', async () => {
-  const ext = loadExtension({ origins: ['https://www.youtube.com/*', 'https://astalavr.com/*', 'http://127.0.0.1:47810/*', 'https://*/*'] });
-  ext.local.framecastSites = ['astalavr.com'];   // this one casts from the Framecast Browser
+  const ext = loadExtension({
+    origins: ['https://www.youtube.com/*', 'https://astalavr.com/*', 'http://127.0.0.1:47810/*', 'https://*/*'],
+  });
+  ext.local.framecastSites = ['astalavr.com']; // this one casts from the Framecast Browser
   ext.installed({ reason: 'update' });
   await new Promise(r => setTimeout(r, 50));
-  assert.deepEqual(plain(ext.registered.map(r => [r.id, r.matches[0]])), [['casthere-www.youtube.com', 'https://www.youtube.com/*'], ['castrelay-www.youtube.com', 'https://www.youtube.com/*']]);
+  assert.deepEqual(plain(ext.registered.map(r => [r.id, r.matches[0]])), [
+    ['casthere-www.youtube.com', 'https://www.youtube.com/*'],
+    ['castrelay-www.youtube.com', 'https://www.youtube.com/*'],
+  ]);
   await ext.click(tab('https://www.youtube.com/watch?v=abc'));
   assert.equal(ext.registered.length, 2, 'not registered twice');
 });
@@ -235,13 +429,20 @@ test('Cast here: no permission, nothing loads, and the button says why', async (
 test('Cast here: the player asks the app through the extension, only on a site you allowed', async () => {
   const ext = loadExtension();
   const t = tab('https://astalavr.com/videos/1');
-  assert.equal(await ext.ask({ type: 'ask', action: 'controllermodel', arg: 'left' }, t), null, 'not allowed yet: nothing asked');
+  assert.equal(
+    await ext.ask({ type: 'ask', action: 'controllermodel', arg: 'left' }, t),
+    null,
+    'not allowed yet: nothing asked',
+  );
   await ext.click(t);
   assert.equal(await ext.ask({ type: 'ask', action: 'controllermodel', arg: 'left' }, t), 'answer:controllermodel');
   assert.deepEqual([...ext.actions], ['controllermodel']);
   // Restarting the browser goes to the app (Chrome won't let an extension do it), with nothing a page could add
   const opened = ext.tabs.length;
-  assert.equal(await ext.ask({ type: 'ask', action: 'restartbrowser', arg: 'https://evil.com/' }, t), 'answer:restartbrowser');
+  assert.equal(
+    await ext.ask({ type: 'ask', action: 'restartbrowser', arg: 'https://evil.com/' }, t),
+    'answer:restartbrowser',
+  );
   assert.equal(ext.args.at(-1), 'lostlink', 'only why it restarts, for the counts');
   await ext.ask({ type: 'ask', action: 'restartbrowser', arg: 'stalelink' }, t);
   assert.equal(ext.args.at(-1), 'stalelink');
@@ -258,16 +459,28 @@ test('Cast here: the player asks the app through the extension, only on a site y
   assert.equal(ext.args.at(-1), t.url);
 });
 
-test('Cast here, before VR: ready says whether the app is open and this extension is as new as the app\'s', async () => {
+test("Cast here, before VR: ready says whether the app is open and this extension is as new as the app's", async () => {
   const t = tab('https://a.com/v');
-  const ready = async opts => { const ext = loadExtension(opts); await ext.click(t); return ext.ask({ type: 'ask', action: 'ready' }, t); };
+  const ready = async opts => {
+    const ext = loadExtension(opts);
+    await ext.click(t);
+    return ext.ask({ type: 'ask', action: 'ready' }, t);
+  };
   assert.equal(await ready({}), 'ok');
   assert.equal(await ready({ appOpen: false }), 'noapp');
-  assert.equal(await ready({ appExtension: '9.10.0.0' }), 'oldextension', 'compared as numbers: 9.9.9 is older than 9.10');
+  assert.equal(
+    await ready({ appExtension: '9.10.0.0' }),
+    'oldextension',
+    'compared as numbers: 9.9.9 is older than 9.10',
+  );
   assert.equal(await ready({ appExtension: '9.9.9.0' }), 'ok', 'the same version');
-  assert.equal(await ready({ appExtension: '9.8.0' }), 'ok', 'newer than the app\'s is fine');
-  assert.equal(await ready({ appExtension: '9.10.0', installType: 'normal' }), 'ok', 'from the Web Store: Chrome updates it itself');
-  assert.equal(await ready({ appExtension: null }), 'ok', 'an app that doesn\'t say');
+  assert.equal(await ready({ appExtension: '9.8.0' }), 'ok', "newer than the app's is fine");
+  assert.equal(
+    await ready({ appExtension: '9.10.0', installType: 'normal' }),
+    'ok',
+    'from the Web Store: Chrome updates it itself',
+  );
+  assert.equal(await ready({ appExtension: null }), 'ok', "an app that doesn't say");
 });
 
 test('Cast here: Leave VR → Computer Browser brings this tab to the front, then asks the app for the desktop view', async () => {
@@ -286,7 +499,7 @@ test('a site that blocks reading its video here goes straight to the Framecast B
   const t = tab('https://blocks.com/v/1');
   await ext.click(t);
   assert.equal(ext.sent.at(-1).kind, 'casthere');
-  await ext.ask({ type: 'ask', action: 'framecast', arg: { t: 3 } }, t);   // VR couldn't read it here: moved
+  await ext.ask({ type: 'ask', action: 'framecast', arg: { t: 3 } }, t); // VR couldn't read it here: moved
   await ext.click(t);
   assert.equal(ext.sent.at(-1).kind, 'page', 'next time: straight to the Framecast Browser');
   assert.equal(ext.sent.at(-1).url, t.url);
@@ -309,17 +522,29 @@ test('a move to the Framecast Browser that failed (app closed) is not remembered
   assert.equal(ext.sent.at(-1).kind, 'casthere');
 });
 
-test('STORE: Report this problem opens an email to support, with nothing about the page, and a site can\'t flood you with them', async () => {
+test("STORE: Report this problem opens an email to support, with nothing about the page, and a site can't flood you with them", async () => {
   const ext = loadExtension({ appOpen: false, origins: ['https://secret.example/*'] });
   const t = { ...tab('https://secret.example/v?x=1'), title: 'Private title', active: true };
   await ext.click(t);
   const reports = () => ext.tabs.filter(x => x.url.startsWith('report.html#'));
-  assert.equal(await ext.ask({ type: 'ask', action: 'report', arg: 'drm' }, { ...t, active: false }), null, 'only from the tab in front');
-  assert.equal(await ext.ask({ type: 'ask', action: 'report', arg: 'https://evil.com/<script>' }, t), 'ok', 'the app needn\'t be open');
+  assert.equal(
+    await ext.ask({ type: 'ask', action: 'report', arg: 'drm' }, { ...t, active: false }),
+    null,
+    'only from the tab in front',
+  );
+  assert.equal(
+    await ext.ask({ type: 'ask', action: 'report', arg: 'https://evil.com/<script>' }, t),
+    'ok',
+    "the app needn't be open",
+  );
   assert.equal(await ext.ask({ type: 'ask', action: 'report', arg: 'drm' }, t), null, 'not twice in a row');
   assert.equal(reports().length, 1);
-  const p = new URLSearchParams(reports()[0].url.split('#')[1]), all = p.get('subject') + p.get('body');
-  assert.match(p.get('body'), /^What happened:[^]*Error: panel in your own browser: unknown\nApp: .* button 9\.9\.9, Chrome 143\.0\.0\.0$/);
+  const p = new URLSearchParams(reports()[0].url.split('#')[1]),
+    all = p.get('subject') + p.get('body');
+  assert.match(
+    p.get('body'),
+    /^What happened:[^]*Error: panel in your own browser: unknown\nApp: .* button 9\.9\.9, Chrome 143\.0\.0\.0$/,
+  );
   for (const secret of ['secret.example', 'Private title', 'evil.com']) assert.ok(!all.includes(secret), secret);
   assert.ok(!ext.actions.includes('report'), 'the app is not asked');
 });

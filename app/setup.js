@@ -9,13 +9,13 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const { execFileSync } = require('child_process');
-const { CHANNEL } = require('./channel');   // the normal app or the Beta: names below differ
+const { CHANNEL } = require('./channel'); // the normal app or the Beta: names below differ
 // Release ZIPs start from "Framecast.exe" (Node built in: app/starter.js); a copy run from source
 // starts from "Framecast.vbs" with the Node.js on this PC.
 const EXE = require('node:sea').isSea() ? process.execPath : null;
 
-const DIR = path.join(__dirname, '..');   // the app folder (launcher, VBS, package.json)
-const APP = __dirname;                     // app/: the helper, icon, uninstaller
+const DIR = path.join(__dirname, '..'); // the app folder (launcher, VBS, package.json)
+const APP = __dirname; // app/: the helper, icon, uninstaller
 const DATA = path.join(process.env.LOCALAPPDATA || DIR, CHANNEL.data);
 const STAMP = path.join(DATA, 'setup.json');
 // The helper and link under the new name and the old one (XR Video Player), so an old extension can
@@ -27,7 +27,11 @@ const APPS_KEY = 'HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\
 // The extension's ID comes from the public key in its manifest, so it's the same on every PC.
 function extensionId() {
   const manifest = JSON.parse(fs.readFileSync(path.join(DIR, 'extension', 'manifest.json'), 'utf8'));
-  return crypto.createHash('sha256').update(Buffer.from(manifest.key, 'base64')).digest('hex').slice(0, 32)
+  return crypto
+    .createHash('sha256')
+    .update(Buffer.from(manifest.key, 'base64'))
+    .digest('hex')
+    .slice(0, 32)
     .replace(/./g, h => String.fromCharCode(97 + parseInt(h, 16)));
 }
 
@@ -35,15 +39,29 @@ function extensionId() {
 const allowedIds = () => [extensionId(), ...CHANNEL.storeIds];
 
 const reg = (...args) => execFileSync('reg', ['add', ...args, '/f'], { windowsHide: true, stdio: 'ignore' });
-const ps = script => execFileSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-Command', script],
-  { windowsHide: true, stdio: 'ignore', timeout: 30000 });
-const q = s => `'${String(s).replace(/'/g, "''")}'`;   // a PowerShell string
+const ps = script =>
+  execFileSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-Command', script], {
+    windowsHide: true,
+    stdio: 'ignore',
+    timeout: 30000,
+  });
+const q = s => `'${String(s).replace(/'/g, "''")}'`; // a PowerShell string
 
 function setup({ force = false } = {}) {
   let stamp = null;
-  try { stamp = JSON.parse(fs.readFileSync(STAMP, 'utf8')); } catch {}
+  try {
+    stamp = JSON.parse(fs.readFileSync(STAMP, 'utf8'));
+  } catch {}
   const node = process.execPath;
-  if (!force && stamp && stamp.dir === DIR && stamp.channel === CHANNEL.id && stamp.node === node && String(stamp.ids) === String(allowedIds()) && fs.existsSync(path.join(APP, 'native-host.bat'))) {
+  if (
+    !force &&
+    stamp &&
+    stamp.dir === DIR &&
+    stamp.channel === CHANNEL.id &&
+    stamp.node === node &&
+    String(stamp.ids) === String(allowedIds()) &&
+    fs.existsSync(path.join(APP, 'native-host.bat'))
+  ) {
     return { firstRun: false, changed: false };
   }
   const firstRun = !stamp;
@@ -53,21 +71,38 @@ function setup({ force = false } = {}) {
   const version = JSON.parse(fs.readFileSync(path.join(DIR, 'package.json'), 'utf8')).version;
 
   // What starts the app: the exe, or (from source) Windows Script Host running the VBS
-  const target = EXE || wscript, targetArgs = EXE ? '' : `"${vbs}"`;
+  const target = EXE || wscript,
+    targetArgs = EXE ? '' : `"${vbs}"`;
 
   // Files that hold this PC's paths
-  if (!EXE) fs.writeFileSync(path.join(DIR, 'node-path.txt'), node);   // read by Framecast.vbs
+  if (!EXE) fs.writeFileSync(path.join(DIR, 'node-path.txt'), node); // read by Framecast.vbs
   // (before 1.5 these two were in the app folder itself: remove the old copies)
-  for (const f of ['native-host.bat', 'com.xrvideoplayer.launcher.json']) try { fs.unlinkSync(path.join(DIR, f)); } catch {}
+  for (const f of ['native-host.bat', 'com.xrvideoplayer.launcher.json'])
+    try {
+      fs.unlinkSync(path.join(DIR, f));
+    } catch {}
   const bat = path.join(APP, 'native-host.bat');
-  fs.writeFileSync(bat, EXE ? `@echo off\r\n"${EXE}" --native-host %*\r\n` : `@echo off\r\n"${node}" "%~dp0native-host.js" %*\r\n`);
+  fs.writeFileSync(
+    bat,
+    EXE ? `@echo off\r\n"${EXE}" --native-host %*\r\n` : `@echo off\r\n"${node}" "%~dp0native-host.js" %*\r\n`,
+  );
   // Registry (current user only): the helper for Chrome and Edge, then the links
   for (const host of HOSTS) {
     const hostJson = path.join(APP, host + '.json');
-    fs.writeFileSync(hostJson, JSON.stringify({
-      name: host, description: 'Starts ' + CHANNEL.name, path: bat, type: 'stdio',
-      allowed_origins: allowedIds().map(id => `chrome-extension://${id}/`),
-    }, null, 2));
+    fs.writeFileSync(
+      hostJson,
+      JSON.stringify(
+        {
+          name: host,
+          description: 'Starts ' + CHANNEL.name,
+          path: bat,
+          type: 'stdio',
+          allowed_origins: allowedIds().map(id => `chrome-extension://${id}/`),
+        },
+        null,
+        2,
+      ),
+    );
     for (const browser of ['Google\\Chrome', 'Microsoft\\Edge']) {
       reg(`HKCU\\Software\\${browser}\\NativeMessagingHosts\\${host}`, '/ve', '/t', 'REG_SZ', '/d', hostJson);
     }
@@ -77,7 +112,14 @@ function setup({ force = false } = {}) {
     reg(key, '/ve', '/t', 'REG_SZ', '/d', 'URL:' + CHANNEL.name);
     reg(key, '/v', 'URL Protocol', '/t', 'REG_SZ', '/d', '');
     reg(key + '\\DefaultIcon', '/ve', '/t', 'REG_SZ', '/d', icon + ',0');
-    reg(key + '\\shell\\open\\command', '/ve', '/t', 'REG_SZ', '/d', `"${target}" ${targetArgs ? targetArgs + ' ' : ''}"%1"`);
+    reg(
+      key + '\\shell\\open\\command',
+      '/ve',
+      '/t',
+      'REG_SZ',
+      '/d',
+      `"${target}" ${targetArgs ? targetArgs + ' ' : ''}"%1"`,
+    );
   }
   const uninstall = `powershell.exe -NoProfile -ExecutionPolicy Bypass -File "${path.join(APP, 'uninstall.ps1')}"`;
   reg(APPS_KEY, '/v', 'DisplayName', '/t', 'REG_SZ', '/d', CHANNEL.name);
@@ -103,7 +145,14 @@ ${firstRun ? 'Add-Link $desk' : 'if (Test-Path -LiteralPath $desk) { Add-Link $d
   } catch {}
 
   fs.mkdirSync(DATA, { recursive: true });
-  fs.writeFileSync(STAMP, JSON.stringify({ dir: DIR, channel: CHANNEL.id, node, ids: allowedIds(), version, at: new Date().toISOString() }, null, 2));
+  fs.writeFileSync(
+    STAMP,
+    JSON.stringify(
+      { dir: DIR, channel: CHANNEL.id, node, ids: allowedIds(), version, at: new Date().toISOString() },
+      null,
+      2,
+    ),
+  );
   return { firstRun, changed: true };
 }
 

@@ -6,20 +6,61 @@ const { cleanRequest, requestFromArgs, webUrl, linkFromMessage } = require('../a
 const link = params => 'framecast://open?' + new URLSearchParams(params).toString();
 
 test('a plain web address opens as a page', () => {
-  assert.deepEqual(requestFromArgs(['https://example.com/watch?v=1']),
-    { url: 'https://example.com/watch?v=1', t: 0, confirm: false, kind: 'page', title: '', page: null, file: null, found: '', probe: '', mode: null, tune: false, picked: false, ref: '' });
+  assert.deepEqual(requestFromArgs(['https://example.com/watch?v=1']), {
+    url: 'https://example.com/watch?v=1',
+    t: 0,
+    confirm: false,
+    kind: 'page',
+    title: '',
+    page: null,
+    file: null,
+    found: '',
+    probe: '',
+    mode: null,
+    tune: false,
+    picked: false,
+    ref: '',
+  });
 });
 
 test('anything that is not http/https is refused', () => {
-  for (const bad of ['file:///C:/Windows/win.ini', 'javascript:alert(1)', 'ftp://example.com/x', 'C:\\x.mp4', 'not a link'])
+  for (const bad of [
+    'file:///C:/Windows/win.ini',
+    'javascript:alert(1)',
+    'ftp://example.com/x',
+    'C:\\x.mp4',
+    'not a link',
+  ])
     assert.equal(requestFromArgs([bad]), null, bad);
   assert.equal(requestFromArgs([link({ url: 'file:///C:/x' })]), null);
   assert.equal(webUrl('chrome://settings'), null);
 });
 
 test('a framecast:// video link keeps its time, title and page', () => {
-  const r = requestFromArgs([link({ url: 'https://cdn.example.com/v.mp4', kind: 'video', t: '12.5', title: 'Hi', page: 'https://example.com/p' })]);
-  assert.deepEqual(r, { url: 'https://cdn.example.com/v.mp4', t: 12.5, confirm: false, kind: 'video', title: 'Hi', page: 'https://example.com/p', file: null, found: '', probe: '', mode: null, tune: false, picked: false, ref: '' });
+  const r = requestFromArgs([
+    link({
+      url: 'https://cdn.example.com/v.mp4',
+      kind: 'video',
+      t: '12.5',
+      title: 'Hi',
+      page: 'https://example.com/p',
+    }),
+  ]);
+  assert.deepEqual(r, {
+    url: 'https://cdn.example.com/v.mp4',
+    t: 12.5,
+    confirm: false,
+    kind: 'video',
+    title: 'Hi',
+    page: 'https://example.com/p',
+    file: null,
+    found: '',
+    probe: '',
+    mode: null,
+    tune: false,
+    picked: false,
+    ref: '',
+  });
 });
 
 test('links under the old name (xrplayer://) still work', () => {
@@ -40,8 +81,16 @@ test('times are kept in range and titles are cut short', () => {
 
 test('a page address that is not a web address is dropped', () => {
   assert.equal(cleanRequest({ url: 'https://a.com', page: 'javascript:alert(1)' }).page, null);
-  assert.equal(cleanRequest({ url: 'https://a.com', file: 'file:///C:/x.mp4' }).file, null, 'the video file must be a web address too');
-  assert.equal(cleanRequest({ url: 'https://a.com', probe: 'canvas 90% <script>\n' }).probe, 'canvas 90% script', 'the probe is plain words only');
+  assert.equal(
+    cleanRequest({ url: 'https://a.com', file: 'file:///C:/x.mp4' }).file,
+    null,
+    'the video file must be a web address too',
+  );
+  assert.equal(
+    cleanRequest({ url: 'https://a.com', probe: 'canvas 90% <script>\n' }).probe,
+    'canvas 90% script',
+    'the probe is plain words only',
+  );
 });
 
 test('unknown kinds become "page"; confirm is kept as true/false', () => {
@@ -60,8 +109,11 @@ test('a format picked in the extension is kept only if it is a real one', () => 
   assert.equal(cleanRequest({ url: 'https://a.com', mode: '<script>' }).mode, null);
 });
 
-test('the formats a request may ask for are the player\'s formats', () => {
-  const page =   /* the one list of formats */ require('fs').readFileSync(require('path').join(__dirname, '..', 'page', 'look.js'), 'utf8');
+test("the formats a request may ask for are the player's formats", () => {
+  const page = /* the one list of formats */ require('fs').readFileSync(
+    require('path').join(__dirname, '..', 'page', 'look.js'),
+    'utf8',
+  );
   const ids = [...page.matchAll(/\{ id: '([^']+)',\s+label:/g)].map(m => m[1]);
   for (const id of ids) assert.equal(cleanRequest({ url: 'https://a.com', mode: id }).mode, id, id);
   assert.equal(ids.length, 8);
@@ -74,17 +126,44 @@ test('the wrench asks to open the video in the app without starting VR', () => {
 });
 
 test('the native helper passes on everything the extension sent (format, Open in app first, your choice, ref)', () => {
-  const msg = { kind: 'video', url: 'https://a.com/v.mp4', t: '12.5', title: 'Alps', page: 'https://a.com/watch', file: 'https://cdn.a.com/v.mp4', mode: '180sbs', tune: true, picked: true, ref: 'k3f9', extra: 'dropped' };
+  const msg = {
+    kind: 'video',
+    url: 'https://a.com/v.mp4',
+    t: '12.5',
+    title: 'Alps',
+    page: 'https://a.com/watch',
+    file: 'https://cdn.a.com/v.mp4',
+    mode: '180sbs',
+    tune: true,
+    picked: true,
+    ref: 'k3f9',
+    extra: 'dropped',
+  };
   const link = linkFromMessage(msg, 'framecast');
   assert.match(link, /^framecast:\/\/open\?/);
   assert.equal(new URL(link).searchParams.get('extra'), null, 'only known fields');
-  assert.deepEqual(requestFromArgs([link]),
-    { url: 'https://a.com/v.mp4', t: 12.5, confirm: false, kind: 'video', title: 'Alps', page: 'https://a.com/watch', file: 'https://cdn.a.com/v.mp4', found: '', probe: '', mode: '180sbs', tune: true, picked: true, ref: 'k3f9' });
+  assert.deepEqual(requestFromArgs([link]), {
+    url: 'https://a.com/v.mp4',
+    t: 12.5,
+    confirm: false,
+    kind: 'video',
+    title: 'Alps',
+    page: 'https://a.com/watch',
+    file: 'https://cdn.a.com/v.mp4',
+    found: '',
+    probe: '',
+    mode: '180sbs',
+    tune: true,
+    picked: true,
+    ref: 'k3f9',
+  });
 });
 
 test('Cast here: only a web page, and nothing else is passed on', () => {
-  assert.deepEqual({ ...cleanRequest({ kind: 'casthere', url: 'https://astalavr.com/v/1', file: 'https://x/v.mp4', ref: 'ab12' }) },
-    { kind: 'casthere', url: 'https://astalavr.com/v/1', t: 0, title: '', page: '', ref: 'ab12' });
+  assert.deepEqual(
+    { ...cleanRequest({ kind: 'casthere', url: 'https://astalavr.com/v/1', file: 'https://x/v.mp4', ref: 'ab12' }) },
+    { kind: 'casthere', url: 'https://astalavr.com/v/1', t: 0, title: '', page: '', ref: 'ab12' },
+  );
   assert.equal(cleanRequest({ kind: 'casthere', url: 'javascript:alert(1)' }), null);
 });
 

@@ -7,11 +7,13 @@ const path = require('path');
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'xrvp-actions-'));
 process.env.LOCALAPPDATA = tmp;
 process.env.XRVP_LOG = path.join(tmp, 'test.log');
-process.env.XRVP_FROZEN_MS = '300';   // a frozen window is noticed quickly here
+process.env.XRVP_FROZEN_MS = '300'; // a frozen window is noticed quickly here
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-global.fetch = async () => { throw new Error('offline in tests'); };   // likes and update checks stay on this PC
+global.fetch = async () => {
+  throw new Error('offline in tests');
+}; // likes and update checks stay on this PC
 const { makeAppAction } = require('../app/actions');
 
 const browser = { pages: async () => [] };
@@ -20,10 +22,25 @@ const logText = () => fs.readFileSync(process.env.XRVP_LOG, 'utf8');
 
 // The buttons' actions (App home, the page panel, the VR menu), with an argument that keeps them on this PC.
 const ACTIONS = [
-  ['settings'], ['setsetting', { name: 'straight', value: true }], ['favs'], ['history'], ['clearhistory'],
-  ['adult'], ['setadult', { on: false }], ['setpin', ''], ['mostliked'], ['recentliked'],
-  ['errors'], ['copyreport', 'none'], ['dismiss', 'none'], ['update'], ['skipupdate', '9.9.9'], ['updates', 'off'],
-  ['openinchrome', 'javascript:alert(1)'], ['backtochrome', { url: 'not a web address' }], ['backtomine', 'javascript:alert(1)'],
+  ['settings'],
+  ['setsetting', { name: 'straight', value: true }],
+  ['favs'],
+  ['history'],
+  ['clearhistory'],
+  ['adult'],
+  ['setadult', { on: false }],
+  ['setpin', ''],
+  ['mostliked'],
+  ['recentliked'],
+  ['errors'],
+  ['copyreport', 'none'],
+  ['dismiss', 'none'],
+  ['update'],
+  ['skipupdate', '9.9.9'],
+  ['updates', 'off'],
+  ['openinchrome', 'javascript:alert(1)'],
+  ['backtochrome', { url: 'not a web address' }],
+  ['backtomine', 'javascript:alert(1)'],
 ];
 
 test('each action a button calls is written to the log', async () => {
@@ -33,7 +50,7 @@ test('each action a button calls is written to the log', async () => {
   }
 });
 
-test('a link that isn\'t a web address is refused, not opened', async () => {
+test("a link that isn't a web address is refused, not opened", async () => {
   assert.equal(await act('openinchrome', 'javascript:alert(1)'), 'bad url');
   assert.equal(await act('backtochrome', { url: 'file:///C:/x' }), 'bad url');
   assert.equal(await act('framecast', { url: 'javascript:alert(1)' }), 'bad url');
@@ -42,7 +59,16 @@ test('a link that isn\'t a web address is refused, not opened', async () => {
 
 test('VR ended by SteamVR: the app presses Cast in VR on that page again, a moment later', async () => {
   let pressed = 0;
-  const page = { evaluate: async fn => { global.window = { __xrvp: { session: null, autoGo: () => ++pressed > 0 } }; try { return fn(); } finally { delete global.window; } } };
+  const page = {
+    evaluate: async fn => {
+      global.window = { __xrvp: { session: null, autoGo: () => ++pressed > 0 } };
+      try {
+        return fn();
+      } finally {
+        delete global.window;
+      }
+    },
+  };
   assert.equal(await act('vrrestart', null, page), 'ok');
   assert.equal(pressed, 0, 'not straight away: SteamVR is still switching');
   await new Promise(r => setTimeout(r, 1200));
@@ -66,8 +92,11 @@ test('restart the window: refused for a bad link, and soon after the last restar
 test('after leaving VR: a frozen window is noticed, a working one left alone', async () => {
   const shot = { pages: async () => [{ screenshot: async () => Buffer.alloc(1) }] };
   makeAppAction({ browser: shot, exe: 'x', goHome: async () => {}, openPage: async () => {} }).watchAfterVR(null);
-  const frozen = { pages: () => new Promise(() => {}) };   // never answers
-  makeAppAction({ browser: frozen, exe: 'x', goHome: async () => {}, openPage: async () => {} }).watchAfterVR({ url: 'https://example.com/v', t: 5 });
+  const frozen = { pages: () => new Promise(() => {}) }; // never answers
+  makeAppAction({ browser: frozen, exe: 'x', goHome: async () => {}, openPage: async () => {} }).watchAfterVR({
+    url: 'https://example.com/v',
+    t: 5,
+  });
   await new Promise(r => setTimeout(r, 3000 + 300 + 200));
   assert.equal((logText().match(/window froze after VR/g) || []).length, 1, 'only the frozen one');
 });

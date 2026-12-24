@@ -49,13 +49,20 @@ test('adult sites: hidden at every start; On always needs the PIN, chosen with t
   assert.equal(library.unlock('5678'), true);
   library.setPin('');
   assert.equal(library.adult().hasPin, true, 'the PIN cannot be removed');
-  assert.doesNotMatch(fs.readFileSync(path.join(process.env.LOCALAPPDATA, 'Framecast', 'library.json'), 'utf8'), /5678|1234/, 'only a hash is kept');
+  assert.doesNotMatch(
+    fs.readFileSync(path.join(process.env.LOCALAPPDATA, 'Framecast', 'library.json'), 'utf8'),
+    /5678|1234/,
+    'only a hash is kept',
+  );
   library.setAdult({ on: false });
 });
 
 test('marking: your mark wins over a detected label, and a site you unmark is not detected again', () => {
   library.markAdult({ url: 'https://www.x.example/v/1' }, 'detected');
-  assert.deepEqual(library.adult().sites.map(s => [s.host, s.how]), [['x.example', 'detected']]);
+  assert.deepEqual(
+    library.adult().sites.map(s => [s.host, s.how]),
+    [['x.example', 'detected']],
+  );
   library.markAdult({ url: 'https://x.example/' }, 'marked');
   assert.equal(library.adult().sites[0].how, 'marked');
   library.unmarkAdult('x.example');
@@ -74,7 +81,7 @@ test('Skip short clips: seconds, kept within 0-60; 30 at first', () => {
 test('private videos: one video is marked by its key (any link to it), and unmarked again', () => {
   library.markAdultVideo({ name: 'Beach', url: 'https://www.youtube.com/watch?v=ioVU8ZIrVl4' });
   assert.deepEqual(library.adult().videos, ['youtube:ioVU8ZIrVl4']);
-  library.markAdultVideo({ url: 'https://youtu.be/ioVU8ZIrVl4?t=30' });   // the same video: still one mark
+  library.markAdultVideo({ url: 'https://youtu.be/ioVU8ZIrVl4?t=30' }); // the same video: still one mark
   assert.equal(library.adult().videos.length, 1);
   library.markAdultVideo({ url: 'https://youtu.be/ioVU8ZIrVl4' }, false);
   assert.deepEqual(library.adult().videos, []);
@@ -83,12 +90,19 @@ test('private videos: one video is marked by its key (any link to it), and unmar
 test('one video, one place: another link to a saved video counts as the same; History never repeats', () => {
   library.toggle('favs', { name: 'Alps', url: 'https://www.youtube.com/watch?v=abcdefghijk' });
   assert.equal(library.has('favs', 'https://youtu.be/abcdefghijk?t=30'), true);
-  assert.equal(library.toggle('favs', { name: 'Alps', url: 'https://youtu.be/abcdefghijk' }), false, 'second link removes it');
+  assert.equal(
+    library.toggle('favs', { name: 'Alps', url: 'https://youtu.be/abcdefghijk' }),
+    false,
+    'second link removes it',
+  );
   library.clearHistory();
   library.watched({ name: 'A', url: 'https://a.com/1' });
   library.watched({ name: 'B', url: 'https://a.com/2' });
   library.watched({ name: 'A again', url: 'https://a.com/1?utm_source=x' });
-  assert.deepEqual(library.list('history').map(h => h.name), ['B', 'A again']);
+  assert.deepEqual(
+    library.list('history').map(h => h.name),
+    ['B', 'A again'],
+  );
 });
 
 test('settings: Go straight to VR is off until turned on; unknown settings are ignored', () => {

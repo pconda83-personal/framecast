@@ -26,60 +26,91 @@ const { findBrowser } = require('../app/paths');
 // XRVP_E2E_ROOT: a built app folder (dist/Framecast Beta), to test exactly what people get (scripts/verify.js).
 const ROOT = path.resolve(process.env.XRVP_E2E_ROOT || path.join(__dirname, '..'));
 // The built Alpha uses names of its own inside pages (scripts/alpha.js); this test then looks for those.
-const BETA = fs.existsSync(path.join(ROOT, 'channel.json')) && JSON.parse(fs.readFileSync(path.join(ROOT, 'channel.json'), 'utf8')).channel === 'beta';
+const BETA =
+  fs.existsSync(path.join(ROOT, 'channel.json')) &&
+  JSON.parse(fs.readFileSync(path.join(ROOT, 'channel.json'), 'utf8')).channel === 'beta';
 const own = code => (BETA ? require('../scripts/beta-extension').ownNames(String(code)) : String(code));
 // How long a step may take: GitHub's Windows machines are much slower than a PC, especially the first time.
 const SLOW = 45000;
-const PORT = +process.env.XRVP_E2E_PORT || 47899;   // the test's own port (normally 47810: app/channel.js, extension/channel.js)
+const PORT = +process.env.XRVP_E2E_PORT || 47899; // the test's own port (normally 47810: app/channel.js, extension/channel.js)
 const exe = findBrowser();
 let puppeteer = null;
-try { puppeteer = require('puppeteer-core'); } catch {}
-const portFree = () => new Promise(res => {
-  const s = net.createServer().once('error', () => res(false)).listen(PORT, '127.0.0.1', () => s.close(() => res(true)));
-});
+try {
+  puppeteer = require('puppeteer-core');
+} catch {}
+const portFree = () =>
+  new Promise(res => {
+    const s = net
+      .createServer()
+      .once('error', () => res(false))
+      .listen(PORT, '127.0.0.1', () => s.close(() => res(true)));
+  });
 const wait = ms => new Promise(r => setTimeout(r, ms));
 const until = async (check, what, ms = 20000) => {
   for (const end = Date.now() + ms; Date.now() < end; await wait(200)) if (await check()) return;
   throw new Error('timed out waiting for: ' + (typeof what === 'function' ? what() : what));
 };
 
-let skip = process.platform !== 'win32' ? 'Windows only' : !exe || !puppeteer ? 'needs Chrome (or Edge) and npm install' : false;
+let skip =
+  process.platform !== 'win32' ? 'Windows only' : !exe || !puppeteer ? 'needs Chrome (or Edge) and npm install' : false;
 if (skip && process.env.CI && process.platform === 'win32') throw new Error('End-to-end test: ' + skip);
 
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'xrvp-e2e-'));
 const APP_LOG = path.join(tmp, 'app.log');
-const appLog = () => { try { return fs.readFileSync(APP_LOG, 'utf8'); } catch { return ''; } };
+const appLog = () => {
+  try {
+    return fs.readFileSync(APP_LOG, 'utf8');
+  } catch {
+    return '';
+  }
+};
 let server, base, app, browser, extId;
-const extLog = [];   // the extension's service-worker console ([Framecast] #ref …)
+const extLog = []; // the extension's service-worker console ([Framecast] #ref …)
 
 test.before(async () => {
   if (skip) return;
-  if (!(await portFree())) { skip = 'test port ' + PORT + ' is in use'; return; }
+  if (!(await portFree())) {
+    skip = 'test port ' + PORT + ' is in use';
+    return;
+  }
 
   // A video page: a 62-second test picture, big enough to count as the main video.
   server = http.createServer((req, res) => {
-    if (req.url === '/flat.webm') {   // with byte ranges, as video players ask for
-      const file = path.join(__dirname, 'fixtures', 'flat-62s.webm'), size = fs.statSync(file).size;
+    if (req.url === '/flat.webm') {
+      // with byte ranges, as video players ask for
+      const file = path.join(__dirname, 'fixtures', 'flat-62s.webm'),
+        size = fs.statSync(file).size;
       const m = /bytes=(\d+)-(\d*)/.exec(req.headers.range || '');
-      const start = m ? +m[1] : 0, end = m && m[2] ? +m[2] : size - 1;
-      res.writeHead(m ? 206 : 200, { 'Content-Type': 'video/webm', 'Accept-Ranges': 'bytes', 'Content-Length': end - start + 1,
-        ...(m ? { 'Content-Range': `bytes ${start}-${end}/${size}` } : {}) });
+      const start = m ? +m[1] : 0,
+        end = m && m[2] ? +m[2] : size - 1;
+      res.writeHead(m ? 206 : 200, {
+        'Content-Type': 'video/webm',
+        'Accept-Ranges': 'bytes',
+        'Content-Length': end - start + 1,
+        ...(m ? { 'Content-Range': `bytes ${start}-${end}/${size}` } : {}),
+      });
       return fs.createReadStream(file, { start, end }).pipe(res);
     }
     res.writeHead(200, { 'Content-Type': 'text/html' });
-    res.end('<title>Test video</title><body style="margin:0"><video id="v" src="/flat.webm" width="640" height="360" muted autoplay></video></body>');
+    res.end(
+      '<title>Test video</title><body style="margin:0"><video id="v" src="/flat.webm" width="640" height="360" muted autoplay></video></body>',
+    );
   });
   await new Promise(r => server.listen(0, '127.0.0.1', r));
   base = 'http://127.0.0.1:' + server.address().port;
 
   // The real app, hidden, with its own data folder and log.
   app = spawn(process.execPath, [path.join(ROOT, 'launcher.js')], {
-    cwd: ROOT, stdio: 'ignore', windowsHide: true,
+    cwd: ROOT,
+    stdio: 'ignore',
+    windowsHide: true,
     env: { ...process.env, LOCALAPPDATA: tmp, XRVP_LOG: APP_LOG, XRVP_TEST: '1', XRVP_PORT: String(PORT) },
   });
   // Up to a minute: slow when every test file runs at once, each with its own Chrome.
-  await until(() => /opened start page/.test(appLog()), 'the app to start', 60000)
-    .catch(e => { e.message += '; its log:\n' + appLog(); throw e; });
+  await until(() => /opened start page/.test(appLog()), 'the app to start', 60000).catch(e => {
+    e.message += '; its log:\n' + appLog();
+    throw e;
+  });
 
   // A copy of the extension that talks to the test's port and may read this test's pages (see the top).
   const ext = path.join(tmp, 'extension');
@@ -92,10 +123,14 @@ test.before(async () => {
   manifest.host_permissions.push('http://127.0.0.1/*');
   fs.writeFileSync(path.join(ext, 'manifest.json'), JSON.stringify(manifest, null, 2));
 
-  browser = await puppeteer.launch({ executablePath: exe, headless: true, enableExtensions: true,
-    args: ['--no-first-run', '--autoplay-policy=no-user-gesture-required'] });
+  browser = await puppeteer.launch({
+    executablePath: exe,
+    headless: true,
+    enableExtensions: true,
+    args: ['--no-first-run', '--autoplay-policy=no-user-gesture-required'],
+  });
   extId = (await browser.installExtension(ext)).id;
-  await extension(() => true);   // its service worker is up and listened to
+  await extension(() => true); // its service worker is up and listened to
 });
 
 // Runs fn(arg) in the extension's service worker. Chrome can stop and restart that worker at any
@@ -104,10 +139,15 @@ test.before(async () => {
 const listened = new WeakSet();
 async function extension(fn, arg) {
   for (let i = 0; i < 40; i++) {
-    const target = browser.targets().find(t => t.type() === 'service_worker' && t.url().startsWith('chrome-extension://' + extId));
-    const worker = target && await target.worker().catch(() => null);
-    if (worker && await worker.evaluate(() => typeof chrome !== 'undefined' && !!chrome.tabs).catch(() => false)) {
-      if (!listened.has(worker)) { listened.add(worker); worker.on('console', m => extLog.push(m.text())); }
+    const target = browser
+      .targets()
+      .find(t => t.type() === 'service_worker' && t.url().startsWith('chrome-extension://' + extId));
+    const worker = target && (await target.worker().catch(() => null));
+    if (worker && (await worker.evaluate(() => typeof chrome !== 'undefined' && !!chrome.tabs).catch(() => false))) {
+      if (!listened.has(worker)) {
+        listened.add(worker);
+        worker.on('console', m => extLog.push(m.text()));
+      }
       return worker.evaluate(fn, arg);
     }
     await wait(250);
@@ -117,7 +157,11 @@ async function extension(fn, arg) {
 
 test.after(async () => {
   if (browser) await browser.close().catch(() => {});
-  if (app && app.pid) { try { execFileSync('taskkill', ['/PID', String(app.pid), '/T', '/F'], { stdio: 'ignore' }); } catch {} }
+  if (app && app.pid) {
+    try {
+      execFileSync('taskkill', ['/PID', String(app.pid), '/T', '/F'], { stdio: 'ignore' });
+    } catch {}
+  }
   if (server) server.close();
   await wait(500);
   fs.rmSync(tmp, { recursive: true, force: true, maxRetries: 5, retryDelay: 300 });
@@ -127,15 +171,15 @@ test.after(async () => {
 let presses = 0;
 async function openFromMenu() {
   const page = await browser.newPage();
-  const url = base + '/watch?n=' + ++presses;   // its own address, so the button acts on this tab
+  const url = base + '/watch?n=' + ++presses; // its own address, so the button acts on this tab
   await page.goto(url);
-  await page.bringToFront();   // Chrome holds back video in background tabs (the welcome page opened on install)
+  await page.bringToFront(); // Chrome holds back video in background tabs (the welcome page opened on install)
   await page.waitForFunction(() => document.getElementById('v').currentTime > 1, { timeout: SLOW });
   await extension(async u => {
     const [tab] = await chrome.tabs.query({ url: u });
-    tab.ref = newRef();   // eslint-disable-line no-undef -- background.js, as the menu's handler does
-    log(tab, 'right-click menu', { item: 'page' });   // eslint-disable-line no-undef
-    await openInFramecast(tab);   // eslint-disable-line no-undef -- background.js: Open this page in Framecast
+    tab.ref = newRef(); // eslint-disable-line no-undef -- background.js, as the menu's handler does
+    log(tab, 'right-click menu', { item: 'page' }); // eslint-disable-line no-undef
+    await openInFramecast(tab); // eslint-disable-line no-undef -- background.js: Open this page in Framecast
   }, url);
   const clicked = extLog.filter(l => l.includes('right-click menu')).at(-1) || '';
   const ref = (/#([a-z0-9]{4}) /.exec(clicked) || [])[1];
@@ -147,7 +191,11 @@ test('right-click → Open in Framecast → the page opens in the app, from wher
   if (skip) return t.skip(skip);
   const { page, ref } = await openFromMenu();
   assert.ok(await page.evaluate(() => document.getElementById('v').paused), 'the video in Chrome is paused');
-  await until(() => new RegExp('#' + ref + ' opened page .* at \\d').test(appLog()), 'the app to open the page, at its time', SLOW);
+  await until(
+    () => new RegExp('#' + ref + ' opened page .* at \\d').test(appLog()),
+    'the app to open the page, at its time',
+    SLOW,
+  );
   assert.match(extLog.filter(l => l.includes('#' + ref)).join('\n'), /sent to the app/);
   assert.match(appLog(), new RegExp('from extension: page .*#' + ref));
   assert.doesNotMatch(appLog(), /versions differ/, 'app and extension agree on the version');
@@ -158,7 +206,7 @@ test('right-click → Open in Framecast → the page opens in the app, from wher
 // so none saw that Chrome's request was refused and VR stopped at "Open Framecast first".
 test('before VR, the extension sees that the app is open', async t => {
   if (skip) return t.skip(skip);
-  assert.equal(await extension(() => ready()), 'ok');   // eslint-disable-line no-undef -- background.js
+  assert.equal(await extension(() => ready()), 'ok'); // eslint-disable-line no-undef -- background.js
 });
 
 // The whole way, from the toolbar button to VR: only the headset is pretend (and Chrome's permission
@@ -168,9 +216,17 @@ test('the Framecast button → the panel → wait for the headset → one click 
   const page = await browser.newPage();
   page.on('dialog', d => d.dismiss().catch(() => {}));
   await page.evaluateOnNewDocument(() => {
-    window.__sees = false; window.__vr = 0;
-    Object.defineProperty(navigator, 'xr', { value: { isSessionSupported: async mode => mode === 'immersive-vr' && window.__sees,
-      requestSession: async () => { window.__vr++; throw new DOMException('no real headset in this test', 'NotSupportedError'); } } });
+    window.__sees = false;
+    window.__vr = 0;
+    Object.defineProperty(navigator, 'xr', {
+      value: {
+        isSessionSupported: async mode => mode === 'immersive-vr' && window.__sees,
+        requestSession: async () => {
+          window.__vr++;
+          throw new DOMException('no real headset in this test', 'NotSupportedError');
+        },
+      },
+    });
   });
   const url = base + '/watch?cast=1';
   await page.setViewport({ width: 1600, height: 900 });
@@ -179,26 +235,79 @@ test('the Framecast button → the panel → wait for the headset → one click 
   await extension(async u => {
     chrome.permissions.request = async () => true;
     const [tab] = await chrome.tabs.query({ url: u });
-    clickButton(tab);   // eslint-disable-line no-undef -- background.js, what the toolbar button runs
+    clickButton(tab); // eslint-disable-line no-undef -- background.js, what the toolbar button runs
   }, url);
-  const panel = () => { const h = document.querySelector('[data-xrvp]'); return h && h.style.display !== 'none' ? h.shadowRoot.querySelector('.msg').textContent : null; };
-  const until1 = (fn, what) => until(() => page.evaluate(own(`(${fn})()`)).catch(() => null), what, SLOW);   // the tab reloads once
-  await until1(() => { const h = document.querySelector('[data-xrvp]'); return !!h && h.style.display !== 'none'; }, 'the panel to show');
-  await until1(() => document.querySelector('[data-xrvp]').shadowRoot.querySelector('.msg').textContent, 'the panel to say what it waits for');
-  assert.doesNotMatch(await page.evaluate(own(`(${panel})()`)), /Click the video/, 'no click asked for before the headset is there');
-  await page.evaluate(() => { window.__sees = true; });
-  await until1(() => /Click the video to watch it in VR/.test(document.querySelector('[data-xrvp]').shadowRoot.querySelector('.msg').textContent), 'the panel to ask for the click');
+  const panel = () => {
+    const h = document.querySelector('[data-xrvp]');
+    return h && h.style.display !== 'none' ? h.shadowRoot.querySelector('.msg').textContent : null;
+  };
+  const until1 = (fn, what) => until(() => page.evaluate(own(`(${fn})()`)).catch(() => null), what, SLOW); // the tab reloads once
+  await until1(() => {
+    const h = document.querySelector('[data-xrvp]');
+    return !!h && h.style.display !== 'none';
+  }, 'the panel to show');
+  await until1(
+    () => document.querySelector('[data-xrvp]').shadowRoot.querySelector('.msg').textContent,
+    'the panel to say what it waits for',
+  );
+  assert.doesNotMatch(
+    await page.evaluate(own(`(${panel})()`)),
+    /Click the video/,
+    'no click asked for before the headset is there',
+  );
+  await page.evaluate(() => {
+    window.__sees = true;
+  });
+  await until1(
+    () =>
+      /Click the video to watch it in VR/.test(
+        document.querySelector('[data-xrvp]').shadowRoot.querySelector('.msg').textContent,
+      ),
+    'the panel to ask for the click',
+  );
   await page.mouse.click(200, 150);
-  await until1(() => window.__vr === 1, () => 'VR to start on that one click; the app log: ' + appLog().slice(-1500));
+  await until1(
+    () => window.__vr === 1,
+    () => 'VR to start on that one click; the app log: ' + appLog().slice(-1500),
+  );
   assert.doesNotMatch(appLog(), /Open Framecast first/);
   // Report this problem, asked for as the panel does: a filled-in email to support opens in a new tab.
-  await page.evaluate(own("window.postMessage({ source: 'framecast-player', id: 987654, action: 'report', arg: 'drm' }, location.origin)"));
+  await page.evaluate(
+    own(
+      "window.postMessage({ source: 'framecast-player', id: 987654, action: 'report', arg: 'drm' }, location.origin)",
+    ),
+  );
   let report;
-  await until(async () => (report = (await browser.pages()).find(p => p.url().startsWith(`chrome-extension://${extId}/report.html`))), 'the email page to open', SLOW);
-  await until(() => report.evaluate(() => /panel in your own browser: drm\nApp: Framecast.* button \d+\.\d+/.test(document.getElementById('message').value)).catch(() => false), 'the email to be filled in', SLOW);
-  assert.ok(!(await report.evaluate(() => document.getElementById('message').value)).includes('127.0.0.1'), 'the site is not named');
-  await report.evaluate(() => addEventListener('click', e => e.preventDefault()));   // read the link, open nothing
-  const gmail = new URL(await report.evaluate(() => { const a = document.getElementById('gmail'); a.click(); return a.href; }));
+  await until(
+    async () =>
+      (report = (await browser.pages()).find(p => p.url().startsWith(`chrome-extension://${extId}/report.html`))),
+    'the email page to open',
+    SLOW,
+  );
+  await until(
+    () =>
+      report
+        .evaluate(() =>
+          /panel in your own browser: drm\nApp: Framecast.* button \d+\.\d+/.test(
+            document.getElementById('message').value,
+          ),
+        )
+        .catch(() => false),
+    'the email to be filled in',
+    SLOW,
+  );
+  assert.ok(
+    !(await report.evaluate(() => document.getElementById('message').value)).includes('127.0.0.1'),
+    'the site is not named',
+  );
+  await report.evaluate(() => addEventListener('click', e => e.preventDefault())); // read the link, open nothing
+  const gmail = new URL(
+    await report.evaluate(() => {
+      const a = document.getElementById('gmail');
+      a.click();
+      return a.href;
+    }),
+  );
   assert.equal(gmail.searchParams.get('to'), 'support@framecastvr.com');
   assert.match(gmail.searchParams.get('body'), /^What happened:/);
   await report.close();
@@ -210,42 +319,77 @@ test('the Framecast button → the panel → wait for the headset → one click 
 // as a click, so the page is only read with userGesture off, and left alone for 6 s before the press.
 // firstTime: the player isn't in the page yet (a new site, or just after an extension update). It must go in
 // without a reload: a reload makes Chrome want a new click.
-for (const firstTime of [false, true]) test(firstTime ? 'VR ready, player not in the page yet: the first press starts VR too, with no reload' : 'VR ready: one press of the Framecast button starts VR, with no click on the page', async t => {
-  if (skip) return t.skip(skip);
-  if (firstTime) await extension(async () => { await chrome.scripting.unregisterContentScripts(); });
-  const page = await browser.newPage();
-  page.on('dialog', d => d.dismiss().catch(() => {}));
-  await page.evaluateOnNewDocument(firstTime => {
-    window.__vr = []; window.__modes = [];
-    // On the new site the headset has passthrough, as the Steam Frame does: one question covers it and VR.
-    Object.defineProperty(navigator, 'xr', { value: { isSessionSupported: async mode => mode === 'immersive-vr' || firstTime,
-      requestSession: async mode => { window.__modes.push(mode); window.__vr.push(navigator.userActivation.isActive); throw new DOMException('no real headset in this test', 'NotSupportedError'); } } });
-  }, firstTime);
-  const url = base + '/watch?one=1';
-  await page.goto(url);
-  await page.bringToFront();
-  const cdp = await page.createCDPSession(), whole = await browser.target().createCDPSession();
-  const read = async expression => (await cdp.send('Runtime.evaluate', { expression: own(expression), userGesture: false, returnByValue: true })).result.value;
-  const press = async () => {
-    const { targetInfos } = await whole.send('Target.getTargets', { filter: [{ type: 'tab' }] });
-    await whole.send('Extensions.triggerAction', { id: extId, targetId: targetInfos.find(x => x.url === url).targetId });
-  };
-  if (firstTime) assert.equal(await read('!!window.__xrvp'), false, 'the page has no player');
-  else if (!(await read('!!window.__xrvp'))) {   // the first press on a site adds the player and reloads the page
-    await press();
-    await until(() => read('!!window.__xrvp').catch(() => false), 'the player to load', SLOW);
-  }
-  await until(() => read('document.querySelector("video").readyState > 1').catch(() => false), 'the video', SLOW);
-  await wait(6000);
-  assert.equal(await read('navigator.userActivation.isActive'), false, 'nothing counts as a click any more');
-  const before = await read('window.__vr.length'), loaded = await read('performance.timeOrigin');
-  await press();
-  await until(async () => await read('window.__vr.length').catch(() => 0) > before, () => 'VR to start from the button; the app log: ' + appLog().slice(-1500) + extLog.slice(-6).join('\n'), 10000);
-  assert.equal(await read('window.__vr.at(-1)'), true, 'Chrome counts the press as your click');
-  if (firstTime) assert.equal(await read(`window.__modes[${before}]`), 'immersive-ar', 'a new site: see-through VR is asked for first, with your press still counting');
-  assert.equal(await read('performance.timeOrigin'), loaded, 'the page was not reloaded');
-  await page.close();
-});
+for (const firstTime of [false, true])
+  test(
+    firstTime
+      ? 'VR ready, player not in the page yet: the first press starts VR too, with no reload'
+      : 'VR ready: one press of the Framecast button starts VR, with no click on the page',
+    async t => {
+      if (skip) return t.skip(skip);
+      if (firstTime)
+        await extension(async () => {
+          await chrome.scripting.unregisterContentScripts();
+        });
+      const page = await browser.newPage();
+      page.on('dialog', d => d.dismiss().catch(() => {}));
+      await page.evaluateOnNewDocument(firstTime => {
+        window.__vr = [];
+        window.__modes = [];
+        // On the new site the headset has passthrough, as the Steam Frame does: one question covers it and VR.
+        Object.defineProperty(navigator, 'xr', {
+          value: {
+            isSessionSupported: async mode => mode === 'immersive-vr' || firstTime,
+            requestSession: async mode => {
+              window.__modes.push(mode);
+              window.__vr.push(navigator.userActivation.isActive);
+              throw new DOMException('no real headset in this test', 'NotSupportedError');
+            },
+          },
+        });
+      }, firstTime);
+      const url = base + '/watch?one=1';
+      await page.goto(url);
+      await page.bringToFront();
+      const cdp = await page.createCDPSession(),
+        whole = await browser.target().createCDPSession();
+      const read = async expression =>
+        (await cdp.send('Runtime.evaluate', { expression: own(expression), userGesture: false, returnByValue: true }))
+          .result.value;
+      const press = async () => {
+        const { targetInfos } = await whole.send('Target.getTargets', { filter: [{ type: 'tab' }] });
+        await whole.send('Extensions.triggerAction', {
+          id: extId,
+          targetId: targetInfos.find(x => x.url === url).targetId,
+        });
+      };
+      if (firstTime) assert.equal(await read('!!window.__xrvp'), false, 'the page has no player');
+      else if (!(await read('!!window.__xrvp'))) {
+        // the first press on a site adds the player and reloads the page
+        await press();
+        await until(() => read('!!window.__xrvp').catch(() => false), 'the player to load', SLOW);
+      }
+      await until(() => read('document.querySelector("video").readyState > 1').catch(() => false), 'the video', SLOW);
+      await wait(6000);
+      assert.equal(await read('navigator.userActivation.isActive'), false, 'nothing counts as a click any more');
+      const before = await read('window.__vr.length'),
+        loaded = await read('performance.timeOrigin');
+      await press();
+      await until(
+        async () => (await read('window.__vr.length').catch(() => 0)) > before,
+        () => 'VR to start from the button; the app log: ' + appLog().slice(-1500) + extLog.slice(-6).join('\n'),
+        10000,
+      );
+      assert.equal(await read('window.__vr.at(-1)'), true, 'Chrome counts the press as your click');
+      if (firstTime)
+        assert.equal(
+          await read(`window.__modes[${before}]`),
+          'immersive-ar',
+          'a new site: see-through VR is asked for first, with your press still counting',
+        );
+      assert.equal(await read('performance.timeOrigin'), loaded, 'the page was not reloaded');
+      await page.close();
+    },
+  );
 
 // The real thing: Chrome drops the player from your sites when the extension updates (or you press its ↻).
 test('the extension updated: the player is back on the sites you use, before you press anything', async t => {
@@ -255,14 +399,22 @@ test('the extension updated: the player is back on the sites you use, before you
     const page = await browser.newPage();
     try {
       await page.goto('chrome-extension://' + extId + '/welcome.html');
-      return (await page.evaluate(async () => (await chrome.scripting.getRegisteredContentScripts()).map(s => s.id))).sort();
-    } finally { await page.close().catch(() => {}); }
+      return (
+        await page.evaluate(async () => (await chrome.scripting.getRegisteredContentScripts()).map(s => s.id))
+      ).sort();
+    } finally {
+      await page.close().catch(() => {});
+    }
   };
   const before = await there();
   assert.deepEqual(before, ['casthere-127.0.0.1', 'castrelay-127.0.0.1'], 'registered by the presses above');
   // Loading its folder again is what ↻ does. (chrome.runtime.reload() turns a test-loaded extension off.)
   assert.equal((await browser.installExtension(path.join(tmp, 'extension'))).id, extId);
   let now = [];
-  await until(async () => (now = await there().catch(e => [e.message])).length === 2, () => 'the player to be registered again; now: ' + now, 10000);
+  await until(
+    async () => (now = await there().catch(e => [e.message])).length === 2,
+    () => 'the player to be registered again; now: ' + now,
+    10000,
+  );
   assert.deepEqual(now, before);
 });

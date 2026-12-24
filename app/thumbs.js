@@ -10,22 +10,29 @@ const { videoKey } = require('./video-key');
 
 const DIR = path.join(DATA, 'thumbs');
 const MAX = 400;
-const WIDTH = 384;   // pixels across: sharp enough for the largest tile
+const WIDTH = 384; // pixels across: sharp enough for the largest tile
 
-const hostOf = url => { try { return new URL(url).hostname.replace(/^www\./, ''); } catch { return ''; } };
+const hostOf = url => {
+  try {
+    return new URL(url).hostname.replace(/^www\./, '');
+  } catch {
+    return '';
+  }
+};
 const file = id => path.join(DIR, crypto.createHash('sha1').update(id).digest('hex') + '.jpg');
 
 // Takes the picture from the app's page: rect is the video's place on screen, or null for the whole page.
 async function capture(page, url, rect) {
-  const view = await page.evaluate('({ width: innerWidth, height: innerHeight })');   // the page's visible size
+  const view = await page.evaluate('({ width: innerWidth, height: innerHeight })'); // the page's visible size
   const r = rect && rect.width > 100 && rect.height > 60 ? rect : { x: 0, y: 0, ...view };
-  const x = Math.max(0, r.x), y = Math.max(0, r.y);
+  const x = Math.max(0, r.x),
+    y = Math.max(0, r.y);
   const clip = { x, y, width: Math.min(r.width, view.width - x), height: Math.min(r.height, view.height - y) };
   clip.scale = WIDTH / clip.width;
   const jpg = await page.screenshot({ type: 'jpeg', quality: 70, clip });
   fs.mkdirSync(DIR, { recursive: true });
   fs.writeFileSync(file('site:' + hostOf(url)), jpg);
-  if (rect) fs.writeFileSync(file('video:' + videoKey(url)), jpg);   // a video: its own picture too
+  if (rect) fs.writeFileSync(file('video:' + videoKey(url)), jpg); // a video: its own picture too
   tidy();
 }
 
@@ -43,7 +50,10 @@ function forUrls(urls) {
 // Keeps the folder small: past MAX pictures, the oldest go.
 function tidy() {
   const all = fs.readdirSync(DIR).map(n => ({ p: path.join(DIR, n), t: fs.statSync(path.join(DIR, n)).mtimeMs }));
-  all.sort((a, b) => b.t - a.t).slice(MAX).forEach(f => fs.rmSync(f.p, { force: true }));
+  all
+    .sort((a, b) => b.t - a.t)
+    .slice(MAX)
+    .forEach(f => fs.rmSync(f.p, { force: true }));
 }
 
 module.exports = { capture, forUrls };

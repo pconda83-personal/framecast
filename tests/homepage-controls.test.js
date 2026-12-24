@@ -17,16 +17,40 @@ const phone = { right: list[0], left: list[1] };
 // hand, button: [the app's words, the picture's words, the phone list's words]
 const SITE = {
   'right Y': ['Favourite', ['Favourite'], ['♡ Favourite']],
-  'right B': ['Show / hide menu · hold: leave VR', ['Show / hide menu', 'hold: leave VR'], ['<kbd>B</kbd></dt><dd>Show / hide the menu · hold: leave VR']],
+  'right B': [
+    'Show / hide menu · hold: leave VR',
+    ['Show / hide menu', 'hold: leave VR'],
+    ['<kbd>B</kbd></dt><dd>Show / hide the menu · hold: leave VR'],
+  ],
   'right X': ['Like', ['Like'], ['👍 Like']],
   'right A': ['Play / pause', ['Play / pause'], ['Play / pause']],
-  'right Stick': ['↑↓ volume · ←→ 10 s · click: reset view', ['🔊 Volume up', '🔉 Volume down', '⏪ 10 s', '10 s ⏩', 'Reset view'], ['Volume', 'Back / forward 10 s']],
-  'right Bumper': ['Show / hide menu · hold: leave VR', ['Show / hide menu', 'hold: leave VR'], ['<kbd>Bumper</kbd></dt><dd>Show / hide the menu · hold: leave VR']],
+  'right Stick': [
+    '↑↓ volume · ←→ 10 s · click: reset view',
+    ['🔊 Volume up', '🔉 Volume down', '⏪ 10 s', '10 s ⏩', 'Reset view'],
+    ['Volume', 'Back / forward 10 s'],
+  ],
+  'right Bumper': [
+    'Show / hide menu · hold: leave VR',
+    ['Show / hide menu', 'hold: leave VR'],
+    ['<kbd>Bumper</kbd></dt><dd>Show / hide the menu · hold: leave VR'],
+  ],
   'right Trigger': ['Point and click', ['Point and click'], ['Point and click']],
   'right Grip': ['Hold to look around', ['Hold to look around'], ['Hold and move to look around']],
-  'left D-pad': ['←→ turn 90° · ↑↓ format', ['← → Turn 90°', '↑ Next format', '↓ Previous format'], ['D-pad ← →</kbd></dt><dd>Turn 90°', 'Change format']],
-  'left Stick': ['↑↓ larger / smaller screen · click: reset', ['Larger screen', 'Smaller screen', 'Reset view'], ['Bigger / smaller', 'Reset the view']],
-  'left Bumper': ['Full passthrough: hide / show video', ['Full passthrough', 'hide / show video'], ['<kbd>Bumper</kbd></dt><dd>Full passthrough']],
+  'left D-pad': [
+    '←→ turn 90° · ↑↓ format',
+    ['← → Turn 90°', '↑ Next format', '↓ Previous format'],
+    ['D-pad ← →</kbd></dt><dd>Turn 90°', 'Change format'],
+  ],
+  'left Stick': [
+    '↑↓ larger / smaller screen · click: reset',
+    ['Larger screen', 'Smaller screen', 'Reset view'],
+    ['Bigger / smaller', 'Reset the view'],
+  ],
+  'left Bumper': [
+    'Full passthrough: hide / show video',
+    ['Full passthrough', 'hide / show video'],
+    ['<kbd>Bumper</kbd></dt><dd>Full passthrough'],
+  ],
   'left Trigger': ['Point and click', ['Point and click'], []],
   'left Grip': ['Hold to look around', ['Hold to look around'], []],
 };
@@ -43,12 +67,17 @@ test('every button is in the picture and in the phone list', () => {
   }
 });
 
-test('the buttons with no job in Framecast (⧉ and ☰) have no label', () => assert.doesNotMatch(svg + list.join(''), /⧉|☰|Labels on/));
+test('the buttons with no job in Framecast (⧉ and ☰) have no label', () =>
+  assert.doesNotMatch(svg + list.join(''), /⧉|☰|Labels on/));
 
-test('the picture is the one render.js made from Valve\'s CAD, and it credits Valve and its licence', () => {
+test("the picture is the one render.js made from Valve's CAD, and it credits Valve and its licence", () => {
   assert.equal(svg, read('scripts', 'site-controllers', 'picture.svg').trim());
   assert.match(svg, /href="img\/controllers\.webp"/);
   assert.match(svg, /© Valve, CC BY-NC-SA 4\.0/);
-  assert.match(html.match(/<footer>[\s\S]*<\/footer>/)[0], /© Valve, <a href="https:\/\/creativecommons\.org\/licenses\/by-nc-sa\/4\.0\/">/, 'phones hide the picture, so the page\'s end says it too');
+  assert.match(
+    html.match(/<footer>[\s\S]*<\/footer>/)[0],
+    /© Valve, <a href="https:\/\/creativecommons\.org\/licenses\/by-nc-sa\/4\.0\/">/,
+    "phones hide the picture, so the page's end says it too",
+  );
   assert.ok(fs.statSync(path.join(__dirname, '..', 'site', 'img', 'controllers.webp')).size > 20000);
 });

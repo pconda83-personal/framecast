@@ -12,7 +12,10 @@ const goCard = html.split('id="go">')[1].split('</div>')[0];
 test('the homepage asks for both apps, side by side, and the menu leads there', () => {
   const downloads = html.split('<section id="download">')[1].split('</section>')[0];
   assert.match(downloads, /Get both\./);
-  assert.match(downloads, /1 · On your Windows PC[^]*<h3>Framecast<\/h3>[^]*2 · On your Steam Frame[^]*<h3>Framecast Go<\/h3>/);
+  assert.match(
+    downloads,
+    /1 · On your Windows PC[^]*<h3>Framecast<\/h3>[^]*2 · On your Steam Frame[^]*<h3>Framecast Go<\/h3>/,
+  );
   assert.match(html, /<a href="#go">/);
 });
 
@@ -27,7 +30,14 @@ test('both apps are described as free', () => {
   assert.doesNotMatch(html.replace(/\/\*[\s\S]*?\*\//g, ''), /\bpaid\b/i);
 });
 
-test('Framecast itself asks for Framecast Go too: on the welcome page and in the app\'s setup steps', () => {
-  for (const f of [['extension', 'welcome.html'], ['app', 'start.html']])
-    assert.match(fs.readFileSync(path.join(__dirname, '..', ...f), 'utf8'), /href="https:\/\/framecastvr\.com\/#go"[^>]*>[^<]*Framecast Go/, f.join('/'));
+test("Framecast itself asks for Framecast Go too: on the welcome page and in the app's setup steps", () => {
+  for (const f of [
+    ['extension', 'welcome.html'],
+    ['app', 'start.html'],
+  ])
+    assert.match(
+      fs.readFileSync(path.join(__dirname, '..', ...f), 'utf8'),
+      /href="https:\/\/framecastvr\.com\/#go"[^>]*>[^<]*Framecast Go/,
+      f.join('/'),
+    );
 });

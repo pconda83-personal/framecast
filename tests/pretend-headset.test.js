@@ -8,13 +8,14 @@ const path = require('path');
 const { execFileSync } = require('child_process');
 
 const SCRIPT = path.join(__dirname, '..', 'scripts', 'pretend-headset.js');
-const run = (dir, ...args) => execFileSync(process.execPath, [SCRIPT, ...args], { env: { ...process.env, STEAM_DIR: dir }, encoding: 'utf8' });
+const run = (dir, ...args) =>
+  execFileSync(process.execPath, [SCRIPT, ...args], { env: { ...process.env, STEAM_DIR: dir }, encoding: 'utf8' });
 
 test('pretend headset: on, then off puts the settings back exactly', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pretend-'));
   const file = path.join(dir, 'config', 'steamvr.vrsettings');
   fs.mkdirSync(path.dirname(file));
-  const before = { steamvr: { requireHmd: true, mirrorView: false }, audio: { on: 1 } };   // forcedDriver absent
+  const before = { steamvr: { requireHmd: true, mirrorView: false }, audio: { on: 1 } }; // forcedDriver absent
   fs.writeFileSync(file, JSON.stringify(before));
   try {
     assert.match(run(dir), /off/);

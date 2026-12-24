@@ -14,25 +14,54 @@ const path = require('path');
 // working for a few versions so an old extension can still start the new app (docs/history/RENAME.md).
 const CHANNELS = {
   production: {
-    id: 'production', name: 'Framecast', data: 'Framecast', port: 47810,
-    host: 'com.framecast.launcher', scheme: 'framecast', appsKey: 'Framecast',
-    old: { name: 'XR Video Player', data: 'XRVideoPlayer', host: 'com.xrvideoplayer.launcher', scheme: 'xrplayer', appsKey: 'XRVideoPlayer' },
+    id: 'production',
+    name: 'Framecast',
+    data: 'Framecast',
+    port: 47810,
+    host: 'com.framecast.launcher',
+    scheme: 'framecast',
+    appsKey: 'Framecast',
+    old: {
+      name: 'XR Video Player',
+      data: 'XRVideoPlayer',
+      host: 'com.xrvideoplayer.launcher',
+      scheme: 'xrplayer',
+      appsKey: 'XRVideoPlayer',
+    },
     // The store item's ID (the store gives it its own). Add it once the listing is published;
     // apps set themselves up again on their next start.
     storeIds: [],
   },
   beta: {
-    id: 'beta', name: 'Framecast Beta', data: 'Framecast-Beta', port: 47811,
-    host: 'com.framecast.launcher.beta', scheme: 'framecast-beta', appsKey: 'Framecast-Beta',
-    old: { name: 'XR Video Player Beta', data: 'XRVideoPlayer-Beta', host: 'com.xrvideoplayer.launcher.beta', scheme: 'xrplayer-beta', appsKey: 'XRVideoPlayer-Beta' },
-    storeIds: ['jfamkeoogddiliiiopfoeceiojgjdcfl'],   // the "Framecast (Beta)" item in the Chrome Web Store
+    id: 'beta',
+    name: 'Framecast Beta',
+    data: 'Framecast-Beta',
+    port: 47811,
+    host: 'com.framecast.launcher.beta',
+    scheme: 'framecast-beta',
+    appsKey: 'Framecast-Beta',
+    old: {
+      name: 'XR Video Player Beta',
+      data: 'XRVideoPlayer-Beta',
+      host: 'com.xrvideoplayer.launcher.beta',
+      scheme: 'xrplayer-beta',
+      appsKey: 'XRVideoPlayer-Beta',
+    },
+    storeIds: ['jfamkeoogddiliiiopfoeceiojgjdcfl'], // the "Framecast (Beta)" item in the Chrome Web Store
     // The Beta extension's own public key, so its unpacked copy has a fixed ID of its own
     // (lfmfgbjhpeajhaikhgeeandapfjnhmmc) and doesn't clash with the normal extension.
-    extensionKey: 'MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAqzI248FHI5WHqO3LlJbxK7u4DCBHX5BpkjQbTIsHe1UJR/IDgEpTgXEf1Fj/buH/jVGTJ6EajM2X1xvG9W4a+lnu7SolAGOYQMuZTvbh5eGw9kVRU2Pjr8Ka7bE/OUCmKs9pWvEf6dG7e6OzI/7vTOCEb+CycmVqULrwnxLAeL0BZ4495AHpLS1iNJ77VqNLJqmMABaW7MzXnQ0tZLdmC8gvKzxruWI2wgEG6P7MP3Ts2P9Nr3QvLvYDSPcuLJ6nFFIrsyHuazgwLntpg8zr87zJVticI5vgXrPOOm9gpCIU99BcMsbFnqkDbT1pCffHwR11hhyXW+8pAkLaPJhHYQIDAQAB',
+    extensionKey:
+      'MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAqzI248FHI5WHqO3LlJbxK7u4DCBHX5BpkjQbTIsHe1UJR/IDgEpTgXEf1Fj/buH/jVGTJ6EajM2X1xvG9W4a+lnu7SolAGOYQMuZTvbh5eGw9kVRU2Pjr8Ka7bE/OUCmKs9pWvEf6dG7e6OzI/7vTOCEb+CycmVqULrwnxLAeL0BZ4495AHpLS1iNJ77VqNLJqmMABaW7MzXnQ0tZLdmC8gvKzxruWI2wgEG6P7MP3Ts2P9Nr3QvLvYDSPcuLJ6nFFIrsyHuazgwLntpg8zr87zJVticI5vgXrPOOm9gpCIU99BcMsbFnqkDbT1pCffHwR11hhyXW+8pAkLaPJhHYQIDAQAB',
   },
 };
 
-const readFile = root => { try { return JSON.parse(fs.readFileSync(path.join(root, 'channel.json'), 'utf8')); } catch { return null; } };
+const readFile = root => {
+  try {
+    return JSON.parse(fs.readFileSync(path.join(root, 'channel.json'), 'utf8'));
+  } catch {
+    return null;
+  }
+};
 function readChannel(root = path.join(__dirname, '..')) {
   const id = process.env.XRVP_CHANNEL || (readFile(root) || {}).channel;
   const channel = CHANNELS[id] || CHANNELS.production;

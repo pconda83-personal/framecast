@@ -23,14 +23,15 @@ const args = process.argv.slice(2);
 const beta = args.includes('--beta');
 const seconds = Number(args[args.indexOf('--seconds') + 1]) || 60;
 const links = args.filter(a => /^https?:/.test(a));
-const VIDEOS = links.length ? links.map(url => ({ name: url, url }))
+const VIDEOS = links.length
+  ? links.map(url => ({ name: url, url }))
   : require('./videos.json').videos.filter(v => v.url);
 
 // Watches the video from inside the page: counts stalls, pauses and errors as they happen.
 function watch(page) {
   return page.evaluate(() => {
     const v = window.__xrvp.vrActive().video;
-    const w = window.__pt = { waiting: 0, pauses: 0, errors: [] };
+    const w = (window.__pt = { waiting: 0, pauses: 0, errors: [] });
     v.addEventListener('waiting', () => w.waiting++);
     v.addEventListener('pause', () => w.pauses++);
     v.addEventListener('error', () => w.errors.push('video error ' + (v.error ? v.error.code : '')));
@@ -39,22 +40,33 @@ function watch(page) {
 
 // One look at the video.
 function sample(page) {
-  return page.evaluate(() => {
-    const a = window.__xrvp.vrActive && window.__xrvp.vrActive(), s = window.__xrvp.session;
-    if (!a || !s) return { ended: true };
-    const v = a.video, q = v.getVideoPlaybackQuality(), e = document.querySelector('.ytp-error');
-    const yt = document.getElementById('movie_player');
-    return {
-      t: v.currentTime, paused: v.paused, shown: q.totalVideoFrames, dropped: q.droppedVideoFrames,
-      hidden: document.visibilityState === 'hidden', size: v.videoWidth + 'x' + v.videoHeight,
-      quality: yt && yt.getPlaybackQuality ? yt.getPlaybackQuality() : '',
-      siteError: e && e.offsetParent ? e.innerText.split('\n')[0] : '', pt: window.__pt,
-    };
-  }).catch(() => ({ ended: true }));
+  return page
+    .evaluate(() => {
+      const a = window.__xrvp.vrActive && window.__xrvp.vrActive(),
+        s = window.__xrvp.session;
+      if (!a || !s) return { ended: true };
+      const v = a.video,
+        q = v.getVideoPlaybackQuality(),
+        e = document.querySelector('.ytp-error');
+      const yt = document.getElementById('movie_player');
+      return {
+        t: v.currentTime,
+        paused: v.paused,
+        shown: q.totalVideoFrames,
+        dropped: q.droppedVideoFrames,
+        hidden: document.visibilityState === 'hidden',
+        size: v.videoWidth + 'x' + v.videoHeight,
+        quality: yt && yt.getPlaybackQuality ? yt.getPlaybackQuality() : '',
+        siteError: e && e.offsetParent ? e.innerText.split('\n')[0] : '',
+        pt: window.__pt,
+      };
+    })
+    .catch(() => ({ ended: true }));
 }
 
 async function testVideo(home, video, log) {
-  const from = logSize(log), t0 = Date.now();
+  const from = logSize(log),
+    t0 = Date.now();
   // The app opens the video in its own tab, so this page may go away mid-call: that's fine.
   await home.evaluate(u => window.__xrvpApp('play', u), video.url).catch(() => {});
   const page = await findVRPage(home.browser(), 30000);
@@ -62,17 +74,28 @@ async function testVideo(home, video, log) {
   const startS = (Date.now() - t0) / 1000;
   const steadyMs = await playWhenSteady(page, log, from);
   await watch(page).catch(() => {});
-  await sleep(2000);   // let it get going before measuring
+  await sleep(2000); // let it get going before measuring
 
   const r = { startS, steadyMs, shown: 0, dropped: 0, droppedHidden: 0, hiddenS: 0, stillS: 0 };
-  let last = await sample(page), first = last, n = 0;
+  let last = await sample(page),
+    first = last,
+    n = 0;
   for (; n < seconds; n++) {
     await sleep(1000);
     const s = await sample(page);
-    if (s.ended) { r.problem = `VR ended after ${n + 1} s`; break; }
-    if (s.siteError) { r.problem = 'site error: ' + s.siteError; break; }
+    if (s.ended) {
+      r.problem = `VR ended after ${n + 1} s`;
+      break;
+    }
+    if (s.siteError) {
+      r.problem = 'site error: ' + s.siteError;
+      break;
+    }
     const drops = s.dropped - last.dropped;
-    if (s.hidden) { r.hiddenS++; r.droppedHidden += drops; }
+    if (s.hidden) {
+      r.hiddenS++;
+      r.droppedHidden += drops;
+    }
     if (!s.paused && s.t - last.t < 0.2) r.stillS++;
     last = s;
   }
@@ -80,17 +103,24 @@ async function testVideo(home, video, log) {
   r.speed = n ? (last.t - first.t) / n : 0;
   r.fps = n ? (last.shown - first.shown) / n : 0;
   r.dropped = last.dropped - first.dropped;
-  r.droppedPct = last.shown > first.shown ? 100 * r.dropped / (last.shown - first.shown) : 0;
-  Object.assign(r, { size: last.size, quality: last.quality, waiting: last.pt ? last.pt.waiting : 0,
-    pauses: last.pt ? last.pt.pauses : 0, errors: last.pt ? last.pt.errors : [] });
+  r.droppedPct = last.shown > first.shown ? (100 * r.dropped) / (last.shown - first.shown) : 0;
+  Object.assign(r, {
+    size: last.size,
+    quality: last.quality,
+    waiting: last.pt ? last.pt.waiting : 0,
+    pauses: last.pt ? last.pt.pauses : 0,
+    errors: last.pt ? last.pt.errors : [],
+  });
 
   // What the log says about this run.
   const text = logSince(log, from);
   const timing = [...text.matchAll(/timing \d+s: frames (\d+), late (\d+)/g)].map(m => [+m[1], +m[2]]);
   const frames = timing.reduce((a, x) => a + x[0], 0);
-  r.latePct = frames ? 100 * timing.reduce((a, x) => a + x[1], 0) / frames : null;
+  r.latePct = frames ? (100 * timing.reduce((a, x) => a + x[1], 0)) / frames : null;
   r.asleep = timing.length > 5 && timing.filter(x => x[0] < 30).length > timing.length / 2;
-  r.stepDowns = [...text.matchAll(/quality: stepped down from (\S+) to (\S+) because (.+)/g)].map(m => `${m[1]}→${m[2]} (${m[3].trim()})`);
+  r.stepDowns = [...text.matchAll(/quality: stepped down from (\S+) to (\S+) because (.+)/g)].map(
+    m => `${m[1]}→${m[2]} (${m[3].trim()})`,
+  );
   r.restarts = (text.match(/VR ended without you leaving|site player stopped/g) || []).length;
 
   await page.evaluate(() => window.__xrvp.session && window.__xrvp.session.end()).catch(() => {});
@@ -129,9 +159,11 @@ function verdict(r) {
     console.log(`\n${video.name}\n  ${video.url}`);
     const r = await testVideo(home, video, log).catch(e => ({ problem: 'test failed: ' + e.message }));
     if (!r.problem) {
-      console.log(`  ${r.size} ${r.quality}, speed ${r.speed.toFixed(2)}×, ${r.fps.toFixed(0)} fps shown, ` +
-        `${r.droppedPct.toFixed(1)}% dropped (${r.droppedHidden} of ${r.dropped} while hidden, page hidden ${r.hiddenS} s), ` +
-        `stalls ${r.waiting}, headset late ${r.latePct === null ? '-' : r.latePct.toFixed(0) + '%'}, steady ${r.steadyMs ?? '-'} ms`);
+      console.log(
+        `  ${r.size} ${r.quality}, speed ${r.speed.toFixed(2)}×, ${r.fps.toFixed(0)} fps shown, ` +
+          `${r.droppedPct.toFixed(1)}% dropped (${r.droppedHidden} of ${r.dropped} while hidden, page hidden ${r.hiddenS} s), ` +
+          `stalls ${r.waiting}, headset late ${r.latePct === null ? '-' : r.latePct.toFixed(0) + '%'}, steady ${r.steadyMs ?? '-'} ms`,
+      );
     }
     const bad = verdict(r);
     console.log(bad.length ? '  NOT SMOOTH: ' + bad.join('; ') : '  SMOOTH');

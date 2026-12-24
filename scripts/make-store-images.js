@@ -8,12 +8,17 @@ const http = require('http');
 const { pathToFileURL } = require('url');
 const APP = path.join(__dirname, '..');
 const puppeteer = require(path.join(APP, 'node_modules', 'puppeteer-core'));
-const CHROME = ['C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe', 'C:\\Program Files (x86)\\Google\\Chrome\\Application\\chrome.exe',
-  path.join(process.env.LOCALAPPDATA || '', 'Google\\Chrome\\Application\\chrome.exe')].find(p => fs.existsSync(p));
+const CHROME = [
+  'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',
+  'C:\\Program Files (x86)\\Google\\Chrome\\Application\\chrome.exe',
+  path.join(process.env.LOCALAPPDATA || '', 'Google\\Chrome\\Application\\chrome.exe'),
+].find(p => fs.existsSync(p));
 const store = f => path.join(APP, 'store', f);
 const readme = f => path.join(APP, 'docs', 'images', f);
 const fileUrl = (...parts) => pathToFileURL(path.join(APP, ...parts)).href;
-const logo = 'data:image/svg+xml;base64,' + fs.readFileSync(path.join(APP, 'design', 'brand', 'framecast-logo.svg')).toString('base64');
+const logo =
+  'data:image/svg+xml;base64,' +
+  fs.readFileSync(path.join(APP, 'design', 'brand', 'framecast-logo.svg')).toString('base64');
 const wait = ms => new Promise(r => setTimeout(r, ms));
 
 // A video page of our own for the first picture (our drawing, so no one else's video is in the listing), with the
@@ -35,7 +40,11 @@ async function playerPicture(p) {
   require(path.join(APP, 'page')).writeExtensionPlayer(dir);
   const player = fs.readFileSync(path.join(dir, 'player.js'), 'utf8');
   fs.rmSync(dir, { recursive: true, force: true });
-  const server = http.createServer((q, a) => { const svg = q.url === '/scene.svg'; a.writeHead(200, { 'Content-Type': svg ? 'image/svg+xml' : 'text/html' }); a.end(svg ? SCENE : VIDEO_PAGE); });
+  const server = http.createServer((q, a) => {
+    const svg = q.url === '/scene.svg';
+    a.writeHead(200, { 'Content-Type': svg ? 'image/svg+xml' : 'text/html' });
+    a.end(svg ? SCENE : VIDEO_PAGE);
+  });
   await new Promise(r => server.listen(0, '127.0.0.1', r));
   try {
     await p.setViewport({ width: 1130, height: 600, deviceScaleFactor: 2 });
@@ -43,16 +52,33 @@ async function playerPicture(p) {
     await p.waitForFunction(() => document.getElementById('v').readyState > 2);
     const font = fs.readFileSync(path.join(APP, 'app', 'fonts', 'InterVariable.woff2')).toString('base64');
     await p.evaluate(inter => {
-      Object.defineProperty(navigator, 'xr', { configurable: true, value: { isSessionSupported: async m => m === 'immersive-vr', addEventListener() {} } });
-      Object.defineProperty(navigator, 'userActivation', { configurable: true, value: { isActive: false } });   // no press: the panel asks for a click, not VR
-      const answers = { vrstatus: { steamvr: 'on', headset: 'on', steam: 'on' }, ready: 'ok', settings: { straight: false }, saved: { fav: false, like: false }, isadult: false, font: inter };
-      addEventListener('message', e => { const d = e.data; if (d && d.source === 'framecast-player') postMessage({ source: 'framecast-relay', id: d.id, result: answers[d.action] ?? null }, location.origin); });
+      Object.defineProperty(navigator, 'xr', {
+        configurable: true,
+        value: { isSessionSupported: async m => m === 'immersive-vr', addEventListener() {} },
+      });
+      Object.defineProperty(navigator, 'userActivation', { configurable: true, value: { isActive: false } }); // no press: the panel asks for a click, not VR
+      const answers = {
+        vrstatus: { steamvr: 'on', headset: 'on', steam: 'on' },
+        ready: 'ok',
+        settings: { straight: false },
+        saved: { fav: false, like: false },
+        isadult: false,
+        font: inter,
+      };
+      addEventListener('message', e => {
+        const d = e.data;
+        if (d && d.source === 'framecast-player')
+          postMessage({ source: 'framecast-relay', id: d.id, result: answers[d.action] ?? null }, location.origin);
+      });
       window.__xrvpShown = true;
     }, font);
     await p.evaluate(player);
-    await wait(7000);   // the panel finds the video, its format and the headset
+    await wait(7000); // the panel finds the video, its format and the headset
     return await p.screenshot({ encoding: 'base64' });
-  } finally { server.close(); await p.setViewport({ width: 1280, height: 800 }); }
+  } finally {
+    server.close();
+    await p.setViewport({ width: 1280, height: 800 });
+  }
 }
 
 // A store picture: a title and a line of text over a dark background, then the body.
@@ -64,27 +90,47 @@ const frame = (title, sub, body) => `<!DOCTYPE html><meta charset="utf-8"><style
 
 (async () => {
   fs.mkdirSync(path.dirname(readme('x')), { recursive: true });
-  const b = await puppeteer.launch({ executablePath: CHROME, headless: true,
-    args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', `--user-data-dir=${path.join(process.env.TEMP || __dirname, 'framecast-images')}`] });
+  const b = await puppeteer.launch({
+    executablePath: CHROME,
+    headless: true,
+    args: [
+      '--use-angle=swiftshader',
+      '--enable-unsafe-swiftshader',
+      `--user-data-dir=${path.join(process.env.TEMP || __dirname, 'framecast-images')}`,
+    ],
+  });
   const p = await b.newPage();
 
   // 1. The app's home page (dark theme), with a pretend app that has watched two of the top videos
   await p.evaluateOnNewDocument(() => {
-    window.__xrvpApp = async a => a === 'history' ? window.VR_TOP[0].items.slice(3, 5).map(([name, url]) => ({ name, url }))
-      : a === 'adult' ? { on: false, sites: [] } : a === 'settings' ? { straight: false } : a === 'favs' || a === 'mostliked' ? [] : null;
+    window.__xrvpApp = async a =>
+      a === 'history'
+        ? window.VR_TOP[0].items.slice(3, 5).map(([name, url]) => ({ name, url }))
+        : a === 'adult'
+          ? { on: false, sites: [] }
+          : a === 'settings'
+            ? { straight: false }
+            : a === 'favs' || a === 'mostliked'
+              ? []
+              : null;
   });
   await p.emulateMediaFeatures([{ name: 'prefers-color-scheme', value: 'dark' }]);
   await p.setViewport({ width: 1280, height: 800 });
   await p.goto(fileUrl('app', 'start.html'));
-  await wait(2000);   // the video thumbnails load from YouTube
+  await wait(2000); // the video thumbnails load from YouTube
   await p.screenshot({ path: readme('home.png') });
 
   // The extension's player on a video page
   const p1 = await b.newPage();
   const page = await playerPicture(p1);
   await p1.goto('about:blank');
-  await p1.setContent(frame('Watch the video on a page in your headset', 'Press the Framecast button and its VR player appears on the page',
-    `<img src="data:image/png;base64,${page}" style="width:1130px;border-radius:14px;box-shadow:0 20px 60px #0009;border:1px solid #2f3238">`));
+  await p1.setContent(
+    frame(
+      'Watch the video on a page in your headset',
+      'Press the Framecast button and its VR player appears on the page',
+      `<img src="data:image/png;base64,${page}" style="width:1130px;border-radius:14px;box-shadow:0 20px 60px #0009;border:1px solid #2f3238">`,
+    ),
+  );
   await p1.screenshot({ path: store('screenshot-1-player.png') });
   await p1.close();
 
@@ -92,22 +138,67 @@ const frame = (title, sub, body) => `<!DOCTYPE html><meta charset="utf-8"><style
   await p.evaluateOnNewDocument(require(path.join(APP, 'page'))());
   await p.goto(fileUrl('app', 'start.html'));
   const menu = await p.evaluate(() => {
-    const X = window.__xrvp, more = X.SHEETS.more, gap = 30;
-    const s = { paused: false, modeLabel: '180° 3D', hover: 'more', canSee: true, room: true, see: false, title: 'Swiss Alps Hike: North Face Trail',
-      time: 754, duration: 1830, fraction: 0.41, screenMode: 'normal', labels: true, subsOff: true, adult18: false, sphere: true, stereo: true, zoom: 1, depth: 0, yaw: 0, rot: 0, kind: 'sphere',
-      modeId: '180sbs', saved: { like: true, fav: false }, rate: 1, pinned: false };
-    const part = (w, h, draw) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d')); return c; };
+    const X = window.__xrvp,
+      more = X.SHEETS.more,
+      gap = 30;
+    const s = {
+      paused: false,
+      modeLabel: '180° 3D',
+      hover: 'more',
+      canSee: true,
+      room: true,
+      see: false,
+      title: 'Swiss Alps Hike: North Face Trail',
+      time: 754,
+      duration: 1830,
+      fraction: 0.41,
+      screenMode: 'normal',
+      labels: true,
+      subsOff: true,
+      adult18: false,
+      sphere: true,
+      stereo: true,
+      zoom: 1,
+      depth: 0,
+      yaw: 0,
+      rot: 0,
+      kind: 'sphere',
+      modeId: '180sbs',
+      saved: { like: true, fav: false },
+      rate: 1,
+      pinned: false,
+    };
+    const part = (w, h, draw) => {
+      const c = document.createElement('canvas');
+      c.width = w;
+      c.height = h;
+      draw(c.getContext('2d'));
+      return c;
+    };
     const c = part(X.MENU_W, more.h + gap + X.MENU_H, g => {
-      g.drawImage(part(more.w, more.h, x => X.drawSheet(x, 'more', s)), (X.MENU_W - more.w) / 2, 0);
-      g.drawImage(part(X.MENU_W, X.MENU_H, x => X.drawMenu(x, s)), 0, more.h + gap);
+      g.drawImage(
+        part(more.w, more.h, x => X.drawSheet(x, 'more', s)),
+        (X.MENU_W - more.w) / 2,
+        0,
+      );
+      g.drawImage(
+        part(X.MENU_W, X.MENU_H, x => X.drawMenu(x, s)),
+        0,
+        more.h + gap,
+      );
     });
     return c.toDataURL();
   });
   fs.writeFileSync(readme('vr-menu.png'), Buffer.from(menu.split(',')[1], 'base64'));
-  await p.setContent(frame('Made for the headset', 'Flat, 3D, 180° and 360° videos, found automatically. Grab the picture to look around.',
-    `<img src="${menu}" style="width:900px;margin-top:10px">
+  await p.setContent(
+    frame(
+      'Made for the headset',
+      'Flat, 3D, 180° and 360° videos, found automatically. Grab the picture to look around.',
+      `<img src="${menu}" style="width:900px;margin-top:10px">
      <div style="display:flex;gap:18px;margin-top:24px;font-size:21px;color:#c9ccd1">
-       <span>🎬 Auto format detection</span><span>🏠 See your room around the video</span><span>✋ Grab and drag</span><span>⟳ Rotate, zoom, 3D depth</span></div>`));
+       <span>🎬 Auto format detection</span><span>🏠 See your room around the video</span><span>✋ Grab and drag</span><span>⟳ Rotate, zoom, 3D depth</span></div>`,
+    ),
+  );
   await p.screenshot({ path: store('screenshot-2-vr-menu.png') });
 
   // 3. Small promo tile
@@ -120,4 +211,7 @@ const frame = (title, sub, body) => `<!DOCTYPE html><meta charset="utf-8"><style
 
   await b.close();
   console.log('made the store/ and docs/images/ pictures');
-})().catch(e => { console.error('FAILED', e.message); process.exit(1); });
+})().catch(e => {
+  console.error('FAILED', e.message);
+  process.exit(1);
+});

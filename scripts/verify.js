@@ -17,81 +17,268 @@ if (Number(process.versions.node.split('.')[0]) < 22) {
 
 const ROOT = path.join(__dirname, '..');
 const IMPROVEMENTS = [
-  ['PRIVATE means only you: never sent, listed, recommended or named in a report', ['PRIVATE: a like on a private', 'PRIVATE: made private after', 'PRIVATE: a like still waiting', 'PRIVATE: likes shared by an older', 'PRIVATE: nobody\'s 18+', 'PRIVATE: another person\'s', 'a report never names a private site']],
-  ['Chrome Web Store: the store extension can reach the app, and says what it does with your data', ['the Beta app answers the Beta store extension', 'the short description fits', 'the welcome page says what the button reads']],
-  ['The homepage address is framecastvr.com everywhere', ['the homepage gives framecastvr.com', 'Download button opens framecastvr.com', 'Download button opens the Beta on framecastvr.com', 'the old homepage address is nowhere']],
-  ['Report of your tries: each site, how it went and why', ['each press is one try', 'each way a try can fail', 'cast again on the same page']],
-  ['The store extension never sends people to GitHub, and its Report button works', ['STORE: nothing in the Chrome extension', 'STORE: Report this problem asks', 'STORE: Report this problem opens an email']],
-  ['Report a problem is an email to support: no GitHub account needed', ['EMAIL: Report a problem', 'EMAIL: a long report', 'EMAIL: with no error', 'EMAIL: Copy message', 'EMAIL: the app, the panel']],
-  ['The website downloads Framecast and the Beta, and shows Framecast Go beside them', ['downloads: the Framecast card', 'downloads: the Beta card', 'downloads: every other Download button', 'the homepage asks for both apps', 'Framecast itself asks for Framecast Go']],
-  ['Framecast and the Beta side by side: nothing shared, and both buttons work in one Chrome', ['versions: only Framecast', 'versions: Framecast is offered', 'versions: both buttons', 'versions: the Beta\'s button']],
-  ['Ads are cast, and Skip is pressed for you as soon as YouTube offers it, also from your own Chrome', ['the ad plays in VR, and Skip is pressed', 'Skip ad in your own Chrome is a real press', 'the app presses YouTube']],
-  ['No dark player: the right video is cast, VR switches if it goes away, or says what to do', ['YouTube with a short ad playing', 'the video being cast goes away', 'the video dies and nothing else can play']],
-  ['First press on a page without the player starts VR too (no reload)', ['player not in the page yet: the first press starts VR', 'the player goes in without a reload', 'that page reloads']],
-  ['Extension updated: the player is back on your sites by itself', ['the extension updated: the player is back', 'an extension update puts the player back']],
-  ['The video plays by itself in VR, once loaded', ['once VR is steady the video plays by itself', 'video still loading: it waits']],
+  [
+    'PRIVATE means only you: never sent, listed, recommended or named in a report',
+    [
+      'PRIVATE: a like on a private',
+      'PRIVATE: made private after',
+      'PRIVATE: a like still waiting',
+      'PRIVATE: likes shared by an older',
+      "PRIVATE: nobody's 18+",
+      "PRIVATE: another person's",
+      'a report never names a private site',
+    ],
+  ],
+  [
+    'Chrome Web Store: the store extension can reach the app, and says what it does with your data',
+    [
+      'the Beta app answers the Beta store extension',
+      'the short description fits',
+      'the welcome page says what the button reads',
+    ],
+  ],
+  [
+    'The homepage address is framecastvr.com everywhere',
+    [
+      'the homepage gives framecastvr.com',
+      'Download button opens framecastvr.com',
+      'Download button opens the Beta on framecastvr.com',
+      'the old homepage address is nowhere',
+    ],
+  ],
+  [
+    'Report of your tries: each site, how it went and why',
+    ['each press is one try', 'each way a try can fail', 'cast again on the same page'],
+  ],
+  [
+    'The store extension never sends people to GitHub, and its Report button works',
+    [
+      'STORE: nothing in the Chrome extension',
+      'STORE: Report this problem asks',
+      'STORE: Report this problem opens an email',
+    ],
+  ],
+  [
+    'Report a problem is an email to support: no GitHub account needed',
+    [
+      'EMAIL: Report a problem',
+      'EMAIL: a long report',
+      'EMAIL: with no error',
+      'EMAIL: Copy message',
+      'EMAIL: the app, the panel',
+    ],
+  ],
+  [
+    'The website downloads Framecast and the Beta, and shows Framecast Go beside them',
+    [
+      'downloads: the Framecast card',
+      'downloads: the Beta card',
+      'downloads: every other Download button',
+      'the homepage asks for both apps',
+      'Framecast itself asks for Framecast Go',
+    ],
+  ],
+  [
+    'Framecast and the Beta side by side: nothing shared, and both buttons work in one Chrome',
+    [
+      'versions: only Framecast',
+      'versions: Framecast is offered',
+      'versions: both buttons',
+      "versions: the Beta's button",
+    ],
+  ],
+  [
+    'Ads are cast, and Skip is pressed for you as soon as YouTube offers it, also from your own Chrome',
+    [
+      'the ad plays in VR, and Skip is pressed',
+      'Skip ad in your own Chrome is a real press',
+      'the app presses YouTube',
+    ],
+  ],
+  [
+    'No dark player: the right video is cast, VR switches if it goes away, or says what to do',
+    ['YouTube with a short ad playing', 'the video being cast goes away', 'the video dies and nothing else can play'],
+  ],
+  [
+    'First press on a page without the player starts VR too (no reload)',
+    [
+      'player not in the page yet: the first press starts VR',
+      'the player goes in without a reload',
+      'that page reloads',
+    ],
+  ],
+  [
+    'Extension updated: the player is back on your sites by itself',
+    ['the extension updated: the player is back', 'an extension update puts the player back'],
+  ],
+  [
+    'The video plays by itself in VR, once loaded',
+    ['once VR is steady the video plays by itself', 'video still loading: it waits'],
+  ],
   ['ONE CLICK: with VR ready, the Framecast button alone starts VR', ['one press of the Framecast button starts VR']],
-  ['Headset turned on: SteamVR and Chrome are made ready by themselves', ['the headset connects: SteamVR starts', 'you close SteamVR: it stays closed', 'you start SteamVR yourself', 'whether the headset is connected']],
+  [
+    'Headset turned on: SteamVR and Chrome are made ready by themselves',
+    [
+      'the headset connects: SteamVR starts',
+      'you close SteamVR: it stays closed',
+      'you start SteamVR yourself',
+      'whether the headset is connected',
+    ],
+  ],
   ['A long session: Framecast still knows the headset is connected', ['the headset connected hours ago']],
-  ['The panel asks for your click only once the headset is ready', ['no click is asked for until Chrome sees the headset']],
-  ['A headset your browser can\'t see: it offers to restart the browser', ['the panel offers to restart the browser', 'makeLinkCheck: broken only once']],
-  ['Chrome opened before SteamVR: reconnected by itself, tabs stay open', ['Chrome gets a new VR helper', 'Chrome opened before SteamVR', 'reconnecting your Chrome to VR']],
-  ['Framecast knows its app is open ("Open Framecast first" bug)', ['before VR, the extension sees that the app is open']],
-  ['Steam closed: Framecast starts it before SteamVR', ['Steam is started first, and SteamVR only once', 'SteamVR already running but Steam closed', 'After a crash Windows still names the old Steam']],
+  [
+    'The panel asks for your click only once the headset is ready',
+    ['no click is asked for until Chrome sees the headset'],
+  ],
+  [
+    "A headset your browser can't see: it offers to restart the browser",
+    ['the panel offers to restart the browser', 'makeLinkCheck: broken only once'],
+  ],
+  [
+    'Chrome opened before SteamVR: reconnected by itself, tabs stay open',
+    ['Chrome gets a new VR helper', 'Chrome opened before SteamVR', 'reconnecting your Chrome to VR'],
+  ],
+  [
+    'Framecast knows its app is open ("Open Framecast first" bug)',
+    ['before VR, the extension sees that the app is open'],
+  ],
+  [
+    'Steam closed: Framecast starts it before SteamVR',
+    [
+      'Steam is started first, and SteamVR only once',
+      'SteamVR already running but Steam closed',
+      'After a crash Windows still names the old Steam',
+    ],
+  ],
   ['Steam closed: the panel says so', ['the panel says Steam is the problem']],
-  ['Pressing Cast in VR early doesn\'t stop the waiting', ['pressed while waiting for the headset']],
-  ['The right bumper shows / hides the menu (held: Leave VR); ☰ does nothing', ['the helper buttons (X, Y, bumpers', 'one controls table', 'Frame default bindings']],
-  ['New site: one question covers VR and passthrough', ['ONE question covers VR', 'one Allow, no button before it', 'passthrough blocked: plain VR', 'player not in the page yet: the first press starts VR']],
+  ["Pressing Cast in VR early doesn't stop the waiting", ['pressed while waiting for the headset']],
+  [
+    'The right bumper shows / hides the menu (held: Leave VR); ☰ does nothing',
+    ['the helper buttons (X, Y, bumpers', 'one controls table', 'Frame default bindings'],
+  ],
+  [
+    'New site: one question covers VR and passthrough',
+    [
+      'ONE question covers VR',
+      'one Allow, no button before it',
+      'passthrough blocked: plain VR',
+      'player not in the page yet: the first press starts VR',
+    ],
+  ],
   ['Room behind video is a setting, and it is remembered', ['Room behind video is a remembered setting']],
-  ['Shared with Framecast Go: smooth video on the headset, one VR start per press, and broken videos reported', ['SHARED: on the headset itself', 'SHARED: on Windows', 'SHARED: two quick presses', 'SHARED: a video that breaks', 'SHARED: a video the browser fails', 'SHARED: a video that can\'t be decoded']],
-  ['Valve\'s real controllers, in VR and on the homepage, with Valve credited', ['the controllers that come with Framecast', 'the left controller from Valve', 'the right controller from Valve', 'carry Valve\'s own licence', 'the picture is the one render.js made']],
-  ['Busy PC: a left-over window is really closed, and no other Chrome is ever taken for it', ['closes the app\'s leftover window', 'a busy PC: Windows leaves', 'details stay blank is never']],
+  [
+    'Shared with Framecast Go: smooth video on the headset, one VR start per press, and broken videos reported',
+    [
+      'SHARED: on the headset itself',
+      'SHARED: on Windows',
+      'SHARED: two quick presses',
+      'SHARED: a video that breaks',
+      'SHARED: a video the browser fails',
+      "SHARED: a video that can't be decoded",
+    ],
+  ],
+  [
+    "Valve's real controllers, in VR and on the homepage, with Valve credited",
+    [
+      'the controllers that come with Framecast',
+      'the left controller from Valve',
+      'the right controller from Valve',
+      "carry Valve's own licence",
+      'the picture is the one render.js made',
+    ],
+  ],
+  [
+    'Busy PC: a left-over window is really closed, and no other Chrome is ever taken for it',
+    ["closes the app's leftover window", 'a busy PC: Windows leaves', 'details stay blank is never'],
+  ],
   ['The whole way: button, panel, wait, one click, VR', ['the Framecast button → the panel']],
 ];
 const built = process.argv[2] && path.resolve(process.argv[2]);
 
 // Runs a command; answers its exit code and output.
-const run = (args, env = {}) => new Promise(resolve => {
-  const p = spawn(process.execPath, args, { cwd: ROOT, env: { ...process.env, ...env }, windowsHide: true });
-  let out = '';
-  p.stdout.on('data', d => { out += d; }); p.stderr.on('data', d => { out += d; });
-  p.on('close', code => resolve({ code, out }));
-});
+const run = (args, env = {}) =>
+  new Promise(resolve => {
+    const p = spawn(process.execPath, args, { cwd: ROOT, env: { ...process.env, ...env }, windowsHide: true });
+    let out = '';
+    p.stdout.on('data', d => {
+      out += d;
+    });
+    p.stderr.on('data', d => {
+      out += d;
+    });
+    p.on('close', code => resolve({ code, out }));
+  });
 // The top-level results in a test run's output: [{ ok, skipped, name }].
-const results = out => [...out.matchAll(/^(not ok|ok) \d+ - (.*?)( # SKIP.*)?\r?$/gm)].map(m => ({ ok: m[1] === 'ok', skipped: !!m[3], name: m[2].replace(/\\#/g, '#') }));
+const results = out =>
+  [...out.matchAll(/^(not ok|ok) \d+ - (.*?)( # SKIP.*)?\r?$/gm)].map(m => ({
+    ok: m[1] === 'ok',
+    skipped: !!m[3],
+    name: m[2].replace(/\\#/g, '#'),
+  }));
 // These start real Chrome windows or PowerShell against the clock and fail when the PC is busy: they run after the rest.
-const QUIET = ['tests/leftover-window.test.js', 'tests/home-buttons.browser.test.js', 'tests/buttons.test.js', 'tests/reconnect-vr.test.js', 'tests/skip-ad.test.js'];
-const NODE_TEST = ['--test', '--test-reporter=tap', '--test-concurrency=2', '--test-timeout=600000', '--test-force-exit'];
+const QUIET = [
+  'tests/leftover-window.test.js',
+  'tests/home-buttons.browser.test.js',
+  'tests/buttons.test.js',
+  'tests/reconnect-vr.test.js',
+  'tests/skip-ad.test.js',
+];
+const NODE_TEST = [
+  '--test',
+  '--test-reporter=tap',
+  '--test-concurrency=2',
+  '--test-timeout=600000',
+  '--test-force-exit',
+];
 
 async function main() {
-  const files = fs.readdirSync(path.join(ROOT, 'tests')).filter(f => f.endsWith('.test.js')).map(f => 'tests/' + f).filter(f => !QUIET.includes(f));
+  const files = fs
+    .readdirSync(path.join(ROOT, 'tests'))
+    .filter(f => f.endsWith('.test.js'))
+    .map(f => 'tests/' + f)
+    .filter(f => !QUIET.includes(f));
   const lint = Promise.all([run(['node_modules/eslint/bin/eslint.js', '.']), run(['scripts/lint-page.js'])]);
   const parts = await Promise.all([1, 2, 3].map(i => run([...NODE_TEST, `--test-shard=${i}/3`, ...files])));
-  const [builtRun, ...quiet] = await Promise.all([built ? run([...NODE_TEST, 'tests/e2e.test.js'], { XRVP_E2E_ROOT: built }) : null,
-    ...QUIET.map(f => run([...NODE_TEST, f]))]);
+  const [builtRun, ...quiet] = await Promise.all([
+    built ? run([...NODE_TEST, 'tests/e2e.test.js'], { XRVP_E2E_ROOT: built }) : null,
+    ...QUIET.map(f => run([...NODE_TEST, f])),
+  ]);
   parts.push(...quiet);
   const linted = (await lint).every(r => r.code === 0);
   const all = parts.flatMap(p => results(p.out));
-  const good = (list, words) => { const hit = list.filter(t => t.name.includes(words)); return hit.length > 0 && hit.every(t => t.ok && !t.skipped); };
+  const good = (list, words) => {
+    const hit = list.filter(t => t.name.includes(words));
+    return hit.length > 0 && hit.every(t => t.ok && !t.skipped);
+  };
   let fine = linted && all.length > 0 && parts.every(p => p.code === 0);
 
   console.log('\nImprovements');
   for (const [say, tests] of IMPROVEMENTS) {
     const missing = tests.filter(w => !good(all, w));
     if (missing.length) fine = false;
-    console.log(`  ${missing.length ? 'NOT PROVEN' : 'works     '}  ${say}${missing.length ? '  [' + missing.join('; ') + ']' : ''}`);
+    console.log(
+      `  ${missing.length ? 'NOT PROVEN' : 'works     '}  ${say}${missing.length ? '  [' + missing.join('; ') + ']' : ''}`,
+    );
   }
   if (built) {
-    const list = results(builtRun.out), ok = builtRun.code === 0 && list.length > 0 && list.every(t => t.ok && !t.skipped);
-    if (!ok) { fine = false; console.log(builtRun.out.slice(-3000)); }
+    const list = results(builtRun.out),
+      ok = builtRun.code === 0 && list.length > 0 && list.every(t => t.ok && !t.skipped);
+    if (!ok) {
+      fine = false;
+      console.log(builtRun.out.slice(-3000));
+    }
     console.log(`  ${ok ? 'works     ' : 'NOT PROVEN'}  The built copy, button to VR: ${path.relative(ROOT, built)}`);
   }
-  const failed = all.filter(t => !t.ok), skipped = all.filter(t => t.skipped);
+  const failed = all.filter(t => !t.ok),
+    skipped = all.filter(t => t.skipped);
   console.log(`\nCode checks: ${linted ? 'ok' : 'PROBLEMS (npm run lint)'}`);
-  console.log(`Tests: ${all.length - failed.length - skipped.length} passed, ${failed.length} failed, ${skipped.length} skipped`);
+  console.log(
+    `Tests: ${all.length - failed.length - skipped.length} passed, ${failed.length} failed, ${skipped.length} skipped`,
+  );
   for (const t of failed) console.log('  failed: ' + t.name);
   // Why: the first lines of each failure, as the test run wrote them.
-  for (const p of parts) for (const m of p.out.matchAll(/^not ok \d+ - .*\r?\n(?: {2}.*\r?\n){1,14}/gm)) console.log('\n' + m[0].trimEnd());
+  for (const p of parts)
+    for (const m of p.out.matchAll(/^not ok \d+ - .*\r?\n(?: {2}.*\r?\n){1,14}/gm)) console.log('\n' + m[0].trimEnd());
   console.log('Not checked here: a real headset, real Steam and SteamVR.');
   console.log(fine ? '\nALL GOOD' : '\nNOT GOOD');
   process.exitCode = fine ? 0 : 1;

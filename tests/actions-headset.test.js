@@ -10,25 +10,41 @@ process.env.XRVP_LOG = path.join(tmp, 'test.log');
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-global.fetch = async () => { throw new Error('offline in tests'); };
+global.fetch = async () => {
+  throw new Error('offline in tests');
+};
 const steamvr = require('../app/steamvr');
 const steamvrLog = require('../app/steamvr-log');
 const usage = require('../app/usage');
 const windows = require('../app/windows');
-let chromeStart = 1000, restartAnswer = 'ok', stale = false;
+let chromeStart = 1000,
+  restartAnswer = 'ok',
+  stale = false;
 const restarts = [];
-windows.ownChromeStart = async () => chromeStart;   // your Chrome: pretend, never touched here
-windows.restartOwnChrome = async () => { restarts.push(1); return restartAnswer; };
+windows.ownChromeStart = async () => chromeStart; // your Chrome: pretend, never touched here
+windows.restartOwnChrome = async () => {
+  restarts.push(1);
+  return restartAnswer;
+};
 steamvrLog.staleChrome = (start, running) => stale && start === chromeStart && typeof running === 'boolean';
 let reconnected = 0;
-windows.reconnectOwnChromeVR = async () => { reconnected++; return 'ok'; };
-let steam = 'running', headset = 'off';
-steamvr.startSteamVR = async () => steam;   // before actions.js takes it
+windows.reconnectOwnChromeVR = async () => {
+  reconnected++;
+  return 'ok';
+};
+let steam = 'running',
+  headset = 'off';
+steamvr.startSteamVR = async () => steam; // before actions.js takes it
 steamvrLog.headsetState = () => headset;
 const counted = [];
 usage.problem = (kind, fix) => counted.push(fix ? kind + '.' + fix : kind);
 const { makeAppAction } = require('../app/actions');
-const act = makeAppAction({ browser: { pages: async () => [] }, exe: 'not-started', goHome: async () => {}, openPage: async () => {} });
+const act = makeAppAction({
+  browser: { pages: async () => [] },
+  exe: 'not-started',
+  goHome: async () => {},
+  openPage: async () => {},
+});
 
 test('SteamVR running and its log says the headset is off: noheadset, counted once', async () => {
   assert.equal(await act('startsteamvr'), 'noheadset');
@@ -42,14 +58,15 @@ test('the headset is on, or the log does not say: running (the lost link), nothi
   }
 });
 
-test('the Framecast button\'s early start never checks the headset or counts anything', async () => {
+test("the Framecast button's early start never checks the headset or counts anything", async () => {
   headset = 'off';
   for (steam of ['running', 'started']) assert.equal(await act('startsteamvr', 'early'), steam);
   assert.deepEqual(counted.splice(0), []);
 });
 
 test("the panel's SteamVR line: off, not installed, or on with what the log says of the headset", async () => {
-  let up = false, vrcmd = 'vrcmd.exe';
+  let up = false,
+    vrcmd = 'vrcmd.exe';
   let steamApp = 'on';
   steamvr.steamState = async () => steamApp;
   steamvr.steamVRRunning = async () => up;
@@ -59,8 +76,13 @@ test("the panel's SteamVR line: off, not installed, or on with what the log says
   assert.deepEqual(await act('vrstatus'), { steamvr: 'missing', headset: '', steam: 'on' });
   up = true;
   for (headset of ['on', 'off', '']) assert.deepEqual(await act('vrstatus'), { steamvr: 'on', headset, steam: 'on' });
-  for (steamApp of ['off', 'signin']) assert.equal((await act('vrstatus')).steam, steamApp, 'the panel can say Steam is the problem');
-  assert.doesNotMatch(fs.readFileSync(process.env.XRVP_LOG, 'utf8'), /app button: vrstatus/, 'asked every 5 s: not logged');
+  for (steamApp of ['off', 'signin'])
+    assert.equal((await act('vrstatus')).steam, steamApp, 'the panel can say Steam is the problem');
+  assert.doesNotMatch(
+    fs.readFileSync(process.env.XRVP_LOG, 'utf8'),
+    /app button: vrstatus/,
+    'asked every 5 s: not logged',
+  );
   assert.deepEqual(counted.splice(0), [], 'nothing counted');
 });
 
@@ -70,7 +92,7 @@ test('the Framecast button asks whether your Chrome was open across a SteamVR re
   assert.equal(await act('stalechrome'), false);
   stale = true;
   assert.equal(await act('stalechrome'), true);
-  chromeStart = null;   // your Chrome isn't running (the page asking is in another browser)
+  chromeStart = null; // your Chrome isn't running (the page asking is in another browser)
   assert.equal(await act('stalechrome'), false);
   chromeStart = 1000;
   assert.deepEqual(counted.splice(0), [], 'the panel counts it, not the app');

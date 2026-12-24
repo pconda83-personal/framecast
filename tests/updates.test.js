@@ -14,7 +14,13 @@ const updates = require('../app/updates');
 const { newer, pick } = updates;
 const current = require('../package.json').version;
 
-const rel = (tag, more) => ({ tag_name: tag, html_url: 'https://github.com/o/r/releases/tag/' + tag, draft: false, prerelease: /beta/.test(tag), ...more });
+const rel = (tag, more) => ({
+  tag_name: tag,
+  html_url: 'https://github.com/o/r/releases/tag/' + tag,
+  draft: false,
+  prerelease: /beta/.test(tag),
+  ...more,
+});
 
 test('versions compare the way people expect', () => {
   assert.equal(newer('1.2.0', '1.1.9'), true);
@@ -29,7 +35,13 @@ test('versions compare the way people expect', () => {
 });
 
 test('the normal app is offered normal releases only; the Beta also newer Betas', () => {
-  const list = [rel('v1.3.0-beta.1'), rel('v1.2.0'), rel('v1.1.0'), rel('v9.0.0', { draft: true }), rel('not-a-version')];
+  const list = [
+    rel('v1.3.0-beta.1'),
+    rel('v1.2.0'),
+    rel('v1.1.0'),
+    rel('v9.0.0', { draft: true }),
+    rel('not-a-version'),
+  ];
   assert.equal(pick(list, 'production', '1.1.0').version, '1.2.0');
   assert.equal(pick(list, 'production', '1.2.0'), null);
   assert.equal(pick(list, 'beta', '1.2.0').version, '1.3.0-beta.1');
@@ -40,13 +52,16 @@ test('the normal app is offered normal releases only; the Beta also newer Betas'
 
 test('asks GitHub at most every 12 hours; Skip and Off are remembered', async () => {
   let asked = 0;
-  const getReleases = async () => { asked++; return [rel('v99.0.0')]; };
+  const getReleases = async () => {
+    asked++;
+    return [rel('v99.0.0')];
+  };
   const t0 = Date.parse('2026-12-01T00:00:00Z');
   let s = await updates.status({ now: t0, getReleases });
   assert.equal(s.channel, 'beta');
   assert.equal(s.current, current);
   assert.equal(s.latest.version, '99.0.0');
-  assert.equal(updates.known().version, '99.0.0', 'the extension\'s card sees it too (/ping), without asking GitHub');
+  assert.equal(updates.known().version, '99.0.0', "the extension's card sees it too (/ping), without asking GitHub");
   await updates.status({ now: t0 + 3600e3, getReleases });
   assert.equal(asked, 1, 'cached for 12 hours');
   await updates.status({ now: t0 + 13 * 3600e3, getReleases });
@@ -66,7 +81,11 @@ test('asks GitHub at most every 12 hours; Skip and Off are remembered', async ()
 
 test('GitHub unreachable: no notice, no error', async () => {
   fs.rmSync(updates.FILE, { force: true });
-  const s = await updates.status({ getReleases: async () => { throw new Error('offline'); } });
+  const s = await updates.status({
+    getReleases: async () => {
+      throw new Error('offline');
+    },
+  });
   assert.equal(s.latest, null);
   assert.equal(s.checks, true);
 });

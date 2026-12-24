@@ -13,26 +13,26 @@ const fs = require('fs');
 const path = require('path');
 
 const FILES = [
-  'begin.js',      // opens the function; top frame only, runs once
-  'look.js',      // the picture check and the formats
-  'formats.js',    // MODES and working out a video's format
-  'videos.js',     // finding the video on the page; a site's own VR button
-  'math.js',       // 3D math helpers, panel hit-testing
-  'renderer.js',   // WebGL: the video as a screen or a 180/360 sphere
+  'begin.js', // opens the function; top frame only, runs once
+  'look.js', // the picture check and the formats
+  'formats.js', // MODES and working out a video's format
+  'videos.js', // finding the video on the page; a site's own VR button
+  'math.js', // 3D math helpers, panel hit-testing
+  'renderer.js', // WebGL: the video as a screen or a 180/360 sphere
   'controllers.js', // your controllers, drawn in VR
-  'controls.js',   // what each controller button does (one table for all of it)
-  'vr-menu.js',    // in-VR menu and help card
-  'captions.js',   // subtitles in VR
-  'quality.js',    // asks YouTube for the best quality VR shows smoothly
-  'recover.js',    // when the site's player dies in VR, start again at the same moment
-  'steady.js',     // start the video only once VR runs smoothly
-  'vr-log.js',     // the VR player's log (launcher.log)
-  'ads.js',        // skips a YouTube ad when YouTube offers Skip
+  'controls.js', // what each controller button does (one table for all of it)
+  'vr-menu.js', // in-VR menu and help card
+  'captions.js', // subtitles in VR
+  'quality.js', // asks YouTube for the best quality VR shows smoothly
+  'recover.js', // when the site's player dies in VR, start again at the same moment
+  'steady.js', // start the video only once VR runs smoothly
+  'vr-log.js', // the VR player's log (launcher.log)
+  'ads.js', // skips a YouTube ad when YouTube offers Skip
   'vr-session.js', // VR session, controllers, frame loop
-  'bar.js',        // the browser bar: back, forward, reload, address, how far the page has got
-  'steps.js',      // what to do when a page can't be cast
-  'panel.js',      // the page panel and site helpers
-  'end.js',        // exports for tests; closes the function
+  'bar.js', // the browser bar: back, forward, reload, address, how far the page has got
+  'steps.js', // what to do when a page can't be cast
+  'panel.js', // the page panel and site helpers
+  'end.js', // exports for tests; closes the function
 ];
 
 // Each part starts with two "// page/..." lines saying what it is; they are kept (just comments).
@@ -63,8 +63,12 @@ const CAST_HERE_LINK = `window.__xrvpCastHere = true;
 })();
 `;
 function writeExtensionPlayer(extensionDir) {
-  fs.writeFileSync(path.join(extensionDir, 'player.js'),
-    '// Made from page/*.js by page/index.js writeExtensionPlayer (the build). Do not edit.\n' + CAST_HERE_LINK + pageScript());
+  fs.writeFileSync(
+    path.join(extensionDir, 'player.js'),
+    '// Made from page/*.js by page/index.js writeExtensionPlayer (the build). Do not edit.\n' +
+      CAST_HERE_LINK +
+      pageScript(),
+  );
 }
 
 module.exports = pageScript;

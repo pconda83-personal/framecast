@@ -14,7 +14,11 @@ test('support is by email: a button, the address in plain sight, and GitHub only
   assert.ok(contact.includes(`id="supportmail">${MAIL}<`));
   assert.equal(links.filter(l => l.includes('github.com')).length, 1);
   assert.doesNotMatch(contact, /GitHub account is all you need/);
-  assert.match(contact, /public to-do list on GitHub[^<]*without your name, email address/, 'people are told what may be made public');
+  assert.match(
+    contact,
+    /public to-do list on GitHub[^<]*without your name, email address/,
+    'people are told what may be made public',
+  );
   assert.match(contact, /Error details from the app may be included/);
 });
 
@@ -26,17 +30,41 @@ test('on phones the support card is one column', () => {
 // Runs the page's own Copy address code on stand-in buttons.
 function pressCopy(clipboard) {
   const code = html.slice(html.indexOf("document.getElementById('copymail')"), html.lastIndexOf('</script>'));
-  const button = { textContent: 'Copy address', addEventListener(t, fn) { this.click = fn; } }, mail = { textContent: MAIL }, selected = [];
-  vm.runInNewContext(code, { document: { getElementById: id => (id === 'copymail' ? button : mail) }, navigator: { clipboard }, setTimeout() {},
-    getSelection: () => ({ selectAllChildren: el => selected.push(el) }) });
+  const button = {
+      textContent: 'Copy address',
+      addEventListener(t, fn) {
+        this.click = fn;
+      },
+    },
+    mail = { textContent: MAIL },
+    selected = [];
+  vm.runInNewContext(code, {
+    document: { getElementById: id => (id === 'copymail' ? button : mail) },
+    navigator: { clipboard },
+    setTimeout() {},
+    getSelection: () => ({ selectAllChildren: el => selected.push(el) }),
+  });
   return button.click({ currentTarget: button }).then(() => ({ button, mail, selected }));
 }
 
 test('Copy address copies it, or selects it when the browser refuses', async () => {
   const copied = [];
-  assert.equal((await pressCopy({ writeText: async t => { copied.push(t); } })).button.textContent, 'Copied');
+  assert.equal(
+    (
+      await pressCopy({
+        writeText: async t => {
+          copied.push(t);
+        },
+      })
+    ).button.textContent,
+    'Copied',
+  );
   assert.deepEqual(copied, [MAIL]);
-  const refused = await pressCopy({ writeText: async () => { throw new Error('no'); } });
+  const refused = await pressCopy({
+    writeText: async () => {
+      throw new Error('no');
+    },
+  });
   assert.deepEqual(refused.selected, [refused.mail]);
   assert.equal(refused.button.textContent, 'Press Ctrl+C');
 });

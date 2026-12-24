@@ -6,22 +6,49 @@ const path = require('path');
 const ROOT = path.join(__dirname, '..');
 
 const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-const slug = s => s.toLowerCase().replace(/[^\w\s-]/g, '').trim().replace(/\s+/g, '-');   // as GitHub does, for links like #likes
-const inline = s => s.split(/(`[^`]+`)/).map(part => (/^`.*`$/.test(part) ? `<code>${esc(part.slice(1, -1))}</code>` : esc(part)
-  .replace(/&lt;(https:[^\s&]+)&gt;/g, '<a href="$1">$1</a>')
-  .replace(/&lt;([\w.]+@[\w.]+)&gt;/g, '<a href="mailto:$1">$1</a>')
-  .replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2">$1</a>')
-  .replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\*(.+?)\*/g, '<i>$1</i>'))).join('');
+const slug = s =>
+  s
+    .toLowerCase()
+    .replace(/[^\w\s-]/g, '')
+    .trim()
+    .replace(/\s+/g, '-'); // as GitHub does, for links like #likes
+const inline = s =>
+  s
+    .split(/(`[^`]+`)/)
+    .map(part =>
+      /^`.*`$/.test(part)
+        ? `<code>${esc(part.slice(1, -1))}</code>`
+        : esc(part)
+            .replace(/&lt;(https:[^\s&]+)&gt;/g, '<a href="$1">$1</a>')
+            .replace(/&lt;([\w.]+@[\w.]+)&gt;/g, '<a href="mailto:$1">$1</a>')
+            .replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2">$1</a>')
+            .replace(/\*\*(.+?)\*\*/g, '<b>$1</b>')
+            .replace(/\*(.+?)\*/g, '<i>$1</i>'),
+    )
+    .join('');
 
 function toHtml(md) {
-  return md.replace(/\r\n/g, '\n').trim().split(/\n\s*\n/).flatMap(block => {
-    const h = /^(#{1,3}) (.+)$/.exec(block);
-    if (h) return `<h${h[1].length} id="${slug(h[2])}">${inline(h[2])}</h${h[1].length}>`;
-    const lines = block.split('\n'), first = lines.findIndex(l => l.startsWith('- '));
-    if (first < 0) return `<p>${inline(lines.join(' '))}</p>`;
-    return [...(first ? [`<p>${inline(lines.slice(0, first).join(' '))}</p>`] : []),
-      '<ul>\n' + lines.slice(first).map(l => `  <li>${inline(l.replace(/^- /, ''))}</li>`).join('\n') + '\n</ul>'];
-  }).join('\n');
+  return md
+    .replace(/\r\n/g, '\n')
+    .trim()
+    .split(/\n\s*\n/)
+    .flatMap(block => {
+      const h = /^(#{1,3}) (.+)$/.exec(block);
+      if (h) return `<h${h[1].length} id="${slug(h[2])}">${inline(h[2])}</h${h[1].length}>`;
+      const lines = block.split('\n'),
+        first = lines.findIndex(l => l.startsWith('- '));
+      if (first < 0) return `<p>${inline(lines.join(' '))}</p>`;
+      return [
+        ...(first ? [`<p>${inline(lines.slice(0, first).join(' '))}</p>`] : []),
+        '<ul>\n' +
+          lines
+            .slice(first)
+            .map(l => `  <li>${inline(l.replace(/^- /, ''))}</li>`)
+            .join('\n') +
+          '\n</ul>',
+      ];
+    })
+    .join('\n');
 }
 
 const page = md => `<!DOCTYPE html>
@@ -66,4 +93,7 @@ ${toHtml(md)}
 
 const make = () => page(fs.readFileSync(path.join(ROOT, 'PRIVACY.md'), 'utf8'));
 module.exports = { make };
-if (require.main === module) { fs.writeFileSync(path.join(ROOT, 'site', 'privacy.html'), make()); console.log('made site/privacy.html'); }
+if (require.main === module) {
+  fs.writeFileSync(path.join(ROOT, 'site', 'privacy.html'), make());
+  console.log('made site/privacy.html');
+}

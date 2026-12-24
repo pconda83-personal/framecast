@@ -16,17 +16,32 @@ const assert = require('node:assert/strict');
 const { findBrowser } = require('../app/paths');
 const { pressSkipAd } = require('../app/windows');
 let puppeteer = null;
-try { puppeteer = require('puppeteer-core'); } catch {}
+try {
+  puppeteer = require('puppeteer-core');
+} catch {}
 const exe = findBrowser();
-const skip = process.platform !== 'win32' ? 'Windows only' : !exe || !puppeteer || !/chrome\.exe$/i.test(exe) ? 'needs Chrome and npm install' : false;
+const skip =
+  process.platform !== 'win32'
+    ? 'Windows only'
+    : !exe || !puppeteer || !/chrome\.exe$/i.test(exe)
+      ? 'needs Chrome and npm install'
+      : false;
 
 test('Skip ad in your own Chrome is a real press, and nothing else on the page can be pressed', { skip }, async () => {
-  const server = http.createServer((q, s) => { s.setHeader('Content-Type', 'text/html'); s.end(`<title>ad</title>
+  const server = http.createServer((q, s) => {
+    s.setHeader('Content-Type', 'text/html');
+    s.end(`<title>ad</title>
     <button class="buy" onclick="window.bought = true">Buy</button>
-    <button class="ytp-skip-ad-button extra" onclick="window.skipped = event.isTrusted; this.remove()">Skip</button>`); });
+    <button class="ytp-skip-ad-button extra" onclick="window.skipped = event.isTrusted; this.remove()">Skip</button>`);
+  });
   await new Promise(r => server.listen(0, '127.0.0.1', r));
   const dataDir = path.join(tmp, 'mine');
-  const browser = await puppeteer.launch({ executablePath: exe, headless: false, userDataDir: dataDir, args: ['--no-first-run', '--window-position=-3000,-3000', '--window-size=700,500'] });
+  const browser = await puppeteer.launch({
+    executablePath: exe,
+    headless: false,
+    userDataDir: dataDir,
+    args: ['--no-first-run', '--window-position=-3000,-3000', '--window-size=700,500'],
+  });
   try {
     const [page] = await browser.pages();
     await page.goto('http://127.0.0.1:' + server.address().port);
@@ -37,6 +52,9 @@ test('Skip ad in your own Chrome is a real press, and nothing else on the page c
     assert.equal(await page.evaluate(() => window.skipped), true, 'a real press, which YouTube accepts');
     assert.equal(await page.evaluate(() => window.bought), undefined);
     assert.equal(await pressSkipAd('ytp-skip-ad-button extra', { dataDir, ms: 30000 }), 'no button', 'the ad is gone');
-  } finally { await browser.close(); server.close(); }
+  } finally {
+    await browser.close();
+    server.close();
+  }
 });
 test.after(() => fs.rmSync(tmp, { recursive: true, force: true, maxRetries: 5, retryDelay: 300 }));

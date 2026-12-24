@@ -35,16 +35,36 @@ test('versions: Framecast is offered stable versions only, the Beta whatever is 
 test('versions: both buttons in one Chrome: on the same page each player hears only its own extension', async () => {
   const listeners = [];
   const window = { __xrvp: null };
-  const page = { window, location: { origin: 'https://a.com' }, setTimeout: () => 0, Map, Promise, String,
-    addEventListener: (t, f) => { if (t === 'message') listeners.push(f); },
-    postMessage: data => queueMicrotask(() => listeners.forEach(f => f({ source: window, data }))) };
+  const page = {
+    window,
+    location: { origin: 'https://a.com' },
+    setTimeout: () => 0,
+    Map,
+    Promise,
+    String,
+    addEventListener: (t, f) => {
+      if (t === 'message') listeners.push(f);
+    },
+    postMessage: data => queueMicrotask(() => listeners.forEach(f => f({ source: window, data }))),
+  };
   const relay = fs.readFileSync(path.join(__dirname, '..', 'extension', 'relay.js'), 'utf8');
   writeExtensionPlayer(tmp);
   const player = fs.readFileSync(path.join(tmp, 'player.js'), 'utf8');
-  const link = player.slice(0, player.indexOf('// page/begin.js'));   // the part that talks to the extension
+  const link = player.slice(0, player.indexOf('// page/begin.js')); // the part that talks to the extension
   const asked = { framecast: 0, beta: 0 };
-  for (const [who, names] of [['framecast', t => t], ['beta', ownNames]]) {
-    const chrome = { runtime: { sendMessage: async () => { asked[who]++; return who; }, onMessage: { addListener() {} } } };
+  for (const [who, names] of [
+    ['framecast', t => t],
+    ['beta', ownNames],
+  ]) {
+    const chrome = {
+      runtime: {
+        sendMessage: async () => {
+          asked[who]++;
+          return who;
+        },
+        onMessage: { addListener() {} },
+      },
+    };
     vm.runInNewContext(`(function (chrome) {${names(relay)}\n})`, page)(chrome);
     vm.runInNewContext(names(link), page);
   }
@@ -52,13 +72,22 @@ test('versions: both buttons in one Chrome: on the same page each player hears o
   assert.equal(await window.__xrvpbetaApp('settings'), 'beta');
   assert.deepEqual(asked, { framecast: 1, beta: 1 }, 'neither answered for the other');
   assert.doesNotMatch(ownNames(player), /xrvp(?!beta)/, 'the whole player uses its own names');
-  assert.doesNotMatch(ownNames(fs.readFileSync(path.join(__dirname, '..', 'extension', 'background.js'), 'utf8')), /xrvp(?!beta)/);
+  assert.doesNotMatch(
+    ownNames(fs.readFileSync(path.join(__dirname, '..', 'extension', 'background.js'), 'utf8')),
+    /xrvp(?!beta)/,
+  );
 });
 
-test('versions: the Beta\'s button is purple, so you can tell the two apart', () => {
+test("versions: the Beta's button is purple, so you can tell the two apart", () => {
   const dir = path.join(tmp, 'ext');
   fs.cpSync(path.join(__dirname, '..', 'extension'), dir, { recursive: true });
   writeExtensionPlayer(dir);
   require('../scripts/beta-extension').setApart(dir);
-  for (const n of [16, 32, 48, 128]) assert.ok(!fs.readFileSync(path.join(dir, `icon${n}.png`)).equals(fs.readFileSync(path.join(__dirname, '..', 'extension', `icon${n}.png`))), n + ' px');
+  for (const n of [16, 32, 48, 128])
+    assert.ok(
+      !fs
+        .readFileSync(path.join(dir, `icon${n}.png`))
+        .equals(fs.readFileSync(path.join(__dirname, '..', 'extension', `icon${n}.png`))),
+      n + ' px',
+    );
 });

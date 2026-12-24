@@ -17,17 +17,31 @@ const errors = require('./app/errors');
 const migrate = require('./app/migrate');
 
 // Anything that goes wrong and isn't handled is kept for an error report (app/errors.js).
-process.on('uncaughtException', e => { errors.record('launcher', e); log('error:', e.stack || e.message); process.exit(1); });
-process.on('unhandledRejection', e => { errors.record('launcher (async)', e); log('error (async):', (e && e.stack) || e); });
+process.on('uncaughtException', e => {
+  errors.record('launcher', e);
+  log('error:', e.stack || e.message);
+  process.exit(1);
+});
+process.on('unhandledRejection', e => {
+  errors.record('launcher (async)', e);
+  log('error (async):', (e && e.stack) || e);
+});
 
 // --after=<pid>: started by the app restarting its window (app/actions.js restartApp); wait (up to
 // 10 s) until that copy has ended, so its window and ports are free.
 async function waitForOldCopy(args) {
   const pid = Number((args.find(a => a.startsWith('--after=')) || '').slice(8));
   if (!pid) return;
-  const alive = () => { try { process.kill(pid, 0); return true; } catch { return false; } };
+  const alive = () => {
+    try {
+      process.kill(pid, 0);
+      return true;
+    } catch {
+      return false;
+    }
+  };
   for (let i = 0; i < 50 && alive(); i++) await new Promise(r => setTimeout(r, 200));
-  await new Promise(r => setTimeout(r, 1000));   // Chrome lets go of the profile
+  await new Promise(r => setTimeout(r, 1000)); // Chrome lets go of the profile
 }
 
 async function main() {
@@ -39,24 +53,38 @@ async function main() {
   // website can try to open) shows the address and waits for you to click Open.
   if (wanted && wanted.kind !== 'home' && !args.includes('--trusted')) wanted.confirm = true;
   // Already running? Hand the link over and quit.
-  if (await handOver(wanted)) { log('handed to running app:', wanted ? wanted.url : '(start page)'); return process.exit(0); }
+  if (await handOver(wanted)) {
+    log('handed to running app:', wanted ? wanted.url : '(start page)');
+    return process.exit(0);
+  }
   // The other Framecast (Beta or normal) open? It closes: one at a time. Not in tests: that would close yours.
   if (!process.env.XRVP_TEST) await closeOtherChannels();
 
   // Renamed from XR Video Player: move the old install's data over before anything uses it.
   const moved = migrate.moveOldData();
-  if (moved === 'busy') { log('old app still open: asked to close it'); migrate.askToCloseOldApp(); return process.exit(0); }
+  if (moved === 'busy') {
+    log('old app still open: asked to close it');
+    migrate.askToCloseOldApp();
+    return process.exit(0);
+  }
   if (moved === 'moved') log('moved the old XR Video Player data over');
 
   // First run (or the folder moved): register the extension helper, the framecast:// link and shortcuts.
-  let welcome = moved === 'moved' ? 'renamed' : false;   // the start page says so once (app/browser.js)
+  let welcome = moved === 'moved' ? 'renamed' : false; // the start page says so once (app/browser.js)
   // XRVP_TEST: the end-to-end test runs the real app, but leaves this PC's registry and shortcuts alone.
   if (process.env.XRVP_TEST) log('test run: setup skipped');
-  else try {
-    const s = require('./app/setup.js').setup();
-    if (s.changed) log(s.firstRun ? 'first run: set up the extension helper, link and shortcuts' : 'setup updated for this folder');
-    if (s.firstRun) welcome = 'first';
-  } catch (e) { log('setup failed:', e.message); errors.record('setup', e); }
+  else
+    try {
+      const s = require('./app/setup.js').setup();
+      if (s.changed)
+        log(
+          s.firstRun ? 'first run: set up the extension helper, link and shortcuts' : 'setup updated for this folder',
+        );
+      if (s.firstRun) welcome = 'first';
+    } catch (e) {
+      log('setup failed:', e.message);
+      errors.record('setup', e);
+    }
 
   const exe = findBrowser();
   if (!exe) throw new Error('Chrome or Edge not found.');
@@ -65,4 +93,8 @@ async function main() {
   return run(browser, wanted, exe, welcome);
 }
 
-main().catch(e => { errors.record('launcher', e); log('error:', e.stack || e.message); process.exit(1); });
+main().catch(e => {
+  errors.record('launcher', e);
+  log('error:', e.stack || e.message);
+  process.exit(1);
+});

@@ -16,24 +16,36 @@
 // The report goes to the console and to headset-check.log beside launcher.log.
 const fs = require('fs');
 const path = require('path');
-const { sleep, appLog: findLog, logSize, logSince, connect, findVRPage, playWhenSteady } = require('./playback-test/framecast');
+const {
+  sleep,
+  appLog: findLog,
+  logSize,
+  logSince,
+  connect,
+  findVRPage,
+  playWhenSteady,
+} = require('./playback-test/framecast');
 
 const args = process.argv.slice(2);
 const beta = args.includes('--beta');
 const seconds = Number(args[args.indexOf('--seconds') + 1]) || 60;
 const links = args.filter(a => /^https?:/.test(a));
 // Default videos: a normal flat YouTube video (Big Buck Bunny, Blender Foundation) and a 360° one.
-const VIDEOS = links.length ? links : [
-  'https://www.youtube.com/watch?v=aqz-KE-bpKQ',
-  'https://www.youtube.com/watch?v=vpMNkolKO40',
-];
+const VIDEOS = links.length
+  ? links
+  : ['https://www.youtube.com/watch?v=aqz-KE-bpKQ', 'https://www.youtube.com/watch?v=vpMNkolKO40'];
 
 const report = [];
-const say = line => { console.log(line); report.push(line); };
+const say = line => {
+  console.log(line);
+  report.push(line);
+};
 
 // One video, start to end. Returns the list of problems ([] = passed).
 async function checkVideo(home, url, log) {
-  const problems = [], from = logSize(log), t0 = Date.now();
+  const problems = [],
+    from = logSize(log),
+    t0 = Date.now();
   // The app opens the video in its own tab (this one), so the page goes away mid-call: that's fine.
   await home.evaluate(u => window.__xrvpApp('play', u), url).catch(() => {});
 
@@ -41,66 +53,114 @@ async function checkVideo(home, url, log) {
   let page = await findVRPage(home.browser(), 30000);
   if (!page) return ['VR did not start within 30 s'];
   say(`  VR started after ${((Date.now() - t0) / 1000).toFixed(1)} s`);
-  await playWhenSteady(page, log, from);   // VR opens paused until you press play
+  await playWhenSteady(page, log, from); // VR opens paused until you press play
 
   // Shown? Moving? Watched once a second for the whole time.
-  const sample = () => page.evaluate(() => {
-    const a = window.__xrvp.vrActive && window.__xrvp.vrActive(), s = window.__xrvp.session, v = a ? a.video : document.querySelector('video');
-    const e = document.querySelector('.ytp-error'), yt = document.getElementById('movie_player');
-    return { vis: s ? s.visibilityState : 'ended', t: v ? v.currentTime : -1, paused: v ? v.paused : true,
-      error: e && e.offsetParent ? e.innerText.split('\n')[0] : '', quality: yt && yt.getPlaybackQuality ? yt.getPlaybackQuality() : '' };
-  }).catch(() => ({ vis: 'page gone', t: -1 }));
-  let first = await sample(), visibleAt = null, stalls = 0, last = first;
+  const sample = () =>
+    page
+      .evaluate(() => {
+        const a = window.__xrvp.vrActive && window.__xrvp.vrActive(),
+          s = window.__xrvp.session,
+          v = a ? a.video : document.querySelector('video');
+        const e = document.querySelector('.ytp-error'),
+          yt = document.getElementById('movie_player');
+        return {
+          vis: s ? s.visibilityState : 'ended',
+          t: v ? v.currentTime : -1,
+          paused: v ? v.paused : true,
+          error: e && e.offsetParent ? e.innerText.split('\n')[0] : '',
+          quality: yt && yt.getPlaybackQuality ? yt.getPlaybackQuality() : '',
+        };
+      })
+      .catch(() => ({ vis: 'page gone', t: -1 }));
+  let first = await sample(),
+    visibleAt = null,
+    stalls = 0,
+    last = first;
   for (let i = 0; i < seconds; i++) {
     await sleep(1000);
     const s = await sample();
     if (s.vis === 'visible' && visibleAt === null) visibleAt = i + 1;
     if (i > 6 && !s.paused && Math.abs(s.t - last.t) < 0.2) stalls++;
-    if (s.error) { problems.push(`YouTube error at ${s.t.toFixed(0)} s: ${s.error}`); break; }
+    if (s.error) {
+      problems.push(`YouTube error at ${s.t.toFixed(0)} s: ${s.error}`);
+      break;
+    }
     if (s.vis === 'ended' || s.vis === 'page gone') {
       // If the site's player died, Framecast opens the video again and VR comes back by itself.
-      const since = Date.now(), again = await findVRPage(home.browser(), 25000);
-      if (!again) { problems.push(`VR ended by itself after ${i + 1} s and didn't come back`); break; }
+      const since = Date.now(),
+        again = await findVRPage(home.browser(), 25000);
+      if (!again) {
+        problems.push(`VR ended by itself after ${i + 1} s and didn't come back`);
+        break;
+      }
       say(`  the page was opened again; VR back after ${((Date.now() - since) / 1000).toFixed(1)} s`);
       page = again;
-      await page.evaluate(() => { const v = window.__xrvp.vrActive && window.__xrvp.vrActive(); if (v) v.video.muted = true; }).catch(() => {});
+      await page
+        .evaluate(() => {
+          const v = window.__xrvp.vrActive && window.__xrvp.vrActive();
+          if (v) v.video.muted = true;
+        })
+        .catch(() => {});
       first = last = await sample();
       continue;
     }
     last = s;
   }
-  if (visibleAt === null || visibleAt > 8) problems.push(`the player was not shown (visible) within 8 s (${visibleAt === null ? 'never' : visibleAt + ' s'})`);
+  if (visibleAt === null || visibleAt > 8)
+    problems.push(`the player was not shown (visible) within 8 s (${visibleAt === null ? 'never' : visibleAt + ' s'})`);
   if (stalls > 3) problems.push(`the video stood still for ${stalls} s`);
   say(`  shown after ${visibleAt ?? '-'} s, played to ${last.t.toFixed(0)} s, quality ${last.quality || 'n/a'}`);
 
   // The player's own buttons, on the real video (Beta 23 and later have the press hook).
-  const buttons = await page.evaluate(async () => {
-    const a = window.__xrvp.vrActive && window.__xrvp.vrActive();
-    if (!a || !a.press) return 'no press hook (older version): skipped';
-    const v = a.video, wait = ms => new Promise(r => setTimeout(r, ms)), bad = [];
-    a.press('play'); await wait(800); if (!v.paused) bad.push('Pause');
-    a.press('play'); await wait(1500); if (v.paused) bad.push('Play');
-    let t = v.currentTime; a.press('fwd'); await wait(2500); if (v.currentTime - t < 8) bad.push(`Forward (${t.toFixed(0)} -> ${v.currentTime.toFixed(0)})`);
-    t = v.currentTime; a.press('back'); await wait(2500); if (t - v.currentTime < 7) bad.push(`Back (${t.toFixed(0)} -> ${v.currentTime.toFixed(0)})`);
-    return bad.length ? 'not working: ' + bad.join(', ') : 'ok';
-  }).catch(e => 'failed: ' + e.message);
+  const buttons = await page
+    .evaluate(async () => {
+      const a = window.__xrvp.vrActive && window.__xrvp.vrActive();
+      if (!a || !a.press) return 'no press hook (older version): skipped';
+      const v = a.video,
+        wait = ms => new Promise(r => setTimeout(r, ms)),
+        bad = [];
+      a.press('play');
+      await wait(800);
+      if (!v.paused) bad.push('Pause');
+      a.press('play');
+      await wait(1500);
+      if (v.paused) bad.push('Play');
+      let t = v.currentTime;
+      a.press('fwd');
+      await wait(2500);
+      if (v.currentTime - t < 8) bad.push(`Forward (${t.toFixed(0)} -> ${v.currentTime.toFixed(0)})`);
+      t = v.currentTime;
+      a.press('back');
+      await wait(2500);
+      if (t - v.currentTime < 7) bad.push(`Back (${t.toFixed(0)} -> ${v.currentTime.toFixed(0)})`);
+      return bad.length ? 'not working: ' + bad.join(', ') : 'ok';
+    })
+    .catch(e => 'failed: ' + e.message);
   say(`  buttons: ${buttons}`);
   if (/^not working|^failed/.test(buttons)) problems.push('buttons ' + buttons);
 
   // What the logs say about this start.
   const text = logSince(log, from);
-  const newer = !/older version/.test(buttons);   // Beta 23 and later hold the video until VR is steady
+  const newer = !/older version/.test(buttons); // Beta 23 and later hold the video until VR is steady
   if (newer && !/VR steady after/.test(text)) problems.push('no "VR steady" line in launcher.log');
-  const timing = [...text.matchAll(/timing (\d+)s: frames (\d+), late (\d+)/g)].map(m => ({ s: +m[1], frames: +m[2], late: +m[3] }));
+  const timing = [...text.matchAll(/timing (\d+)s: frames (\d+), late (\d+)/g)].map(m => ({
+    s: +m[1],
+    frames: +m[2],
+    late: +m[3],
+  }));
   if (timing.length > 5 && timing.filter(x => x.frames < 30).length > timing.length / 2) {
-    problems.push('the headset was asleep (SteamVR drew under 30 frames a second): wear it, or turn its sleep off, and run again');
+    problems.push(
+      'the headset was asleep (SteamVR drew under 30 frames a second): wear it, or turn its sleep off, and run again',
+    );
   }
   const rough = timing.filter(x => x.s > 2 && x.frames >= 30 && x.frames < 80);
   if (rough.length > 2) problems.push(`frames dropped in ${rough.length} seconds (under 80 a second)`);
   const steamvr = (text.match(/\[steamvr\] .* -- (.+)/) || [])[1];
   if (steamvr) problems.push('SteamVR: ' + steamvr);
   if (/site player stopped/.test(text)) say('  note: the site player stopped and Framecast reopened it');
-  for (const m of text.matchAll(/quality: stepped down from (\S+) to (\S+) because (.+)/g)) say(`  note: quality stepped down from ${m[1]} to ${m[2]}: ${m[3].trim()}`);
+  for (const m of text.matchAll(/quality: stepped down from (\S+) to (\S+) because (.+)/g))
+    say(`  note: quality stepped down from ${m[1]} to ${m[2]}: ${m[3].trim()}`);
 
   await page.evaluate(() => window.__xrvp.session && window.__xrvp.session.end()).catch(() => {});
   await sleep(3000);

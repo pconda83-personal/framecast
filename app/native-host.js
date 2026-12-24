@@ -5,11 +5,12 @@ const { spawn } = require('child_process');
 const path = require('path');
 const { CHANNEL } = require('./channel');
 const { linkFromMessage } = require('./requests');
-const { log } = require('./log');   // launcher.log: never stdout, which is Chrome's channel
+const { log } = require('./log'); // launcher.log: never stdout, which is Chrome's channel
 
 function reply(obj) {
   const body = Buffer.from(JSON.stringify(obj), 'utf8');
-  const len = Buffer.alloc(4); len.writeUInt32LE(body.length, 0);
+  const len = Buffer.alloc(4);
+  len.writeUInt32LE(body.length, 0);
   process.stdout.write(Buffer.concat([len, body]), () => process.exit(0));
 }
 
@@ -21,7 +22,11 @@ process.stdin.on('data', chunk => {
   if (n > 64 * 1024) return reply({ ok: false, error: 'message too large' });
   if (buf.length < 4 + n) return;
   let msg;
-  try { msg = JSON.parse(buf.subarray(4, 4 + n).toString('utf8')) || {}; } catch { return reply({ ok: false, error: 'bad message' }); }
+  try {
+    msg = JSON.parse(buf.subarray(4, 4 + n).toString('utf8')) || {};
+  } catch {
+    return reply({ ok: false, error: 'bad message' });
+  }
   // Chrome tells this helper which extension called (an argument like chrome-extension://<id>/): the
   // app remembers it, so it can send pages back to that extension's card ("back to your Chrome").
   const caller = process.argv.find(a => a.startsWith('chrome-extension://'));
@@ -37,9 +42,15 @@ process.stdin.on('data', chunk => {
     // extension (Chrome only lets the extension IDs in com.framecast.launcher.json run this helper),
     // so the app opens it straight away. framecast:// links typed or clicked on websites don't have it.
     // From a release, this runs inside "Framecast.exe", which starts the app when given no flag.
-    const args = require('node:sea').isSea() ? ['--trusted', link] : [path.join(__dirname, '..', 'launcher.js'), '--trusted', link];
-    const child = spawn(process.execPath, args,
-      { detached: true, stdio: 'ignore', windowsHide: true, cwd: path.join(__dirname, '..') });
+    const args = require('node:sea').isSea()
+      ? ['--trusted', link]
+      : [path.join(__dirname, '..', 'launcher.js'), '--trusted', link];
+    const child = spawn(process.execPath, args, {
+      detached: true,
+      stdio: 'ignore',
+      windowsHide: true,
+      cwd: path.join(__dirname, '..'),
+    });
     child.unref();
     reply({ ok: true });
   } catch (e) {

@@ -20,28 +20,47 @@ async function makeExe({ out, name, version, icon = path.join(ROOT, 'app', 'fram
   try {
     // 1: the starter script, built into a copy of Node without its signature
     const ResEdit = await require('resedit/cjs').load();
-    fs.writeFileSync(out, Buffer.from(ResEdit.NtExecutable.from(fs.readFileSync(process.execPath), { ignoreCert: true }).generate()));
+    fs.writeFileSync(
+      out,
+      Buffer.from(ResEdit.NtExecutable.from(fs.readFileSync(process.execPath), { ignoreCert: true }).generate()),
+    );
     const blob = path.join(tmp, 'starter.blob');
-    fs.writeFileSync(path.join(tmp, 'sea.json'), JSON.stringify({
-      main: path.join(ROOT, 'app', 'starter.js'), output: blob, disableExperimentalSEAWarning: true,
-    }));
+    fs.writeFileSync(
+      path.join(tmp, 'sea.json'),
+      JSON.stringify({
+        main: path.join(ROOT, 'app', 'starter.js'),
+        output: blob,
+        disableExperimentalSEAWarning: true,
+      }),
+    );
     execFileSync(process.execPath, ['--experimental-sea-config', path.join(tmp, 'sea.json')], { stdio: 'ignore' });
-    await require('postject').inject(out, 'NODE_SEA_BLOB', fs.readFileSync(blob),
-      { sentinelFuse: 'NODE_SEA_FUSE_fce680ab2cc467b6e072b8b5df1996b2' });
+    await require('postject').inject(out, 'NODE_SEA_BLOB', fs.readFileSync(blob), {
+      sentinelFuse: 'NODE_SEA_FUSE_fce680ab2cc467b6e072b8b5df1996b2',
+    });
 
     // 2: icon and file details
     const exe = ResEdit.NtExecutable.from(fs.readFileSync(out), { ignoreCert: true });
     const res = ResEdit.NtExecutableResource.from(exe);
     const group = ResEdit.Resource.IconGroupEntry.fromEntries(res.entries)[0];
     const iconFile = ResEdit.Data.IconFile.from(fs.readFileSync(icon));
-    ResEdit.Resource.IconGroupEntry.replaceIconsForResource(res.entries, group.id, group.lang, iconFile.icons.map(i => i.data));
+    ResEdit.Resource.IconGroupEntry.replaceIconsForResource(
+      res.entries,
+      group.id,
+      group.lang,
+      iconFile.icons.map(i => i.data),
+    );
     const info = ResEdit.Resource.VersionInfo.fromEntries(res.entries)[0];
     const [a, b, c] = version.split(/[.-]/).map(Number);
     const beta = Number((/-beta\.(\d+)$/.exec(version) || [])[1] || 0);
     for (const lang of info.getAllLanguagesForStringValues()) {
       info.setStringValues(lang, {
-        FileDescription: name, ProductName: name, CompanyName: 'Framecast contributors',
-        OriginalFilename: name + '.exe', InternalName: name, FileVersion: version, ProductVersion: version,
+        FileDescription: name,
+        ProductName: name,
+        CompanyName: 'Framecast contributors',
+        OriginalFilename: name + '.exe',
+        InternalName: name,
+        FileVersion: version,
+        ProductVersion: version,
         LegalCopyright: 'MIT License; includes Node.js (MIT License)',
       });
     }
@@ -54,15 +73,21 @@ async function makeExe({ out, name, version, icon = path.join(ROOT, 'app', 'fram
     // 3: Windows program, not console (the "Subsystem" field of the PE header: 3 console → 2 Windows)
     const fd = fs.openSync(out, 'r+');
     try {
-      const head = Buffer.alloc(4096); fs.readSync(fd, head, 0, 4096, 0);
+      const head = Buffer.alloc(4096);
+      fs.readSync(fd, head, 0, 4096, 0);
       const pe = head.readUInt32LE(0x3c);
       if (head.toString('latin1', pe, pe + 4) !== 'PE\0\0') throw new Error('not a Windows program');
       const subsystem = pe + 24 + 68;
       if (head.readUInt16LE(subsystem) !== 3) throw new Error('unexpected subsystem ' + head.readUInt16LE(subsystem));
-      const two = Buffer.alloc(2); two.writeUInt16LE(2);
+      const two = Buffer.alloc(2);
+      two.writeUInt16LE(2);
       fs.writeSync(fd, two, 0, 2, subsystem);
-    } finally { fs.closeSync(fd); }
-  } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
+    } finally {
+      fs.closeSync(fd);
+    }
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
   return out;
 }
 
@@ -72,6 +97,11 @@ module.exports = { makeExe };
 if (require.main === module) {
   const out = process.argv[2] || path.join(ROOT, 'dist', 'Framecast.exe');
   fs.mkdirSync(path.dirname(out), { recursive: true });
-  makeExe({ out, name: 'Framecast', version: require('../package.json').version })
-    .then(f => console.log('made', f), e => { console.error(e); process.exit(1); });
+  makeExe({ out, name: 'Framecast', version: require('../package.json').version }).then(
+    f => console.log('made', f),
+    e => {
+      console.error(e);
+      process.exit(1);
+    },
+  );
 }

@@ -7,8 +7,8 @@
 const path = require('path');
 const { createRequire } = require('module');
 
-const dir = path.dirname(process.execPath);                   // the app folder: the exe sits at its top
-const load = createRequire(path.join(dir, 'launcher.js'));    // loads the app's own files from that folder
+const dir = path.dirname(process.execPath); // the app folder: the exe sits at its top
+const load = createRequire(path.join(dir, 'launcher.js')); // loads the app's own files from that folder
 const args = process.argv.slice(2);
 
 if (args.includes('--selftest')) {
@@ -19,7 +19,10 @@ if (args.includes('--selftest')) {
     out.puppeteer = typeof load('puppeteer-core').launch === 'function';
     out.pageScript = load('./page')().length;
     out.ok = out.sea && out.puppeteer && out.pageScript > 1000;
-  } catch (e) { out.error = e.message; out.ok = false; }
+  } catch (e) {
+    out.error = e.message;
+    out.ok = false;
+  }
   process.stdout.write(JSON.stringify(out) + '\n', () => process.exit(out.ok ? 0 : 1));
 } else if (args.includes('--native-host')) {
   load('./app/native-host.js');

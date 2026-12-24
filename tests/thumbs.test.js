@@ -8,7 +8,10 @@ process.env.LOCALAPPDATA = fs.mkdtempSync(path.join(os.tmpdir(), 'framecast-thum
 const thumbs = require('../app/thumbs');
 
 // A page 1280×720 wide; its "screenshot" says which part was taken.
-const page = { evaluate: async () => ({ width: 1280, height: 720 }), screenshot: async ({ clip }) => Buffer.from(JSON.stringify(clip)) };
+const page = {
+  evaluate: async () => ({ width: 1280, height: 720 }),
+  screenshot: async ({ clip }) => Buffer.from(JSON.stringify(clip)),
+};
 const clipOf = dataUrl => JSON.parse(Buffer.from(dataUrl.split(',')[1], 'base64').toString());
 
 test('a video gets its own picture, and its site shares it', async () => {

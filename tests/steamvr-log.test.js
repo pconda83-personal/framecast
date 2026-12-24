@@ -8,7 +8,7 @@ const os = require('os');
 const path = require('path');
 
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'xrvp-steamvr-'));
-process.env.XRVP_LOG = path.join(dir, 'launcher.log');   // the app's log goes here, not the app folder
+process.env.XRVP_LOG = path.join(dir, 'launcher.log'); // the app's log goes here, not the app folder
 const { summarize, diagnose, makeWatcher, findServerLog, headsetState, staleChrome } = require('../app/steamvr-log');
 
 const T = 'Fri Dec 04 2026 22:42:';
@@ -52,7 +52,7 @@ test('diagnose: Chrome losing the view right after starting is found', () => {
 
 test('diagnose: a healthy start, or one that only shows the menu, is not a problem', () => {
   assert.equal(diagnose(['connect', 'scene', 'vrcmd', 'menu'].map(k => summarize(LINES[k]))), '');
-  assert.equal(diagnose(['connect', 'scene', 'gone'].map(k => summarize(LINES[k]))), '');   // ended normally
+  assert.equal(diagnose(['connect', 'scene', 'gone'].map(k => summarize(LINES[k]))), ''); // ended normally
   assert.equal(diagnose([]), '');
 });
 
@@ -67,7 +67,7 @@ test('diagnose: a drop followed by a real restart of VR is not a problem', () =>
 
 test('the watcher reads only what SteamVR added after mark(), and writes it to the app log', () => {
   const file = path.join(dir, 'vrserver.txt');
-  fs.writeFileSync(file, LINES.dropped + '\n');           // from an earlier start: must not count
+  fs.writeFileSync(file, LINES.dropped + '\n'); // from an earlier start: must not count
   const w = makeWatcher(file);
   assert.deepEqual(w.read(), { lines: [], problem: '' }); // nothing before mark()
   w.mark();
@@ -85,7 +85,7 @@ test('the watcher: SteamVR restarted (its log started over) is read from the top
   fs.writeFileSync(file, 'x'.repeat(5000) + '\n');
   const w = makeWatcher(file);
   w.mark();
-  fs.writeFileSync(file, LINES.connect + '\n' + LINES.scene + '\n');   // shorter: a new log
+  fs.writeFileSync(file, LINES.connect + '\n' + LINES.scene + '\n'); // shorter: a new log
   assert.equal(w.read().lines.length, 2);
 });
 
@@ -100,7 +100,8 @@ test('the watcher: no SteamVR log found says so in the app log, and never throws
 });
 
 test("SteamVR's log is found next to Steam, from where vrcmd.exe is", () => {
-  const steam = path.join(dir, 'Steam'), bin = path.join(steam, 'steamapps', 'common', 'SteamVR', 'bin', 'win64');
+  const steam = path.join(dir, 'Steam'),
+    bin = path.join(steam, 'steamapps', 'common', 'SteamVR', 'bin', 'win64');
   fs.mkdirSync(bin, { recursive: true });
   fs.mkdirSync(path.join(steam, 'logs'));
   fs.writeFileSync(path.join(steam, 'logs', 'vrserver.txt'), '');
@@ -112,19 +113,31 @@ test('the player closes the SteamVR menu once, before VR starts, never again on 
   // "covered" made it switch over and over: both made the start flicker.
   const src = fs.readFileSync(path.join(__dirname, '..', 'page', 'vr-session.js'), 'utf8');
   assert.equal(src.match(/askApp\('hidedash'\)/g).length, 1);
-  assert.ok(src.indexOf("await askApp('hidedash')") < src.indexOf("requestSession('immersive-ar')"), 'closed before VR is asked for');
+  assert.ok(
+    src.indexOf("await askApp('hidedash')") < src.indexOf("requestSession('immersive-ar')"),
+    'closed before VR is asked for',
+  );
   assert.doesNotMatch(src, /The SteamVR menu is open/);
 });
 
 test("headsetState: the last headset line in SteamVR's log says whether the Steam Frame is connected", () => {
   // Real lines from vrserver.txt (headset test, 2026-12-12: the headset was off).
-  const off = 'Sat Dec 12 2026 19:30:09.067 [Info] - Refusing connect from 18100: chrome because VRInitError_Driver_WirelessHmdNotConnected';
-  const none = 'Sat Dec 12 2026 19:29:52.864 [Info] - No connected devices found. Returning best error VRInitError_Driver_WirelessHmdNotConnected';
+  const off =
+    'Sat Dec 12 2026 19:30:09.067 [Info] - Refusing connect from 18100: chrome because VRInitError_Driver_WirelessHmdNotConnected';
+  const none =
+    'Sat Dec 12 2026 19:29:52.864 [Info] - No connected devices found. Returning best error VRInitError_Driver_WirelessHmdNotConnected';
   const on = 'Fri Dec 11 2026 21:18:55.861 [Info] - vrlink: Connection active at 39.141431';
   const asleep = 'Fri Dec 11 2026 22:04:45.076 [Info] - vrlink: Connection inactive at 2788.356484';
   const file = path.join(dir, 'headset.txt');
-  for (const [lines, want] of [[[none], 'off'], [[none, on], 'on'], [[on, asleep], 'off'], [[on, asleep, on], 'on'],
-    [[on, off], 'off'], [[LINES.noise], ''], [[], '']]) {
+  for (const [lines, want] of [
+    [[none], 'off'],
+    [[none, on], 'on'],
+    [[on, asleep], 'off'],
+    [[on, asleep, on], 'on'],
+    [[on, off], 'off'],
+    [[LINES.noise], ''],
+    [[], ''],
+  ]) {
     fs.writeFileSync(file, lines.concat(LINES.noise).join('\r\n') + '\r\n');
     assert.equal(headsetState(file), want, lines.join(' | '));
   }
@@ -133,11 +146,15 @@ test("headsetState: the last headset line in SteamVR's log says whether the Stea
 });
 
 test('staleChrome: your Chrome used VR in a SteamVR session that has ended since it started', () => {
-  const d = path.join(dir, 'stale'); fs.mkdirSync(d);
-  const now = path.join(d, 'vrserver.txt'), before = path.join(d, 'vrserver.previous.txt');
+  const d = path.join(dir, 'stale');
+  fs.mkdirSync(d);
+  const now = path.join(d, 'vrserver.txt'),
+    before = path.join(d, 'vrserver.previous.txt');
   // Real lines (headset test, 2026-12-12): your Chrome, and the Framecast Browser (names its profile folder).
-  const mine = t => `${t} [Info] - New Connect message from ${CHROME} (VRApplication_OpenXRInstance) (Args: --type=utility --utility-sub-type=device.mojom.XRDeviceService --lang=en-US) 18100 `;
-  const app = t => `${t} [Info] - New Connect message from ${CHROME} (VRApplication_OpenXRInstance) (Args: --type=utility --user-data-dir=C:\\Users\\Someone\\AppData\\Local\\Framecast-Beta\\profile) 27464 `;
+  const mine = t =>
+    `${t} [Info] - New Connect message from ${CHROME} (VRApplication_OpenXRInstance) (Args: --type=utility --utility-sub-type=device.mojom.XRDeviceService --lang=en-US) 18100 `;
+  const app = t =>
+    `${t} [Info] - New Connect message from ${CHROME} (VRApplication_OpenXRInstance) (Args: --type=utility --user-data-dir=C:\\Users\\Someone\\AppData\\Local\\Framecast-Beta\\profile) 27464 `;
   const at = s => new Date(s).getTime();
   fs.writeFileSync(before, [LINES.noise, mine('Fri Dec 11 2026 21:41:13.854')].join('\r\n'));
   fs.writeFileSync(now, mine('Sat Dec 12 2026 21:08:47.485'));
@@ -158,19 +175,30 @@ test('staleChrome: your Chrome used VR in a SteamVR session that has ended since
 
 test('makeLinkCheck: broken only once the headset has been connected for 15 s without a break', async () => {
   const { makeLinkCheck } = require('../app/steamvr-log');
-  let on = true, state = 'on', time = 1000;
+  let on = true,
+    state = 'on',
+    time = 1000;
   const broken = makeLinkCheck({ running: async () => on, state: () => state, now: () => time });
   assert.equal(await broken(), false);
-  time += 14000; assert.equal(await broken(), false);
-  state = 'off'; assert.equal(await broken(), false, 'headset off: starts over');
-  state = 'on'; time += 2000; assert.equal(await broken(), false);
-  time += 15000; assert.equal(await broken(), true);
-  on = false; assert.equal(await broken(), false, 'SteamVR off: not the link');
+  time += 14000;
+  assert.equal(await broken(), false);
+  state = 'off';
+  assert.equal(await broken(), false, 'headset off: starts over');
+  state = 'on';
+  time += 2000;
+  assert.equal(await broken(), false);
+  time += 15000;
+  assert.equal(await broken(), true);
+  on = false;
+  assert.equal(await broken(), false, 'SteamVR off: not the link');
 });
 
 test('the headset connected hours ago: still known, however much SteamVR wrote since', () => {
   const file = path.join(dir, 'long.txt');
-  fs.writeFileSync(file, 'Wed Dec 23 2026 21:32:38.873 [Info] - vrlink: Connection active at 2.721384\n' + (LINES.noise + '\n').repeat(8000));
+  fs.writeFileSync(
+    file,
+    'Wed Dec 23 2026 21:32:38.873 [Info] - vrlink: Connection active at 2.721384\n' + (LINES.noise + '\n').repeat(8000),
+  );
   assert.ok(fs.statSync(file).size > 512 * 1024);
   assert.equal(headsetState(file), 'on');
 });

@@ -19,8 +19,14 @@ test('the extension ID comes from the key in its manifest', () => {
 test('Chrome Web Store: the Beta app answers the Beta store extension, and only the Beta does', () => {
   const { execFileSync } = require('child_process');
   const store = 'jfamkeoogddiliiiopfoeceiojgjdcfl';
-  const ids = channel => JSON.parse(execFileSync(process.execPath, ['-p', "JSON.stringify(require('./app/setup').allowedIds())"],
-    { cwd: require('path').join(__dirname, '..'), env: { ...process.env, XRVP_CHANNEL: channel }, encoding: 'utf8' }));
+  const ids = channel =>
+    JSON.parse(
+      execFileSync(process.execPath, ['-p', "JSON.stringify(require('./app/setup').allowedIds())"], {
+        cwd: require('path').join(__dirname, '..'),
+        env: { ...process.env, XRVP_CHANNEL: channel },
+        encoding: 'utf8',
+      }),
+    );
   assert.match(store, /^[a-p]{32}$/);
   assert.ok(ids('beta').includes(store));
   assert.ok(!ids('production').includes(store));
@@ -32,8 +38,9 @@ test('Chrome Web Store: the short description fits, and says what the extension 
   assert.match(description, /^Adds a VR player to the video page/);
 });
 
-test('the app needs nothing extra installed: no Python, SteamVR\'s own vrcmd instead', () => {
-  const fs = require('fs'), path = require('path');
+test("the app needs nothing extra installed: no Python, SteamVR's own vrcmd instead", () => {
+  const fs = require('fs'),
+    path = require('path');
   const dir = path.join(__dirname, '..', 'app');
   for (const f of fs.readdirSync(dir).filter(f => /\.(js|ps1)$/.test(f)))
     assert.doesNotMatch(fs.readFileSync(path.join(dir, f), 'utf8'), /execFile\(\s*'python'|\bpython(\.exe)?['"]/i, f);

@@ -10,13 +10,22 @@ const script = path.join(__dirname, '..', 'scripts', 'test-ci.js');
 function runOn(files) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'fc-ci-'));
   try {
-    for (const [name, body] of Object.entries(files)) fs.writeFileSync(path.join(dir, name + '.test.js'), "const test = require('node:test'), fs = require('fs');\n" + body);
-    const r = spawnSync(process.execPath, [script, ...Object.keys(files).map(n => path.join(dir, n + '.test.js'))], { encoding: 'utf8' });
+    for (const [name, body] of Object.entries(files))
+      fs.writeFileSync(
+        path.join(dir, name + '.test.js'),
+        "const test = require('node:test'), fs = require('fs');\n" + body,
+      );
+    const r = spawnSync(process.execPath, [script, ...Object.keys(files).map(n => path.join(dir, n + '.test.js'))], {
+      encoding: 'utf8',
+    });
     return { code: r.status, out: r.stdout };
-  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
 }
 const GOOD = "test('good', () => {});";
-const ONCE = "test('stalls', async t => { await t.test('inner', () => { const f = __filename + '.ran'; if (!fs.existsSync(f)) { fs.writeFileSync(f, ''); throw new Error('slow'); } }); });";
+const ONCE =
+  "test('stalls', async t => { await t.test('inner', () => { const f = __filename + '.ran'; if (!fs.existsSync(f)) { fs.writeFileSync(f, ''); throw new Error('slow'); } }); });";
 const BAD = "test('broken', () => { throw new Error('a real fault'); });";
 
 test('a file that fails once and then passes: the run passes, with a warning and no "not ok"', () => {

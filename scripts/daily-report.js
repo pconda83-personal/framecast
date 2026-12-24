@@ -6,27 +6,43 @@ const fs = require('fs');
 // Alert when likes reach this many a day (80% of the 300 a day at which to think about Cloudflare's
 // $5 plan), or when a day used this share of D1's free daily writes.
 const LIKES_ALERT = 240;
-const WRITES_ALERT = 80;   // percent
+const WRITES_ALERT = 80; // percent
 
 const row = (k, v) => `| ${k} | ${v} |`;
-const list = obj => Object.entries(obj || {}).sort((a, b) => b[1] - a[1]).map(([k, n]) => `${k} ${n}`).join(' · ') || 'none';
+const list = obj =>
+  Object.entries(obj || {})
+    .sort((a, b) => b[1] - a[1])
+    .map(([k, n]) => `${k} ${n}`)
+    .join(' · ') || 'none';
 
 // Problems (app/usage.js), most common first: how often each showed, how often VR then started, and
 // the fixes pressed. As "drm 5: solved 1 (20%) · bigscreen 3".
 function problemList(p) {
-  const kinds = Object.keys(p || {}).filter(k => !k.includes('.')).sort((a, b) => p[b] - p[a]);
-  return kinds.map(k => {
-    const solved = p[k + '.solved'] || 0;
-    const fixes = Object.entries(p).filter(([f]) => f.startsWith(k + '.') && f !== k + '.solved').map(([f, n]) => `${f.slice(k.length + 1)} ${n}`);
-    return `${k} ${p[k]}: solved ${solved} (${Math.round(solved / p[k] * 100)}%)` + (fixes.length ? ' · ' + fixes.join(' · ') : '');
-  }).join('<br>') || 'none';
+  const kinds = Object.keys(p || {})
+    .filter(k => !k.includes('.'))
+    .sort((a, b) => p[b] - p[a]);
+  return (
+    kinds
+      .map(k => {
+        const solved = p[k + '.solved'] || 0;
+        const fixes = Object.entries(p)
+          .filter(([f]) => f.startsWith(k + '.') && f !== k + '.solved')
+          .map(([f, n]) => `${f.slice(k.length + 1)} ${n}`);
+        return (
+          `${k} ${p[k]}: solved ${solved} (${Math.round((solved / p[k]) * 100)}%)` +
+          (fixes.length ? ' · ' + fixes.join(' · ') : '')
+        );
+      })
+      .join('<br>') || 'none'
+  );
 }
 
 function report(s) {
   const lines = [
     `## ${s.day}`,
     '',
-    '| | |', '|---|---|',
+    '| | |',
+    '|---|---|',
     row('Likes', `${s.likes} (un-likes ${s.unlikes})`),
     row('Total likes', `${s.totalLikes} on ${s.videosLiked} videos`),
     row('Active installs', `${s.activeInstalls} (new ${s.newInstalls})`),
@@ -35,20 +51,39 @@ function report(s) {
     row('Problems', problemList(s.problems)),
     row('Versions', list(s.versions)),
     row('Normal / Beta', list(s.channels)),
-    row('Free plan used', `${s.freePlan.percent}% of D1's daily writes (about ${s.freePlan.rowsWritten} of ${s.freePlan.limit})`),
+    row(
+      'Free plan used',
+      `${s.freePlan.percent}% of D1's daily writes (about ${s.freePlan.rowsWritten} of ${s.freePlan.limit})`,
+    ),
   ];
-  if (s.top && s.top.length) lines.push('', '**Most liked**', '', ...s.top.map((v, i) => `${i + 1}. [${v.title.replace(/[[\]]/g, '')}](${v.url}): ${v.count}`));
-  if (s.week && s.week.length > 1) lines.push('', '**Last 7 days** (likes / active installs): ' + s.week.map(w => `${w.day.slice(5)} ${w.likes}/${w.installs}`).join(' · '));
+  if (s.top && s.top.length)
+    lines.push(
+      '',
+      '**Most liked**',
+      '',
+      ...s.top.map((v, i) => `${i + 1}. [${v.title.replace(/[[\]]/g, '')}](${v.url}): ${v.count}`),
+    );
+  if (s.week && s.week.length > 1)
+    lines.push(
+      '',
+      '**Last 7 days** (likes / active installs): ' +
+        s.week.map(w => `${w.day.slice(5)} ${w.likes}/${w.installs}`).join(' · '),
+    );
   return lines.join('\n');
 }
 
 function alert(s) {
   const why = [];
   if (s.likes >= LIKES_ALERT) why.push(`**${s.likes} likes** on ${s.day}: close to 300 a day.`);
-  if (s.freePlan.percent >= WRITES_ALERT) why.push(`The counter used **${s.freePlan.percent}%** of D1's free daily writes on ${s.day}.`);
+  if (s.freePlan.percent >= WRITES_ALERT)
+    why.push(`The counter used **${s.freePlan.percent}%** of D1's free daily writes on ${s.day}.`);
   if (!why.length) return null;
-  return [...why, '', 'Time to look at Cloudflare\'s Workers Paid plan ($5 a month): Cloudflare dashboard → Workers & Pages → Plans. ' +
-    'Until then nothing is lost: when the free limit is reached, the app keeps likes and sends them the next day.'].join('\n');
+  return [
+    ...why,
+    '',
+    "Time to look at Cloudflare's Workers Paid plan ($5 a month): Cloudflare dashboard → Workers & Pages → Plans. " +
+      'Until then nothing is lost: when the free limit is reached, the app keeps likes and sends them the next day.',
+  ].join('\n');
 }
 
 if (require.main === module) {

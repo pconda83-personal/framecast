@@ -3,19 +3,20 @@
 // the address, App home, and how far the page has got: Loading page → Finding video → Ready.
 // One part of the page script: page/index.js joins the parts, in order, into one function.
 
-  // How long the bar stays after the video is ready, before it slides away (it comes back when the
-  // mouse touches the top of the window), so it never covers the site's own menu for long.
-  const BAR_STAYS_MS = 2500;
-  const BAR_HEIGHT = 44;
+// How long the bar stays after the video is ready, before it slides away (it comes back when the
+// mouse touches the top of the window), so it never covers the site's own menu for long.
+const BAR_STAYS_MS = 2500;
+const BAR_HEIGHT = 44;
 
-  // Adds the bar and answers an object the panel uses to say how the page is doing.
-  function buildBar() {
-    const host = document.createElement('div');
-    host.style.cssText = `all:initial;position:fixed;top:0;left:0;right:0;height:${BAR_HEIGHT + 3}px;z-index:2147483647;transition:transform .25s`;
-    host.setAttribute('data-xrvp-bar', '');
-    const root = host.attachShadow({ mode: 'open' });
-    const icon = d => `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg>`;
-    root.innerHTML = html(`<style>
+// Adds the bar and answers an object the panel uses to say how the page is doing.
+function buildBar() {
+  const host = document.createElement('div');
+  host.style.cssText = `all:initial;position:fixed;top:0;left:0;right:0;height:${BAR_HEIGHT + 3}px;z-index:2147483647;transition:transform .25s`;
+  host.setAttribute('data-xrvp-bar', '');
+  const root = host.attachShadow({ mode: 'open' });
+  const icon = d =>
+    `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg>`;
+  root.innerHTML = html(`<style>
         .bar { height: ${BAR_HEIGHT}px; display: flex; align-items: center; gap: 6px; padding: 0 10px; box-sizing: border-box;
                background: #17191F; color: #F5F6F8; font: 13px/1 "Framecast Inter", "Segoe UI", system-ui, sans-serif; }
         button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; margin: 0; }
@@ -67,52 +68,99 @@
         <div class="dim">If a site wants you to sign in, open the video in your Computer Browser and press the Framecast button there.</div>
         <button class="gotit">Got it</button>
       </div>`);
-    const $ = s => root.querySelector(s);
-    const input = $('input'), chipEl = $('.chip'), prog = $('.prog');
-    input.value = location.href;
-    $('.back').addEventListener('click', () => history.length > 1 ? history.back() : window.__xrvpApp && window.__xrvpApp('home'));
-    $('.fwd').addEventListener('click', () => history.forward());
-    $('.reload').addEventListener('click', () => { vlog('bar: reload'); location.reload(); });
-    $('.home').addEventListener('click', () => window.__xrvpApp && window.__xrvpApp('home'));
-    // A typed address opens here; only web addresses (a word without a dot is not one).
-    input.addEventListener('keydown', e => {
-      if (e.key !== 'Enter') return;
-      const t = input.value.trim(), url = /^https?:\/\//i.test(t) ? t : /^[^\s/]+\.[^\s]+$/.test(t) ? 'https://' + t : '';
-      if (url) location.href = url; else input.select();
-    });
-    input.addEventListener('focus', () => input.select());
-    // The tip: shown by itself once (until Got it, kept in the app's settings), and from the mark.
-    const tip = $('.tip');
-    $('.mark').addEventListener('click', () => { tip.classList.toggle('on'); place(); });
-    $('.gotit').addEventListener('click', () => { tip.classList.remove('on'); place(); if (window.__xrvpApp) window.__xrvpApp('setsetting', { name: 'browsertip', value: true }).catch(() => {}); });
-    if (window.__xrvpApp) window.__xrvpApp('settings').then(s => { if (s && s.browsertip === false) tip.classList.add('on'); }).catch(() => {});
+  const $ = s => root.querySelector(s);
+  const input = $('input'),
+    chipEl = $('.chip'),
+    prog = $('.prog');
+  input.value = location.href;
+  $('.back').addEventListener('click', () =>
+    history.length > 1 ? history.back() : window.__xrvpApp && window.__xrvpApp('home'),
+  );
+  $('.fwd').addEventListener('click', () => history.forward());
+  $('.reload').addEventListener('click', () => {
+    vlog('bar: reload');
+    location.reload();
+  });
+  $('.home').addEventListener('click', () => window.__xrvpApp && window.__xrvpApp('home'));
+  // A typed address opens here; only web addresses (a word without a dot is not one).
+  input.addEventListener('keydown', e => {
+    if (e.key !== 'Enter') return;
+    const t = input.value.trim(),
+      url = /^https?:\/\//i.test(t) ? t : /^[^\s/]+\.[^\s]+$/.test(t) ? 'https://' + t : '';
+    if (url) location.href = url;
+    else input.select();
+  });
+  input.addEventListener('focus', () => input.select());
+  // The tip: shown by itself once (until Got it, kept in the app's settings), and from the mark.
+  const tip = $('.tip');
+  $('.mark').addEventListener('click', () => {
+    tip.classList.toggle('on');
+    place();
+  });
+  $('.gotit').addEventListener('click', () => {
+    tip.classList.remove('on');
+    place();
+    if (window.__xrvpApp) window.__xrvpApp('setsetting', { name: 'browsertip', value: true }).catch(() => {});
+  });
+  if (window.__xrvpApp)
+    window
+      .__xrvpApp('settings')
+      .then(s => {
+        if (s && s.browsertip === false) tip.classList.add('on');
+      })
+      .catch(() => {});
 
-    // Slides away once the page is fine; comes back while the mouse is at the top of the window.
-    let pinned = true, hover = false, hideTimer = null;
-    const place = () => { host.style.transform = pinned || hover || tip.classList.contains('on') || input === root.activeElement ? '' : `translateY(-${BAR_HEIGHT + 3}px)`; };
-    // Mouse at the very top shows it; it stays while the mouse is over it.
-    document.addEventListener('mousemove', e => { hover = e.clientY < (hover ? BAR_HEIGHT + 3 : 12); place(); }, { passive: true });
-    input.addEventListener('blur', place);
-    // on: keep the bar shown (loading, a problem); off: let it slide away after a moment.
-    const stay = on => { clearTimeout(hideTimer); pinned = true; place(); if (!on) hideTimer = setTimeout(() => { pinned = false; place(); }, BAR_STAYS_MS); };
+  // Slides away once the page is fine; comes back while the mouse is at the top of the window.
+  let pinned = true,
+    hover = false,
+    hideTimer = null;
+  const place = () => {
+    host.style.transform =
+      pinned || hover || tip.classList.contains('on') || input === root.activeElement
+        ? ''
+        : `translateY(-${BAR_HEIGHT + 3}px)`;
+  };
+  // Mouse at the very top shows it; it stays while the mouse is over it.
+  document.addEventListener(
+    'mousemove',
+    e => {
+      hover = e.clientY < (hover ? BAR_HEIGHT + 3 : 12);
+      place();
+    },
+    { passive: true },
+  );
+  input.addEventListener('blur', place);
+  // on: keep the bar shown (loading, a problem); off: let it slide away after a moment.
+  const stay = on => {
+    clearTimeout(hideTimer);
+    pinned = true;
+    place();
+    if (!on)
+      hideTimer = setTimeout(() => {
+        pinned = false;
+        place();
+      }, BAR_STAYS_MS);
+  };
 
-    const add = () => (document.body || document.documentElement).appendChild(host);
-    document.body ? add() : document.addEventListener('DOMContentLoaded', add);
+  const add = () => (document.body || document.documentElement).appendChild(host);
+  document.body ? add() : document.addEventListener('DOMContentLoaded', add);
 
-    let shown = '';
-    return {
-      // step: 0 loading page, 1 finding video, 2 a problem, 3 ready. kind: 'busy', 'warn' or 'ok'.
-      status(step, text, kind) {
-        if (shown === step + text) return;
-        shown = step + text;
-        if (input !== root.activeElement) input.value = location.href;
-        $('.fwd').disabled = false;   // the browser doesn't say whether there is a page ahead
-        chipEl.className = 'chip' + (kind === 'warn' || kind === 'ok' ? ' ' + kind : '');
-        chipEl.innerHTML = html((kind === 'busy' ? '<span class="spin"></span>' : '') + text);
-        root.querySelectorAll('.prog i').forEach((i, k) => { i.className = k < step ? 'on' : k === step ? 'now' : ''; });
-        prog.classList.toggle('bad', kind === 'warn');
-        prog.style.opacity = step === 3 ? 0 : 1;
-        stay(step !== 3);
-      },
-    };
-  }
+  let shown = '';
+  return {
+    // step: 0 loading page, 1 finding video, 2 a problem, 3 ready. kind: 'busy', 'warn' or 'ok'.
+    status(step, text, kind) {
+      if (shown === step + text) return;
+      shown = step + text;
+      if (input !== root.activeElement) input.value = location.href;
+      $('.fwd').disabled = false; // the browser doesn't say whether there is a page ahead
+      chipEl.className = 'chip' + (kind === 'warn' || kind === 'ok' ? ' ' + kind : '');
+      chipEl.innerHTML = html((kind === 'busy' ? '<span class="spin"></span>' : '') + text);
+      root.querySelectorAll('.prog i').forEach((i, k) => {
+        i.className = k < step ? 'on' : k === step ? 'now' : '';
+      });
+      prog.classList.toggle('bad', kind === 'warn');
+      prog.style.opacity = step === 3 ? 0 : 1;
+      stay(step !== 3);
+    },
+  };
+}

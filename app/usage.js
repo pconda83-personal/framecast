@@ -12,25 +12,65 @@ const { log } = require('./log');
 const URL_ = 'https://framecast-likes.pconda83.workers.dev/usage';
 const FILE = path.join(DATA, 'usage.json');
 const VERSION = require('../package.json').version;
-const load = () => { try { return JSON.parse(fs.readFileSync(FILE, 'utf8')); } catch { return { casts: 0, formats: {}, problems: {} }; } };
-const save = u => { try { fs.mkdirSync(DATA, { recursive: true }); fs.writeFileSync(FILE, JSON.stringify(u)); } catch {} };
-const day = () => new Date().toISOString().slice(0, 10);   // UTC, like the counter
+const load = () => {
+  try {
+    return JSON.parse(fs.readFileSync(FILE, 'utf8'));
+  } catch {
+    return { casts: 0, formats: {}, problems: {} };
+  }
+};
+const save = u => {
+  try {
+    fs.mkdirSync(DATA, { recursive: true });
+    fs.writeFileSync(FILE, JSON.stringify(u));
+  } catch {}
+};
+const day = () => new Date().toISOString().slice(0, 10); // UTC, like the counter
 
 // The problems counted, by kind: the panel's cards (page/steps.js), then Cast in VR's errors. Only these names.
-const PROBLEMS = ['broken', 'novideo', 'signin', 'age', 'robot', 'drm',
-  'blocked', 'lostlink', 'lostlinkapp', 'steamvroff', 'steamvrmissing', 'noheadset', 'stalelink', 'sitevr', 'other'];
+const PROBLEMS = [
+  'broken',
+  'novideo',
+  'signin',
+  'age',
+  'robot',
+  'drm',
+  'blocked',
+  'lostlink',
+  'lostlinkapp',
+  'steamvroff',
+  'steamvrmissing',
+  'noheadset',
+  'stalelink',
+  'sitevr',
+  'other',
+];
 // The fixes pressed (page/steps.js), and what the app did by itself (framecast: reopened in the Framecast
 // Browser; restart: restarted a browser). solved: VR started within 10 minutes of the problem.
-const FIXES = ['reload', 'chrome', 'mine', 'plain', 'pick', 'here', 'back', 'report', 'bigscreen', 'framecast', 'restart'];
+const FIXES = [
+  'reload',
+  'chrome',
+  'mine',
+  'plain',
+  'pick',
+  'here',
+  'back',
+  'report',
+  'bigscreen',
+  'framecast',
+  'restart',
+];
 const SOLVED_MS = 10 * 60000;
-const add = (u, k) => { u.problems = { ...u.problems, [k]: ((u.problems || {})[k] || 0) + 1 }; };
+const add = (u, k) => {
+  u.problems = { ...u.problems, [k]: ((u.problems || {})[k] || 0) + 1 };
+};
 
 // A problem showed (kind), or a fix for it was pressed (kind and fix). As 'drm', 'drm.bigscreen'.
 function problem(kind, fix, now = Date.now()) {
   if (!library.settings().usage || !PROBLEMS.includes(kind) || (fix && !FIXES.includes(fix))) return;
   const u = load();
   add(u, fix ? kind + '.' + fix : kind);
-  if (!fix) u.lastProblem = { kind, at: now };   // kept on this PC only, to count it solved
+  if (!fix) u.lastProblem = { kind, at: now }; // kept on this PC only, to count it solved
   save(u);
 }
 
@@ -52,8 +92,19 @@ async function sendDaily({ now = day(), post = fetch } = {}) {
   const u = load();
   if (u.sent === now) return 'already sent';
   try {
-    const r = await post(URL_, { method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: AbortSignal.timeout(5000),
-      body: JSON.stringify({ install: library.installId(), version: VERSION, channel: CHANNEL.id, casts: u.casts || 0, formats: u.formats || {}, problems: u.problems || {} }) });
+    const r = await post(URL_, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      signal: AbortSignal.timeout(5000),
+      body: JSON.stringify({
+        install: library.installId(),
+        version: VERSION,
+        channel: CHANNEL.id,
+        casts: u.casts || 0,
+        formats: u.formats || {},
+        problems: u.problems || {},
+      }),
+    });
     if (!r.ok && r.status !== 400) throw new Error('counter answered ' + r.status);
     save({ casts: 0, formats: {}, problems: {}, sent: now, lastProblem: u.lastProblem });
     log('usage counts sent (' + (u.casts || 0) + ' videos in VR)');

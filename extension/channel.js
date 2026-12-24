@@ -3,4 +3,10 @@
 // oldHost: the helper's name before the rename, so this extension can still start an app that hasn't
 // been updated yet (docs/history/RENAME.md).
 // eslint-disable-next-line no-unused-vars
-const CHANNEL = { name: 'Framecast', port: 47810, host: 'com.framecast.launcher', oldHost: 'com.xrvideoplayer.launcher', scheme: 'framecast' };
+const CHANNEL = {
+  name: 'Framecast',
+  port: 47810,
+  host: 'com.framecast.launcher',
+  oldHost: 'com.xrvideoplayer.launcher',
+  scheme: 'framecast',
+};

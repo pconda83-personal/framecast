@@ -15,6 +15,6 @@ test('every file the homepage uses exists', () => {
       if (!fs.existsSync(path.join(site, file))) missing.push(page + ' → ' + file);
     }
   }
-  assert.ok(found > 5, 'the page\'s files were found');
+  assert.ok(found > 5, "the page's files were found");
   assert.deepEqual(missing, []);
 });

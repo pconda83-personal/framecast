@@ -10,35 +10,59 @@ process.env.XRVP_LOG = path.join(tmp, 'test.log');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const childProcess = require('child_process');
-const opened = [], realSpawn = childProcess.spawn;
-childProcess.spawn = (exe, args) => { opened.push([exe, args]); return { unref() {} }; };   // your Chrome is not started
+const opened = [],
+  realSpawn = childProcess.spawn;
+childProcess.spawn = (exe, args) => {
+  opened.push([exe, args]);
+  return { unref() {} };
+}; // your Chrome is not started
 const { makeAppAction } = require('../app/actions');
 childProcess.spawn = realSpawn;
 const errors = require('../app/errors');
 const { findBrowser } = require('../app/paths');
 
 const exe = findBrowser();
-let puppeteer = null, browser;
-try { puppeteer = require('puppeteer-core'); } catch {}
+let puppeteer = null,
+  browser;
+try {
+  puppeteer = require('puppeteer-core');
+} catch {}
 const skip = !exe || !puppeteer ? 'needs Chrome (or Edge) and npm install' : false;
 if (skip && process.env.CI) throw new Error('Report page tests: ' + skip);
-test.before(async () => { if (!skip) browser = await puppeteer.launch({ executablePath: exe, headless: true, args: ['--no-first-run'] }); });
-test.after(async () => { if (browser) await browser.close().catch(e => { if (e.code !== 'EPERM') throw e; }); fs.rmSync(tmp, { recursive: true, force: true }); });
+test.before(async () => {
+  if (!skip) browser = await puppeteer.launch({ executablePath: exe, headless: true, args: ['--no-first-run'] });
+});
+test.after(async () => {
+  if (browser)
+    await browser.close().catch(e => {
+      if (e.code !== 'EPERM') throw e;
+    });
+  fs.rmSync(tmp, { recursive: true, force: true });
+});
 
-const act = makeAppAction({ browser: { pages: async () => [] }, exe: 'your-chrome', goHome: async () => {}, openPage: async () => {} });
+const act = makeAppAction({
+  browser: { pages: async () => [] },
+  exe: 'your-chrome',
+  goHome: async () => {},
+  openPage: async () => {},
+});
 const MAIL = 'support@framecastvr.com';
 
 async function openReport(url) {
   const page = await browser.newPage();
   await page.goto(url);
-  await page.evaluate(() => addEventListener('click', e => e.preventDefault()));   // read the link, open nothing
+  await page.evaluate(() => addEventListener('click', e => e.preventDefault())); // read the link, open nothing
   return page;
 }
-const link = async (page, id) => { await page.click('#' + id); return page.$eval('#' + id, a => a.href); };
+const link = async (page, id) => {
+  await page.click('#' + id);
+  return page.$eval('#' + id, a => a.href);
+};
 const text = page => page.$eval('#message', t => t.value);
 
 test('EMAIL: Report a problem opens a filled-in email to support, never GitHub', { skip }, async () => {
-  const e = new Error('it broke'); e.stack = 'Error: it broke\n    at f (C:\\x\\app\\browser.js:1:1)';
+  const e = new Error('it broke');
+  e.stack = 'Error: it broke\n    at f (C:\\x\\app\\browser.js:1:1)';
   const saved = errors.record('page', e);
   assert.equal(await act('report'), 'ok');
   const [chrome, [url]] = opened.pop();
@@ -48,7 +72,10 @@ test('EMAIL: Report a problem opens a filled-in email to support, never GitHub',
   const page = await openReport(url);
   assert.match(await text(page), new RegExp('^What happened:[^]*Headset:[^]*Fingerprint: ' + saved.fp));
   assert.ok(!page.url().includes('#'), 'the message does not stay in the address bar');
-  await page.evaluate(() => { const m = document.getElementById('message'); m.value = 'My words & "more" + 100%\n' + m.value; });
+  await page.evaluate(() => {
+    const m = document.getElementById('message');
+    m.value = 'My words & "more" + 100%\n' + m.value;
+  });
   const gmail = new URL(await link(page, 'gmail'));
   assert.equal(gmail.origin, 'https://mail.google.com');
   assert.equal(gmail.searchParams.get('to'), MAIL);
@@ -61,11 +88,18 @@ test('EMAIL: Report a problem opens a filled-in email to support, never GitHub',
 });
 
 test('EMAIL: a long report is cut to a length that opens, your own words stay, and it says so', { skip }, async () => {
-  const e = new Error('boom'); e.stack = 'Error: boom\n' + '    at f (C:\\x\\app\\browser.js:1:1)\n'.repeat(300);
+  const e = new Error('boom');
+  e.stack = 'Error: boom\n' + '    at f (C:\\x\\app\\browser.js:1:1)\n'.repeat(300);
   errors.record('launcher', e);
   const page = await openReport(errors.supportUrl(errors.groups()[0]));
-  await page.evaluate(() => { const m = document.getElementById('message'); m.value = 'My words 🎬 é\n' + 'and more 🎬 '.repeat(300) + m.value; });
-  for (const [id, max] of [['gmail', 7000], ['mailapp', 1900]]) {
+  await page.evaluate(() => {
+    const m = document.getElementById('message');
+    m.value = 'My words 🎬 é\n' + 'and more 🎬 '.repeat(300) + m.value;
+  });
+  for (const [id, max] of [
+    ['gmail', 7000],
+    ['mailapp', 1900],
+  ]) {
     const href = await link(page, id);
     assert.ok(href.length <= max, id + ' ' + href.length);
     const body = new URL(href).searchParams.get('body');
@@ -89,7 +123,18 @@ test('EMAIL: with no error, and for a question, the email still says which versi
 test('EMAIL: Copy message copies it, or selects it when Chrome refuses', { skip }, async () => {
   const page = await openReport(errors.supportUrl(null));
   const said = async write => {
-    await page.evaluate(w => { window.copied = null; Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async t => { if (!w) throw new Error('no'); window.copied = t; } } }); }, write);
+    await page.evaluate(w => {
+      window.copied = null;
+      Object.defineProperty(navigator, 'clipboard', {
+        configurable: true,
+        value: {
+          writeText: async t => {
+            if (!w) throw new Error('no');
+            window.copied = t;
+          },
+        },
+      });
+    }, write);
     await page.click('#copy');
     await new Promise(r => setTimeout(r, 100));
     return page.$eval('#said', p => p.textContent);
@@ -97,11 +142,29 @@ test('EMAIL: Copy message copies it, or selects it when Chrome refuses', { skip 
   assert.match(await said(true), /^Copied/);
   assert.equal(await page.evaluate(() => window.copied), await text(page));
   assert.match(await said(false), /^Press Ctrl\+C/);
-  assert.ok(await page.evaluate(() => { const m = document.getElementById('message'); return m.selectionEnd - m.selectionStart === m.value.length; }));
+  assert.ok(
+    await page.evaluate(() => {
+      const m = document.getElementById('message');
+      return m.selectionEnd - m.selectionStart === m.value.length;
+    }),
+  );
   await page.close();
 });
 
 test('EMAIL: the app, the panel and the help never send people to GitHub to report', () => {
-  for (const f of ['app/start.html', 'extension/report.html', 'extension/report.js', 'extension/background.js', 'app/errors.js', 'app/actions.js', 'page/steps.js', 'docs/TROUBLESHOOTING.md'])
-    assert.doesNotMatch(fs.readFileSync(path.join(__dirname, '..', f), 'utf8'), /GitHub (issue|account)|issues\/new|discussions\/new/, f);
+  for (const f of [
+    'app/start.html',
+    'extension/report.html',
+    'extension/report.js',
+    'extension/background.js',
+    'app/errors.js',
+    'app/actions.js',
+    'page/steps.js',
+    'docs/TROUBLESHOOTING.md',
+  ])
+    assert.doesNotMatch(
+      fs.readFileSync(path.join(__dirname, '..', f), 'utf8'),
+      /GitHub (issue|account)|issues\/new|discussions\/new/,
+      f,
+    );
 });

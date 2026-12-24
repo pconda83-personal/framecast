@@ -21,24 +21,36 @@ const headsetLink = file => (linkIn(file, 256 * 1024) || linkIn(file, 32 * 1024 
 function linkIn(file, most) {
   let text = '';
   try {
-    const size = fs.statSync(file).size, length = Math.min(size, most);
-    const fd = fs.openSync(file, 'r'), buf = Buffer.alloc(length);
+    const size = fs.statSync(file).size,
+      length = Math.min(size, most);
+    const fd = fs.openSync(file, 'r'),
+      buf = Buffer.alloc(length);
     fs.readSync(fd, buf, 0, length, size - length);
     fs.closeSync(fd);
     text = buf.toString('utf8');
-  } catch { return ''; }
+  } catch {
+    return '';
+  }
   const last = [...text.matchAll(/^\[[^\]]+\] (Connect|Disconnect) event: frame_/gm)].at(-1);
   return last ? last[1] : '';
 }
 
 // One look, called every few seconds. The parts are options so tests can use a pretend PC.
 function makeGetReady({ link, running, state, start, reconnect }) {
-  let wasLinked = false, reconnected = false;
+  let wasLinked = false,
+    reconnected = false;
   return async () => {
-    const linked = link(), up = await running();
-    if (linked && !wasLinked && !up) { log('the headset connected: starting SteamVR'); await start(); }
+    const linked = link(),
+      up = await running();
+    if (linked && !wasLinked && !up) {
+      log('the headset connected: starting SteamVR');
+      await start();
+    }
     wasLinked = linked;
-    if (!up) { reconnected = false; return; }
+    if (!up) {
+      reconnected = false;
+      return;
+    }
     if (reconnected || state() !== 'on') return;
     reconnected = true;
     log('SteamVR sees the headset; your Chrome:', await reconnect());
@@ -52,14 +64,20 @@ function watch() {
   const steamFile = path.join(path.dirname(server), 'remote_connections.txt');
   const tick = makeGetReady({
     link: () => headsetLink(steamFile),
-    running: steamvr.steamVRRunning, state: () => steamvrLog.headsetState(server),
-    start: () => steamvr.startSteamVR(), reconnect: () => windows.reconnectOwnChromeVR({ onlyOlder: true }),
+    running: steamvr.steamVRRunning,
+    state: () => steamvrLog.headsetState(server),
+    start: () => steamvr.startSteamVR(),
+    reconnect: () => windows.reconnectOwnChromeVR({ onlyOlder: true }),
   });
   let busy = false;
   const timer = setInterval(async () => {
     if (busy) return;
     busy = true;
-    try { await tick(); } catch (e) { log('getting VR ready failed:', e.message); }
+    try {
+      await tick();
+    } catch (e) {
+      log('getting VR ready failed:', e.message);
+    }
     busy = false;
   }, EVERY_MS);
   timer.unref();

@@ -20,7 +20,12 @@ function steamVRRoot() {
 // x y z (position), nx ny nz (normal), u v (texture), 8 floats. OBJ indexes positions, normals
 // and texture points separately, so each distinct v/vt/vn corner becomes one vertex.
 function parseObj(text) {
-  const v = [], vt = [], vn = [], verts = [], idx = [], seen = new Map();
+  const v = [],
+    vt = [],
+    vn = [],
+    verts = [],
+    idx = [],
+    seen = new Map();
   for (const line of text.split('\n')) {
     const p = line.trim().split(/\s+/);
     if (p[0] === 'v') v.push(p.slice(1, 4).map(Number));
@@ -35,7 +40,7 @@ function parseObj(text) {
         }
         return seen.get(c);
       });
-      for (let i = 1; i + 1 < corners.length; i++) idx.push(corners[0], corners[i], corners[i + 1]);   // a fan, for faces with 4+ corners
+      for (let i = 1; i + 1 < corners.length; i++) idx.push(corners[0], corners[i], corners[i + 1]); // a fan, for faces with 4+ corners
     }
   }
   return { verts, idx };
@@ -50,11 +55,12 @@ function load(hand, root = steamVRRoot()) {
   const name = `frame_controller_${hand}`;
   const dir = path.join(root, 'drivers', 'frame_controller', 'resources', 'rendermodels', name);
   const { verts, idx } = parseObj(fs.readFileSync(path.join(dir, name + '.obj'), 'utf8'));
-  if (verts.length / 8 > 65536) throw new Error('model too big');   // vertices; the page draws with 16-bit indexes (0-65535)
+  if (verts.length / 8 > 65536) throw new Error('model too big'); // vertices; the page draws with 16-bit indexes (0-65535)
   const components = JSON.parse(fs.readFileSync(path.join(dir, name + '.json'), 'utf8')).components;
   const aim = components.openxr_aim.component_local;
   const parts = {};
-  for (const [k, c] of Object.entries(components)) if (c.component_local && c.component_local.origin) parts[k] = c.component_local.origin;
+  for (const [k, c] of Object.entries(components))
+    if (c.component_local && c.component_local.origin) parts[k] = c.component_local.origin;
   return {
     verts: Buffer.from(new Float32Array(verts).buffer).toString('base64'),
     idx: Buffer.from(new Uint16Array(idx).buffer).toString('base64'),
@@ -69,14 +75,22 @@ function load(hand, root = steamVRRoot()) {
 // so it's tried again next time (SteamVR may have been updating, or installed since the app started).
 const cache = {};
 const carried = hand => {
-  try { return JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'extension', 'controllers', hand + '.json'), 'utf8')); }
-  catch (e) { log(`no ${hand} controller model at all (simple shapes instead):`, e.message); return null; }
+  try {
+    return JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'extension', 'controllers', hand + '.json'), 'utf8'));
+  } catch (e) {
+    log(`no ${hand} controller model at all (simple shapes instead):`, e.message);
+    return null;
+  }
 };
 function controllerModel(hand, root) {
   if (hand !== 'left' && hand !== 'right') return null;
   if (!cache[hand]) {
-    try { cache[hand] = load(hand, root); }
-    catch (e) { log(`no ${hand} controller model in SteamVR (the one that comes with Framecast instead):`, e.message); return carried(hand); }
+    try {
+      cache[hand] = load(hand, root);
+    } catch (e) {
+      log(`no ${hand} controller model in SteamVR (the one that comes with Framecast instead):`, e.message);
+      return carried(hand);
+    }
   }
   return cache[hand];
 }

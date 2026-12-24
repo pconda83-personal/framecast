@@ -10,7 +10,7 @@
 //    passed the check. Chrome asks your permission once per site.
 // How the parts fit: extension/README.md.
 
-importScripts('channel.js');   // CHANNEL: which app to talk to (the normal app or the Beta)
+importScripts('channel.js'); // CHANNEL: which app to talk to (the normal app or the Beta)
 
 const isWeb = u => /^https?:\/\//i.test(u || '');
 
@@ -19,7 +19,13 @@ const isWeb = u => /^https?:\/\//i.test(u || '');
 // app, whose log (launcher.log) shows the same one, so one click can be followed end to end.
 // Sites by name only, never the full address (as the app's log does).
 const newRef = () => Math.random().toString(36).slice(2, 6);
-const site = url => { try { return new URL(url).hostname; } catch { return String(url || '').slice(0, 20); } };
+const site = url => {
+  try {
+    return new URL(url).hostname;
+  } catch {
+    return String(url || '').slice(0, 20);
+  }
+};
 const log = (tab, what, details = {}) => console.info(`[Framecast] #${(tab && tab.ref) || '----'}`, what, details);
 
 // Runs in the page: where you are in its main video (the biggest one playing, else the biggest),
@@ -29,17 +35,43 @@ const log = (tab, what, details = {}) => console.info(`[Framecast] #${(tab && ta
 function whereYouAre() {
   // Videos inside the page's own components (open shadow roots) count too.
   const videos = [...document.querySelectorAll('video')];
-  const walk = root => root.querySelectorAll('*').forEach(el => { if (el.shadowRoot) { videos.push(...el.shadowRoot.querySelectorAll('video')); walk(el.shadowRoot); } });
+  const walk = root =>
+    root.querySelectorAll('*').forEach(el => {
+      if (el.shadowRoot) {
+        videos.push(...el.shadowRoot.querySelectorAll('video'));
+        walk(el.shadowRoot);
+      }
+    });
   walk(document);
   const all = videos.map(v => ({ v, area: v.clientWidth * v.clientHeight }));
-  all.sort((a, b) => (!b.v.paused - !a.v.paused) || b.area - a.area);
+  all.sort((a, b) => !b.v.paused - !a.v.paused || b.area - a.area);
   const main = all[0] && all[0].v;
   if (!main) {
     // No video element: what the player is made of instead, for the app's log (a probe: a player that
     // draws a hidden video onto a 3D canvas needs casting from your Computer Browser).
-    const canvases = [...document.querySelectorAll('canvas')].map(c => c.clientWidth * c.clientHeight).sort((a, b) => b - a);
-    const frames = [...document.querySelectorAll('iframe')].map(f => { try { return new URL(f.src).hostname; } catch { return ''; } }).filter(Boolean);
-    return { t: 0, found: 'none', probe: { canvases: canvases.length, canvasArea: canvases[0] || 0, page: innerWidth * innerHeight, frames, top: window === top } };
+    const canvases = [...document.querySelectorAll('canvas')]
+      .map(c => c.clientWidth * c.clientHeight)
+      .sort((a, b) => b - a);
+    const frames = [...document.querySelectorAll('iframe')]
+      .map(f => {
+        try {
+          return new URL(f.src).hostname;
+        } catch {
+          return '';
+        }
+      })
+      .filter(Boolean);
+    return {
+      t: 0,
+      found: 'none',
+      probe: {
+        canvases: canvases.length,
+        canvasArea: canvases[0] || 0,
+        page: innerWidth * innerHeight,
+        frames,
+        top: window === top,
+      },
+    };
   }
   main.pause();
   const src = main.currentSrc || '';
@@ -53,11 +85,18 @@ async function videoOn(tab) {
   for (const target of [{ tabId: tab.id, allFrames: true }, { tabId: tab.id }]) {
     try {
       const res = await chrome.scripting.executeScript({ target, func: whereYouAre });
-      const videos = res.map(r => r.result).filter(r => r && r.area);   // the biggest video in any frame
+      const videos = res.map(r => r.result).filter(r => r && r.area); // the biggest video in any frame
       videos.sort((a, b) => b.area - a.area);
       if (videos[0]) return videos[0];
-      return { t: 0, found: 'none', probe: probeLine(res.map(r => r.result && r.result.probe).filter(Boolean), framesFailed) };
-    } catch (e) { framesFailed = true; log(tab, 'could not read the page', { frames: !!target.allFrames, why: e.message }); }
+      return {
+        t: 0,
+        found: 'none',
+        probe: probeLine(res.map(r => r.result && r.result.probe).filter(Boolean), framesFailed),
+      };
+    } catch (e) {
+      framesFailed = true;
+      log(tab, 'could not read the page', { frames: !!target.allFrames, why: e.message });
+    }
   }
   return { t: 0, found: 'unreadable' };
 }
@@ -65,11 +104,17 @@ async function videoOn(tab) {
 function probeLine(probes, framesFailed) {
   const top = probes.find(p => p.top) || probes[0];
   if (!top) return '';
-  const biggest = Math.max(0, ...probes.map(p => p.page ? p.canvasArea / p.page : 0));
+  const biggest = Math.max(0, ...probes.map(p => (p.page ? p.canvasArea / p.page : 0)));
   const hosts = [...new Set(probes.flatMap(p => p.frames))].slice(0, 4);
-  return [biggest ? 'canvas ' + Math.round(biggest * 100) + '% of the page' : 'no canvas',
-    probes.length + ' frame' + (probes.length === 1 ? '' : 's') + ' read' + (framesFailed ? ' (other frames not readable)' : ''),
-    hosts.length ? 'frames: ' + hosts.join(', ') : 'no frames'].join(' | ');
+  return [
+    biggest ? 'canvas ' + Math.round(biggest * 100) + '% of the page' : 'no canvas',
+    probes.length +
+      ' frame' +
+      (probes.length === 1 ? '' : 's') +
+      ' read' +
+      (framesFailed ? ' (other frames not readable)' : ''),
+    hosts.length ? 'frames: ' + hosts.join(', ') : 'no frames',
+  ].join(' | ');
 }
 
 // Sends the request straight to the open app (a private port on this PC). If the app isn't open
@@ -81,12 +126,21 @@ const APP = 'http://127.0.0.1:' + CHANNEL.port;
 // PROTOCOL: raise both when what they send each other changes. (The app logs a mismatch.)
 const PROTOCOL = 1;
 async function send(tab, params) {
-  params = { ...params, ref: tab.ref, protocol: PROTOCOL };   // the app logs them too
+  params = { ...params, ref: tab.ref, protocol: PROTOCOL }; // the app logs them too
   try {
-    const r = await fetch(APP + '/open', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(params) });
-    if (r.ok && await r.text() === 'ok') { log(tab, 'sent to the app', { kind: params.kind, site: site(params.url) }); return true; }
+    const r = await fetch(APP + '/open', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(params),
+    });
+    if (r.ok && (await r.text()) === 'ok') {
+      log(tab, 'sent to the app', { kind: params.kind, site: site(params.url) });
+      return true;
+    }
     log(tab, 'the app refused it, or another program answered on its port', { status: r.status });
-  } catch { /* app not open */ }
+  } catch {
+    /* app not open */
+  }
   // App closed: start it through the helper registered on this PC (no click needed), new name first.
   // Chrome says "not found" when no helper is registered: the app was never set up on this PC.
   // Any other error: it was set up, but its folder has since been moved or deleted.
@@ -94,11 +148,16 @@ async function send(tab, params) {
   for (const host of [CHANNEL.host, CHANNEL.oldHost]) {
     try {
       const res = await chrome.runtime.sendNativeMessage(host, params);
-      if (res && res.ok) { log(tab, 'app was closed: started it with this request', { kind: params.kind, site: site(params.url) }); return 'started'; }
+      if (res && res.ok) {
+        log(tab, 'app was closed: started it with this request', { kind: params.kind, site: site(params.url) });
+        return 'started';
+      }
       why = 'closed';
-    } catch (e) { if (!/not found/i.test(e.message)) why = 'moved'; }
+    } catch (e) {
+      if (!/not found/i.test(e.message)) why = 'moved';
+    }
   }
-  const q = new URLSearchParams({ why });   // launch.html says what to do for each
+  const q = new URLSearchParams({ why }); // launch.html says what to do for each
   for (const [k, v] of Object.entries(params)) if (v !== undefined && v !== null && v !== '') q.set(k, String(v));
   chrome.tabs.create({ url: chrome.runtime.getURL('launch.html') + '?' + q.toString(), index: tab.index + 1 });
   log(tab, 'app could not be started (' + why + '): showing the launch page');
@@ -112,7 +171,18 @@ async function openInFramecast(tab, link) {
   await clearNotice(tab);
   const { t, file, found, probe } = await videoOn(tab);
   log(tab, 'video on the page', { found, at: t, probe });
-  return done(tab, await send(tab, { kind: 'page', url: tab.url, t: t ? t.toFixed(1) : undefined, title: tab.title, file: file || undefined, found, probe: probe || undefined }));
+  return done(
+    tab,
+    await send(tab, {
+      kind: 'page',
+      url: tab.url,
+      t: t ? t.toFixed(1) : undefined,
+      title: tab.title,
+      file: file || undefined,
+      found,
+      probe: probe || undefined,
+    }),
+  );
 }
 const home = tab => send(tab, { kind: 'home' }).then(sent => done(tab, sent, 'home'));
 
@@ -120,19 +190,29 @@ const home = tab => send(tab, { kind: 'home' }).then(sent => done(tab, sent, 'ho
 // couldn't be started (the "Framecast isn't open" tab). It clears after a few seconds.
 const BADGES = { sending: ['···', '#6B7280'], home: ['⌂', '#2563EB'], problem: ['!', '#B42318'] };
 const TITLE = 'Framecast: open this page in Framecast';
-const done = (tab, sent, what) => sent === false ? flash(tab, 'problem', 'Framecast isn’t open: start it from the new tab')
-  : what === 'home' ? flash(tab, 'home', 'Opened Framecast home')
-  : flash(tab, 'sending', sent === 'started' ? 'Starting Framecast with this page…' : 'Opened this page in Framecast');
+const done = (tab, sent, what) =>
+  sent === false
+    ? flash(tab, 'problem', 'Framecast isn’t open: start it from the new tab')
+    : what === 'home'
+      ? flash(tab, 'home', 'Opened Framecast home')
+      : flash(
+          tab,
+          'sending',
+          sent === 'started' ? 'Starting Framecast with this page…' : 'Opened this page in Framecast',
+        );
 function flash(tab, kind, title) {
   if (!tab) return;
   const [text, color] = BADGES[kind];
   chrome.action.setBadgeBackgroundColor({ tabId: tab.id, color });
   chrome.action.setBadgeText({ tabId: tab.id, text });
   chrome.action.setTitle({ tabId: tab.id, title });
-  setTimeout(() => {
-    chrome.action.setBadgeText({ tabId: tab.id, text: '' }).catch(() => {});
-    chrome.action.setTitle({ tabId: tab.id, title: TITLE }).catch(() => {});
-  }, kind === 'problem' ? 8000 : 3000);
+  setTimeout(
+    () => {
+      chrome.action.setBadgeText({ tabId: tab.id, text: '' }).catch(() => {});
+      chrome.action.setTitle({ tabId: tab.id, title: TITLE }).catch(() => {});
+    },
+    kind === 'problem' ? 8000 : 3000,
+  );
 }
 
 // The toolbar button. (Named, so the end-to-end test can press it: tests/e2e.test.js.)
@@ -169,17 +249,24 @@ async function castHere(tab) {
   chrome.scripting.executeScript({ target: { tabId: tab.id }, func: () => {} }).catch(() => {});
   const origin = new URL(tab.url).origin;
   let allowed = false;
-  try { allowed = await chrome.permissions.request({ origins: [origin + '/*'] }); }
-  catch (e) { log(tab, 'cast here: could not ask for permission', { why: e.message }); }
-  if (!allowed) return flash(tab, 'problem', 'Framecast needs your OK for this site to cast from here: press the button again');
+  try {
+    allowed = await chrome.permissions.request({ origins: [origin + '/*'] });
+  } catch (e) {
+    log(tab, 'cast here: could not ask for permission', { why: e.message });
+  }
+  if (!allowed)
+    return flash(tab, 'problem', 'Framecast needs your OK for this site to cast from here: press the button again');
   // Checked after Chrome's question, which must come straight after your click. Such a site was
   // allowed already (it cast from here once), so nothing is asked.
-  if ((await framecastSites()).includes(site(tab.url))) { log(tab, 'site casts from the Framecast Browser: sending it there', { site: site(tab.url) }); return openInFramecast(tab); }
-  await clearNotice(tab);   // after Chrome's question: it's asked only straight after your click, before any wait
+  if ((await framecastSites()).includes(site(tab.url))) {
+    log(tab, 'site casts from the Framecast Browser: sending it there', { site: site(tab.url) });
+    return openInFramecast(tab);
+  }
+  await clearNotice(tab); // after Chrome's question: it's asked only straight after your click, before any wait
   // The player in the page, and beside it relay.js, which carries its questions to the app (askApp below).
   const added = await addPlayer(origin);
   if (added.length) log(tab, 'cast here: player added for this site', { site: site(tab.url), parts: added });
-  send(tab, { kind: 'casthere', url: tab.url });   // the app starts SteamVR and logs it
+  send(tab, { kind: 'casthere', url: tab.url }); // the app starts SteamVR and logs it
   // The panel shows only now that you pressed the button. A reload would cost you a click (Chrome starts VR
   // only just after one), so the tab reloads only when it must (a note in its sessionStorage then shows the panel):
   //  - the player is there and its relay answers: shown at once;
@@ -189,20 +276,44 @@ async function castHere(tab) {
   const target = { tabId: tab.id };
   const [r] = await chrome.scripting.executeScript({ target, world: 'MAIN', func: whatIsThere }).catch(() => []);
   const { player = false, video = false } = (r && r.result) || {};
-  if (player && await chrome.tabs.sendMessage(tab.id, { type: 'there' }, { frameId: 0 }).catch(() => false)) {
-    await chrome.scripting.executeScript({ target, world: 'MAIN', func: () => { window.__xrvp.show(); } }).catch(() => {});
+  if (player && (await chrome.tabs.sendMessage(tab.id, { type: 'there' }, { frameId: 0 }).catch(() => false))) {
+    await chrome.scripting
+      .executeScript({
+        target,
+        world: 'MAIN',
+        func: () => {
+          window.__xrvp.show();
+        },
+      })
+      .catch(() => {});
     return flash(tab, 'sending', 'Framecast is on this page');
   }
   if (!player && video) {
     try {
-      await chrome.scripting.executeScript({ target, world: 'ISOLATED', files: ['relay.js'] });   // first: the player asks through it at once
-      await chrome.scripting.executeScript({ target, world: 'MAIN', func: () => { window.__xrvpShown = true; } });
+      await chrome.scripting.executeScript({ target, world: 'ISOLATED', files: ['relay.js'] }); // first: the player asks through it at once
+      await chrome.scripting.executeScript({
+        target,
+        world: 'MAIN',
+        func: () => {
+          window.__xrvpShown = true;
+        },
+      });
       await chrome.scripting.executeScript({ target, world: 'MAIN', files: ['player.js'] });
       log(tab, 'cast here: player put in the open page');
       return flash(tab, 'sending', 'Framecast is on this page');
-    } catch (e) { log(tab, 'cast here: could not put the player in the open page', { why: e.message }); }
+    } catch (e) {
+      log(tab, 'cast here: could not put the player in the open page', { why: e.message });
+    }
   }
-  await chrome.scripting.executeScript({ target, world: 'MAIN', func: () => { sessionStorage.setItem('xrvpShowFor', location.href); } }).catch(() => {});
+  await chrome.scripting
+    .executeScript({
+      target,
+      world: 'MAIN',
+      func: () => {
+        sessionStorage.setItem('xrvpShowFor', location.href);
+      },
+    })
+    .catch(() => {});
   await chrome.tabs.reload(tab.id);
   log(tab, 'cast here: reloading the tab with the player');
   flash(tab, 'sending', 'Loading Framecast’s player here: press play, then Cast in VR on the panel');
@@ -210,16 +321,34 @@ async function castHere(tab) {
 
 // Runs in the page: is Framecast's player in it, and a video that has begun to load?
 function whatIsThere() {
-  return { player: !!(window.__xrvp && window.__xrvp.show), video: [...document.querySelectorAll('video')].some(v => v.readyState > 0) };
+  return {
+    player: !!(window.__xrvp && window.__xrvp.show),
+    video: [...document.querySelectorAll('video')].some(v => v.readyState > 0),
+  };
 }
 
 // The player and its relay load by themselves on this site from now on. Answers the parts that were missing.
 async function addPlayer(origin) {
-  const id = 'casthere-' + site(origin), relay = 'castrelay-' + site(origin);
+  const id = 'casthere-' + site(origin),
+    relay = 'castrelay-' + site(origin);
   const have = (await chrome.scripting.getRegisteredContentScripts({ ids: [id, relay] })).map(s => s.id);
   const add = [
-    { id, matches: [origin + '/*'], js: ['player.js'], runAt: 'document_start', world: 'MAIN', persistAcrossSessions: true },
-    { id: relay, matches: [origin + '/*'], js: ['relay.js'], runAt: 'document_start', world: 'ISOLATED', persistAcrossSessions: true },
+    {
+      id,
+      matches: [origin + '/*'],
+      js: ['player.js'],
+      runAt: 'document_start',
+      world: 'MAIN',
+      persistAcrossSessions: true,
+    },
+    {
+      id: relay,
+      matches: [origin + '/*'],
+      js: ['relay.js'],
+      runAt: 'document_start',
+      world: 'ISOLATED',
+      persistAcrossSessions: true,
+    },
   ].filter(s => !have.includes(s.id));
   if (add.length) await chrome.scripting.registerContentScripts(add);
   return add.map(s => s.js[0]);
@@ -231,7 +360,9 @@ async function restorePlayers() {
   for (const pattern of (await chrome.permissions.getAll()).origins || []) {
     const origin = pattern.replace(/\/\*$/, '');
     if (origin.includes('*') || !isWeb(origin) || origin === APP || framecast.includes(site(origin))) continue;
-    await addPlayer(origin).catch(e => log(null, 'could not put the player back', { site: site(origin), why: e.message }));
+    await addPlayer(origin).catch(e =>
+      log(null, 'could not put the player back', { site: site(origin), why: e.message }),
+    );
   }
 }
 
@@ -249,7 +380,7 @@ const noticeKey = tab => 'notice' + tab.id;
 async function backFromApp(tab, url, why) {
   if (!isWeb(url)) return;
   log(tab, 'page came back from the app', { why, site: site(url) });
-  await rememberSite(url, false);   // it needs this browser: the button casts it here from now on
+  await rememberSite(url, false); // it needs this browser: the button casts it here from now on
   await chrome.storage.session.set({ [noticeKey(tab)]: why });
   await chrome.tabs.update(tab.id, { url });
   chrome.action.setBadgeBackgroundColor({ tabId: tab.id, color: '#D97706' });
@@ -262,7 +393,7 @@ async function clearNotice(tab) {
   chrome.action.setBadgeText({ tabId: tab.id, text: '' }).catch(() => {});
   chrome.action.setTitle({ tabId: tab.id, title: TITLE }).catch(() => {});
 }
-chrome.tabs.onRemoved.addListener(id => chrome.storage.session.remove(noticeKey({ id })));   // a closed tab's notice goes too
+chrome.tabs.onRemoved.addListener(id => chrome.storage.session.remove(noticeKey({ id }))); // a closed tab's notice goes too
 
 // Before VR (page/vr-session.js): is the app open, and is this extension as new as the one that came
 // with it? 'ok', 'noapp' or 'oldextension'. Only for an extension loaded from a folder (the Beta test
@@ -270,13 +401,27 @@ chrome.tabs.onRemoved.addListener(id => chrome.storage.session.remove(noticeKey(
 async function ready() {
   let app = null;
   // POST: Chrome sends no Origin with an extension's GET, and the app answers only our extension's Origin.
-  try { app = await (await fetch(APP + '/ping', { method: 'POST' })).json(); } catch { return 'noapp'; }
+  try {
+    app = await (await fetch(APP + '/ping', { method: 'POST' })).json();
+  } catch {
+    return 'noapp';
+  }
   if (!app || app.app !== 'framecast') return 'noapp';
-  const parts = v => String(v || '').split('.').map(Number);
-  const older = (a, b) => { for (let i = 0; i < 4; i++) if ((a[i] || 0) !== (b[i] || 0)) return (a[i] || 0) < (b[i] || 0); return false; };
+  const parts = v =>
+    String(v || '')
+      .split('.')
+      .map(Number);
+  const older = (a, b) => {
+    for (let i = 0; i < 4; i++) if ((a[i] || 0) !== (b[i] || 0)) return (a[i] || 0) < (b[i] || 0);
+    return false;
+  };
   const mine = chrome.runtime.getManifest().version;
-  if (app.extension && older(parts(mine), parts(app.extension)) && (await chrome.management.getSelf()).installType === 'development') {
-    log(null, 'cast here: the extension is older than the app\'s', { extension: mine, app: app.extension });
+  if (
+    app.extension &&
+    older(parts(mine), parts(app.extension)) &&
+    (await chrome.management.getSelf()).installType === 'development'
+  ) {
+    log(null, "cast here: the extension is older than the app's", { extension: mine, app: app.extension });
     return 'oldextension';
   }
   return 'ok';
@@ -286,7 +431,8 @@ async function ready() {
 // short list (app/instance.js CAST_HERE_ACTIONS). Restarting the browser (relay.js asked you first) is
 // the app's: Chrome won't let an extension restart it.
 async function askApp(tab, action, arg) {
-  if (!tab || !isWeb(tab.url) || !(await chrome.permissions.contains({ origins: [new URL(tab.url).origin + '/*'] }))) return null;
+  if (!tab || !isWeb(tab.url) || !(await chrome.permissions.contains({ origins: [new URL(tab.url).origin + '/*'] })))
+    return null;
   if (action === 'ready') return ready();
   if (action === 'report') return report(tab, arg);
   // Leave VR → Computer Browser: this tab, in front (the app then shows the desktop in the headset).
@@ -301,14 +447,26 @@ async function askApp(tab, action, arg) {
   if (action === 'saved' || action === 'isadult') arg = tab.url;
   if (action === 'fav' || action === 'like') arg = { name: tab.title, url: tab.url };
   if (action === 'markadultvideo') arg = { name: tab.title, url: tab.url, on: !!(arg && arg.on) };
-  if (action === 'restartbrowser') { arg = arg === 'stalelink' ? 'stalelink' : 'lostlink'; log(tab, 'cast here: restarting the browser', { why: arg }); }   // only why, for the counts
+  if (action === 'restartbrowser') {
+    arg = arg === 'stalelink' ? 'stalelink' : 'lostlink';
+    log(tab, 'cast here: restarting the browser', { why: arg });
+  } // only why, for the counts
   try {
-    const r = await fetch(APP + '/action', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action, arg }) });
+    const r = await fetch(APP + '/action', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action, arg }),
+    });
     const result = r.ok ? (await r.json()).result : null;
     // The site wouldn't let this browser read its video, so it moved to the Framecast Browser: next time too.
-    if (action === 'framecast' && result === 'ok') { await rememberSite(tab.url, true); log(tab, 'remembered: this site casts from the Framecast Browser', { site: site(tab.url) }); }
+    if (action === 'framecast' && result === 'ok') {
+      await rememberSite(tab.url, true);
+      log(tab, 'remembered: this site casts from the Framecast Browser', { site: site(tab.url) });
+    }
     return result;
-  } catch { return null; }   // the app isn't open
+  } catch {
+    return null;
+  } // the app isn't open
 }
 
 // Report this problem: a filled-in email to support in a new tab beside this one (report.html). No app needed. A site's script
@@ -317,10 +475,16 @@ let reportedAt = 0;
 async function report(tab, kind) {
   if (!tab.active || Date.now() - reportedAt < 5000) return null;
   reportedAt = Date.now();
-  const what = /^[a-z]{1,12}$/.test(kind) ? kind : 'unknown', chromeVersion = (navigator.userAgent.match(/Chrome\/([\d.]+)/) || [])[1] || 'unknown';
-  const body = 'What happened:\n\n\nWebsite you were on (only if you want to share it):\n\n\nHeadset:\n\n\n'
-    + `Details from Framecast:\nError: panel in your own browser: ${what}\nApp: ${CHANNEL.name} button ${chrome.runtime.getManifest().version}, Chrome ${chromeVersion}`;
-  await chrome.tabs.create({ url: 'report.html#' + new URLSearchParams({ kind: 'problem', subject: 'Framecast problem: ' + what, body }), index: tab.index + 1, openerTabId: tab.id });
+  const what = /^[a-z]{1,12}$/.test(kind) ? kind : 'unknown',
+    chromeVersion = (navigator.userAgent.match(/Chrome\/([\d.]+)/) || [])[1] || 'unknown';
+  const body =
+    'What happened:\n\n\nWebsite you were on (only if you want to share it):\n\n\nHeadset:\n\n\n' +
+    `Details from Framecast:\nError: panel in your own browser: ${what}\nApp: ${CHANNEL.name} button ${chrome.runtime.getManifest().version}, Chrome ${chromeVersion}`;
+  await chrome.tabs.create({
+    url: 'report.html#' + new URLSearchParams({ kind: 'problem', subject: 'Framecast problem: ' + what, body }),
+    index: tab.index + 1,
+    openerTabId: tab.id,
+  });
   log(tab, 'opened an error report email', { why: what });
   return 'ok';
 }
@@ -328,22 +492,31 @@ async function report(tab, kind) {
 // back.html's message: { type: 'back', url, why, ref }. relay.js's: { type: 'ask', action, arg }.
 chrome.runtime.onMessage.addListener((msg, sender, reply) => {
   const tab = sender.tab;
-  if (tab && msg && msg.type === 'ask') { askApp(tab, msg.action, msg.arg).then(reply); return true; }   // true: it answers later
+  if (tab && msg && msg.type === 'ask') {
+    askApp(tab, msg.action, msg.arg).then(reply);
+    return true;
+  } // true: it answers later
   if (!tab || !msg || msg.type !== 'back') return false;
-  tab.ref = msg.ref || newRef();   // the app's reference for this click
+  tab.ref = msg.ref || newRef(); // the app's reference for this click
   backFromApp(tab, msg.url, msg.why);
   return false;
 });
 
 chrome.runtime.onInstalled.addListener(({ reason }) => {
-  log(null, reason === 'install' ? 'installed: opening the welcome page' : 'extension ' + reason, { version: chrome.runtime.getManifest().version });
+  log(null, reason === 'install' ? 'installed: opening the welcome page' : 'extension ' + reason, {
+    version: chrome.runtime.getManifest().version,
+  });
   if (reason === 'update') restorePlayers().catch(e => log(null, 'could not put the player back', { why: e.message }));
-  if (reason === 'install') chrome.tabs.create({ url: 'welcome.html' });   // first install only, not updates
+  if (reason === 'install') chrome.tabs.create({ url: 'welcome.html' }); // first install only, not updates
   chrome.contextMenus.removeAll(() => {
     chrome.contextMenus.create({ id: 'page', title: 'Open this page in Framecast', contexts: ['page', 'video'] });
-    chrome.contextMenus.create({ id: 'link', title: 'Open link in Framecast',      contexts: ['link'] });
-    chrome.contextMenus.create({ id: 'home', title: 'Open Framecast home',         contexts: ['page', 'link', 'video', 'action'] });
-    chrome.contextMenus.create({ id: 'allsites', title: 'Allow on all sites',      contexts: ['action'] });   // the welcome page explains, then asks
+    chrome.contextMenus.create({ id: 'link', title: 'Open link in Framecast', contexts: ['link'] });
+    chrome.contextMenus.create({
+      id: 'home',
+      title: 'Open Framecast home',
+      contexts: ['page', 'link', 'video', 'action'],
+    });
+    chrome.contextMenus.create({ id: 'allsites', title: 'Allow on all sites', contexts: ['action'] }); // the welcome page explains, then asks
   });
 });
 

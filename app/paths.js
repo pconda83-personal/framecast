@@ -4,11 +4,11 @@ const path = require('path');
 const { pathToFileURL } = require('url');
 const { CHANNEL, CHANNEL_LABEL } = require('./channel');
 
-const ROOT = path.join(__dirname, '..');                                    // the app's folder
-const DATA = path.join(process.env.LOCALAPPDATA || ROOT, CHANNEL.data);   // per-user data (the Beta has its own)
-const INSTANCE = path.join(DATA, 'instance.json');   // port + secret of the running app (single instance)
-const PROFILE = path.join(DATA, 'profile');          // the app's own Chrome profile (not your normal one)
-const START = pathToFileURL(path.join(__dirname, 'start.html')).href;   // the app home page
+const ROOT = path.join(__dirname, '..'); // the app's folder
+const DATA = path.join(process.env.LOCALAPPDATA || ROOT, CHANNEL.data); // per-user data (the Beta has its own)
+const INSTANCE = path.join(DATA, 'instance.json'); // port + secret of the running app (single instance)
+const PROFILE = path.join(DATA, 'profile'); // the app's own Chrome profile (not your normal one)
+const START = pathToFileURL(path.join(__dirname, 'start.html')).href; // the app home page
 
 // Chrome first, Edge if there's no Chrome. XRVP_CHROME: a particular browser (the daily check on the
 // newest Chrome uses it: .github/workflows/chrome-check.yml).

@@ -10,20 +10,44 @@ const dataDir = beta => path.join(process.env.LOCALAPPDATA, beta ? 'Framecast-Be
 
 // The app's launcher.log (in the app's folder, which setup.json records).
 function appLog(beta) {
-  try { return path.join(JSON.parse(fs.readFileSync(path.join(dataDir(beta), 'setup.json'), 'utf8')).dir, 'launcher.log'); }
-  catch { return null; }
+  try {
+    return path.join(JSON.parse(fs.readFileSync(path.join(dataDir(beta), 'setup.json'), 'utf8')).dir, 'launcher.log');
+  } catch {
+    return null;
+  }
 }
-const logSize = file => { try { return fs.statSync(file).size; } catch { return 0; } };
-const logSince = (file, from) => { try { return fs.readFileSync(file, 'utf8').slice(from); } catch { return ''; } };
+const logSize = file => {
+  try {
+    return fs.statSync(file).size;
+  } catch {
+    return 0;
+  }
+};
+const logSince = (file, from) => {
+  try {
+    return fs.readFileSync(file, 'utf8').slice(from);
+  } catch {
+    return '';
+  }
+};
 
 // Connects to the running app, or exits with a short reason.
 async function connect(beta) {
   const name = `Framecast${beta ? ' Beta' : ''}`;
   let port;
-  try { port = fs.readFileSync(path.join(dataDir(beta), 'profile', 'DevToolsActivePort'), 'utf8').split('\n')[0].trim(); }
-  catch { console.error(`Open ${name} first (its window must be open).`); process.exit(2); }
-  return puppeteer.connect({ browserURL: 'http://127.0.0.1:' + port, defaultViewport: null })
-    .catch(() => { console.error(`${name} isn't running. Open it first.`); process.exit(2); });
+  try {
+    port = fs
+      .readFileSync(path.join(dataDir(beta), 'profile', 'DevToolsActivePort'), 'utf8')
+      .split('\n')[0]
+      .trim();
+  } catch {
+    console.error(`Open ${name} first (its window must be open).`);
+    process.exit(2);
+  }
+  return puppeteer.connect({ browserURL: 'http://127.0.0.1:' + port, defaultViewport: null }).catch(() => {
+    console.error(`${name} isn't running. Open it first.`);
+    process.exit(2);
+  });
 }
 
 // The tab with VR running (the page script's session), waiting up to ms for one.
@@ -43,15 +67,20 @@ async function playWhenSteady(page, log, from) {
   let steadyMs = null;
   while (Date.now() - t0 < 15000) {
     const m = logSince(log, from).match(/VR steady after (\d+) ms/);
-    if (m) { steadyMs = +m[1]; break; }
+    if (m) {
+      steadyMs = +m[1];
+      break;
+    }
     await sleep(250);
   }
-  await page.evaluate(() => {
-    const a = window.__xrvp.vrActive && window.__xrvp.vrActive();
-    if (!a) return;
-    a.video.muted = true;
-    if (a.video.paused) (a.press ? a.press('play') : a.video.play());
-  }).catch(() => {});
+  await page
+    .evaluate(() => {
+      const a = window.__xrvp.vrActive && window.__xrvp.vrActive();
+      if (!a) return;
+      a.video.muted = true;
+      if (a.video.paused) a.press ? a.press('play') : a.video.play();
+    })
+    .catch(() => {});
   return steadyMs;
 }
 

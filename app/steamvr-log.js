@@ -25,9 +25,15 @@ function findServerLog(vrcmd) {
 const RULES = [
   [/New Connect message from .*\\(chrome|msedge)\.exe \(VRApplication_(\w+)\)/, m => `${m[1]} connected as ${m[2]}`],
   [/New Connect message from .*\\vrcmd\.exe .*\(Args: ([^)]*)\)/, m => `vrcmd ${m[1].trim()}`],
-  [/Changing app type for \d+: (\w+): Transition from VRApplication_(\w+) to VRApplication_(\w+)/, m => `${m[1]}: ${m[2]} -> ${m[3]}`],
+  [
+    /Changing app type for \d+: (\w+): Transition from VRApplication_(\w+) to VRApplication_(\w+)/,
+    m => `${m[1]}: ${m[2]} -> ${m[3]}`,
+  ],
   [/Process \d+: (chrome|msedge) disconnected/, m => `${m[1]} disconnected`],
-  [/NoMoreSceneAppTransition because .* (?:exited after|ran for only) ([\d.]+) seconds/, m => `VR app ended after ${Math.round(m[1])} s`],
+  [
+    /NoMoreSceneAppTransition because .* (?:exited after|ran for only) ([\d.]+) seconds/,
+    m => `VR app ended after ${Math.round(m[1])} s`,
+  ],
   [/received EVTYPE_OPEN_DASHBOARD/, () => 'SteamVR menu opened'],
   [/received VTE_DASHBOARD_REQUEST_C_TO_S reason=(\w+)/, m => `SteamVR menu asked for by ${m[1]}`],
 ];
@@ -45,7 +51,8 @@ function summarize(line) {
 // "instance". SteamVR then never shows its picture: you see your room and controllers, nothing else.
 function diagnose(lines) {
   const scene = lines.findIndex(l => /-> OpenXRScene$/.test(l));
-  if (scene < 0) return lines.some(l => / connected as OpenXRInstance$/.test(l)) ? 'Chrome never became the VR app' : '';
+  if (scene < 0)
+    return lines.some(l => / connected as OpenXRInstance$/.test(l)) ? 'Chrome never became the VR app' : '';
   const after = lines.slice(scene + 1);
   const dropped = after.findIndex(l => / disconnected$/.test(l));
   if (dropped < 0) return '';
@@ -58,17 +65,27 @@ function diagnose(lines) {
 // added since then. One start at a time: a new mark() replaces the old one.
 function makeWatcher(file = findServerLog(require('./steamvr').findVrcmd())) {
   let from = -1;
-  const size = () => { try { return fs.statSync(file).size; } catch { return -1; } };
+  const size = () => {
+    try {
+      return fs.statSync(file).size;
+    } catch {
+      return -1;
+    }
+  };
   return {
-    mark() { from = file ? size() : -1; },
+    mark() {
+      from = file ? size() : -1;
+    },
     // The kept lines since mark(), and what they say went wrong.
     read() {
       if (from < 0) return { lines: [], problem: '' };
       let text = '';
       try {
-        const end = size(), fd = fs.openSync(file, 'r');
+        const end = size(),
+          fd = fs.openSync(file, 'r');
         // SteamVR restarted (its log started over): read the new log from the top.
-        const start = end < from ? 0 : from, length = Math.min(end - start, 256 * 1024);
+        const start = end < from ? 0 : from,
+          length = Math.min(end - start, 256 * 1024);
         const buf = Buffer.alloc(Math.max(0, length));
         fs.readSync(fd, buf, 0, buf.length, start);
         fs.closeSync(fd);
@@ -79,9 +96,14 @@ function makeWatcher(file = findServerLog(require('./steamvr').findVrcmd())) {
     },
     // Writes them into launcher.log, with a heading saying when (e.g. "4 s after VR started").
     report(when) {
-      if (!file) { log('[steamvr] its log (vrserver.txt) was not found'); return { lines: [], problem: '' }; }
+      if (!file) {
+        log('[steamvr] its log (vrserver.txt) was not found');
+        return { lines: [], problem: '' };
+      }
       const r = this.read();
-      log(`[steamvr] ${when}: ${r.lines.length ? r.lines.length + ' lines' : 'nothing new'}${r.problem ? ' -- ' + r.problem : ''}`);
+      log(
+        `[steamvr] ${when}: ${r.lines.length ? r.lines.length + ' lines' : 'nothing new'}${r.problem ? ' -- ' + r.problem : ''}`,
+      );
       for (const l of r.lines.slice(-40)) log('[steamvr]  ', l);
       return r;
     },
@@ -104,15 +126,18 @@ function headsetState(file = findServerLog(require('./steamvr').findVrcmd())) {
 function headsetIn(file, most) {
   let text = '';
   try {
-    const size = fs.statSync(file).size, length = Math.min(size, most);
-    const fd = fs.openSync(file, 'r'), buf = Buffer.alloc(length);
+    const size = fs.statSync(file).size,
+      length = Math.min(size, most);
+    const fd = fs.openSync(file, 'r'),
+      buf = Buffer.alloc(length);
     fs.readSync(fd, buf, 0, length, size - length);
     fs.closeSync(fd);
     text = buf.toString('utf8');
-  } catch { return ''; }
+  } catch {
+    return '';
+  }
   let state = '';
-  for (const line of text.split(/\r?\n/))
-    for (const [re, s] of HEADSET_LINES) if (re.test(line)) state = s;
+  for (const line of text.split(/\r?\n/)) for (const [re, s] of HEADSET_LINES) if (re.test(line)) state = s;
   return state;
 }
 
@@ -124,9 +149,16 @@ const OWN_CHROME = /New Connect message from .*\\chrome\.exe \(VRApplication_/;
 // When your Chrome connected to SteamVR, from one log (its times are this PC's local time).
 function ownChromeConnects(file) {
   let text = '';
-  try { text = fs.readFileSync(file, 'utf8'); } catch { return []; }
-  return text.split(/\r?\n/).filter(l => OWN_CHROME.test(l) && !/--user-data-dir/.test(l))
-    .map(l => new Date(l.slice(0, 28)).getTime()).filter(Number.isFinite);
+  try {
+    text = fs.readFileSync(file, 'utf8');
+  } catch {
+    return [];
+  }
+  return text
+    .split(/\r?\n/)
+    .filter(l => OWN_CHROME.test(l) && !/--user-data-dir/.test(l))
+    .map(l => new Date(l.slice(0, 28)).getTime())
+    .filter(Number.isFinite);
 }
 // chromeStart: when your Chrome started (ms). steamRunning: then the current log is still going, and
 // only the earlier one is a session that ended. True if your Chrome used VR in a session that ended.
@@ -142,7 +174,10 @@ const LINK_WAIT_MS = 15000;
 function makeLinkCheck({ running = require('./steamvr').steamVRRunning, state = headsetState, now = Date.now } = {}) {
   let connectedAt = 0;
   return async () => {
-    if (!(await running()) || state() !== 'on') { connectedAt = 0; return false; }
+    if (!(await running()) || state() !== 'on') {
+      connectedAt = 0;
+      return false;
+    }
     connectedAt = connectedAt || now();
     return now() - connectedAt >= LINK_WAIT_MS;
   };

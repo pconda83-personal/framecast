@@ -4,12 +4,15 @@ const path = require('path');
 const { execFile, execFileSync, spawn } = require('child_process');
 const { log } = require('./log');
 
-
 // SteamVR's own command-line tool (vrcmd.exe), found from the active OpenXR runtime.
 function findVrcmd() {
   const roots = [];
-  try {   // SteamVR's folder, from the active OpenXR runtime
-    const out = execFileSync('reg', ['query', 'HKLM\\SOFTWARE\\Khronos\\OpenXR\\1', '/v', 'ActiveRuntime'], { encoding: 'utf8', windowsHide: true });
+  try {
+    // SteamVR's folder, from the active OpenXR runtime
+    const out = execFileSync('reg', ['query', 'HKLM\\SOFTWARE\\Khronos\\OpenXR\\1', '/v', 'ActiveRuntime'], {
+      encoding: 'utf8',
+      windowsHide: true,
+    });
     const m = out.match(/ActiveRuntime\s+REG_\w+\s+(.+)/);
     if (m && /steamvr/i.test(m[1])) roots.push(path.dirname(m[1].trim()));
   } catch {}
@@ -29,27 +32,47 @@ const DESKTOP_VIEW = 'system.desktop.1';
 // you see your PC desktop in the headset without pressing anything. Uses SteamVR's own vrcmd.exe,
 // which comes with every SteamVR install (this used to need Python and Valve's openvr module).
 function openSteamVRDesktop() {
-  if (!VRCMD) { log('vrcmd not found; cannot open the SteamVR desktop view'); return Promise.resolve(true); }   // nothing more to try
-  return new Promise(resolve => execFile(VRCMD, ['--showdashboard', DESKTOP_VIEW], { windowsHide: true, timeout: 10000 },
-    (err, stdout) => {
-      const why = String(stdout || '').trim().split('\n').pop();
+  if (!VRCMD) {
+    log('vrcmd not found; cannot open the SteamVR desktop view');
+    return Promise.resolve(true);
+  } // nothing more to try
+  return new Promise(resolve =>
+    execFile(VRCMD, ['--showdashboard', DESKTOP_VIEW], { windowsHide: true, timeout: 10000 }, (err, stdout) => {
+      const why = String(stdout || '')
+        .trim()
+        .split('\n')
+        .pop();
       log('SteamVR desktop view', err ? 'failed: ' + (why || err.message) : 'opened');
-      resolve(!err);   // opened?
-    }));
+      resolve(!err); // opened?
+    }),
+  );
 }
 
 // Closes the SteamVR menu (what pressing the Steam button does when it's open),
 // so the video isn't hidden behind the desktop view.
 function hideSteamVRMenu() {
-  if (!VRCMD) { log('vrcmd not found; cannot close the SteamVR menu'); return Promise.resolve(); }
-  return new Promise(resolve => execFile(VRCMD, ['--hidedashboard'], { windowsHide: true, timeout: 8000 },
-    err => { log('SteamVR menu', err ? 'close failed: ' + err.message : 'closed'); resolve(); }));
+  if (!VRCMD) {
+    log('vrcmd not found; cannot close the SteamVR menu');
+    return Promise.resolve();
+  }
+  return new Promise(resolve =>
+    execFile(VRCMD, ['--hidedashboard'], { windowsHide: true, timeout: 8000 }, err => {
+      log('SteamVR menu', err ? 'close failed: ' + err.message : 'closed');
+      resolve();
+    }),
+  );
 }
 
 // Is SteamVR running? Its server, vrserver.exe, runs while it's on.
 function steamVRRunning() {
-  return new Promise(resolve => execFile('tasklist', ['/FI', 'IMAGENAME eq vrserver.exe', '/NH'], { windowsHide: true, timeout: 5000 },
-    (err, out) => resolve(!err && /vrserver\.exe/i.test(out))));
+  return new Promise(resolve =>
+    execFile(
+      'tasklist',
+      ['/FI', 'IMAGENAME eq vrserver.exe', '/NH'],
+      { windowsHide: true, timeout: 5000 },
+      (err, out) => resolve(!err && /vrserver\.exe/i.test(out)),
+    ),
+  );
 }
 const startDetached = (exe, args = []) => spawn(exe, args, { detached: true, stdio: 'ignore' }).unref();
 
@@ -59,20 +82,34 @@ const startDetached = (exe, args = []) => spawn(exe, args, { detached: true, std
 function steamStateFrom(tasks, reg) {
   const pids = [...tasks.matchAll(/"steam\.exe","(\d+)"/gi)].map(m => +m[1]);
   if (!pids.length) return 'off';
-  const value = name => { const m = new RegExp('\\b' + name + '\\s+REG_DWORD\\s+0x([0-9a-f]+)', 'i').exec(reg); return m ? parseInt(m[1], 16) : null; };
-  const pid = value('pid'), user = value('ActiveUser');
-  if (pid === null || user === null) return 'on';   // Windows doesn't say
+  const value = name => {
+    const m = new RegExp('\\b' + name + '\\s+REG_DWORD\\s+0x([0-9a-f]+)', 'i').exec(reg);
+    return m ? parseInt(m[1], 16) : null;
+  };
+  const pid = value('pid'),
+    user = value('ActiveUser');
+  if (pid === null || user === null) return 'on'; // Windows doesn't say
   return pids.includes(pid) && user ? 'on' : 'signin';
 }
-const output = (exe, args) => new Promise(resolve => execFile(exe, args, { windowsHide: true, timeout: 5000 }, (err, out) => resolve(err ? '' : String(out))));
+const output = (exe, args) =>
+  new Promise(resolve =>
+    execFile(exe, args, { windowsHide: true, timeout: 5000 }, (err, out) => resolve(err ? '' : String(out))),
+  );
 async function steamState() {
-  const [tasks, reg] = await Promise.all([output('tasklist', ['/FI', 'IMAGENAME eq steam.exe', '/FO', 'CSV', '/NH']),
-    output('reg', ['query', 'HKCU\\Software\\Valve\\Steam\\ActiveProcess'])]);
+  const [tasks, reg] = await Promise.all([
+    output('tasklist', ['/FI', 'IMAGENAME eq steam.exe', '/FO', 'CSV', '/NH']),
+    output('reg', ['query', 'HKCU\\Software\\Valve\\Steam\\ActiveProcess']),
+  ]);
   return steamStateFrom(tasks, reg);
 }
 async function findSteam() {
-  const m = /SteamExe\s+REG_SZ\s+(.+)/.exec(await output('reg', ['query', 'HKCU\\Software\\Valve\\Steam', '/v', 'SteamExe']));
-  return [m && path.normalize(m[1].trim()), 'C:\\Program Files (x86)\\Steam\\steam.exe'].find(p => p && fs.existsSync(p)) || null;
+  const m = /SteamExe\s+REG_SZ\s+(.+)/.exec(
+    await output('reg', ['query', 'HKCU\\Software\\Valve\\Steam', '/v', 'SteamExe']),
+  );
+  return (
+    [m && path.normalize(m[1].trim()), 'C:\\Program Files (x86)\\Steam\\steam.exe'].find(p => p && fs.existsSync(p)) ||
+    null
+  );
 }
 
 // Steam first: a Steam Frame connects through Steam, and vrstartup.exe doesn't start it (headset test,
@@ -83,7 +120,7 @@ async function ensureSteam({ steam, steamExe, run, every, waitMs, now }) {
   const state = await steam();
   if (state === 'on') return;
   if (state === 'off' && now - steamAt >= 60000) {
-    const exe = steamExe || await findSteam();
+    const exe = steamExe || (await findSteam());
     if (!exe) return log('Steam not found: SteamVR starts without it');
     steamAt = now;
     log('Steam was closed: starting it (the headset connects through it)');
@@ -91,7 +128,7 @@ async function ensureSteam({ steam, steamExe, run, every, waitMs, now }) {
   }
   for (const end = Date.now() + waitMs; Date.now() < end;) {
     await new Promise(r => setTimeout(r, every));
-    if (await steam() === 'on') return log('Steam is ready');
+    if ((await steam()) === 'on') return log('Steam is ready');
   }
   log('Steam is not signed in yet: carrying on without it');
 }
@@ -99,24 +136,54 @@ async function ensureSteam({ steam, steamExe, run, every, waitMs, now }) {
 // Starts SteamVR if it isn't running, with its own vrstartup.exe, and Steam before it if that is closed.
 // Answers 'running' (already on), 'started', 'starting' (started in the last minute: not again),
 // or 'missing' (SteamVR isn't installed). The options are for tests.
-let startedAt = -Infinity, pending = false;   // pending: waiting for Steam before SteamVR
-async function startSteamVR({ isRunning = steamVRRunning, vrcmd = VRCMD, run = startDetached, now = Date.now(),
-  steam = steamState, steamExe = null, every = 1000, waitMs = 120000 } = {}) {
-  if (process.env.XRVP_TEST && run === startDetached) return 'running';   // tests never start the real SteamVR
-  const steamFirst = () => ensureSteam({ steam, steamExe, run, every, waitMs, now }).catch(e => log('Steam start failed:', e.message));
-  if (await isRunning()) { steamFirst(); return 'running'; }   // not waited for: the panel says what's going on
+let startedAt = -Infinity,
+  pending = false; // pending: waiting for Steam before SteamVR
+async function startSteamVR({
+  isRunning = steamVRRunning,
+  vrcmd = VRCMD,
+  run = startDetached,
+  now = Date.now(),
+  steam = steamState,
+  steamExe = null,
+  every = 1000,
+  waitMs = 120000,
+} = {}) {
+  if (process.env.XRVP_TEST && run === startDetached) return 'running'; // tests never start the real SteamVR
+  const steamFirst = () =>
+    ensureSteam({ steam, steamExe, run, every, waitMs, now }).catch(e => log('Steam start failed:', e.message));
+  if (await isRunning()) {
+    steamFirst();
+    return 'running';
+  } // not waited for: the panel says what's going on
   if (pending || now - startedAt < 60000) return 'starting';
   const exe = vrcmd && path.join(path.dirname(vrcmd), 'vrstartup.exe');
-  if (!exe || !fs.existsSync(exe)) { log('SteamVR not found: it needs installing from Steam'); return 'missing'; }
+  if (!exe || !fs.existsSync(exe)) {
+    log('SteamVR not found: it needs installing from Steam');
+    return 'missing';
+  }
   log('SteamVR was not running: starting it');
   startedAt = now;
   pending = true;
-  steamFirst().then(async () => {
-    pending = false;
-    if (await isRunning()) return;   // Steam or you started it meanwhile
-    run(exe);
-  }).catch(e => { pending = false; log('SteamVR start failed:', e.message); });
+  steamFirst()
+    .then(async () => {
+      pending = false;
+      if (await isRunning()) return; // Steam or you started it meanwhile
+      run(exe);
+    })
+    .catch(e => {
+      pending = false;
+      log('SteamVR start failed:', e.message);
+    });
   return 'started';
 }
 
-module.exports = { openSteamVRDesktop, hideSteamVRMenu, startSteamVR, steamVRRunning, steamState, steamStateFrom, findVrcmd, DESKTOP_VIEW };
+module.exports = {
+  openSteamVRDesktop,
+  hideSteamVRMenu,
+  startSteamVR,
+  steamVRRunning,
+  steamState,
+  steamStateFrom,
+  findVrcmd,
+  DESKTOP_VIEW,
+};

@@ -13,8 +13,10 @@ const errors = require('../app/errors');
 const home = os.homedir();
 const user = os.userInfo().username;
 
-test.beforeEach(() => { for (const f of fs.readdirSync(path.join(tmp, 'Framecast'), { withFileTypes: true }).filter(d => d.isFile()))
-  fs.rmSync(path.join(tmp, 'Framecast', f.name)); });
+test.beforeEach(() => {
+  for (const f of fs.readdirSync(path.join(tmp, 'Framecast'), { withFileTypes: true }).filter(d => d.isFile()))
+    fs.rmSync(path.join(tmp, 'Framecast', f.name));
+});
 fs.mkdirSync(path.join(tmp, 'Framecast'), { recursive: true });
 
 test('nothing private is kept: addresses, the user folder and the user name are removed', () => {
@@ -34,8 +36,12 @@ test('nothing private is kept: addresses, the user folder and the user name are 
 test('a report never names a private site: one you made private, or a well-known adult one', () => {
   const library = require('../app/library');
   library.markAdult({ name: 'Mine', url: 'https://my-secret.example/' });
-  errors.record('page', new Error('could not open https://www.my-secret.example/v/1, https://m.vrporn.com/x and https://youtu.be/a'));
-  const g = errors.groups()[0], form = decodeURIComponent(errors.supportUrl(g).replace(/\+/g, ' '));
+  errors.record(
+    'page',
+    new Error('could not open https://www.my-secret.example/v/1, https://m.vrporn.com/x and https://youtu.be/a'),
+  );
+  const g = errors.groups()[0],
+    form = decodeURIComponent(errors.supportUrl(g).replace(/\+/g, ' '));
   for (const text of [errors.reportText(g), form]) {
     assert.doesNotMatch(text, /my-secret|vrporn/);
     assert.match(text, /<private site>/);
@@ -44,8 +50,16 @@ test('a report never names a private site: one you made private, or a well-known
 });
 
 test('the same problem gets the same fingerprint, even with different numbers in it', () => {
-  const a = errors.record('page: starting VR', { name: 'Error', message: 'timed out after 3000 ms', stack: 'Error\n    at x (C:\\a\\vr-session.js:40:5)' });
-  const b = errors.record('page: starting VR', { name: 'Error', message: 'timed out after 4500 ms', stack: 'Error\n    at x (D:\\b\\vr-session.js:40:5)' });
+  const a = errors.record('page: starting VR', {
+    name: 'Error',
+    message: 'timed out after 3000 ms',
+    stack: 'Error\n    at x (C:\\a\\vr-session.js:40:5)',
+  });
+  const b = errors.record('page: starting VR', {
+    name: 'Error',
+    message: 'timed out after 4500 ms',
+    stack: 'Error\n    at x (D:\\b\\vr-session.js:40:5)',
+  });
   const c = errors.record('setup', { name: 'Error', message: 'timed out after 3000 ms', stack: '' });
   assert.equal(a.fp, b.fp);
   assert.notEqual(a.fp, c.fp);
@@ -58,7 +72,10 @@ test('reported or dismissed kinds leave the notice, and new ones still appear', 
   const a = errors.record('setup', new Error('one'));
   const b = errors.record('setup', new Error('two'));
   errors.markHandled(a.fp);
-  assert.deepEqual(errors.pending().map(g => g.fp), [b.fp]);
+  assert.deepEqual(
+    errors.pending().map(g => g.fp),
+    [b.fp],
+  );
 });
 
 test('only the newest 200 are kept', () => {

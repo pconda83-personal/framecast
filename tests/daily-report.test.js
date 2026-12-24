@@ -4,10 +4,24 @@ const assert = require('node:assert/strict');
 const { report, alert, LIKES_ALERT } = require('../scripts/daily-report');
 
 const day = (over = {}) => ({
-  day: '2026-12-04', likes: 12, unlikes: 1, totalLikes: 40, videosLiked: 9, activeInstalls: 5, newInstalls: 2, casts: 17,
-  formats: { flat: 3, '180sbs': 14 }, versions: { '1.1.0': 5 }, channels: { beta: 5 },
-  top: [{ title: 'Alps [8K]', url: 'https://youtu.be/x', count: 4 }], week: [{ day: '2026-12-03', likes: 8, installs: 4 }, { day: '2026-12-04', likes: 12, installs: 5 }],
-  freePlan: { rowsWritten: 104, limit: 100000, percent: 0 }, ...over,
+  day: '2026-12-04',
+  likes: 12,
+  unlikes: 1,
+  totalLikes: 40,
+  videosLiked: 9,
+  activeInstalls: 5,
+  newInstalls: 2,
+  casts: 17,
+  formats: { flat: 3, '180sbs': 14 },
+  versions: { '1.1.0': 5 },
+  channels: { beta: 5 },
+  top: [{ title: 'Alps [8K]', url: 'https://youtu.be/x', count: 4 }],
+  week: [
+    { day: '2026-12-03', likes: 8, installs: 4 },
+    { day: '2026-12-04', likes: 12, installs: 5 },
+  ],
+  freePlan: { rowsWritten: 104, limit: 100000, percent: 0 },
+  ...over,
 });
 
 test('the report shows likes, installs, formats and Most liked', () => {

@@ -11,7 +11,8 @@ test('the parts join, in order, into one script that parses', () => {
 });
 
 test('each middle part parses on its own (wrapped in a function)', () => {
-  const fs = require('fs'), path = require('path');
+  const fs = require('fs'),
+    path = require('path');
   for (const f of pageScript.FILES.slice(1, -1))
     assert.doesNotThrow(() => new Function(fs.readFileSync(path.join(__dirname, '..', 'page', f), 'utf8')), f);
 });
