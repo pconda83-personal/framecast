@@ -33,8 +33,9 @@ const key = (x, y, k) => `<circle cx="${x}" cy="${y}" r="19" class="blue"/>${tex
 // A stick's jobs, at the ends of crossed arrows.
 function stick(cx, cy, { up, down, left, right }) {
   const tip = (x, y, turn) => `<path d="M0 0L-8 -6V6Z" transform="translate(${x} ${y}) rotate(${turn})" class="ah"/>`;
-  return `<path d="M${cx - 18} ${cy}H${cx + 18}M${cx} ${cy - 18}V${cy + 18}" class="ar"/>` + tip(cx + 24, cy, 0) + tip(cx - 24, cy, 180) + tip(cx, cy - 24, 270) + tip(cx, cy + 24, 90)
-    + text(cx, cy - 36, up) + text(cx, cy + 50, down) + text(cx - 34, cy + 7, left, 'end') + text(cx + 34, cy + 7, right, 'start');
+  const sides = left ? tip(cx + 24, cy, 0) + tip(cx - 24, cy, 180) : '';   // a stick with no job sideways has no arrows there
+  return `<path d="${left ? `M${cx - 18} ${cy}H${cx + 18}` : ''}M${cx} ${cy - 18}V${cy + 18}" class="ar"/>` + sides + tip(cx, cy - 24, 270) + tip(cx, cy + 24, 90)
+    + text(cx, cy - 36, up) + text(cx, cy + 50, down) + (left ? text(cx - 34, cy + 7, left, 'end') + text(cx + 34, cy + 7, right, 'start') : '');
 }
 
 // The right hand's letter buttons: [letter, x, y] from the middle of the face, and each one's label.
@@ -50,23 +51,22 @@ const picture = () => [
   `<g transform="translate(${L} ${Y0})">${body}`,
   '<path d="M-86 -52H-58V-24H-30V4H-58V32H-86V4H-114V-24H-86Z" class="blue pad"/><rect x="4" y="-84" width="40" height="17" rx="8.5" class="well"/></g>',
   `<g transform="translate(${R} ${Y0})"><g transform="scale(-1 1)">${body}</g>`,
-  `<rect x="-44" y="-84" width="40" height="17" rx="8.5" class="blue"/>${text(-24, -70, '☰', 'middle', 'bt xs2')}`,
+  `<rect x="-44" y="-84" width="40" height="17" rx="8.5" class="well"/>`,
   FACE.map(([k, x, y]) => key(x, y, k)).join('') + '</g>',
   // left hand
   line([L - 70, 176], [IN, 90]), badge(OUT - 36, 56, 'BUMPER'), text(OUT, 90, 'Full passthrough', 'end'), text(OUT, 113, 'hide / show video', 'end', 't2'),
   line([L - 100, 290], [IN, 262]), badge(OUT - 31.5, 192, 'D-PAD'), text(OUT, 230, '↑ Next format', 'end'), text(OUT, 262, '↓ Previous format', 'end'),
-  text(OUT, 294, '← Start over', 'end'), text(OUT, 317, 'twice: previous video', 'end', 't2'), text(OUT, 349, '→ Next video', 'end'),
+  text(OUT, 294, '← → Turn 90°', 'end'), text(OUT, 317, 'sideways videos', 'end', 't2'),
   // right hand
-  line([R + 70, 176], [W - IN, 90]), badge(W - OUT + 36, 56, 'BUMPER'), text(W - OUT, 90, 'Background passthrough', 'start'), text(W - OUT, 113, 'your room, on / off', 'start', 't2'),
+  line([R + 70, 176], [W - IN, 90]), badge(W - OUT + 36, 56, 'BUMPER'), text(W - OUT, 90, 'Show / hide menu', 'start'), text(W - OUT, 113, 'hold: leave VR', 'start', 't2'),
   line([R + 72, 250], [W - IN, 205]), icon(W - OUT, 212, FAV), text(W - OUT + 30, 212, 'Favourite', 'start'),
   line([R + 108, 286], [W - IN, 271]), text(W - OUT, 278, 'Show / hide menu', 'start'), text(W - OUT, 301, 'hold: leave VR', 'start', 't2'),
   line([R + 72, 322], [W - IN, 347]), text(W - OUT, 354, 'Play / pause', 'start'),
   line([R + 36, 305], [R + 36, 413], [W - IN, 413]), icon(W - OUT, 420, LIKE), text(W - OUT + 30, 420, 'Like', 'start'),
   // both, in the middle
   badge(W / 2, 82, 'TRIGGERS'), text(W / 2, 117, 'Point and click'), line([L + 96, 152], [712, 110]), line([R - 96, 152], [W - 712, 110]),
-  text(W / 2, 217, 'Show / hide menu'), text(W / 2, 240, 'hold: leave VR', 'middle', 't2'), line([R - 46, 224], [896, 212]),
   text(W / 2, 312, 'Reset view'), text(W / 2, 335, 'click stick', 'middle', 't2'), line([L + 62, 310], [732, 306]), line([R - 62, 310], [W - 732, 306]),
-  stick(676, 440, { up: 'Larger screen', down: 'Smaller screen', left: '⟲ Turn 90°', right: '⟳ Turn 90°' }),
+  stick(676, 440, { up: 'Larger screen', down: 'Smaller screen' }),
   stick(944, 440, { up: '🔊 Volume up', down: '🔉 Volume down', left: '⏪ 10 s', right: '10 s ⏩' }),
   badge(W / 2, 600, 'GRIPS'), text(W / 2, 635, 'Hold to look around'), line([L + 88, 510], [690, 628]), line([R - 88, 510], [W - 690, 628]),
   text(L, 840, 'LEFT', 'middle', 'hd'), text(R, 840, 'RIGHT · RUNS THE PLAYER', 'middle', 'hd'),

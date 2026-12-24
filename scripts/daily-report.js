@@ -11,6 +11,17 @@ const WRITES_ALERT = 80;   // percent
 const row = (k, v) => `| ${k} | ${v} |`;
 const list = obj => Object.entries(obj || {}).sort((a, b) => b[1] - a[1]).map(([k, n]) => `${k} ${n}`).join(' · ') || 'none';
 
+// Problems (app/usage.js), most common first: how often each showed, how often VR then started, and
+// the fixes pressed. As "drm 5: solved 1 (20%) · bigscreen 3".
+function problemList(p) {
+  const kinds = Object.keys(p || {}).filter(k => !k.includes('.')).sort((a, b) => p[b] - p[a]);
+  return kinds.map(k => {
+    const solved = p[k + '.solved'] || 0;
+    const fixes = Object.entries(p).filter(([f]) => f.startsWith(k + '.') && f !== k + '.solved').map(([f, n]) => `${f.slice(k.length + 1)} ${n}`);
+    return `${k} ${p[k]}: solved ${solved} (${Math.round(solved / p[k] * 100)}%)` + (fixes.length ? ' · ' + fixes.join(' · ') : '');
+  }).join('<br>') || 'none';
+}
+
 function report(s) {
   const lines = [
     `## ${s.day}`,
@@ -21,6 +32,7 @@ function report(s) {
     row('Active installs', `${s.activeInstalls} (new ${s.newInstalls})`),
     row('Videos started in VR', s.casts),
     row('Formats', list(s.formats)),
+    row('Problems', problemList(s.problems)),
     row('Versions', list(s.versions)),
     row('Normal / Beta', list(s.channels)),
     row('Free plan used', `${s.freePlan.percent}% of D1's daily writes (about ${s.freePlan.rowsWritten} of ${s.freePlan.limit})`),
@@ -47,4 +59,4 @@ if (require.main === module) {
   console.log(report(s) + (a ? '\n\nALERT:\n' + a : ''));
 }
 
-module.exports = { report, alert, LIKES_ALERT };
+module.exports = { report, alert, problemList, LIKES_ALERT };

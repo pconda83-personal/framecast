@@ -261,7 +261,51 @@ select.dark{background:#16181F;border-color:var(--line2);border-radius:9px}
 #scrim{background:rgba(4,5,8,.6);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
 #modal{background:rgba(22,24,31,.97);border:1px solid var(--line2);border-radius:20px;box-shadow:0 40px 100px rgba(0,0,0,.6)}
 /* video page inside the app */
-#s-page #panel,#s-page #robot{background:rgba(18,20,26,.88);border:1px solid var(--line2);border-radius:18px;box-shadow:0 24px 60px rgba(0,0,0,.45)}
+#s-page #panel{background:rgba(18,20,26,.88);border:1px solid var(--line2);border-radius:18px;box-shadow:0 24px 60px rgba(0,0,0,.45)}
+#s-page #panel.wide{width:300px}
+/* the browser bar */
+#fbar{position:relative;background:#15171D;border-bottom:1px solid var(--line2);gap:4px;padding:0 8px}
+.fb{width:34px;height:32px;border-radius:9px;border:0;background:transparent;color:var(--t1);display:flex;align-items:center;justify-content:center}
+.fb:hover:not(:disabled){background:var(--s3)}
+.fb:disabled{opacity:.3}
+.fb:focus-visible{outline:2px solid var(--acc)}
+#fbar .curl{margin:0 6px;height:30px;background:#23262E;color:#E4E6EB;gap:8px}
+#fbar .curl:focus-within{box-shadow:0 0 0 2px var(--acc)}
+#pg-url{flex:1;min-width:0;border:0;background:none;color:inherit;font:inherit;outline:none}
+.fchip{height:26px;padding:0 10px;border-radius:999px;background:var(--s3);color:var(--t2);font-size:12px;font-weight:600;display:flex;align-items:center;gap:7px;white-space:nowrap;margin-right:4px}
+.fchip.ok{background:rgba(48,209,88,.16);color:#7EE2A0}
+.fchip.warn{background:rgba(255,178,36,.16);color:#FFCF70}
+.fchip .spin{width:9px;height:9px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:sp .8s linear infinite}
+.fprog{position:absolute;left:0;right:0;bottom:-1px;height:3px;display:flex;gap:3px;transition:opacity .6s}
+.fprog i{flex:1;background:rgba(255,255,255,.06)}
+.fprog i.on{background:var(--acc)}
+.fprog i.now{background:linear-gradient(90deg,rgba(62,123,250,.2),var(--acc),rgba(62,123,250,.2));background-size:200% 100%;animation:drift 1.2s linear infinite}
+.fprog.bad i.on,.fprog.bad i.now{background:var(--warn);animation:none}
+/* Cast in VR: dim until the video is ready, then a gentle pulse to say "press me" */
+#playvr:disabled{opacity:.45;cursor:default}
+#playvr.ready{animation:castpulse 1.6s ease-out 3}
+@keyframes castpulse{0%{box-shadow:0 0 0 0 rgba(62,123,250,.6)}100%{box-shadow:0 0 0 14px rgba(62,123,250,0)}}
+/* which browser: the Framecast mark, the two-browsers tip, and "where" tags (blue square: here; window: your Chrome) */
+.fmark{height:30px;padding:0 10px 0 6px;margin-right:6px;border-radius:9px;border:0;background:rgba(62,123,250,.14);color:#C9DAFF;font-size:13px;font-weight:700;display:flex;align-items:center;gap:7px}
+.fmark:hover{background:rgba(62,123,250,.24)}
+.wt{width:14px;height:14px;border-radius:4px;flex:none;display:inline-block;box-sizing:border-box}
+.wt.here{background:linear-gradient(160deg,#6FA0FF,#2D5BF5)}
+.wt.chrome{border:2px solid #C9CDD3;border-top-width:4px;border-radius:3px}
+.where{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:700;color:var(--t3);white-space:nowrap}
+#bt-tip{position:absolute;left:10px;top:52px;width:440px;border-radius:18px;padding:16px;display:none;flex-direction:column;gap:12px;z-index:8;background:rgba(18,20,26,.94);border:1px solid var(--line2);animation:fadein .25s}
+#bt-tip::before{content:"";position:absolute;left:30px;top:-7px;width:12px;height:12px;background:inherit;border-left:1px solid var(--line2);border-top:1px solid var(--line2);transform:rotate(45deg)}
+.twob{display:grid;grid-template-columns:1fr 1fr;gap:10px;font-size:13px}
+.twob>div{background:var(--s2);border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:4px}
+.twob .tbh{display:flex;align-items:center;gap:7px;font-weight:700;margin-bottom:2px}
+.twob .no{color:#FFCF70}
+body.light #s-home .twob .no{color:#B45309}
+body.light #s-home .wt.chrome{border-color:#6B7280}
+/* the error steps */
+.warnicon{width:32px;height:32px;border-radius:10px;background:rgba(255,178,36,.2);color:#FFCF70;display:flex;align-items:center;justify-content:center;font-weight:800;flex:none}
+#sp-tried div{display:flex;gap:6px;color:var(--t3)}
+#sp-tried div::before{content:"✓";color:var(--ok)}
+#sp-other .lbl{font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--t3);margin-top:2px}
+#sp-other .sb{flex:none;height:34px;text-align:left;padding:0 12px}
 #s-page .sb{border-radius:10px;background:var(--s2);border:1px solid var(--line)}
 #s-page .sb:hover{background:var(--s3)}
 #fmtrow{border-radius:12px!important;border:1px solid var(--line)!important}
@@ -485,11 +529,11 @@ body.light #vfmtpick{background:rgba(246,247,250,var(--pa,.8));color:#14161C;bor
   <b>Prototype</b>
   <span class="muted">Start from:</span>
   <button data-go="install">Install</button>
-  <button data-go="chrome" class="on">Your Chrome</button>
+  <button data-go="chrome" class="on">Computer Browser</button>
   <button data-go="home">App home</button>
   <button data-go="vr">In the headset</button>
   <span class="sp"></span>
-  <label>Simulate <select id="sim"><option value="">nothing going wrong</option><option value="ad">an ad before the video</option><option value="fail">the video fails in VR</option><option value="off">the headset is off your head</option><option value="steamvr">SteamVR not running</option><option value="notrun">the app isn't running</option><option value="hasapp">you got the app first (welcome page)</option></select></label>
+  <label>Simulate <select id="sim"><option value="">nothing going wrong</option><option value="broken">the video says “Something went wrong”</option><option value="novideo">no video found on the page</option><option value="signin">the video needs you to sign in</option><option value="ad">an ad before the video</option><option value="fail">the video fails in VR</option><option value="off">the headset is off your head</option><option value="steamvr">SteamVR not running</option><option value="notrun">the app isn't running</option><option value="hasapp">you got the app first (welcome page)</option></select></label>
   <label>Theme <select id="theme"><option value="system">Match Windows</option><option value="light">Light</option><option value="dark">Dark</option></select></label>
   <label><input type="checkbox" id="hints" checked> Show hints</label>
 </div>
@@ -590,29 +634,57 @@ body.light #vfmtpick{background:rgba(246,247,250,var(--pa,.8));color:#14161C;bor
 
 <!-- 4. a video page inside the app, with the in-page panel -->
 <section class="screen" id="s-page">
-  <div class="cbar" style="background:#1C1F26"><button class="pill" id="pg-back" style="height:30px;font-size:13px;color:#fff">← Home</button><div class="curl" id="pg-url" style="background:#2A2E37;color:#ddd"></div></div>
+  <!-- The browser bar: the app window has no Chrome toolbar (it runs as an app window), so the page
+       script draws this one. Back, forward, reload, the address, how loading is going, and App home. -->
+  <div class="cbar" id="fbar">
+    <!-- Which browser this is: the Framecast browser, never mistaken for your Chrome -->
+    <button class="fmark" id="pg-mark" title="You’re in the Framecast Browser"><svg width="20" height="20" viewBox="0 0 32 32" aria-hidden="true"><defs><linearGradient id="lgb" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6FA0FF"/><stop offset="1" stop-color="#2D5BF5"/></linearGradient></defs><rect width="32" height="32" rx="9" fill="url(#lgb)"/><path d="M6.5 12.6a3.1 3.1 0 0 1 3.1-3.1h12.8a3.1 3.1 0 0 1 3.1 3.1v5.8a3.1 3.1 0 0 1-3.1 3.1h-3.3l-3.1-2.8-3.1 2.8H9.6a3.1 3.1 0 0 1-3.1-3.1z" fill="#fff"/><path d="M14.2 12.9v5.2l4.4-2.6z" fill="#2D5BF5"/></svg>Framecast</button>
+    <button class="fb" id="pg-back" title="Back" aria-label="Back"><svg class="i" viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button>
+    <button class="fb" id="pg-fwd" title="Forward" aria-label="Forward"><svg class="i" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+    <button class="fb" id="pg-reload" title="Reload" aria-label="Reload"><svg class="i" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v5h-5"/></svg></button>
+    <label class="curl"><svg class="i" viewBox="0 0 24 24" style="width:14px;height:14px;opacity:.6"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><input id="pg-url" spellcheck="false" aria-label="Address"></label>
+    <span class="fchip" id="pg-chip"></span>
+    <button class="fb" id="pg-home" title="App home" aria-label="App home"><svg class="i" viewBox="0 0 24 24"><path d="M3 10 12 3l9 7v10a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg></button>
+    <!-- Loading page → Finding video → Ready: one segment each -->
+    <div class="fprog" id="pg-prog"><i></i><i></i><i></i></div>
+  </div>
+  <!-- The two browsers, explained once (the first page you open here) and again from the Framecast mark -->
+  <div id="bt-tip" class="dglass">
+    <b style="font-size:15px">You’re in the Framecast Browser</b>
+    <div class="twob">
+      <div><div class="tbh"><span class="wt here"></span>Framecast Browser</div><div>✓ Casts to your headset</div><div class="no">✗ Not signed in to your sites</div></div>
+      <div><div class="tbh"><span class="wt chrome"></span>Computer Browser</div><div>✓ Signed in to your sites</div><div>✓ Has the Framecast button to cast from</div></div>
+    </div>
+    <div class="muted" style="font-size:12.5px">If a site wants you to sign in, open the video in your Computer Browser and press the Framecast button there.</div>
+    <button class="btn" id="bt-ok" style="align-self:flex-end;height:36px">Got it</button>
+  </div>
   <div id="pg-body"></div>
   <div id="panel" class="dglass">
-    <button class="btn" id="playvr" style="justify-content:center;height:48px">▶ Play in VR</button>
-    <div id="novid" style="display:none;flex-direction:column;gap:8px"><div class="muted" style="font-size:13px">No video on this page. Open one and <b style="color:#fff">Play in VR</b> appears here.</div><button class="btn" id="novidhome" style="justify-content:center;height:44px">⌂ App home</button></div>
+    <button class="btn" id="playvr" style="justify-content:center;height:48px">▶ Cast in VR</button>
+    <!-- Go straight to VR: once the video is ready it casts by itself after a short countdown -->
+    <div id="autocast" style="display:none;align-items:center;gap:8px;font-size:13px"><span class="muted" style="flex:1">Casting in <b id="ac-n" style="color:#fff">3</b>…</span><button class="sb" id="ac-stop" style="flex:none;height:30px;padding:0 12px">Cancel</button></div>
+    <!-- Something's wrong: one next step, big; what was already tried; other ways, small -->
+    <div id="steps" style="display:none;flex-direction:column;gap:10px">
+      <div style="display:flex;gap:10px"><div class="warnicon">!</div><div><b id="sp-title" style="font-size:15px"></b><div class="muted" id="sp-why" style="font-size:12.5px;margin-top:3px"></div></div></div>
+      <div class="where" id="sp-where"></div>
+      <button class="btn" id="sp-next" style="justify-content:center;height:46px;margin-top:-4px"></button>
+      <div class="muted" id="sp-sub" style="font-size:12px;text-align:center;margin-top:-4px"></div>
+      <div id="sp-tried" style="display:flex;flex-direction:column;gap:4px;font-size:12px"></div>
+      <div id="sp-other" style="display:flex;flex-direction:column;gap:6px"></div>
+    </div>
+    <div id="novid" style="display:none;flex-direction:column;gap:8px"><div class="muted" style="font-size:13px">No video on this page. Open one and <b style="color:#fff">Cast in VR</b> appears here.</div><button class="btn" id="novidhome" style="justify-content:center;height:44px">⌂ App home</button></div>
     <div id="drm" style="display:none;flex-direction:column;gap:6px;border-radius:14px;padding:10px 12px;background:rgba(245,158,11,.14);border:1px solid rgba(245,158,11,.45)"><b style="font-size:14px">🔒 This video is protected</b><div class="muted" style="font-size:12px">This site protects its videos, so they can't play in VR. You can still watch it here in the window.</div></div>
     <button id="fmtrow" style="display:flex;align-items:center;gap:10px;border:0;background:rgba(255,255,255,.08);border-radius:14px;padding:8px 10px;text-align:left"><span id="fmtdia"></span><span style="flex:1"><b id="fmtlabel" style="font-size:14px"></b><div id="fmtwhy" class="muted" style="font-size:11px"></div></span><span class="muted" style="font-size:12px">Change</span></button>
     <button id="p-like" class="sb" style="flex:none;height:38px;justify-content:space-between;display:none;padding:0 12px"><span style="display:flex;align-items:center;gap:7px"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 10v11H4V10zM7 10l4-7a2 2 0 0 1 3 2l-1 5h6a2 2 0 0 1 2 2.3l-1.4 7A2 2 0 0 1 17.6 21H7"/></svg><b id="likev"></b></span><span style="font-size:12px">Like</span></button>
     <div id="pmore" style="display:none;flex-direction:column;gap:10px">
       <div class="fmt" id="fmts"></div>
-      <div style="display:flex;gap:8px"><button class="sb">Paste link</button><button class="sb">Copy link</button></div>
       <div style="display:flex;gap:8px"><button class="sb" id="p-home">Home</button><button class="sb" id="p-controls">Controls</button></div>
       <button class="sb" id="p-adult" style="font-size:12px;opacity:.8">Mark this site as 18+</button>
     </div>
     <div style="display:flex;gap:8px"><button class="sb" id="p-more">More</button><button class="sb" id="p-fav" aria-label="Favourite" title="Favourite" style="flex:none;width:44px;font-size:17px">♡</button><button class="sb" id="p-home2" aria-label="App home" title="App home" style="flex:none;width:44px;font-size:16px">⌂</button><button class="sb" id="p-min" aria-label="Collapse" style="flex:none;width:44px">—</button></div>
   </div>
   <button id="vrpill" class="dglass">VR</button>
-  <div class="dglass" id="robot" style="display:none;position:absolute;right:16px;top:60px;width:320px;border-radius:24px;padding:16px;flex-direction:column;gap:12px;z-index:6">
-    <div style="display:flex;gap:10px"><div style="width:34px;height:34px;border-radius:10px;background:rgba(245,158,11,.22);display:flex;align-items:center;justify-content:center;flex:none;color:#FCD34D">!</div><div><b>This site is checking you're human</b><div class="muted" style="font-size:13px;margin-top:4px">It often works better in your own Chrome, where you're signed in.</div></div></div>
-    <button class="btn" id="r-chrome" style="justify-content:center">Open in my Chrome</button>
-    <button class="sb" id="r-here" style="flex:none;height:40px">I'll do the check here</button>
-  </div>
-  <div class="hint" id="h-play" style="right:290px;top:70px">Try Play in VR →</div>
+  <div class="hint" id="h-play" style="right:290px;top:70px">Try Cast in VR →</div>
 </section>
 
 <!-- 5. in the headset -->
@@ -623,7 +695,7 @@ body.light #vfmtpick{background:rgba(246,247,250,var(--pa,.8));color:#14161C;bor
   <div id="screenwin" class="vid"></div>
   <div id="subs"></div>
   <div id="vrtoast" style="position:absolute;left:50%;top:24px;transform:translateX(-50%);display:none;align-items:center;gap:8px;padding:12px 20px;border-radius:999px;font-size:17px;background:rgba(24,22,44,.8);box-shadow:inset 1.5px 1.5px 0 rgba(255,255,255,.4),0 10px 30px rgba(0,0,0,.4);z-index:20;animation:fadein .25s"></div>
-  <div id="vrnote">Headset view · your keyboard is the controller: <b>Space</b>=A · <b>B</b> · <b>X</b> · <b>Y</b> · <b>arrows</b>=left stick · <b>W A S D</b>=right stick · <b>R</b>=right stick click (hold = rotate) · <b>Q</b>=left stick click · <b>Shift</b>+key = hold grip + key (Shift+W/S transparency, Shift+R labels) · <b>M</b>=View button (tap: player + help, hold: Chrome) · <b>H</b>=Menu button (tap: help, hold: app)</div>
+  <div id="vrnote">Headset view · your keyboard is the controller: <b>Space</b>=A · <b>B</b> · <b>X</b> · <b>Y</b> · <b>arrows</b>=left stick · <b>W A S D</b>=right stick · <b>R</b>=right stick click (hold = rotate) · <b>Q</b>=left stick click · <b>Shift</b>+key = hold grip + key (Shift+W/S transparency, Shift+R labels) · <b>M</b>=View button (tap: player + help, hold: Computer Browser) · <b>H</b>=Menu button (tap: help, hold: app)</div>
   <button id="helptab" aria-label="Help"><span style="font-size:26px">?</span>Help</button>
   <div id="help">
     <div class="hhead"><div><b style="font-size:30px;letter-spacing:-.02em">Controls</b><div style="font-size:14px;color:rgba(255,255,255,.5);margin-top:2px">Press a button to see it light up · click outside to close</div></div>
@@ -640,7 +712,7 @@ body.light #vfmtpick{background:rgba(246,247,250,var(--pa,.8));color:#14161C;bor
       <tr><td><span class="key">B</span></td><td>Next format (picture looks wrong?)</td></tr>
       <tr><td><span class="key">X</span></td><td>Room on / off</td></tr>
       <tr><td><span class="key">Y</span></td><td>Passthrough on / off</td></tr>
-      <tr><td><span class="key"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" style="vertical-align:-2px"><rect x="3" y="3" width="12" height="12" rx="2"/><path d="M9 21h10a2 2 0 0 0 2-2V9"/></svg> View</span></td><td>Tap: player controls + this Help · Hold: back to Chrome</td></tr>
+      <tr><td><span class="key"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" style="vertical-align:-2px"><rect x="3" y="3" width="12" height="12" rx="2"/><path d="M9 21h10a2 2 0 0 0 2-2V9"/></svg> View</span></td><td>Tap: player controls + this Help · Hold: back to Computer Browser</td></tr>
       <tr><td><span class="key"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" style="vertical-align:-2px"><path d="M4 6h16M4 12h16M4 18h16"/></svg> Menu</span></td><td>Tap: just this Help · Hold: back to the app home</td></tr>
       <tr><td>Trigger</td><td>Press what you point at · show the menu</td></tr>
     </table>
@@ -715,7 +787,7 @@ body.light #vfmtpick{background:rgba(246,247,250,var(--pa,.8));color:#14161C;bor
     <div style="display:flex;justify-content:space-between;align-items:baseline"><b style="font-size:22px">Leave VR and go to…</b><span class="muted" style="font-size:14px">video pauses</span></div>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
       <button class="vc" id="l-home" style="height:110px;border-radius:26px;flex-direction:column;gap:6px;font-size:19px"><svg class="i" viewBox="0 0 24 24" style="width:32px;height:32px"><path d="M3 10 12 3l9 7v10a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>App home<span class="from" style="font-size:12px;font-weight:600;opacity:.8"></span></button>
-      <button class="vc" id="l-chrome" style="height:110px;border-radius:26px;flex-direction:column;gap:6px;font-size:19px"><svg class="i" viewBox="0 0 24 24" style="width:32px;height:32px"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M8 21h8"/></svg>Chrome browser<span class="from" style="font-size:12px;font-weight:600;opacity:.8"></span></button>
+      <button class="vc" id="l-chrome" style="height:110px;border-radius:26px;flex-direction:column;gap:6px;font-size:19px"><svg class="i" viewBox="0 0 24 24" style="width:32px;height:32px"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M8 21h8"/></svg>Computer Browser<span class="from" style="font-size:12px;font-weight:600;opacity:.8"></span></button>
     </div>
     <button class="vc" id="l-stay" style="height:52px;font-size:16px;background:transparent;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.2)">Keep watching</button>
   </div>
@@ -878,6 +950,7 @@ function hints(){ const on=$('#hints').checked; $$('.hint').forEach(h=>h.style.d
 $('#hints').onchange=hints;
 
 function go(s){
+  if(s!=='page'){ stopFlow(); $('#bt-tip').style.display='none'; }   // leaving a page stops its loading steps and countdown
   st.screen=s; if(s!=='vr' && typeof ctrlsUI==='function') $('#ctrls').style.display='none'; $$('.screen').forEach(x=>x.classList.toggle('show',x.id==='s-'+s));
   $$('#pbar [data-go]').forEach(b=>b.classList.toggle('on',b.dataset.go===s || (s==='page'&&b.dataset.go==='home') || (s==='welcome'&&b.dataset.go==='chrome')));
   if(s==='vr'){ enterVR(); if(typeof pinned==='function' && pinned()) setTimeout(lockNote, 600); } if(s==='home') renderHome(); if(s==='chrome') resetChrome(); if(s==='welcome') welcomeApp(sim('hasapp') || st.installed); if(s==='install') showInstall(0);
@@ -1037,15 +1110,15 @@ function sendVotes(after){ const n=[...st.likes.values()].filter(v=>v==='pending
   $('#m-yes').onclick=()=>{ st.likes.forEach((v,k)=>st.likes.set(k,'sent')); closeModal(); after(); }; }
 // Leaving VR for Chrome: the extension's message also asks about likes made in VR
 function chromeBack(){ const t=[...st.likes].filter(([,v])=>v==='pending').map(([k])=>k);
-  toast(`<b>Back in your Chrome</b><div class="muted" style="font-size:13px">${st.title} paused at ${mmss(st.t)}. Press the Framecast button to go back into VR.</div>`
+  toast(`<b>Back in your Computer Browser</b><div class="muted" style="font-size:13px">${st.title} paused at ${mmss(st.t)}. Press the Framecast button to go back into VR.</div>`
     + (t.length ? `<div style="border-top:1px solid rgba(255,255,255,.12);padding-top:10px;display:flex;flex-direction:column;gap:8px"><div style="font-size:13px"><b>You liked ${t.length===1 ? t[0] : t.length+' videos'} in VR.</b> <span class="muted">Send your vote${t.length>1?'s':''} on GitHub?</span></div><div style="display:flex;gap:8px"><button class="pill" id="cv-later" style="height:34px;font-size:13px;color:#fff;flex:1;justify-content:center">Later</button><button class="btn" id="cv-send" style="height:34px;font-size:13px;flex:1;justify-content:center">Send vote${t.length>1?'s':''}</button></div></div>` : ''));
   const cs=$('#cv-send'); if(cs) cs.onclick=()=>sendVotes(()=>toast('<b>✓ Opened on GitHub</b><div class="muted" style="font-size:13px">Press ▲ there to vote. Most liked updates once a day.</div>'));
-  const cl=$('#cv-later'); if(cl) cl.onclick=()=>toast(`<b>Back in your Chrome</b><div class="muted" style="font-size:13px">No problem. We'll remind you on the app home page.</div>`); }
+  const cl=$('#cv-later'); if(cl) cl.onclick=()=>toast(`<b>Back in your Computer Browser</b><div class="muted" style="font-size:13px">No problem. We'll remind you on the app home page.</div>`); }
 function voteCard(){ const t=[...st.likes].filter(([,v])=>v==='pending').map(([k])=>k); if(!t.length || st.voteLater) return '';
   const names = t.length===1 ? `<b style="display:inline;color:#fff">${t[0]}</b>` : `${t.length} videos`;
   return `<div class="notice" id="votecard"><div class="nicon">${ICON.thumb.replace('width="13" height="13"','width="18" height="18"')}</div><div style="flex:1"><b>You liked ${names} in VR</b><span>Send your vote${t.length>1?'s':''} on GitHub so ${t.length>1?'they count':'it counts'} in Most liked</span></div><button class="btn" id="votesend">Send vote${t.length>1?'s':''}</button><button class="iconbtn" id="votelater" aria-label="Later" style="width:auto;padding:0 12px;font-size:13px;font-weight:600">Later</button></div>`; }
 function hero(){ const v = TOP[0];
-  return `<div class="hero" style="background-image:${art(TOPART[0], v[2].split(','))}"><div class="hero-in"><div class="eyebrow"><span class="live"></span>Featured this week</div><h1>${v[0]}</h1><div class="hero-meta"><span class="tag">${v[1]}</span><span>${LIKES[0]} likes</span><span>30 min</span></div><p>Sail past glaciers, black-sand beaches and thundering waterfalls, filmed in 8K VR180 so it feels like you're standing there.</p><div class="hero-act"><button class="btn lg" id="heroplay">${ICON.play}Play in VR</button><button class="btn2 lg" data-top="0">Details</button>${heart('v0')}</div></div></div>`; }
+  return `<div class="hero" style="background-image:${art(TOPART[0], v[2].split(','))}"><div class="hero-in"><div class="eyebrow"><span class="live"></span>Featured this week</div><h1>${v[0]}</h1><div class="hero-meta"><span class="tag">${v[1]}</span><span>${LIKES[0]} likes</span><span>30 min</span></div><p>Sail past glaciers, black-sand beaches and thundering waterfalls, filmed in 8K VR180 so it feels like you're standing there.</p><div class="hero-act"><button class="btn lg" id="heroplay">${ICON.play}Cast in VR</button><button class="btn2 lg" data-top="0">Details</button>${heart('v0')}</div></div></div>`; }
 // The background takes the colours of the site or video you're on: a big, soft blur of its main colours.
 // (In the real app: the site's theme colour and icon, or a tiny frame grab of the video, averaged.)
 st.bg = null;   // no website yet: plain, like a blank Chrome tab
@@ -1118,12 +1191,12 @@ function startPage(){
       ${box('2 · Start at your PC', 'Find the video first, then put the headset on',
         step(1, 'Start SteamVR', 'From Steam, or turn on your Steam Frame.')
         + step(2, 'Play the video in Chrome', 'Any site: open the video on your computer as usual.')
-        + step(3, 'Click the Framecast button', 'In Chrome’s toolbar, or press <b>Play in VR</b> here in the app.')
+        + step(3, 'Click the Framecast button', 'In Chrome’s toolbar, or press <b>Cast in VR</b> here in the app.')
         + step(4, 'Put on your Steam Frame', 'The video is waiting for you, around you.'))}
       ${box('… or start in the headset', 'Already wearing your Steam Frame',
         step(1, 'Open SteamVR’s Desktop view', 'Your PC screen appears in front of you.')
         + step(2, 'Search for the video', 'In Chrome or in this app: Sites, Most liked or your Favourites.')
-        + step(3, 'Click Play in VR', 'Or the Framecast button in Chrome. The video opens around you and the desktop moves out of the way.')
+        + step(3, 'Click Cast in VR', 'Or the Framecast button in your Computer Browser. The video opens around you and the desktop moves out of the way.')
         + step(4, 'Pin labels to your controllers', 'Optional: Help → <b>Pin on controllers</b> shows what each button does.'))}
     </div>
     <div class="glass" style="border-radius:20px;padding:16px 22px;display:flex;gap:14px;align-items:flex-start">
@@ -1152,19 +1225,20 @@ function renderHome(){
   else if(st.tab==='hist') m.innerHTML = histPage();
   else if(st.tab==='settings') m.innerHTML = settingsPage();
   else if(st.tab==='start') m.innerHTML = startPage();
-  else m.innerHTML = `<h2 class="ph">Help</h2><div class="glass" style="border-radius:28px;padding:28px;display:grid;grid-template-columns:1fr 1fr;gap:12px 40px;font-size:16px">${[['Trigger','Press a menu button'],['Grip','Grab and move the screen'],['Left stick ← →','Skip 10 s'],['Menu','Show or hide the menu'],['Something wrong?','Report a problem (sends a GitHub issue you can check first)']].map(([a,b])=>`<div><b>${a}</b><div class="muted">${b}</div></div>`).join('')}</div>`;
+  else m.innerHTML = `<h2 class="ph">Help</h2><div class="glass" style="border-radius:28px;padding:28px;display:grid;grid-template-columns:1fr 1fr;gap:12px 40px;font-size:16px">${[['Trigger','Press a menu button'],['Grip','Grab and move the screen'],['Left stick ← →','Skip 10 s'],['Menu','Show or hide the menu'],['Something wrong?','Report a problem (sends a GitHub issue you can check first)']].map(([a,b])=>`<div><b>${a}</b><div class="muted">${b}</div></div>`).join('')}</div>`
+    + `<div class="glass" style="border-radius:28px;padding:24px 28px;display:flex;flex-direction:column;gap:12px;max-width:760px"><b style="font-size:18px">Two browsers</b><div class="muted" style="font-size:14px">Framecast opens videos in the Framecast Browser, separate from your Computer Browser.</div>${$('#bt-tip .twob').outerHTML}</div>`;
   $$('.nav').forEach(n=>n.onclick=()=>{ st.tab=n.dataset.tab; renderHome(); });
   $$('[data-tabgo]').forEach(b=>b.onclick=()=>{ st.tab=b.dataset.tabgo; renderHome(); });
   $$('[data-site]').forEach(b=>{ const c=colsOf(SITES[+b.dataset.site][2]); b.onclick=()=>openPage(SITES[+b.dataset.site]); b.onmouseenter=()=>setBg(c); b.onmouseleave=()=>setBg(st.bg); });
   $$('[data-top]').forEach(b=>{ const c=colsOf(TOP[+b.dataset.top][2]); b.addEventListener('mouseenter',()=>setBg(c)); b.addEventListener('mouseleave',()=>setBg(st.bg)); });
   setBg(st.bg);
-  // Default: open the video's page with the Play in VR bar. Setting "Go straight to VR" skips the page.
+  // A video opens its page first, in view, so a site's sign-in, ad or error shows; with Go straight to VR on it casts by itself once ready.
   $$('[data-top]').forEach(b=>b.onclick=e=>{ if(e.target.closest('.heart')) return; const i=+b.dataset.top, v=TOP[i];
-    if(direct()) playTop(i); else openPage(['YouTube','',v[2],'youtube.com/watch'],v[0]); });
+    openPage(['YouTube','',v[2],'youtube.com/watch'],v[0]); });
   const ac=$('#addchrome'); if(ac) ac.onclick=()=>{ $('#extcard').innerHTML='<span style="flex:1;font-size:16px">✓ <b>Chrome button added</b></span>'; setTimeout(()=>{ st.extAdded=true; renderHome(); },1200); };
   const ax=$('#extx'); if(ax) ax.onclick=()=>{ st.extAdded=true; renderHome(); };
   $$('[data-sf]').forEach(b=>b.onclick=()=>{ st.sf=+b.dataset.sf; renderHome(); });
-  const hp=$('#heroplay'); if(hp) hp.onclick=()=>playTop(0);
+  const hp=$('#heroplay'); if(hp) hp.onclick=()=>openPage(['YouTube','',TOP[0][2],'youtube.com/watch'],TOP[0][0]);
   const vs=$('#votesend'); if(vs) vs.onclick=()=>sendVotes(renderHome);
   const vl=$('#votelater'); if(vl) vl.onclick=()=>{ st.voteLater=true; renderHome(); };
   const ga=$('#goaddr'); if(ga) ga.onclick=()=>openPage(['Your link','','#1E3A8A,#0F766E',$('#addr').value||'example.com']);
@@ -1174,25 +1248,131 @@ function renderHome(){
 /* --- video page + in-page panel --- */
 const direct = () => store.get('xrvp-direct') !== 'off';   // on unless turned off
 function playTop(i){ const v=TOP[i]; Object.assign(st,{title:v[0],site:['YouTube','',v[2],'youtube.com/watch'],t:0,dur:1830,bg:colsOf(v[2]),from:'app',favKey:'v'+i}); fmtFromTag(v[1]); startVR(); }
-function openPage(site, title){
+function showPage(site, title){
   st.bg = colsOf(title ? TOP.find(v=>v[0]===title)[2] : site[2]); setBg(st.bg);
   st.site=site; st.title = title || (site[0]+' – featured VR video'); adultBtn();
   st.favKey = title ? 'v'+TOP.findIndex(v=>v[0]===title) : (SITES.indexOf(site)>=0 ? 's'+SITES.indexOf(site) : 'u:'+site[3]); favUI();
   { const tag=(title?TOP.find(v=>v[0]===title)[1]:site[1])||''; const g = /360/.test(tag)?5 : /180|Live|8K|Tours/.test(tag)?3 : /3D/.test(tag)?1 : 0;
     st.fmt=g; st.auto=true; st.why = g===5?'The picture wraps all the way round (360°)' : g===3?'Found “VR180” in the title, and the left and right halves match' : g===1?'The left and right halves match (3D movie)':'A normal video'; if(store.get('xrvp-fmtpref')==='flat'){ st.fmt=0; st.why='Your setting: always start as a flat screen'; } fmtUI(); }
-  $('#pg-url').textContent=site[3]; const robot = site[1]==='Demo', novid = site[1]==='Tours', drm = site[1]==='Protected';
-  $('#playvr').style.display=(novid||drm)?'none':''; $('#novid').style.display=novid?'flex':'none'; $('#fmtrow').style.display=(novid||drm)?'none':''; $('#drm').style.display=drm?'flex':'none';
-  $('#pg-body').innerHTML = novid
-    ? `<div style="position:absolute;top:44px;left:0;right:0;bottom:0;background:#fff;color:#111"><div style="height:52px;border-bottom:1px solid #E5E7EB;display:flex;align-items:center;padding:0 22px;font-weight:700">${site[0]}</div><div style="padding:22px;display:grid;grid-template-columns:repeat(3,1fr);gap:16px;max-width:980px">${['Museum tour','City loft','National park'].map(t=>`<div><div style="height:150px;border-radius:10px;background:linear-gradient(135deg,${site[2]})"></div><b style="display:block;margin-top:8px">${t}</b></div>`).join('')}</div></div>`
-    : robot
-    ? `<div style="background:#FAFAFA;color:#222;position:absolute;top:44px;left:0;right:0;bottom:0;text-align:center;padding-top:160px"><h2>Verify you are human</h2><p style="color:#555">${site[3]} needs to review the security of your connection.</p><div style="margin:20px auto;width:260px;height:64px;border:1px solid #ccc;border-radius:6px;background:#fff"></div></div>`
-    : `<div style="position:absolute;top:44px;left:0;right:0;bottom:0;background:#fff;color:#111"><div style="height:52px;border-bottom:1px solid #E5E7EB;display:flex;align-items:center;padding:0 22px;font-weight:700">${site[0]}</div><div style="padding:22px;display:flex;gap:22px"><div><div class="vid" style="width:860px;height:484px;animation:none;background:${title?artFor(title):art(SITEART[SITES.indexOf(site)]||'mount',site[2].split(','))} center/cover"></div><h2 style="margin:14px 0 4px">${st.title}</h2></div><div style="flex:1;display:flex;flex-direction:column;gap:12px"><div style="height:90px;border-radius:10px;background:#E5E7EB"></div><div style="height:90px;border-radius:10px;background:#E5E7EB"></div></div></div></div>`;
-  $('#panel').style.display = robot?'none':'flex'; $('#robot').style.display = robot?'flex':'none';
-  $('#vrpill').style.display='none'; $('#pmore').style.display='none'; $('#p-more').textContent='More';
-  $('#h-play').style.visibility = robot?'hidden':'visible';
-  go('page');
+  st.pg = { site, title, robot: site[1]==='Demo', novid: site[1]==='Tours', drm: site[1]==='Protected' };
+  $('#pg-url').value = site[3]; navUI();
+  $('#novid').style.display = st.pg.novid?'flex':'none'; $('#drm').style.display = st.pg.drm?'flex':'none';
+  $('#panel').style.display='flex'; $('#vrpill').style.display='none'; $('#pmore').style.display='none'; $('#p-more').textContent='More';
+  go('page'); loadPage();
+  if (!store.get('xrvp-btip')) $('#bt-tip').style.display='flex';   // first page opened here: explain the two browsers once
 }
-$('#pg-back').onclick=()=>go('home');
+$('#pg-mark').onclick=()=>{ const t=$('#bt-tip'); t.style.display = t.style.display==='flex' ? 'none' : 'flex'; };
+$('#bt-ok').onclick=()=>{ store.set('xrvp-btip','seen'); $('#bt-tip').style.display='none'; };
+
+// The pages opened in the app window since App home, for Back and Forward. within: a page opened from
+// another page (the address bar, a link); otherwise it's a fresh start from App home.
+function openPage(site, title, within){
+  if (!within) { st.nav = { list: [], at: -1 }; st.fixed = false; }
+  st.nav.list = st.nav.list.slice(0, st.nav.at + 1); st.nav.list.push([site, title]); st.nav.at++;
+  st.tried = []; st.triedKeys = []; st.autoReloaded = false;
+  showPage(site, title);
+}
+function navUI(){ $('#pg-fwd').disabled = st.nav.at >= st.nav.list.length - 1; }
+$('#pg-back').onclick=()=>{ if (st.nav.at > 0) { st.nav.at--; showPage(...st.nav.list[st.nav.at]); } else { stopFlow(); go('home'); } };   // the first page: back to App home
+$('#pg-fwd').onclick=()=>{ st.nav.at++; showPage(...st.nav.list[st.nav.at]); };
+$('#pg-reload').onclick=()=>loadPage();
+$('#pg-home').onclick=()=>{ stopFlow(); st.tab='home'; go('home'); };
+$('#pg-url').onkeydown=e=>{ if (e.key==='Enter') openPage(['Your link','','#1E3A8A,#0F766E',e.target.value||'example.com'], null, true); };
+
+// What's wrong with the page now, if anything (the prototype's Simulate menu stands in for real sites).
+// st.fixed: a fix worked, so the problem is gone until you go back to App home.
+function pageProblem(){
+  if (st.fixed) return null;
+  if (st.pg.robot) return 'robot';
+  return ['broken','signin','novideo'].find(k => sim(k)) || null;
+}
+
+// The site's page as it looks behind the panel.
+function pageBody(){
+  const { site, title } = st.pg, p = pageProblem(), wrap = 'position:absolute;top:44px;left:0;right:0;bottom:0;background:#fff;color:#111';
+  const head = `<div style="height:52px;border-bottom:1px solid #E5E7EB;display:flex;align-items:center;padding:0 22px;font-weight:700">${site[0]}</div>`;
+  const thumbs = names => `<div style="padding:22px;display:grid;grid-template-columns:repeat(3,1fr);gap:16px;max-width:980px">${names.map(t=>`<div data-pick style="cursor:pointer"><div style="height:150px;border-radius:10px;background:linear-gradient(135deg,${site[2]})"></div><b style="display:block;margin-top:8px">${t}</b></div>`).join('')}</div>`;
+  if (p==='robot') return `<div style="${wrap};background:#FAFAFA;color:#222;text-align:center;padding-top:160px"><h2>Verify you are human</h2><p style="color:#555">${site[3]} needs to review the security of your connection.</p><div style="margin:20px auto;width:260px;height:64px;border:1px solid #ccc;border-radius:6px;background:#fff"></div></div>`;
+  if (st.pg.novid) return `<div style="${wrap}">${head}${thumbs(['Museum tour','City loft','National park'])}</div>`;
+  if (p==='novideo') return `<div style="${wrap}">${head}${thumbs(['Glacier lagoon · VR180','Northern lights · 360°','Black-sand beach · VR180'])}</div>`;
+  // The site's own message over its player, as YouTube shows it.
+  const over = p==='broken' ? `<div style="position:absolute;inset:0;background:#000;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;border-radius:12px"><b style="font-size:22px">Something went wrong</b><span style="color:#aaa">Refresh or try again later.</span></div>`
+    : p==='signin' ? `<div style="position:absolute;inset:0;background:#111;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;border-radius:12px"><b style="font-size:22px">Sign in to confirm your age</b><span style="color:#aaa">This video may be inappropriate for some users.</span><span style="padding:8px 16px;border-radius:999px;background:#fff;color:#111;font-weight:700">Sign in</span></div>` : '';
+  return `<div style="${wrap}">${head}<div style="padding:22px;display:flex;gap:22px"><div><div style="position:relative"><div class="vid" style="width:860px;height:484px;animation:none;background:${title?artFor(title):art(SITEART[SITES.indexOf(site)]||'mount',site[2].split(','))} center/cover"></div>${over}</div><h2 style="margin:14px 0 4px">${st.title}</h2></div><div style="flex:1;display:flex;flex-direction:column;gap:12px"><div style="height:90px;border-radius:10px;background:#E5E7EB"></div><div style="height:90px;border-radius:10px;background:#E5E7EB"></div></div></div></div>`;
+}
+
+// Loading the page, in view: Loading page → Finding video → Ready, shown in the bar. Then, with Go
+// straight to VR on, it casts by itself after a short countdown; off, Cast in VR lights up for you.
+// var, not let: go() may stop the flow before this part of the script has run.
+var flowT = [], acTimer = null;
+const later = (ms, f) => flowT.push(setTimeout(f, ms));
+function stopFlow(){ (flowT||[]).forEach(clearTimeout); flowT = []; clearInterval(acTimer); $('#autocast').style.display='none'; }
+function chip(text, kind){ const c=$('#pg-chip'); c.className='fchip'+(kind&&kind!=='busy'?' '+kind:''); c.innerHTML=(kind==='busy'?'<span class="spin"></span>':'')+text; }
+function prog(n, bad){ $$('#pg-prog i').forEach((i,k)=>i.className = k<n?'on' : k===n?'now' : ''); $('#pg-prog').classList.toggle('bad',!!bad); $('#pg-prog').style.opacity=1; }
+function loadPage(){
+  stopFlow(); showSteps(null);
+  const cast=$('#playvr'); cast.disabled=true; cast.classList.remove('ready'); cast.textContent='▶ Cast in VR'; $('#h-play').style.visibility='hidden';
+  $('#pg-body').innerHTML = '<div style="position:absolute;top:44px;left:0;right:0;bottom:0;background:#fff"></div>';
+  prog(0); chip('Loading page…','busy');
+  later(700, () => {
+    $('#pg-body').innerHTML = pageBody(); $$('#pg-body [data-pick]').forEach(d=>d.onclick=()=>tryFix('list'));
+    prog(1); chip('Finding video…','busy');
+    later(900, () => {
+      const p = pageProblem();
+      // The site's player broke: reload once by ourselves before asking you anything.
+      if (p==='broken' && !st.autoReloaded) { st.autoReloaded=true; st.tried.push('Reloaded once by itself'); chip('Reloading…','busy'); return later(600, loadPage); }
+      if (p) { prog(2,true); chip(PROBLEMS[p].chip,'warn'); return showSteps(p); }
+      if (st.pg.novid) { prog(2,true); return chip('No video here','warn'); }
+      if (st.pg.drm) { prog(2,true); return chip('Protected video','warn'); }
+      prog(3); chip('Video ready','ok'); later(1500, () => $('#pg-prog').style.opacity=0);
+      cast.disabled=false;
+      if (direct()) autoCast(); else { cast.classList.add('ready'); $('#h-play').style.visibility='visible'; }
+    });
+  });
+}
+function autoCast(){
+  let n=3; $('#ac-n').textContent=n; $('#autocast').style.display='flex';
+  acTimer=setInterval(()=>{ if (--n>0) return void($('#ac-n').textContent=n); castNow(); }, 1000);
+}
+$('#ac-stop').onclick=()=>{ clearInterval(acTimer); $('#autocast').style.display='none'; $('#playvr').classList.add('ready'); };
+function castNow(){ stopFlow(); st.from='app'; $('#h-play').style.visibility='hidden'; startVR(); }
+
+// What can go wrong on a video page, and the fixes to offer, best first. The panel shows the next
+// one big, what was already tried, and the rest small: it never offers the same fix twice.
+const PROBLEMS = {
+  broken:  { chip:'Video error', title:'The video says “Something went wrong”', why:'The site’s player stopped. Reloading usually fixes it.', fixes:['reload','chrome','lower','embed','back'] },
+  novideo: { chip:'No video found', title:'No video found on this page', why:'This page may list videos instead of playing one.', fixes:['list','reload','chrome','back'] },
+  signin:  { chip:'Sign-in needed', title:'This video wants you to sign in', why:'You’re probably signed in already in your Computer Browser.', fixes:['chrome','here','back'] },
+  robot:   { chip:'Robot check', title:'This site is checking you’re human', why:'It usually passes in your Computer Browser, where you’re signed in.', fixes:['chrome','here','back'] },
+};
+// Each fix: its button, its line under "tried", and what it does. A fix that works sets st.fixed.
+const worked = () => { st.fixed=true; loadPage(); };
+const FIXES = {
+  reload: { label:'↻ Reload in Framecast Browser', where:'here', done:'You reloaded the page', run:()=>loadPage() },
+  chrome: { label:'Open in Computer Browser', where:'chrome', sub:'You’re signed in there. Then press the Framecast button to cast.', done:'Opened in your Computer Browser',
+            run:()=>{ stopFlow(); go('chrome'); toast('<b>Opened in your Computer Browser</b><div class="muted" style="font-size:13px">Sort it out there, then press the Framecast button.</div>'); } },
+  lower:  { label:'Try a lower quality', where:'here', done:'Tried a lower quality', run:worked },
+  embed:  { label:'Use the site’s plain player', where:'here', done:'Tried the plain player', run:worked },
+  list:   { label:'Pick a video on this page', where:'here', done:'Picked a video', run:worked },
+  here:   { label:'I’ll do it here', where:'here', done:'', run:()=>{ showSteps(null); later(1200, worked); chip('Waiting for you…','busy'); } },
+  back:   { label:'← Go back', where:'here', done:'', run:()=>$('#pg-back').click() },
+  report: { label:'Report this problem', sub:'We’ll look at this site', done:'', run:()=>alert('Opens the problem report (same as Help → Something wrong?).') },
+};
+// Where a fix happens: in the Framecast Browser, or in your Computer Browser.
+const whereTag = (w, short) => !w ? '' : w==='chrome' ? `<span class="where"><span class="wt chrome"></span>${short?'Computer Browser':'In Computer Browser'}</span>` : `<span class="where"><span class="wt here"></span>${short?'Framecast Browser':'In Framecast Browser'}</span>`;
+function tryFix(k){ st.triedKeys.push(k); if (FIXES[k].done) st.tried.push(FIXES[k].done); FIXES[k].run(); }
+function showSteps(p){
+  $('#steps').style.display = p?'flex':'none'; $('#panel').classList.toggle('wide',!!p);
+  $('#playvr').style.display = $('#fmtrow').style.display = (p || st.pg.novid || st.pg.drm) ? 'none' : '';
+  if (!p) return;
+  const left = PROBLEMS[p].fixes.filter(k => !st.triedKeys.includes(k)), next = left[0] || 'report', F = FIXES[next];
+  $('#sp-title').textContent = PROBLEMS[p].title; $('#sp-why').textContent = PROBLEMS[p].why;
+  $('#sp-where').innerHTML = (next==='report' ? 'LAST STEP' : 'STEP ' + (PROBLEMS[p].fixes.indexOf(next) + 1)) + ' · ' + whereTag(F.where); $('#sp-next').textContent = F.label; $('#sp-sub').textContent = F.sub || ''; $('#sp-sub').style.display = F.sub ? '' : 'none';
+  $('#sp-next').onclick = () => tryFix(next);
+  $('#sp-tried').innerHTML = st.tried.map(t => `<div>${t}</div>`).join('');
+  $('#sp-other').innerHTML = left.length > 1 ? '<div class="lbl">Other ways</div>' + left.slice(1).map(k => `<button class="sb" data-fix="${k}" style="display:flex;align-items:center;justify-content:space-between">${FIXES[k].label}${whereTag(FIXES[k].where, true)}</button>`).join('') : '';
+  $$('#sp-other [data-fix]').forEach(b => b.onclick = () => tryFix(b.dataset.fix));
+}
 $('#fmts').innerHTML = FORMATS.map((f,i)=>`<button data-f="${i}" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;height:52px;font-size:11px">${dia(i,30)}${f}</button>`).join('');
 function fmtUI(){
   $$('#fmts button').forEach(b=>b.classList.toggle('on',+b.dataset.f===st.fmt));
@@ -1206,9 +1386,7 @@ $('#p-min').onclick=()=>{ $('#panel').style.display='none'; $('#vrpill').style.d
 $('#vrpill').onclick=()=>{ $('#panel').style.display='flex'; $('#vrpill').style.display='none'; };
 $('#p-home').onclick=$('#p-home2').onclick=$('#novidhome').onclick=()=>{ st.tab='home'; go('home'); };
 $('#p-controls').onclick=()=>alert('The Controls table opens here (same as Help in the headset).');
-$('#playvr').onclick=()=>{ st.from='app'; $('#h-play').style.visibility='hidden'; startVR(); };
-$('#r-chrome').onclick=()=>{ go('chrome'); toast('<b>Opened in your Chrome</b><div class="muted" style="font-size:13px">Pass the check there, then press the Framecast button.</div>'); };
-$('#r-here').onclick=()=>{ $('#robot').style.display='none'; $('#pg-body').innerHTML='<div style="position:absolute;top:44px;left:0;right:0;bottom:0;background:#fff;color:#111;display:flex;align-items:center;justify-content:center;font-size:18px">(Check passed. The site loads here.)</div>'; $('#panel').style.display='flex'; };
+$('#playvr').onclick=castNow;
 
 /* --- headset --- */
 const PLAY='<svg viewBox="0 0 24 24" width="32" height="32" fill="currentColor"><polygon points="7 4 20 12 7 20"/></svg>', PAUSE='<svg viewBox="0 0 24 24" width="32" height="32" fill="currentColor"><rect x="6" y="4" width="4" height="16" rx="1.2"/><rect x="14" y="4" width="4" height="16" rx="1.2"/></svg>';
@@ -1311,7 +1489,7 @@ document.addEventListener('keydown', e => {
   else if (k === 'm' || k === 'h') { e.preventDefault(); if (e.repeat || menuHold[k]) return;
     const left = k === 'm';
     menuHold[k] = { at: performance.now(),
-      hint: setTimeout(() => ctl(left ? 'View' : 'Menu', 'Keep holding to go to ' + (left ? 'Chrome' : 'the app home') + '…'), 300),
+      hint: setTimeout(() => ctl(left ? 'View' : 'Menu', 'Keep holding to go to ' + (left ? 'Computer Browser' : 'the app home') + '…'), 300),
       go: setTimeout(() => { menuHold[k].done = true; leaveTo(left ? 'chrome' : 'home'); }, 1000) };
     return; }
   else used = false;
@@ -1556,7 +1734,7 @@ function settingsPage(){
   return `<h2 class="ph">Settings</h2><div style="overflow:auto"><div class="glass" style="border-radius:24px;padding:6px 22px;max-width:760px">
     ${row('Theme', 'Light, dark, or the same as Windows.', `<div class="seg">${Object.entries(THEMES).map(([k,v])=>`<button data-theme="${k}" class="${(store.get('xrvp-theme')||'system')===k?'on':''}">${v}</button>`).join('')}</div>`)}
     ${row('Updates', 'Looks for a new version twice a day.', '<span class="muted" style="font-size:13px;white-space:nowrap">On</span>')}
-    ${row('Go straight to VR', 'Pick a video and it opens in your headset right away.', sw('direct', direct()))}
+    ${row('Go straight to VR', 'A video casts to your headset by itself once its page is ready.', sw('direct', direct()))}
     ${row('Help improve Framecast', 'Sends anonymous counts once a day, never what you watch. <u id="set-usagewhat" style="cursor:pointer">What’s sent</u>', sw('usage', usageOn()))}
     ${row('Share my likes', 'Your likes count in Most liked. No one sees it was you.', sw('sharelikes', shareLikes()))}
     ${row('Error log', 'Notes problems on this PC. Sent only if you report one.', `<div style="display:flex;gap:8px;align-items:center"><button class="vc setbtn" id="set-logs">Open folder</button>${sw('log', store.get('xrvp-log') !== 'off')}</div>`)}
@@ -1600,7 +1778,7 @@ function wireExtras(){
 // ---- The controllers, drawn with what each button does (Help, and pinned beside your controllers) ----
 // Physical buttons per hand. Left-handed: the sticks and the View / Menu jobs swap hands.
 const CJ = {
-  L: { trig:['Trigger','Press what you point at'], top:['Y','Passthrough on / off'], low:['X','Room on / off'], stick:['Stick','← → 10 s · ↑ ↓ volume'], click:['Click','Next video'], sys:['View','Tap: controls · Hold: Chrome'], grip:['Grip','Hold: second set of jobs'] },
+  L: { trig:['Trigger','Press what you point at'], top:['Y','Passthrough on / off'], low:['X','Room on / off'], stick:['Stick','← → 10 s · ↑ ↓ volume'], click:['Click','Next video'], sys:['View','Tap: controls · Hold: Computer Browser'], grip:['Grip','Hold: second set of jobs'] },
   R: { trig:['Trigger','Press what you point at'], top:['B','Tap: next format · Hold: pick one'], low:['A','Play / pause · skip ad'], stick:['Stick','↑ ↓ size · ← → 3D depth'], click:['Click','Face front · hold: rotate'], sys:['Menu','Tap: help · Hold: app home'], grip:['Grip','Hold: second set of jobs'] } };
 const CJG = {
   L: { top:'Cinema on / off', low:'Lying down on / off', stick:'↑ ↓ speed', click:null, grip:'Held · move hand to grab picture' },
@@ -1703,7 +1881,7 @@ const VIEWBIG = '<svg viewBox="0 0 24 24" width="28" height="28" fill="none" str
 const COACH = [
   ['<span class="key big">A</span>', 'Press A to play or pause', 'Point at any button and pull the trigger to press it.'],
   [stick('L', '← → skip 10 s', '↑ ↓ volume') + stick('R', '↑ ↓ size', '← → 3D depth'), 'Two sticks', 'Left stick moves through the video. Right stick changes the picture.'],
-  ['<span class="key big" style="font-size:18px;flex-direction:column;gap:4px;padding:0 14px;height:84px">'+VIEWBIG+'View</span><span class="key big" style="font-size:18px;flex-direction:column;gap:4px;padding:0 14px;height:84px">'+MENUBIG+'Menu</span>', 'View and Menu', 'The two small buttons. Tap View for the controls and help, tap Menu for just help. Hold View to go back to Chrome, hold Menu for the app home.']];
+  ['<span class="key big" style="font-size:18px;flex-direction:column;gap:4px;padding:0 14px;height:84px">'+VIEWBIG+'View</span><span class="key big" style="font-size:18px;flex-direction:column;gap:4px;padding:0 14px;height:84px">'+MENUBIG+'Menu</span>', 'View and Menu', 'The two small buttons. Tap View for the controls and help, tap Menu for just help. Hold View to go back to your Computer Browser, hold Menu for the app home.']];
 function coach(i){ const o = $('#coach');
   if (i < 0 || i >= COACH.length) { if (i >= COACH.length) store.set('xrvp-walk', 'done'); st.coach = null; o.style.display = 'none'; st.paused = false; vrUI(); idleLater(); return; }
   st.coach = i; st.paused = true; const [pic, t, d] = COACH[i];

@@ -24,20 +24,11 @@
           }
         },
         {
-          "path": "/user/hand/right/input/menu",
-          "mode": "button",
-          "inputs": {
-            "click": {
-              "output": "/actions/player/in/menu"
-            }
-          }
-        },
-        {
           "path": "/user/hand/right/input/bumper",
           "mode": "button",
           "inputs": {
             "click": {
-              "output": "/actions/player/in/passthrough"
+              "output": "/actions/player/in/menu"
             }
           }
         },
@@ -55,7 +46,7 @@
           "mode": "button",
           "inputs": {
             "click": {
-              "output": "/actions/player/in/restart"
+              "output": "/actions/player/in/rotateleft"
             }
           }
         },
@@ -64,7 +55,7 @@
           "mode": "button",
           "inputs": {
             "click": {
-              "output": "/actions/player/in/next"
+              "output": "/actions/player/in/rotateright"
             }
           }
         },

@@ -7,6 +7,7 @@ const path = require('path');
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'xrvp-actions-'));
 process.env.LOCALAPPDATA = tmp;
 process.env.XRVP_LOG = path.join(tmp, 'test.log');
+process.env.XRVP_FROZEN_MS = '300';   // a frozen window is noticed quickly here
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -22,7 +23,7 @@ const ACTIONS = [
   ['settings'], ['setsetting', { name: 'straight', value: true }], ['favs'], ['history'], ['clearhistory'],
   ['adult'], ['setadult', { on: false }], ['setpin', ''], ['mostliked'], ['recentliked'],
   ['errors'], ['copyreport', 'none'], ['dismiss', 'none'], ['update'], ['skipupdate', '9.9.9'], ['updates', 'off'],
-  ['openinchrome', 'javascript:alert(1)'], ['backtochrome', { url: 'not a web address' }],
+  ['openinchrome', 'javascript:alert(1)'], ['backtochrome', { url: 'not a web address' }], ['backtomine', 'javascript:alert(1)'],
 ];
 
 test('each action a button calls is written to the log', async () => {
@@ -35,6 +36,8 @@ test('each action a button calls is written to the log', async () => {
 test('a link that isn\'t a web address is refused, not opened', async () => {
   assert.equal(await act('openinchrome', 'javascript:alert(1)'), 'bad url');
   assert.equal(await act('backtochrome', { url: 'file:///C:/x' }), 'bad url');
+  assert.equal(await act('framecast', { url: 'javascript:alert(1)' }), 'bad url');
+  assert.equal(await act('backtomine', { url: 'file:///C:/x', why: 'stops' }), 'bad url');
 });
 
 test('VR ended by SteamVR: the app presses Cast in VR on that page again, a moment later', async () => {
@@ -45,6 +48,35 @@ test('VR ended by SteamVR: the app presses Cast in VR on that page again, a mome
   await new Promise(r => setTimeout(r, 1200));
   assert.equal(pressed, 1);
   assert.match(logText(), /VR started again after SteamVR ended it/);
+});
+
+// Lost SteamVR (page/panel.js): the app restarts its window, but not twice in 2 minutes, and only
+// for a web address. These cases stop before anything starts, so the test app keeps running.
+test('restart the window: refused for a bad link, and soon after the last restart', async () => {
+  assert.equal(await act('restartwindow', { url: 'javascript:alert(1)' }), 'bad url');
+  const { DATA } = require('../app/paths');
+  fs.mkdirSync(DATA, { recursive: true });
+  fs.writeFileSync(path.join(DATA, 'restarted.json'), JSON.stringify({ at: Date.now() - 60000 }));
+  assert.equal(await act('restartwindow', { url: 'https://example.com/v', t: 12 }), 'recent');
+  assert.match(logText(), /lost SteamVR again soon after a restart/);
+});
+
+// After VR: a window that draws is left alone; one that doesn't answer is frozen (restarted, but here
+// just restarted above, so it's only logged and this test app keeps running).
+test('after leaving VR: a frozen window is noticed, a working one left alone', async () => {
+  const shot = { pages: async () => [{ screenshot: async () => Buffer.alloc(1) }] };
+  makeAppAction({ browser: shot, exe: 'x', goHome: async () => {}, openPage: async () => {} }).watchAfterVR(null);
+  const frozen = { pages: () => new Promise(() => {}) };   // never answers
+  makeAppAction({ browser: frozen, exe: 'x', goHome: async () => {}, openPage: async () => {} }).watchAfterVR({ url: 'https://example.com/v', t: 5 });
+  await new Promise(r => setTimeout(r, 3000 + 300 + 200));
+  assert.equal((logText().match(/window froze after VR/g) || []).length, 1, 'only the frozen one');
+});
+
+test('restart the window: the new copy gets the page, --trusted, and waits for this one', () => {
+  const { restartArgs } = require('../app/actions');
+  const args = restartArgs('framecast-beta:open?url=x');
+  assert.match(args[0], /launcher\.js$/, 'from source, Node runs launcher.js');
+  assert.deepEqual(args.slice(1), ['framecast-beta:open?url=x', '--trusted', '--after=' + process.pid]);
 });
 
 test.after(() => fs.rmSync(tmp, { recursive: true, force: true }));

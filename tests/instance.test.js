@@ -14,7 +14,7 @@ process.env.XRVP_PORT = '47895';
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { handOver, closeOtherChannels, listen, EXT_PORT, PROTOCOL, extensionOrigin, rememberExtension } = require('../app/instance');
+const { handOver, closeOtherChannels, listen, EXT_PORT, PROTOCOL, extensionOrigin, rememberExtension, castHereAction } = require('../app/instance');
 const { extensionId } = require('../app/setup');
 
 const portFree = port => new Promise(res => {
@@ -77,7 +77,10 @@ test('a second launch hands its link to the running app, and the ports check who
     // /ping says it's Framecast, which message version it speaks (the extension compares it) and
     // whether a newer app is out (none known in this test)
     const ping = await get(EXT_PORT, '/ping', 'chrome-extension://' + extensionId());
-    assert.deepEqual({ ...JSON.parse(ping.body), version: 'x' }, { app: 'framecast', version: 'x', protocol: PROTOCOL, update: null });
+    assert.deepEqual({ ...JSON.parse(ping.body), version: 'x' }, { app: 'framecast', version: 'x', protocol: PROTOCOL, update: null,
+      extension: require('../extension/manifest.json').version });   // the extension that came with the app (Cast here checks it)
+    assert.equal(await post(EXT_PORT, '/ping', {}, 'chrome-extension://' + extensionId()), 200, 'as the extension asks it');
+    assert.equal(await post(EXT_PORT, '/ping', {}, 'https://evil.com'), 403, 'not a website');
     // That request had no version (an older extension): the log says to update the older one
     assert.match(logText(), /extension and app versions differ: extension old/);
     // The extension that talked is remembered, also on disk (for after a restart)
@@ -112,4 +115,33 @@ test('only one Framecast at a time: the Beta open while the normal app starts is
   assert.equal(asked[0].token, 't0k');
   assert.equal(asked[0].from, path.join(__dirname, '..'), 'says which folder is starting, so the Beta closes');
   assert.match(logText(), /Framecast Beta was open: it closes so only one Framecast runs/);
+});
+
+// Cast here's questions (POST /action), with a pretend request and reply.
+async function askAction(body, onAction) {
+  const { PassThrough } = require('stream');
+  const req = new PassThrough(), out = {};
+  const res = { writeHead: (code, h) => { out.code = code; out.headers = h; }, end: t => { out.body = t; out.done(); } };
+  const finished = new Promise(r => { out.done = r; });
+  castHereAction(req, res, {}, onAction);
+  req.end(JSON.stringify(body));
+  await finished;
+  return out;
+}
+
+test('Cast here: the app answers its short list only (controller models and the switches for this video yes, the rest of your library no)', async () => {
+  const asked = [];
+  const onAction = async (a, arg) => { asked.push(a); return a === 'controllermodel' ? { verts: 'x', hand: arg } : { minclip: 15, straight: true, pin: 'secret' }; };
+  const ok = await askAction({ action: 'controllermodel', arg: 'left' }, onAction);
+  assert.equal(ok.code, 200);
+  assert.deepEqual(JSON.parse(ok.body), { result: { verts: 'x', hand: 'left' } });
+  const settings = await askAction({ action: 'settings' }, onAction);
+  assert.deepEqual(JSON.parse(settings.body), { result: { minclip: 15, straight: true } }, 'only what the player reads, nothing else from settings');
+  for (const action of ['clearhistory', 'favs', 'history', 'openinchrome', 'close', 'setpin', 'setsetting', 'setadult']) {
+    assert.equal((await askAction({ action, arg: {} }, onAction)).code, 403, action + ' is refused');
+  }
+  assert.equal((await askAction({ action: 'framecast', arg: { url: 'https://a.com/v', t: 3 } }, onAction)).code, 200, 'the video can go to the Framecast Browser');
+  for (const action of ['buttons', 'buttonpresses', 'backtotab'])   // the Frame's extra buttons; Leave VR → Computer Browser
+    assert.equal((await askAction({ action, arg: 'on' }, onAction)).code, 200, action + ' is answered');
+  assert.deepEqual(asked, ['controllermodel', 'settings', 'framecast', 'buttons', 'buttonpresses', 'backtotab'], 'refused actions never reach the app');
 });

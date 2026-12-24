@@ -62,7 +62,7 @@ const sameFolder = (a, b) => path.resolve(a).toLowerCase() === path.resolve(b).t
 
 // Running app: accept requests from later launches (token) and from the extension. onOpen(request).
 // onReplace(): a launch from another copy of the app: close, so the one just started takes over.
-function listen(onOpen, onReplace = () => {}) {
+function listen(onOpen, onReplace = () => {}, onAction = async () => null) {
   const token = crypto.randomBytes(24).toString('hex');
   const server = http.createServer((req, res) => {
     if (req.method !== 'POST' || req.url !== '/open') { res.writeHead(404); return res.end(); }
@@ -85,7 +85,7 @@ function listen(onOpen, onReplace = () => {}) {
     fs.mkdirSync(DATA, { recursive: true });
     fs.writeFileSync(INSTANCE, JSON.stringify({ port: server.address().port, token, pid: process.pid }));
   });
-  server.extension = listenForExtension(onOpen);   // the extension's port, so tests can close it too
+  server.extension = listenForExtension(onOpen, onAction);   // the extension's port, so tests can close it too
   return server;
 }
 
@@ -102,6 +102,15 @@ const EXT_PORT = CHANNEL.port;   // 47810; the Beta 47811
 // PROTOCOL. The extension asks /ping before casting and says which one needs an update.
 const PROTOCOL = 1;
 const VERSION = require('../package.json').version;
+// The extension that came with this app (its folder's copy): a Cast here player older than it is told
+// to reload it (extension/background.js ready).
+let extensionVersion;   // read once
+function bundledExtension() {
+  if (extensionVersion === undefined) {
+    try { extensionVersion = JSON.parse(fs.readFileSync(path.join(ROOT, 'extension', 'manifest.json'), 'utf8')).version; } catch { extensionVersion = null; }
+  }
+  return extensionVersion;
+}
 const ALLOWED_ORIGINS = new Set(require('./setup.js').allowedIds().map(id => 'chrome-extension://' + id));
 // Which of our extensions last talked to the app (normal or Web Store copy), so the app can open its
 // pages (back.html). Kept in DATA/extension.json so it survives a restart; the native helper
@@ -118,19 +127,29 @@ function extensionOrigin() {
   if (!lastExtension) try { lastExtension = JSON.parse(fs.readFileSync(EXT_FILE, 'utf8')).origin; } catch {}
   return ALLOWED_ORIGINS.has(lastExtension) ? lastExtension : null;
 }
-function listenForExtension(onOpen) {
+// Cast here (the player in a tab of your Computer Browser) asks the app through the extension. Any
+// script on that website could send these too, so only this short list is answered: nothing that
+// changes your library, likes or private marks, and nothing that opens anything.
+const CAST_HERE_ACTIONS = new Set(['controllermodel', 'font', 'settings', 'startsteamvr', 'hidedash',
+  'vrstarting', 'vrstarted', 'vrcheck', 'vrended', 'log', 'framecast',
+  'saved', 'fav', 'like', 'isadult', 'markadultvideo', 'home', 'bigscreen', 'problem', 'restartbrowser', 'reconnectvr', 'vrstatus', 'stalechrome',   // the panel's switches; the extension fixes their page to the tab's own
+  'buttons', 'buttonpresses',   // the Frame's X, Y, D-pad and bumpers (app/buttons.js), read only while VR is on
+  'skipadhere',   // YouTube's own Skip button, and only that one (app/windows.js pressSkipAd)
+  'backtotab']);   // Leave VR → Computer Browser: the desktop in the headset
+function listenForExtension(onOpen, onAction = async () => null) {
   const server = http.createServer((req, res) => {
     const origin = String(req.headers.origin || '');
     if (!ALLOWED_ORIGINS.has(origin)) { res.writeHead(403); return res.end(); }
     rememberExtension(origin);
     const cors = { 'Access-Control-Allow-Origin': origin, 'Access-Control-Allow-Headers': 'Content-Type' };
     if (req.method === 'OPTIONS') { res.writeHead(204, cors); return res.end(); }
-    if (req.method === 'GET' && req.url === '/ping') {
+    if ((req.method === 'POST' || req.method === 'GET') && req.url === '/ping') {   // the extension POSTs: Chrome leaves Origin out of its GETs
       res.writeHead(200, { ...cors, 'Content-Type': 'application/json' });
       const latest = require('./updates').known();   // a newer app on GitHub: the card shows it
-      return res.end(JSON.stringify({ app: 'framecast', version: VERSION, protocol: PROTOCOL,
+      return res.end(JSON.stringify({ app: 'framecast', version: VERSION, protocol: PROTOCOL, extension: bundledExtension(),
         update: latest ? { version: latest.version, url: latest.url } : null }));
     }
+    if (req.method === 'POST' && req.url === '/action') return castHereAction(req, res, cors, onAction);
     if (req.method !== 'POST' || req.url !== '/open') { res.writeHead(404, cors); return res.end(); }
     let data = '';
     req.on('data', c => { data += c; if (data.length > 1e5) req.destroy(); });
@@ -150,4 +169,24 @@ function listenForExtension(onOpen) {
   return server;
 }
 
-module.exports = { handOver, closeOtherChannels, listen, listenForExtension, extensionOrigin, rememberExtension, forgetInstance, EXT_PORT, PROTOCOL };
+// POST /action { action, arg }: answered as JSON { result } if the action is on the list, else 403.
+function castHereAction(req, res, cors, onAction) {
+  let data = '';
+  req.on('data', c => { data += c; if (data.length > 1e5) req.destroy(); });
+  req.on('end', async () => {
+    let msg = {};
+    try { msg = JSON.parse(data); } catch {}
+    const action = String(msg.action || '');
+    if (!CAST_HERE_ACTIONS.has(action)) { log('cast here: refused', action.slice(0, 30)); res.writeHead(403, cors); return res.end(); }
+    let result = null;
+    try {
+      if (action === 'log') log('[cast here]', String(msg.arg || '').slice(0, 500));
+      else if (action === 'settings') { const s = (await onAction('settings')) || {}; result = { minclip: s.minclip, straight: s.straight, countdown: s.countdown }; }   // only what the player reads
+      else result = await onAction(action, msg.arg);
+    } catch (e) { log('cast here:', action, 'failed:', e.message); }
+    res.writeHead(200, { ...cors, 'Content-Type': 'application/json' });
+    res.end(JSON.stringify({ result: result === undefined ? null : result }));
+  });
+}
+
+module.exports = { CAST_HERE_ACTIONS, castHereAction, handOver, closeOtherChannels, listen, listenForExtension, extensionOrigin, rememberExtension, forgetInstance, EXT_PORT, PROTOCOL };

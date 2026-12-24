@@ -1,7 +1,7 @@
 // Makes every icon from the one logo file, design/brand/framecast-logo.svg:
 //   extension/icon16/32/48/128.png   the extension's toolbar and store icons
 //   app/framecast.ico                the app's window, shortcut and Installed apps icon
-//   app/logo.svg, extension/logo.svg copies for the home page and the extension card
+//   app/logo.svg, extension/logo.svg copies for the home page and the extension pages
 // Each icon is the color logo on a dark rounded tile, so it stands out on light and dark toolbars.
 // Run after changing the logo:  node scripts/make-icons.js
 const fs = require('fs');

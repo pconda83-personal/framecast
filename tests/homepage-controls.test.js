@@ -17,17 +17,16 @@ const phone = { right: list[0], left: list[1] };
 
 // hand, button: [the app's words, the picture's words, the phone list's words]
 const SITE = {
-  'right Y': ['♡ Favourite', ['Favourite'], ['♡ Favourite']],
+  'right Y': ['Favourite', ['Favourite'], ['♡ Favourite']],
   'right B': ['Show / hide menu · hold: leave VR', ['Show / hide menu', 'hold: leave VR'], ['<kbd>B</kbd></dt><dd>Show / hide the menu · hold: leave VR']],
-  'right X': ['👍 Like', ['Like'], ['👍 Like']],
+  'right X': ['Like', ['Like'], ['👍 Like']],
   'right A': ['Play / pause', ['Play / pause'], ['Play / pause']],
   'right Stick': ['↑↓ volume · ←→ 10 s · click: reset view', ['🔊 Volume up', '🔉 Volume down', '⏪ 10 s', '10 s ⏩', 'Reset view'], ['Volume', 'Back / forward 10 s']],
-  'right ☰': ['Show / hide menu · hold: leave VR', ['☰'], ['<kbd>☰</kbd></dt><dd>Show / hide the menu · hold: leave VR']],
-  'right Bumper': ['Background passthrough on / off', ['Background passthrough'], ['<kbd>Bumper</kbd></dt><dd>Background passthrough']],
+  'right Bumper': ['Show / hide menu · hold: leave VR', ['Show / hide menu', 'hold: leave VR'], ['<kbd>Bumper</kbd></dt><dd>Show / hide the menu · hold: leave VR']],
   'right Trigger': ['Point and click', ['Point and click'], ['Point and click']],
   'right Grip': ['Hold to look around', ['Hold to look around'], ['Hold and move to look around']],
-  'left D-pad': ['← start over (twice: previous) · → next · ↑↓ format', ['← Start over', 'twice: previous video', '→ Next video', '↑ Next format', '↓ Previous format'], ['Start again · twice: previous video', 'Next video', 'Change format']],
-  'left Stick': ['↑↓ larger / smaller screen · ←→ turn 90° · click: reset', ['Larger screen', 'Smaller screen', '⟲ Turn 90°', '⟳ Turn 90°'], ['Bigger / smaller', 'Rotate 90°', 'Reset the view']],
+  'left D-pad': ['←→ turn 90° · ↑↓ format', ['← → Turn 90°', '↑ Next format', '↓ Previous format'], ['D-pad ← →</kbd></dt><dd>Turn 90°', 'Change format']],
+  'left Stick': ['↑↓ larger / smaller screen · click: reset', ['Larger screen', 'Smaller screen', 'Reset view'], ['Bigger / smaller', 'Reset the view']],
   'left Bumper': ['Full passthrough: hide / show video', ['Full passthrough', 'hide / show video'], ['<kbd>Bumper</kbd></dt><dd>Full passthrough']],
   'left Trigger': ['Point and click', ['Point and click'], []],
   'left Grip': ['Hold to look around', ['Hold to look around'], []],
@@ -45,7 +44,7 @@ test('every button is in the picture and in the phone list', () => {
   }
 });
 
-test('the button SteamVR keeps (⧉) has no label', () => assert.doesNotMatch(svg + list.join(''), /⧉|Labels on/));
+test('the buttons with no job in Framecast (⧉ and ☰) have no label', () => assert.doesNotMatch(svg + list.join(''), /⧉|☰|Labels on/));
 
 test('the picture on the page is the one draw.js makes, with nothing from Valve\'s model', () => {
   assert.equal(svg, picture());

@@ -63,9 +63,10 @@
 
     // The video, early on: stalls and size changes (a site switching from an ad to the video, or
     // to another quality). An error is always written.
-    for (const ev of ['waiting', 'stalled', 'resize', 'playing'])
+    const follow = () => { for (const ev of ['waiting', 'stalled', 'resize', 'playing'])
       video.addEventListener(ev, () => { if (performance.now() - t0 < 31000) vlog('video', ev, video.videoWidth + 'x' + video.videoHeight, 'at', at()); }, { signal: quiet.signal });
-    video.addEventListener('error', () => vlog('video error', video.error ? video.error.code + ' ' + video.error.message : ''), { signal: quiet.signal });
+    video.addEventListener('error', () => vlog('video error', video.error ? video.error.code + ' ' + video.error.message : ''), { signal: quiet.signal }); };
+    follow();
 
     return {
       // A WebGL canvas: write it if the graphics card takes the context away (the screen goes blank).
@@ -73,6 +74,8 @@
         canvas.addEventListener('webglcontextlost', () => vlog('WebGL context lost at', at()), { signal: quiet.signal });
       },
       videoFrame() { total.video++; },
+      // VR switched to another video on the page.
+      setVideo(v) { video = v; follow(); },
       // Every headset frame. A gap over 20 ms means at least one frame was missed (90 Hz is 11 ms).
       frame(t) {
         total.frames++;

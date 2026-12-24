@@ -1,5 +1,6 @@
 // "Update available": the app asks GitHub Releases whether there is a newer version for this
-// channel (docs/RELEASING.md). The normal app looks at normal releases; the Beta also at newer Betas.
+// channel (docs/RELEASING.md). The normal app looks at normal releases; the Beta also at newer Betas; the Alpha
+// at newer Alphas only.
 // It asks when the app starts (app/browser.js) and when the home page opens. App home shows the notice,
 // and so does the extension's card (it reads the last answer through /ping: known()).
 // It only shows a notice with a Download link (the release page, in your own Chrome): nothing is
@@ -16,35 +17,33 @@ const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'))
 const REPO = String(pkg.homepage || '').replace(/\/$/, '');                 // https://github.com/<owner>/<repo>
 const API = REPO.replace('https://github.com/', 'https://api.github.com/repos/') + '/releases?per_page=30';
 
-// Versions: 1.2.0, or 1.2.0-beta.3 (a Beta comes before its release). null if it isn't one.
+// Versions: 1.2.0, 1.2.0-beta.3 (a Beta comes before its release) or 1.2.0-alpha.3 (before the Betas). null if it isn't one.
 function parse(v) {
-  const m = /^v?(\d+)\.(\d+)\.(\d+)(?:-beta\.(\d+))?$/.exec(String(v || '').trim());
-  return m ? { nums: [+m[1], +m[2], +m[3]], beta: m[4] === undefined ? null : +m[4] } : null;
+  const m = /^v?(\d+)\.(\d+)\.(\d+)(?:-(alpha|beta)\.(\d+))?$/.exec(String(v || '').trim());
+  return m ? { nums: [+m[1], +m[2], +m[3]], stage: m[4] || 'production', n: +(m[5] || 0) } : null;
 }
 function newer(a, b) {   // is version a newer than b?
   const x = parse(a), y = parse(b);
   if (!x || !y) return false;
   for (let i = 0; i < 3; i++) if (x.nums[i] !== y.nums[i]) return x.nums[i] > y.nums[i];
-  if (x.beta === y.beta) return false;
-  if (x.beta === null) return true;    // 1.2.0 is newer than 1.2.0-beta.5
-  if (y.beta === null) return false;
-  return x.beta > y.beta;
+  const order = ['alpha', 'beta', 'production'];   // 1.2.0 is newer than 1.2.0-beta.5
+  return x.stage === y.stage ? x.n > y.n : order.indexOf(x.stage) > order.indexOf(y.stage);
 }
 
 // From GitHub's list of releases: the newest one this channel should offer, or null.
-// The normal app: published normal releases only. The Beta: Betas and normal releases.
+// The normal app: published normal releases only. The Beta: Betas and normal releases. The Alpha: Alphas.
+const OFFERS = { production: ['production'], beta: ['beta', 'production'], alpha: ['alpha'] };
 function pick(releases, channelId, current) {
   let best = null;
   for (const r of releases || []) {
     if (!r || r.draft || !parse(r.tag_name)) continue;
-    const isBeta = parse(r.tag_name).beta !== null;
-    if (isBeta && channelId !== 'beta') continue;
+    if (!(OFFERS[channelId] || OFFERS.production).includes(parse(r.tag_name).stage)) continue;
     if (!newer(r.tag_name, current)) continue;
     if (!best || newer(r.tag_name, best.tag_name)) best = r;
   }
   if (!best) return null;
   const version = best.tag_name.replace(/^v/, '');
-  return { version, url: best.html_url, beta: parse(version).beta !== null, published: best.published_at || '' };
+  return { version, url: best.html_url, beta: parse(version).stage === 'beta', published: best.published_at || '' };
 }
 
 const load = () => { try { return JSON.parse(fs.readFileSync(FILE, 'utf8')); } catch { return {}; } };

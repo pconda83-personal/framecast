@@ -4,10 +4,31 @@
   // The video the user last started themselves (a play right after a click or key press).
   // Ads and preview loops start on their own, so this is the best sign of "the one I'm watching".
   let userPlayed = null, userPlayedAt = 0;
+  // Skip short clips (App home → Settings): asked from the app once per page (isPreview below).
+  if (window.__xrvpApp) window.__xrvpApp('settings').then(s => { if (s && 'minclip' in s) window.__xrvpMinClip = s.minclip; }).catch(() => {});
   const onPlay = e => {
     const ua = navigator.userActivation;
     if (e.target instanceof HTMLMediaElement && (!ua || ua.isActive)) { userPlayed = e.target; userPlayedAt = Date.now(); }
   };
+  // Videos a site plays off the page and draws itself (DeoVR draws its picture on a canvas, so its
+  // <video> is never on the page). Caught as they start playing, so Framecast can take them over.
+  const offPage = new Set();
+  const sitePlay = HTMLMediaElement.prototype.play;
+  HTMLMediaElement.prototype.play = function () {
+    if (this instanceof HTMLVideoElement && !this.isConnected) offPage.add(this);
+    return sitePlay.apply(this, arguments);
+  };
+
+  // Sites whose own player Framecast takes over, instead of using their VR button:
+  //   play: their play button, pressed for you so the video starts and can be caught (DeoVR)
+  //   embedded: their video is a YouTube player in the page, opened on YouTube itself (AirPano)
+  //   path: only these pages (AirPano's 360° photos are no video: they keep their own VR button)
+  const TAKE_OVER = { 'deovr.com': { play: '[class*="firstPlayBtn"]' }, 'airpano.com': { embedded: true, path: /^\/360video\// } };
+  const takeOver = () => { const s = TAKE_OVER[location.hostname.replace(/^www\./, '')]; return s && (!s.path || s.path.test(location.pathname)) ? s : null; };
+  // A YouTube player's address (youtube.com/embed/ID) as its YouTube page, where Framecast knows how to
+  // keep the best quality and recover a stopped player; '' if it isn't one.
+  const youTubeWatch = url => { const id = (String(url).match(/youtube(?:-nocookie)?\.com\/embed\/([\w-]{11})/) || [])[1]; return id ? 'https://www.youtube.com/watch?v=' + id : ''; };
+
   function collectVideos(doc, out, depth = 0) {
     if (!doc || depth > 4) return;
     if (!doc.__xrvpHooked) { doc.__xrvpHooked = true; doc.addEventListener('play', onPlay, true); }
@@ -19,7 +40,8 @@
   function listVideos() {
     const vids = [];
     collectVideos(document, vids);
-    return vids.filter(v => v.isConnected && (v.readyState > 0 || v.currentSrc));
+    offPage.forEach(v => { if (v.isConnected || v.ended || !v.currentSrc) offPage.delete(v); else vids.push(v); });   // on the page now, or done with
+    return vids.filter(v => v.readyState > 0 || v.currentSrc);
   }
   function onScreenArea(v) {
     const r = v.getBoundingClientRect();
@@ -47,6 +69,7 @@
   // or whose video has no size yet, skip the check.
   function findSiteVRButton() {
     const main = pickVideo();
+    if (takeOver() || (main && !main.isConnected)) return null;   // Framecast plays this site's video itself
     const player = main && (main.closest('[class*="player" i], [id*="player" i]') || main.parentElement || main);
     const mv = player && player.getBoundingClientRect(), sized = mv && mv.width > 0 && mv.height > 0;
     const onVideo = r => !sized || (r.left < mv.right && r.right > mv.left && r.top < mv.bottom && r.bottom > mv.top);
@@ -74,7 +97,25 @@
     return null;
   }
 
+  // A hover preview or an ad, never the main video, even when you started it: shorter than the
+  // shortest clip setting (App home → Settings, 0-60 s; 30 s at first), or shown small on the page
+  // (under 400 px wide). On adult sites these were cast in place of the film (300x250, 1-3 s long:
+  // launcher.log, 2026-12-06). The shown size, not the video's own: YouTube can start at 144p.
+  const isPreview = v => {
+    const min = window.__xrvpMinClip ?? 30, w = v.getBoundingClientRect().width;
+    return (isFinite(v.duration) && v.duration > 0 && v.duration < min) || (w > 0 && w < 400);
+  };
+  // YouTube's hover previews (they can be shown wider than 400 px).
+  const hoverPreview = v => !!v.closest('#inline-preview-player, ytd-video-preview, #video-preview');
+  const shownWide = v => v.getBoundingClientRect().width >= 400;
   function pickVideo(list = listVideos()) {
+    // YouTube's own player is the video, also while a short ad plays in it (the film follows in the same
+    // <video>). A muted video with no size on the page is never it while a real player shows: one was
+    // cast in its place and was empty a second later (a dark player: launcher.log, 2026-12-23).
+    const main = list.find(v => v.closest('#movie_player') && shownWide(v));
+    if (main && (!userPlayed || userPlayed === main || !list.includes(userPlayed) || isPreview(userPlayed))) return main;
+    const real = list.some(v => shownWide(v) && !hoverPreview(v));
+    list = list.filter(v => !isPreview(v) && !hoverPreview(v) && !(real && v.muted && v.isConnected && !v.getBoundingClientRect().width));
     if (!list.length) return null;
     return list.slice().sort((a, b) => score(b) - score(a))[0];
   }

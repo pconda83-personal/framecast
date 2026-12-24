@@ -17,7 +17,7 @@ Free and open source, for Windows and Steam Frame. Built around its controllers 
 - **Made for the headset.** A menu you point at with your controller, labels on your controllers if you want them, grab and drag to look around, and your room around the video if your headset can show it.
 - **Sharp, with subtitles, without the wait.** On YouTube it asks for the best quality the video has, skips an ad as soon as YouTube offers Skip, and shows the subtitles under the picture (More → Subtitles).
 - **Your own VR library.** Top VR videos and sites to start with, Favourites, History and likes, with no account. The same video is never listed twice.
-- **Safe by default.** Adult (18+) sites are off unless you turn them on, can sit behind a PIN, and never show on the home screen.
+- **Private stays private.** Videos you make private are hidden behind your PIN and never shared.
 
 ## Install (about 5 minutes)
 
@@ -44,9 +44,7 @@ That's it. Keep the folder where it is (if you move it, start Framecast once fro
 
 ## Watch a video
 
-**From your PC:** play a video in Chrome (Framecast starts SteamVR if it isn't running), and click the Framecast button. A small card shows the format it will open as and sends it after a few seconds (or click **Send now**). Put on your headset: the video is waiting.
-
-<p align="center"><img src="docs/images/extension-card.png" alt="The Framecast card in Chrome: Opening in your headset as 180° 3D, Change format, Send now" width="320"></p>
+**From your PC:** on a video page in Chrome, click the Framecast button. The page opens in Framecast, which finds the video, counts down and starts VR (and SteamVR if it isn't running). Put on your headset: the video is paused, waiting for you.
 
 **From the headset:** open SteamVR's Desktop view, find a video in Framecast (Sites, Recommended, Favourites) or in Chrome, and press **Cast in VR**.
 
@@ -65,7 +63,7 @@ Netflix, Disney+ and other copy-protected services can't be shown in VR.
 **Does it send anything about me?** What you watch stays on your PC. The only thing that ever leaves it is a
 like you give a video, sent anonymously to count it in Top likes. See the [privacy policy](PRIVACY.md).
 
-**Something isn't working.** Framecast's home screen has **Help → Report a problem**, which fills in a GitHub issue for you
+**Something isn't working.** Start with the [troubleshooting guide](docs/TROUBLESHOOTING.md): what to do for each problem, including the ones Framecast can't fix. Framecast's home screen has **Help → Report a problem**, which fills in a GitHub issue for you
 to check and send. You can also [open an issue](../../issues) yourself.
 
 **How do I uninstall it?** Settings → Apps → Installed apps → **Framecast** → Uninstall. It removes everything it added,

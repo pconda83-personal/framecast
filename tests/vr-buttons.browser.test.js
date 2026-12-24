@@ -66,45 +66,60 @@ function fakeXR() {
   WebGL2RenderingContext.prototype.makeXRCompatible = async () => {};
   window.__sessions = [];   // the kind of each session asked for, in order
   Object.defineProperty(navigator, 'xr', { value: { isSessionSupported: async () => true,
-    requestSession: async mode => { window.__sessions.push(mode); return (window.__session = new Session(mode)); } } });
+    requestSession: async mode => {
+      window.__sessions.push(mode);
+      if (mode === 'immersive-ar' && window.__refuseAR) throw new Error('passthrough blocked');   // Block chosen for passthrough
+      return (window.__session = new Session(mode));
+    } } });
   window.__xrvpNoPanel = true;
-  window.__calls = []; window.__logs = [];
+  window.__calls = []; window.__logs = []; window.__presses = [];
   window.__xrvpLog = m => window.__logs.push(m);
   window.__xrvpApp = async (a, arg) => {
     window.__calls.push([a, arg]);
     if (a === 'controllermodel') return (window.__models || {})[arg] || null;   // none: the simple shapes
-    return { saved: { like: false, fav: false }, like: true, fav: true, next: 'ok', previous: 'none', vrcheck: '' }[a] ?? 'ok';
+    if (a === 'buttonpresses') { await new Promise(r => setTimeout(r, 50)); return window.__presses.splice(0); }   // Cast here collects the helper's presses
+    const answers = { saved: { like: false, fav: false }, like: true, fav: true, vrcheck: '', isadult: false, ...window.__answers };
+    return a in answers ? answers[a] : 'ok';
   };
 }
 
 // A page with the pretend headset and the page script, its video playing, and VR started.
 // room: Room was left on last time, so VR starts see-through (the button checks need that);
 // otherwise VR starts plain.
-async function startVR({ room = true, models = null, mode = 'flat', cubeMap = false, play = true } = {}) {
+// castHere: the player in your own Chrome (it collects the helper's presses from the app).
+// roomSaved: Room behind video was left on.
+// arAllowed (Cast here): Chrome's passthrough question was answered on the panel.
+async function startVR({ room = true, models = null, mode = 'flat', cubeMap = false, play = true, castHere = false, arAllowed = false, loading = false, roomSaved = false } = {}) {
   const page = await browser.newPage();
   page.on('pageerror', e => { throw e; });
   await page.evaluateOnNewDocument(fakeXR);
+  if (castHere) await page.evaluateOnNewDocument(ok => {
+    window.__xrvpCastHere = true;
+    ok ? localStorage.setItem('xrvpARAllowed', '1') : localStorage.removeItem('xrvpARAllowed');
+  }, arAllowed);
   if (models) await page.evaluateOnNewDocument(m => { window.__models = m; }, models);
   if (cubeMap) await page.evaluateOnNewDocument(() => addEventListener('DOMContentLoaded', () => {   // YouTube's player, with a cube-map video
     const p = Object.assign(document.createElement('div'), { id: 'movie_player' });
     p.getPlayerResponse = () => ({ streamingData: { adaptiveFormats: [{ projectionType: 'MESH' }] } });
     document.body.append(p);
   }));
-  await page.evaluateOnNewDocument(r => {
-    localStorage.setItem('xrvpRoom', r ? '1' : '0');
+  await page.evaluateOnNewDocument((r, saved) => {
+    saved ? localStorage.setItem('xrvpRoom', '1') : localStorage.removeItem('xrvpRoom');
+    if (r) sessionStorage.setItem('xrvpRoomNow', '1');   // Room just pressed in plain VR
     Object.keys(localStorage).filter(k => k.startsWith('xrvpRot:')).forEach(k => localStorage.removeItem(k));   // each test starts unrotated
-  }, room);
+  }, room, roomSaved);
   await page.evaluateOnNewDocument(pageScript);
   await page.goto(base + '/watch');
   await page.waitForFunction(() => document.querySelector('video').readyState >= 2);
-  await page.evaluate(m => {
+  await page.evaluate((m, loading) => {
     const v = document.querySelector('video');
+    if (loading) Object.defineProperty(v, 'readyState', { value: 2, configurable: true });   // only this moment has loaded
     v.addTextTrack('subtitles', 'English', 'en').mode = 'disabled';   // so Subtitles has something to switch
     window.__vrDone = window.__xrvp.enterVR(v, m);
-  }, mode);
+  }, mode, loading);
   // The build machine's software graphics can take a while for the first VR start: wait for it, up to 30 s.
   await page.waitForFunction(() => window.__xrvp.vrActive() && window.__logs.some(l => /VR steady after/.test(l)), { timeout: 30000 });
-  // VR opens paused (you press play): play: press it, as most checks need a playing video.
+  // play: don't wait for it to start by itself, as most checks need a playing video.
   if (play) await page.evaluate(() => document.querySelector('video').play());
   return page;
 }
@@ -122,6 +137,14 @@ const settle = ms => new Promise(r => setTimeout(r, ms));
 
 // What each button must do. Each check gets the page; every button in the menu must have one here.
 const CHECKS = {
+  async adult18(page) {   // More → Private video: tells the app, and shows On
+    await press(page, 'adult18');
+    assert.equal((await peek(page)).adult18, true);
+    assert.deepEqual((await calls(page, 'markadultvideo')).at(-1)[1].on, true);
+    await press(page, 'adult18');
+    assert.equal((await peek(page)).adult18, false);
+    assert.deepEqual((await calls(page, 'markadultvideo')).at(-1)[1].on, false);
+  },
   async play(page) {
     const before = (await peek(page)).paused;
     await press(page, 'play'); await settle(200);
@@ -143,19 +166,6 @@ const CHECKS = {
     await press(page, 'bar', 0.5); await settle(200);
     const s = await peek(page);
     assert.ok(Math.abs(s.t - s.d / 2) < 1.5, 'the middle of the bar: ' + JSON.stringify(s));
-  },
-  async prev(page) {
-    await seekTo(page, 25);
-    await press(page, 'prev'); await settle(200);
-    assert.ok((await peek(page)).t < 1.5, 'once: back to the start');
-    await settle(500);                                                  // so the next two count as a new double press
-    await page.evaluate(() => { const a = window.__xrvp.vrActive(); a.press('prev'); a.press('prev'); });   // twice quickly: the previous video
-    await settle(100);
-    assert.equal((await calls(page, 'previous')).length, 1);
-  },
-  async next(page) {
-    await press(page, 'next'); await settle(100);
-    assert.equal((await calls(page, 'next')).length, 1, 'asks the app for the next video');
   },
   async like(page) {
     await press(page, 'like'); await settle(100);
@@ -206,6 +216,19 @@ const CHECKS = {
     assert.equal(await page.evaluate(() => localStorage.getItem('xrvpLabels')), was ? '0' : '1');
     await press(page, 'labels');
   },
+  async screenmode(page) {   // More → Screen: Normal → Lying down → Locked → Normal, remembered
+    const step = async (want, placed) => {
+      await press(page, 'screenmode');
+      const s = await peek(page);
+      assert.deepEqual([s.screen, s.placed], [want, placed]);
+      assert.equal(await page.evaluate(() => localStorage.getItem('xrvpScreen')), want);
+    };
+    await step('lying', true);
+    await press(page, 'reset');
+    assert.equal((await peek(page)).placed, true, 'reset view: placed again where you look');
+    await step('locked', true);
+    await step('normal', false);
+  },
   // Every format in the list: picking it sets it and closes the list.
   async formatList(page, ids) {
     for (const id of ids) {
@@ -219,7 +242,7 @@ const CHECKS = {
 // These two end VR, so they are checked last, each in its own session.
 const LEAVING = {
   apphome: ['home', 'fromvr'],
-  chrome: ['chrome', undefined],
+  chrome: ['browser', a => /\/watch$/.test(a.url) && a.t >= 0],   // the Framecast Browser, on this page
 };
 // Every id you can press in VR: the bar and each sheet.
 // Every id you can press in VR: the bar, each sheet, and the help card.
@@ -249,20 +272,26 @@ for (const [id, [call, arg]] of Object.entries(LEAVING)) {
     await page.waitForFunction(() => window.__session.ended);
     const c = await calls(page, call);
     assert.equal(c.length, 1);
-    assert.equal(c[0][1] ?? undefined, arg);   // "no value" comes back from the page as null
+    if (typeof arg === 'function') assert.ok(arg(c[0][1]), JSON.stringify(c[0][1]));
+    else assert.equal(c[0][1] ?? undefined, arg);   // "no value" comes back from the page as null
     await page.close();
   });
 }
 
-test('steady start: VR opens with the video paused and the menu showing; you press play', { skip }, async () => {
+test('steady start: once VR is steady the video plays by itself, with no menu over it', { skip }, async () => {
   const page = await startVR({ play: false });
-  await settle(100);
-  const out = await page.evaluate(() => ({ steady: window.__logs.find(l => /VR steady after/.test(l)), paused: document.querySelector('video').paused }));
-  assert.match(out.steady, /VR steady after \d+ ms: paused until you press play/);
-  assert.equal(out.paused, true, 'waits for you');
-  const p = await peek(page);
-  assert.equal(p.menu, true, 'the menu shows, with its Play button');
-  assert.equal(p.flash, 'Press A or ▶ to play');
+  await page.waitForFunction(() => { const v = document.querySelector('video'); return !v.paused && v.currentTime > 0; }, { timeout: 20000 });
+  assert.match(await page.evaluate(() => window.__logs.find(l => /VR steady after/.test(l))), /VR steady after \d+ ms: playing/);
+  assert.equal((await peek(page)).menu, false, 'nothing in front of the video');
+  await page.close();
+});
+
+test('steady start, video still loading: it waits until enough has loaded, then plays by itself (starting early stuttered)', { skip }, async () => {
+  const page = await startVR({ play: false, loading: true });
+  await settle(400);
+  assert.equal((await peek(page)).paused, true, 'still loading: not started');
+  await page.evaluate(() => { const v = document.querySelector('video'); delete v.readyState; v.dispatchEvent(new Event('canplaythrough')); });
+  await page.waitForFunction(() => !document.querySelector('video').paused, { timeout: 20000 });
   await page.close();
 });
 
@@ -277,12 +306,12 @@ test('VR started again on its own (SteamVR took it, Room / Passthrough): the vid
   await page.close();
 });
 
-test("recovery: the site's player dying opens the page again at the same moment; failing again straight away, twice, ends VR", { skip }, async () => {
+test("recovery: the site's player dying opens the page again at the same moment (saying so first); at most once every 5 minutes", { skip }, async () => {
   const page = await startVR();
   await seekTo(page, 12);   // waits until it's there (a slow machine took a while)
   await settle(1500);
   await page.evaluate(() => { const v = document.querySelector('video'); v.removeAttribute('src'); v.load(); });   // the player empties
-  await page.waitForFunction(() => window.__calls.some(c => c[0] === 'reopen'), { timeout: 8000 });
+  await page.waitForFunction(() => window.__calls.some(c => c[0] === 'reopen'), { timeout: 20000 });
   const [[, arg]] = await calls(page, 'reopen');
   assert.equal(arg.url, base + '/watch');
   assert.ok(arg.t >= 11 && arg.t <= 14, 'the moment it stopped, t = ' + arg.t);
@@ -296,6 +325,81 @@ test("recovery: the site's player dying opens the page again at the same moment;
       may(200000, '/b')];                                     // a different video
   });
   assert.deepEqual(answers, [true, true, true, true, true, false, true]);
+  assert.ok(await page.evaluate(() => window.__logs.some(l => /opening it again/.test(l))));
+  // Opening it again restarts VR, so: once, then not again for 5 minutes.
+  const reopens = await page.evaluate(() => {
+    const may = t => window.__xrvp.mayRecover(t, '/c', 'reopen');
+    return [may(1000), may(61000), may(299000), may(302000)];
+  });
+  assert.deepEqual(reopens, [true, false, false, true]);
+  await page.close();
+});
+
+test('the video being cast goes away and the page has another: VR switches to that one by itself and plays it', { skip }, async () => {
+  const page = await startVR();
+  await page.evaluate(() => {
+    const ghost = document.querySelector('video'), main = document.createElement('video');
+    Object.assign(main, { id: 'main', src: '/v.webm', muted: true, loop: true }); main.style.cssText = 'width:800px;height:450px';
+    ghost.after(main); window.__ghost = ghost;
+  });
+  await page.waitForFunction(() => document.getElementById('main').readyState >= 2);
+  await page.evaluate(() => { const g = window.__ghost; g.style.cssText = 'width:0;height:0'; g.removeAttribute('src'); g.load(); });
+  await page.waitForFunction(() => { const a = window.__xrvp.vrActive(); return a && a.video.id === 'main' && !a.video.paused && a.video.currentTime > 0.3; }, { timeout: 20000 });
+  assert.equal((await calls(page, 'reopen')).length, 0, 'no restart of VR');
+  await page.evaluate(() => { window.__xrvp.vrActive().press('play'); });
+  assert.equal(await page.evaluate(() => document.getElementById('main').paused), true, 'the buttons work on the new video');
+  await page.close();
+});
+
+test('Cast here, the video dies and nothing else can play: a message says so in the headset and stays, never a silent dark player', { skip }, async () => {
+  const page = await startVR({ castHere: true });
+  await page.evaluate(() => { const v = document.querySelector('video'); v.removeAttribute('src'); v.load(); });
+  await page.waitForFunction(() => /press Framecast again/.test(window.__xrvp.vrActive().peek().notice || ''), { timeout: 20000 });
+  await settle(7000);   // longer than the menu stays by itself
+  const p = await peek(page);
+  assert.equal(p.menu, true, 'still showing');
+  assert.equal((await calls(page, 'reopen')).length, 0, 'your own Chrome can\'t be reopened by the app: not asked');
+  await page.close();
+});
+
+test('Cast here: the ad plays in VR, and Skip is pressed through the app once YouTube offers it; never outside VR', { skip }, async () => {
+  const page = await startVR({ castHere: true });
+  await page.waitForFunction(() => !document.querySelector('video').paused, { timeout: 20000 });   // the ad itself plays
+  assert.equal((await calls(page, 'skipadhere')).length, 0, 'no Skip button yet: nothing pressed');
+  const offer = () => page.evaluate(() => { const b = document.createElement('button'); b.className = 'ytp-skip-ad-button extra'; b.textContent = 'Skip'; document.body.append(b); });
+  await page.evaluate(() => { const app = window.__xrvpApp; window.__xrvpApp = async (a, arg) => {
+    const r = await app(a, arg); if (a !== 'skipadhere') return r;
+    document.querySelector('.ytp-skip-ad-button').remove(); return 'pressed'; }; });
+  await offer();
+  await page.waitForFunction(() => window.__calls.some(c => c[0] === 'skipadhere'), { timeout: 20000 });
+  await settle(2500);
+  assert.deepEqual(await calls(page, 'skipadhere'), [['skipadhere', 'ytp-skip-ad-button extra']], 'once, naming only that button');
+  assert.ok(await page.evaluate(() => !!window.__xrvp.vrActive()), 'VR goes on');
+  await page.evaluate(() => window.__session.end());
+  await offer(); await settle(2500);
+  assert.equal((await calls(page, 'skipadhere')).length, 1, 'not in VR: your Chrome is left alone');
+  await page.close();
+});
+
+test("recovery on YouTube: the player is loaded again inside VR (no restart), and the video plays on", { skip }, async () => {
+  const page = await startVR();
+  // YouTube's player: loadVideoById loads the video again into the same <video>.
+  await page.evaluate(() => {
+    history.replaceState(null, '', '/watch?v=abcdefghijk');
+    const p = Object.assign(document.createElement('div'), { id: 'movie_player' });
+    p.loadVideoById = ({ startSeconds }) => { window.__loaded = startSeconds; const v = document.querySelector('video'); v.src = '/v.webm'; v.currentTime = startSeconds; v.play(); };
+    document.body.append(p);
+  });
+  await seekTo(page, 12);
+  await page.evaluate(() => document.querySelector('video').play());
+  await settle(1500);
+  await page.evaluate(() => { const v = document.querySelector('video'); v.removeAttribute('src'); v.load(); });   // the player empties
+  await page.waitForFunction(() => window.__logs.some(l => /reloaded it in VR/.test(l)), { timeout: 20000 });
+  const t = await page.evaluate(() => window.__loaded);
+  assert.ok(t >= 11 && t <= 14, 'loaded again at the moment it stopped, t = ' + t);
+  assert.equal((await calls(page, 'reopen')).length, 0, 'VR was not restarted');
+  assert.equal(await page.evaluate(() => window.__session.ended), false);
+  assert.equal((await peek(page)).paused, false, 'it plays on');
   await page.close();
 });
 
@@ -387,9 +491,9 @@ test('VR starts plain (no room showing through at the start); Passthrough restar
   assert.deepEqual(await page.evaluate(() => window.__sessions), ['immersive-vr'], 'plain VR at the start');
   const t = (await peek(page)).t;
   await press(page, 'see');
-  await page.waitForFunction(() => window.__sessions.length === 2 && window.__xrvp.vrActive(), { timeout: 10000 });
+  await page.waitForFunction(() => window.__sessions.length === 2 && window.__xrvp.vrActive(), { timeout: 20000 });
   assert.deepEqual(await page.evaluate(() => window.__sessions), ['immersive-vr', 'immersive-ar']);
-  await page.waitForFunction(() => window.__xrvp.vrActive().peek().see === true, { timeout: 5000 });
+  await page.waitForFunction(() => window.__xrvp.vrActive().peek().see === true, { timeout: 20000 });
   assert.ok((await peek(page)).t >= t - 0.5, 'the video carries on from where it was');
   await page.close();
 });
@@ -463,15 +567,13 @@ test('controls: right stick skips 10 s (30 s after holding 2 s) and changes the 
   await page.close();
 });
 
-test('controls: left stick rotates (remembered for this video) and sizes; a stick click resets the view', { skip }, async () => {
+test('controls: left stick sizes, and ←→ does nothing (the D-pad turns the video); a stick click resets the view', { skip }, async () => {
   const page = await startVR();
   await addHand(page, 'left');
   await hold(page, 'left', { x: 1 }, 600);
-  assert.equal((await peek(page)).rot, 1, 'one quarter turn per push, however long');
-  assert.equal(await page.evaluate(() => localStorage.getItem('xrvpRot:' + location.href)), '1', 'remembered for this video');
-  await hold(page, 'left', { x: -1 });
-  assert.equal((await peek(page)).rot, 0, 'back the other way');
-  assert.equal(await page.evaluate(() => localStorage.getItem('xrvpRot:' + location.href)), null, 'not rotated: forgotten');
+  await hold(page, 'left', { x: -1 }, 600);
+  await hold(page, 'left', { x: -1 }, 600);
+  assert.equal((await peek(page)).rot, 0, 'not turned by the stick');
   const w = (await peek(page)).width;
   await hold(page, 'left', { y: -1 }, 300);
   assert.ok((await peek(page)).width > w, 'up: bigger');
@@ -480,7 +582,7 @@ test('controls: left stick rotates (remembered for this video) and sizes; a stic
   await page.close();
 });
 
-test('controls: the helper buttons (X, Y, ☰, bumpers, D-pad) do their jobs; the helper runs only during VR', { skip }, async () => {
+test('controls: the helper buttons (X, Y, bumpers, D-pad) do their jobs; the helper runs only during VR', { skip }, async () => {
   const page = await startVR();
   assert.deepEqual((await calls(page, 'buttons')).map(c => c[1]), ['on'], 'helper started with VR');
   const btn = (a, down = true) => page.evaluate((a, d) => window.__xrvp.onButton(a, d), a, down);
@@ -489,30 +591,133 @@ test('controls: the helper buttons (X, Y, ☰, bumpers, D-pad) do their jobs; th
   assert.notEqual((await peek(page)).mode, before, 'D-pad up: next format');
   await btn('formatprev'); await settle(50);
   assert.equal((await peek(page)).mode, before, 'D-pad down: back');
-  await btn('like'); await btn('favourite'); await btn('next'); await settle(100);
+  await btn('like'); await btn('favourite'); await settle(100);
   assert.equal((await calls(page, 'like')).length, 1); assert.equal((await calls(page, 'fav')).length, 1);
-  assert.equal((await calls(page, 'next')).length, 1);
-  { const was = (await peek(page)).room;
-    await btn('passthrough'); await settle(50);
-    assert.equal((await peek(page)).room, !was, 'right bumper: passthrough around the video, on / off');
-    assert.equal((await peek(page)).flash, was ? 'Background passthrough off' : 'Background passthrough on', 'says so');
-    const menu = (await peek(page)).menu;
-    await page.evaluate(() => window.__session.dispatchEvent(Object.assign(new Event('select'), { inputSource: window.__session.inputSources[0] })));   // Chrome's click that comes with it
-    await settle(50);
-    assert.equal((await peek(page)).menu, menu, "the click Chrome adds to a bumper press doesn't show or hide the menu");
-    await btn('passthrough'); await settle(50); }
+  await btn('rotateright'); await settle(50);
+  assert.equal((await peek(page)).rot, 1, 'D-pad right: a quarter turn');
+  assert.equal(await page.evaluate(() => localStorage.getItem('xrvpRot:' + location.href)), '1', 'remembered for this video');
+  await btn('rotateleft'); await settle(50);
+  assert.equal((await peek(page)).rot, 0, 'D-pad left: back');
   { const was = (await peek(page)).see;
     await btn('fullpassthrough'); await settle(50);
     assert.equal((await peek(page)).see, !was, 'left bumper: full passthrough, the video hidden / shown');
     assert.equal((await peek(page)).flash, was ? 'Video back' : 'Full passthrough: video hidden', 'says so');
     await btn('fullpassthrough'); await settle(50); }
   await hideMenu(page);
-  await btn('menu'); await btn('menu', false); await settle(50);
-  assert.equal((await peek(page)).menu, true, '☰: the menu');
-  await btn('menu'); await settle(1000); await btn('menu', false); await settle(50);
-  assert.equal((await peek(page)).sheet, 'leave', '☰ held: Leave VR');
+  const chromeClick = () => page.evaluate(() => window.__session.dispatchEvent(Object.assign(new Event('select'), { inputSource: window.__session.inputSources[0] })));   // Chrome adds one to a bumper press
+  const room = (await peek(page)).room;
+  await btn('menu'); await btn('menu', false); await chromeClick(); await settle(50);
+  assert.equal((await peek(page)).menu, true, 'right bumper: shows the menu, and its click does not hide it again');
+  await btn('menu'); await btn('menu', false); await chromeClick(); await settle(50);
+  assert.equal((await peek(page)).menu, false, 'right bumper again: hides it');
+  assert.equal((await peek(page)).room, room, 'the room behind the video is left alone');
+  await settle(1100);
+  await chromeClick(); await btn('menu'); await btn('menu', false); await settle(50);
+  assert.equal((await peek(page)).menu, true, 'its click arriving first (your own Chrome): the menu still shows');
+  await btn('menu'); await settle(1500); await chromeClick(); await btn('menu', false); await chromeClick(); await settle(50);
+  assert.equal((await peek(page)).sheet, 'leave', 'right bumper held: Leave VR stays open when you let go');
+  await btn('fullpassthrough'); await btn('fullpassthrough', false); await btn('fullpassthrough');   // its "let go" never arrives
+  await settle(5200); await chromeClick(); await settle(50);
+  assert.equal((await peek(page)).sheet, null, 'a lost "let go": the trigger works again within 5 s');
   await page.evaluate(() => window.__session.end()); await settle(100);
   assert.deepEqual((await calls(page, 'buttons')).map(c => c[1]), ['on', 'off'], 'helper stopped with VR');
+  await page.close();
+});
+
+test('controls, Cast here: the helper presses reach the player through the app; collecting stops with VR', { skip }, async () => {
+  const page = await startVR({ castHere: true });
+  const press = list => page.evaluate(l => window.__presses.push(...l), list);
+  await press([['rotateright', true], ['rotateright', false]]); await settle(300);
+  assert.equal((await peek(page)).rot, 1, 'D-pad right: a quarter turn');
+  await press([['like', true]]); await settle(300);
+  assert.equal((await calls(page, 'like')).length, 1, 'X: like');
+  await page.evaluate(() => window.__session.end()); await settle(300);
+  const asked = (await calls(page, 'buttonpresses')).length;
+  await settle(500);
+  assert.equal((await calls(page, 'buttonpresses')).length, asked, 'no more collecting after VR');
+  await page.close();
+});
+
+test('Cast here: passthrough waits for Allow passthrough on the panel (Chrome would ask outside the headset); Leave → Computer Browser', { skip }, async () => {
+  const page = await startVR({ castHere: true, room: false });
+  await page.evaluate(() => window.__xrvp.onButton('fullpassthrough', true)); await settle(100);
+  assert.equal((await peek(page)).flash, 'Passthrough: first press Allow passthrough on the panel, outside VR');
+  assert.equal(await page.evaluate(() => window.__sessions.join()), 'immersive-vr', 'VR not restarted see-through');
+  await page.evaluate(() => window.__xrvp.vrActive().press('chrome')); await settle(100);
+  assert.equal((await calls(page, 'backtotab')).length, 1, 'back to this tab in your own Chrome');
+  assert.equal((await calls(page, 'browser')).length, 0, 'not the Framecast Browser');
+  await page.close();
+});
+
+test('Cast here, passthrough allowed: VR starts see-through with the room hidden, so passthrough switches at once; blocked since: plain VR, Allow passthrough again', { skip }, async () => {
+  const page = await startVR({ castHere: true, room: false, arAllowed: true });
+  assert.equal(await page.evaluate(() => window.__sessions.join()), 'immersive-ar', 'see-through from the start');
+  let s = await peek(page);
+  assert.ok(!s.room && !s.see, 'the room hidden at the start');
+  await page.evaluate(() => window.__xrvp.vrActive().press('room')); await settle(300);
+  s = await peek(page);
+  assert.ok(s.room, 'Room behind video in More: on at once');
+  await page.evaluate(() => window.__xrvp.onButton('fullpassthrough', true)); await settle(300);
+  assert.ok((await peek(page)).see, 'left bumper: full passthrough on at once');
+  assert.equal(await page.evaluate(() => window.__sessions.join()), 'immersive-ar', 'no restart');
+  await page.evaluate(() => window.__session.end()); await settle(100);
+  // Passthrough blocked in Chrome since it was allowed: plain VR starts, and the panel offers Allow passthrough again.
+  await page.evaluate(() => {
+    window.__refuseAR = true; window.__sessions.length = 0;
+    window.__xrvp.enterVR(document.querySelector('video'), 'flat');   // resolves only when VR ends
+  });
+  await page.waitForFunction(() => window.__sessions.length === 2, { timeout: 20000 });
+  const next = await page.evaluate(() => ({ sessions: window.__sessions.join(), allowed: localStorage.getItem('xrvpARAllowed') }));
+  assert.deepEqual(next, { sessions: 'immersive-ar,immersive-vr', allowed: null });
+  await page.close();
+});
+
+test('360° video: background passthrough stays off (the video fills the view); full passthrough still works', { skip }, async () => {
+  const page = await startVR({ mode: '360mono', room: false });
+  await page.evaluate(() => window.__xrvp.vrActive().press('room')); await settle(100);
+  let s = await peek(page);
+  assert.ok(!s.room, 'Room behind video: not on');
+  assert.equal(await page.evaluate(() => window.__sessions.join()), 'immersive-vr', 'VR not restarted for it');
+  assert.equal(s.flash, 'Background passthrough: not with 360° video, it fills the view');
+  await page.evaluate(() => window.__xrvp.onButton('fullpassthrough', true)); await settle(100);
+  s = await peek(page);
+  assert.ok(s.see, 'left bumper: full passthrough on');
+  await page.close();
+});
+
+test('Room behind video is a remembered setting: on again next time VR starts see-through; not in 360° video, and plain VR still starts plain', { skip }, async () => {
+  const allowed = { castHere: true, room: false, arAllowed: true };
+  let page = await startVR(allowed);
+  const saved = () => page.evaluate(() => localStorage.getItem('xrvpRoom'));
+  await press(page, 'room'); assert.equal(await saved(), '1', 'on: remembered');
+  await press(page, 'room'); assert.equal(await saved(), null, 'off: remembered too');
+  await page.close();
+  page = await startVR({ ...allowed, roomSaved: true });
+  assert.equal((await peek(page)).room, true, 'left on: on from the start');
+  await page.close();
+  page = await startVR({ ...allowed, roomSaved: true, mode: '360mono' });
+  assert.equal((await peek(page)).room, false, '360°: it fills the view');
+  await page.close();
+  page = await startVR({ room: false, roomSaved: true });
+  assert.equal(await page.evaluate(() => window.__sessions.join()), 'immersive-vr', 'plain VR starts plain (no flicker)');
+  await page.close();
+});
+
+test('Cast here, before VR: the app closed or an old extension stops VR, saying what to do', { skip }, async () => {
+  const page = await browser.newPage();
+  await page.evaluateOnNewDocument(fakeXR);
+  await page.evaluateOnNewDocument(() => { window.__xrvpCastHere = true; });
+  await page.evaluateOnNewDocument(pageScript);
+  await page.goto(base + '/watch');
+  await page.waitForFunction(() => document.querySelector('video').readyState >= 2);
+  const tryVR = answer => page.evaluate(async a => {
+    window.__answers = { ready: a }; window.__sessions.length = 0;
+    try { await window.__xrvp.enterVR(document.querySelector('video'), 'flat'); return 'started'; } catch (e) { return e.message; }
+  }, answer);
+  assert.equal(await tryVR('noapp'), 'Open Framecast first, then press Cast in VR.');
+  assert.match(await tryVR('oldextension'), /^Framecast was updated: open chrome:\/\/extensions, press ↻ on Framecast/);
+  assert.equal(await tryVR(null), 'Reload this page, then press Cast in VR.');
+  assert.equal(await page.evaluate(() => window.__sessions.length), 0, 'VR never started');
   await page.close();
 });
 

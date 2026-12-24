@@ -88,4 +88,64 @@ function makeWatcher(file = findServerLog(require('./steamvr').findVrcmd())) {
   };
 }
 
-module.exports = { makeWatcher, summarize, diagnose, findServerLog };
+// Is a wireless headset (Steam Frame) connected to SteamVR right now? The last of these lines in
+// SteamVR's log says: 'on', 'off' (off, asleep or out of range), or '' when the log doesn't say
+// (no log, or a wired headset, which logs none of them). Seen in the headset test, 2026-12-12.
+const HEADSET_LINES = [
+  [/vrlink: Connection active at/, 'on'],
+  [/vrlink: Connection inactive/, 'off'],
+  [/(No connected devices found|Refusing connect from).*WirelessHmdNotConnected/, 'off'],
+];
+function headsetState(file = findServerLog(require('./steamvr').findVrcmd())) {
+  // The end of the log first: the latest line is the one that counts. After a long session it isn't there any
+  // more, so then all of it (up to 32 MB).
+  return headsetIn(file, 256 * 1024) || headsetIn(file, 32 * 1024 * 1024);
+}
+function headsetIn(file, most) {
+  let text = '';
+  try {
+    const size = fs.statSync(file).size, length = Math.min(size, most);
+    const fd = fs.openSync(file, 'r'), buf = Buffer.alloc(length);
+    fs.readSync(fd, buf, 0, length, size - length);
+    fs.closeSync(fd);
+    text = buf.toString('utf8');
+  } catch { return ''; }
+  let state = '';
+  for (const line of text.split(/\r?\n/))
+    for (const [re, s] of HEADSET_LINES) if (re.test(line)) state = s;
+  return state;
+}
+
+// Your Chrome kept open across a SteamVR restart, after it had used VR, keeps a broken link to SteamVR
+// that only a browser restart mends (headset test, 2026-12-06). SteamVR keeps its last two logs:
+// vrserver.txt (now, or the last one if it's off) and vrserver.previous.txt. Your Chrome connects as
+// chrome.exe with no --user-data-dir in its line (the Framecast Browser's names its profile folder).
+const OWN_CHROME = /New Connect message from .*\\chrome\.exe \(VRApplication_/;
+// When your Chrome connected to SteamVR, from one log (its times are this PC's local time).
+function ownChromeConnects(file) {
+  let text = '';
+  try { text = fs.readFileSync(file, 'utf8'); } catch { return []; }
+  return text.split(/\r?\n/).filter(l => OWN_CHROME.test(l) && !/--user-data-dir/.test(l))
+    .map(l => new Date(l.slice(0, 28)).getTime()).filter(Number.isFinite);
+}
+// chromeStart: when your Chrome started (ms). steamRunning: then the current log is still going, and
+// only the earlier one is a session that ended. True if your Chrome used VR in a session that ended.
+function staleChrome(chromeStart, steamRunning, file = findServerLog(require('./steamvr').findVrcmd())) {
+  if (!file) return false;
+  const ended = [file.replace(/\.txt$/, '.previous.txt')].concat(steamRunning ? [] : [file]);
+  return ended.some(f => ownChromeConnects(f).some(t => t > chromeStart));
+}
+
+// For a wait on a browser that sees no headset: call the answer now and then; true once SteamVR has had
+// the headset connected for 15 s, so it's the browser's link to SteamVR that is broken, not the headset.
+const LINK_WAIT_MS = 15000;
+function makeLinkCheck({ running = require('./steamvr').steamVRRunning, state = headsetState, now = Date.now } = {}) {
+  let connectedAt = 0;
+  return async () => {
+    if (!(await running()) || state() !== 'on') { connectedAt = 0; return false; }
+    connectedAt = connectedAt || now();
+    return now() - connectedAt >= LINK_WAIT_MS;
+  };
+}
+
+module.exports = { makeWatcher, summarize, diagnose, findServerLog, headsetState, staleChrome, makeLinkCheck };

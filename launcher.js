@@ -20,8 +20,20 @@ const migrate = require('./app/migrate');
 process.on('uncaughtException', e => { errors.record('launcher', e); log('error:', e.stack || e.message); process.exit(1); });
 process.on('unhandledRejection', e => { errors.record('launcher (async)', e); log('error (async):', (e && e.stack) || e); });
 
+// --after=<pid>: started by the app restarting its window (app/actions.js restartApp); wait (up to
+// 10 s) until that copy has ended, so its window and ports are free.
+async function waitForOldCopy(args) {
+  const pid = Number((args.find(a => a.startsWith('--after=')) || '').slice(8));
+  if (!pid) return;
+  const alive = () => { try { process.kill(pid, 0); return true; } catch { return false; } };
+  for (let i = 0; i < 50 && alive(); i++) await new Promise(r => setTimeout(r, 200));
+  await new Promise(r => setTimeout(r, 1000));   // Chrome lets go of the profile
+}
+
 async function main() {
-  const args = process.argv.slice(2);
+  const all = process.argv.slice(2);
+  await waitForOldCopy(all);
+  const args = all.filter(a => !a.startsWith('--after='));
   const wanted = requestFromArgs(args.filter(a => a !== '--trusted'));
   // Only our extension's helper passes --trusted. Anything else (a framecast:// link, which any
   // website can try to open) shows the address and waits for you to click Open.

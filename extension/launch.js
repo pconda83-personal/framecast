@@ -7,7 +7,7 @@ const params = new URLSearchParams(location.search);
 const why = params.get('why') || 'closed';
 params.delete('why');   // not part of the request for the app
 const req = Object.fromEntries(params);
-const DOWNLOAD = CHANNEL.name.includes('Beta') ? 'https://github.com/pconda83-personal/framecast/releases' : 'https://framecastvr.com/';
+const DOWNLOAD = CHANNEL.name.includes('Alpha') ? 'https://framecastvr.com/#alpha' : CHANNEL.name.includes('Beta') ? 'https://github.com/pconda83-personal/framecast/releases' : 'https://framecastvr.com/';
 const say = (id, text) => { document.getElementById(id).textContent = text; };
 if (why !== 'closed') {
   say('title', why === 'missing' ? 'Get the Framecast app first' : 'Framecast can’t be found');

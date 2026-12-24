@@ -14,9 +14,14 @@ node_modules/
 __pycache__/
 py/
 dist/
+# Made by the build from page/*.js (page/index.js writeExtensionPlayer)
+extension/player.js
 
 # Valve controller model, converted locally from their CAD (scripts/site-controllers/convert.js)
 scripts/site-controllers/valve/
 
 # Site check raw results (scripts/site-check): the report is docs/SITE-CHECK.md
 scripts/site-check/site-check.json
+
+# CI writes the test run here; it must not end up in the release ZIP
+test-output.txt

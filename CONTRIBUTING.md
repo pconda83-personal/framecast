@@ -85,7 +85,7 @@ npm run lint
   "Open in app first", the website). The app runs hidden, on a test port, with a temporary data folder, so a
   Framecast you have open is left alone. If it fails, its message says which step didn't happen.
 - **Every button is tested.** `tests/home-buttons.browser.test.js` (App home), `tests/page.browser.test.js`
-  (the Cast in VR panel) and `tests/card.browser.test.js` (the extension's card) click each button and check
+  (the Cast in VR panel) clicks each button and check
   what it does; `tests/actions-log.test.js` checks each app action is written to `launcher.log`. Add a button
   without a test and the test run fails, naming it: add a line for it in that file.
 - `npm run lint` checks the code for mistakes (ESLint, `eslint.config.js`). The page script is checked joined
@@ -97,6 +97,37 @@ Then a quick check by hand:
 1. Start the app: the home page opens, and `launcher.log` shows `started` and `opened start page` with no `error:`.
 2. Start it a second time: the log shows `handed to running app`.
 3. Click the extension on a video page: the app opens it.
+
+### Testing VR without the headset
+
+SteamVR has a pretend headset (its "null" driver): what the headset would see shows in a window on
+the desktop, so you can cast and watch the VR player on this PC. Close SteamVR, then:
+
+```powershell
+node scripts/pretend-headset.js on
+```
+
+Start SteamVR again and cast as usual, or let a script do the casting:
+
+```powershell
+node scripts/vr-cast-test.js
+```
+
+It opens its own Chrome window (your Chrome and a running Framecast are left alone), plays a test video
+with the player built from `page/`, presses Cast in VR, and prints the player's log. It ends with
+"VR worked" or "VR did not start". Give it another video file, and how many seconds to stay in VR, if
+you like: `node scripts/vr-cast-test.js D:\videos\clip.mp4 60`.
+
+When you want your real headset back, close SteamVR and:
+
+```powershell
+node scripts/pretend-headset.js off
+```
+
+`node scripts/pretend-headset.js` on its own says which is set. There are no controllers in this mode,
+so use it to see the player load and play; press the buttons on the real headset.
+If SteamVR won't close while the pretend headset is on (its window can't be found), end its `vr…`
+processes in Task Manager: settings aren't changed by that.
 
 ### In the headset
 

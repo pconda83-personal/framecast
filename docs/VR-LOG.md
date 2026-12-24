@@ -52,7 +52,7 @@ There are two kinds of VR lines:
 - **`vrcmd --hidedashboard`**: the app closed the SteamVR menu you started from. This happens once
   per start, just *before* VR starts, so SteamVR switches the view only once. Closing it after VR
   had started, or more than once, made the start flicker.
-- **`ad: Skip pressed, skipped`** (page) and **`ad skipped on www.youtube.com`** (app): YouTube showed
+- **`ad: Skip offered: skipped`** (page) and **`ad skipped on www.youtube.com`** (app): YouTube showed
   its Skip button, and the app pressed it (`page/ads.js`, the `skipad` action in `app/actions.js`).
   `no button` means it was gone before the app got there. Ads without a Skip button still play.
 - **`quality: asked YouTube for highres`** (8K; or `hd2160` for 4K, the video's best): at VR start, and again after an ad or for the next video,
@@ -74,7 +74,7 @@ There are two kinds of VR lines:
 - **`button: like`** (or `favourite`, `menu`, `help`, `restart`, `next`, `formatnext`, `formatprev`): one
   of those buttons was pressed.
 - **`control: Paused`** (and every other `control:` line): what a controller press did, the same words
-  shown in VR. `control: B held: leave` means B or ☰ was held for the Leave menu.
+  shown in VR. `control: B held: leave` means B was held (`Bumper held: leave`: the right bumper) for the Leave menu.
 - **`SteamVR menu opened`**: the Steam button, or the app's "back to the desktop", opened the menu.
 
 ## When something goes wrong

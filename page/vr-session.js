@@ -35,18 +35,35 @@
     askApp('vrrestart');
   }
 
-  async function enterVR(video, modeId) {
+  // onAsk(text): words for the panel just before Chrome may ask about VR ('' once it's asked).
+  async function enterVR(video, modeId, onAsk = () => {}) {
     if (active) return;
     sampleLooks(video);
     vlog('Cast in VR clicked; mode', modeId, 'video', video.videoWidth + 'x' + video.videoHeight);
     if (!navigator.xr) throw new Error('WebXR is not available in this browser.');
+    // Cast here: the app must be open (buttons, controllers, likes) and the extension as new as the app's,
+    // else VR doesn't start (extension/background.js ready). No answer within 2 s: VR starts anyway.
+    if (window.__xrvpCastHere) {
+      const ready = await Promise.race([askApp('ready'), new Promise(r => setTimeout(() => r('ok'), 2000))]);
+      if (ready === 'noapp') throw Object.assign(expected('Open Framecast first, then press Cast in VR.'), { counted: true });
+      // null: the extension can't be reached from this page (it was reloaded since the page opened).
+      if (ready === null) throw Object.assign(expected('Reload this page, then press Cast in VR.'), { counted: true });
+      if (ready === 'oldextension') throw Object.assign(expected('Framecast was updated: open chrome://extensions, press ↻ on Framecast, reload this page, then press Cast in VR.'), { counted: true });
+    }
     // SteamVR just started, or the headset was asleep: Chrome says "no headset" for a few seconds.
     // Wait up to 4 s for it (Chrome only lets VR start within a few seconds of your click).
     if (!(await waitForHeadset(4000))) {
       const steam = await askApp('startsteamvr');   // the app starts SteamVR if it's off
-      if (steam === 'missing') throw expected("SteamVR isn't installed. Install it from Steam (it's free), then press Cast in VR again.");
-      if (steam === 'started' || steam === 'starting') throw expected('Starting SteamVR. Put on the headset, wait until SteamVR shows, then press Cast in VR again.');
-      throw expected("SteamVR isn't ready. Start SteamVR and put on the headset (it may be asleep), then press Cast in VR again.");
+      // counted: the app counted these (app/actions.js; SteamVR already starting isn't a problem), so the
+      // panel doesn't count them again.
+      if (steam === 'missing') throw Object.assign(expected("SteamVR isn't installed. Install it from Steam (it's free), then press Cast in VR again."), { counted: true });
+      if (steam === 'started' || steam === 'starting') throw Object.assign(expected('Starting SteamVR. Put on the headset, wait until SteamVR shows, then press Cast in VR again.'), { counted: true });
+      // SteamVR's log says the headset is off, asleep or out of range (app/steamvr-log.js).
+      if (steam === 'noheadset') throw Object.assign(expected('Turn on your headset (it may be asleep). Once SteamVR shows it, press Cast in VR again.'), { noHeadset: true, counted: true });
+      // SteamVR runs, yet this Chrome sees no headset: after SteamVR cut it off (or restarted), Chrome
+      // keeps a broken link until it restarts itself (headset test, 2026-12-06). lostSteamVR: the panel
+      // restarts the window (or offers to, in your Computer Browser).
+      throw Object.assign(expected("SteamVR isn't ready. Start SteamVR and put on the headset (it may be asleep), then press Cast in VR again."), { lostSteamVR: steam === 'running' });
     }
 
     // A session left over from an earlier failed start would block a new one.
@@ -60,22 +77,39 @@
     await Promise.race([askApp('hidedash'), new Promise(r => setTimeout(r, 700))]);
     // Plain VR, unless your room is wanted. A see-through (AR) session puts your real room behind the
     // player, and in the headset test (2026-12-05) it showed through while SteamVR switched over: the
-    // room and the video took turns for the first second. So AR is used only when Room was on last
-    // time, or you just pressed Room / Passthrough in plain VR (which restarts VR in AR, below).
+    // room and the video took turns for the first second. So every video starts in plain VR (no Room
+    // remembered); AR only when you just pressed Room / Passthrough in plain VR (VR restarts in AR, below).
+    // In your Computer Browser, once passthrough is allowed on the site, VR starts see-through with
+    // the room hidden: that restart took 10 s there, with the SteamVR menu in between (headset test,
+    // 2026-12-14), so the bumpers now switch at once instead.
     let session = null;
-    const seeNow = sessionStorage.getItem('xrvpSeeNow') === '1';
-    sessionStorage.removeItem('xrvpSeeNow');
-    const arOK = localStorage.getItem('xrvpNoAR') !== '1' && await navigator.xr.isSessionSupported('immersive-ar').catch(() => false);
-    if (arOK && (seeNow || localStorage.getItem('xrvpRoom') === '1')) {
-      try { session = await navigator.xr.requestSession('immersive-ar'); } catch (e) { vlog('AR session refused:', e.message); }
+    const seeNow = sessionStorage.getItem('xrvpSeeNow') === '1', roomNow = sessionStorage.getItem('xrvpRoomNow') === '1';
+    sessionStorage.removeItem('xrvpSeeNow'); sessionStorage.removeItem('xrvpRoomNow');
+    const arSupported = localStorage.getItem('xrvpNoAR') !== '1' && await navigator.xr.isSessionSupported('immersive-ar').catch(() => false);
+    // Chrome asks once per site before passthrough too, on the computer screen. Inside VR you couldn't
+    // answer, so in your Computer Browser passthrough waits until the panel's Allow passthrough was used.
+    const arNeedsOK = arSupported && window.__xrvpCastHere && !localStorage.getItem('xrvpARAllowed');
+    const arOK = arSupported && !arNeedsOK;
+    if (arOK && (seeNow || roomNow || window.__xrvpCastHere)) {
+      try { session = await navigator.xr.requestSession('immersive-ar'); localStorage.setItem('xrvpARAllowed', '1'); } catch (e) {
+        vlog('AR session refused:', e.message);
+        // Blocked since? Forget it, so the panel offers Allow passthrough again and VR starts plain.
+        if (window.__xrvpCastHere) localStorage.removeItem('xrvpARAllowed');
+      }
     }
+    // Chrome asks once per site before VR starts (Allow or Block), only in your Computer Browser: the
+    // Framecast Browser allows VR by itself (app/browser.js). Say which to choose, so Block isn't
+    // pressed by accident. A page can't ask Chrome whether it will ask, so the site remembers VR started.
+    const firstHere = window.__xrvpCastHere && !localStorage.getItem('xrvpVRAllowed');
+    if (firstHere) onAsk('Chrome asks once for this site: choose Allow.');
     if (!session) session = await navigator.xr.requestSession('immersive-vr');
+    localStorage.setItem('xrvpVRAllowed', '1');
+    if (firstHere) onAsk('');
     window.__xrvp.session = session;
     // Every end Framecast asks for goes through here, so an end that didn't is SteamVR's (see recoverVR).
     let endedByUs = false;
     const chromeEnd = session.end.bind(session);
     session.end = () => { endedByUs = true; return chromeEnd(); };
-    if (window.__xrvp.hideStarting) window.__xrvp.hideStarting();   // VR is on: the Starting VR cover can go
     session.addEventListener('end', () => { if (window.__xrvp.session === session) window.__xrvp.session = null; });
     const canSee = session.environmentBlendMode === 'alpha-blend' || session.environmentBlendMode === 'additive';
     const canSwitch = !canSee && arOK;   // plain VR now, but Room / Passthrough can restart it see-through
@@ -119,23 +153,75 @@
     const menuTex = r.makeTex(false);
     // Subtitles under the picture (page/captions.js), and YouTube's best quality while in VR
     // (page/quality.js). Both stop when the session ends.
-    const captions = makeCaptions(video, r);
+    let captions = makeCaptions(video, r);
     const sessionDone = new AbortController();
     session.addEventListener('end', () => sessionDone.abort());
-    quality = keepBestQuality(video, sessionDone.signal, { onStepDown: text => flash(text, 5000, true) });   // say why, in VR
-    // The site's player died (page/recover.js): open the page again at the same moment and start VR
-    // there. If it keeps failing straight away (page/recover.js), or on a page that can't be opened
-    // again, end VR and say why.
-    watchPlayer(video, sessionDone.signal, (at, why) => {
+    // Everything that follows one video, stopped when VR switches to another (switchTo).
+    let videoDone;
+    const followVideo = () => {
+      videoDone = new AbortController();
+      const signal = AbortSignal.any([sessionDone.signal, videoDone.signal]);
+      quality = keepBestQuality(video, signal, { onStepDown: text => flash(text, 5000, true) });   // say why, in VR
+      video.addEventListener('loadeddata', () => checkCube(), { signal });
+      watchPlayer(video, signal, playerDied);
+    };
+    // The page's real video, when the one being cast is gone: a playable one other than it.
+    const otherVideo = () => { const v = pickVideo(); return v && v !== video && v.readyState >= 2 ? v : null; };
+    const switchTo = v => {
+      vlog('switching VR to another video on the page:', v.videoWidth + 'x' + v.videoHeight);
+      videoDone.abort();
+      video = active.video = v; active.auto = true;   // auto: the panel corrects the format once the picture is clear
+      captions = makeCaptions(v, r);
+      sampleLooks(v); mode = modeById(guessMode(v));   // the old format was for the old video
+      Object.assign(st, { uploaded: false, lastTime: -1, triedReadable: false, makingReadable: false, menuDirty: true });
+      ui.notice = null; frames.fresh = true;
+      vrlog.setVideo(v); followVideo(); checkCube();
+      if (v.requestVideoFrameCallback) v.requestVideoFrameCallback(() => onVideoFrame(v));
+      v.play().then(() => { if (!st.hover && !st.sheet) st.menu = null; }, () => { if (active) { showMenu(null); flash('Press A or ▶ to play', 6000); } });
+    };
+    // The site's player died (page/recover.js): reload it here, inside VR; if that can't work, open
+    // the page again at the same moment and start VR there (at most once every 5 minutes); after
+    // that, end VR and say to open it in your Chrome.
+    const playerDied = async (at, why, playing) => {
       vlog('site player stopped at', at.toFixed(1), 's:', why);
-      if (!/^https?:$/.test(location.protocol) || !mayRecover()) {
-        st.error = expected(`The site stopped the video (${why}). Try again in a few minutes.`);
-        session.end().catch(() => {});
-        return;
+      if (!active || active.session !== session) return false;
+      const other = otherVideo();
+      if (other) { switchTo(other); return false; }
+      if (mayRecover(Date.now(), undefined, 'here') && document.getElementById('movie_player')) {
+        flash('The site stopped the video. Reloading it…', 15000);   // you see why the picture froze
+        if (await reloadInPlace(video, at, playing)) { vlog('reloaded it in VR at', at.toFixed(1), 's'); flash('Video back', 1500); return true; }
+        vlog("reloading it in VR didn't work");
       }
-      vlog('opening it again at', at.toFixed(1), 's, then VR');
-      askApp('reopen', { url: location.href, t: Math.floor(at), mode: mode.id });
-    });
+      if (!active || active.session !== session) return false;   // VR ended meanwhile
+      // In your own Chrome the app can't open the page again: say so in VR, never a silent dark player,
+      // and carry on by itself if a video turns up.
+      if (window.__xrvpCastHere) {
+        vlog('nothing to play: saying so in VR');
+        ui.notice = ['The video stopped', 'Leave VR, reload the page, then press Framecast again.'];
+        st.menuDirty = true;
+        while (active && active.session === session) {
+          await new Promise(r => setTimeout(r, 1000));
+          if (!active || active.session !== session) return false;
+          const next = otherVideo();
+          if (next) { switchTo(next); return false; }
+          if (video.readyState >= 2) { ui.notice = null; st.menuDirty = true; if (playing) video.play().catch(() => {}); return true; }
+        }
+        return false;
+      }
+      if (/^https?:$/.test(location.protocol) && mayRecover(Date.now(), undefined, 'reopen')) {
+        vlog('opening it again at', at.toFixed(1), 's, then VR');
+        // Say it before VR closes, so the restart isn't a surprise; the new session says it's back.
+        flash('The site stopped the video. Restarting VR to reload it…', 4000);
+        await new Promise(r => setTimeout(r, 2000));
+        if (playing) sessionStorage.setItem('xrvpResume', '1');   // you were watching: keep playing
+        sessionStorage.setItem('xrvpReloaded', '1');
+        askApp('reopen', { url: location.href, t: Math.floor(at), mode: mode.id });
+        return false;
+      }
+      st.error = Object.assign(expected("This site keeps stopping the video in the Framecast browser. Open it in your Chrome, where you're signed in, then press the Framecast button."), { wantChrome: true });
+      session.end().catch(() => {});
+      return false;
+    };
     // The pointer beams, in the app's look: soft white that fades in from the controller and glows at
     // the tip; the app's blue when it's on a button. Drawn while the menu shows.
     const beamTex = { idle: r.makeTex(false), hot: r.makeTex(false) }, tipTex = r.makeTex(false);
@@ -162,6 +248,22 @@
     }
     // Labels beside the controller buttons: On (the default) or Off, remembered.
     let labelsOn = localStorage.getItem('xrvpLabels') !== '0';
+    // Where the screen sits (More → Screen), remembered. normal: level in front, as always. lying
+    // (Lying down): where you look, square to your head; it glides to where you look once you've settled
+    // somewhere else (followHead, page/math.js). locked: fixed in front of your eyes, moving with your head.
+    const SCREEN_MODES = ['normal', 'lying', 'locked'];
+    let screenMode = localStorage.getItem('xrvpScreen');
+    if (!SCREEN_MODES.includes(screenMode)) screenMode = 'normal';
+    let follow = null;   // Lying down: where the screen is, and whether you've looked away (followHead)
+    const headOf = h => ({ p: [h.position.x, h.position.y, h.position.z], q: [h.orientation.x, h.orientation.y, h.orientation.z, h.orientation.w] });
+    // place(): the screen where you look now (Lying down, Locked), or level in front (Normal).
+    const place = head => {
+      follow = screenMode === 'lying' && head ? { ...headOf(head), away: null, glide: null } : null;
+      view.anchor = screenMode !== 'normal' && head ? new Float32Array(head.matrix) : null;
+    };
+    // Is this video private (More → Private video; its 18+ mark)? Asked from the app once VR starts.
+    let adult18 = false;
+    askApp('isadult', location.href).then(on => { adult18 = !!on; st.menuDirty = true; }).catch(() => {});
     loadInter().then(() => { callouts.clear(); st.menuDirty = true; });   // redraw in Inter once it's here
     // The sheet open above the bar (More, Leave or Formats), or none; drawn with the bar.
     const sheetCanvas = document.createElement('canvas');
@@ -172,8 +274,12 @@
     const toastTex = r.makeTex(false);
 
     let mode = modeById(modeId);
+    // Room behind video (More), remembered: VR that starts see-through starts with it as you left it. Plain
+    // VR still starts plain, since starting see-through made the room flicker (above): press it again there.
+    const roomSaved = () => localStorage.getItem('xrvpRoom') === '1';
+    const saveRoom = on => (on ? localStorage.setItem('xrvpRoom', '1') : localStorage.removeItem('xrvpRoom'));
     const screen = { dist: 3.5, width: 6.5, y: 0 };   // ~85° wide: fills most of the view
-    const view = { zoom: 1, depth: 0, yaw: 0, pitch: 0, rot: 0, room: canSee && localStorage.getItem('xrvpRoom') === '1', see: canSee && seeNow };   // 180/360 zoom and turn/tilt, 3D depth, rotation
+    const view = { zoom: 1, depth: 0, yaw: 0, pitch: 0, rot: 0, room: canSee && (roomNow || (roomSaved() && mode.fov !== 360)), see: canSee && seeNow };   // 180/360 zoom and turn/tilt, 3D depth, rotation
     // YouTube's cube-map 360° videos (page/formats.js youTubeFormat): asked again for each new video.
     const checkCube = () => {
       const cube = youTubeFormat().cube;
@@ -181,30 +287,44 @@
       view.cube = cube;
     };
     checkCube();
-    video.addEventListener('loadeddata', checkCube, { signal: sessionDone.signal });
     const st = {
       lastTime: -1, uploaded: false, error: null, prev: {}, hits: new Map(),
       menu: null, menuUntil: 0, hover: null, menuDirty: true, lastMenuDraw: 0, cursor: null, rays: [], startedAt: performance.now(),
-      holds: {},   // B / ☰ held down: { at, warned, fired } (hold = Leave VR)
+      holds: {},   // B / the right bumper held down: { at, warned, fired } (hold = Leave VR)
       sticks: {},  // each stick direction's repeat state (page/controls.js stickRepeat)
       toast: null, // the press message while the menu is hidden: { words, until, at }
-      bumperAt: -Infinity,   // when a bumper was last pressed (Chrome's click that comes with it is ignored)
+      bumperAt: -Infinity,   // when a bumper was last pressed or let go (Chrome's click that comes with it is ignored)
+      bumperDown: false,
+      emptyClick: null,      // the last click on nothing: { at, menu, sheet } (the menu before it), in case it was a bumper's
     };
     const ui = { notice: null };
     active = { session, video, auto: true, modeId: () => mode.id, setMode: id => { mode = modeById(id); st.menuDirty = true; } };
+    followVideo();
     if (window.__xrvpApp) window.__xrvpApp('vrstarted', mode.id).catch(() => {});   // counted for Help improve Framecast (app/usage.js)
-    // The video waits, paused and not drawn, until VR runs smoothly (page/steady.js). Then it shows,
-    // still paused, with the menu: you press A or ▶ when you're ready, and by then it has loaded (it
-    // starting by itself, while still loading, stuttered). After VR restarted on its own (Room or
-    // Passthrough, or SteamVR taking it) you were watching, so it plays on.
+    // The video waits, paused and not drawn, until VR runs smoothly (page/steady.js). Then it plays by
+    // itself: one press of Framecast is all you do. If it's still loading it waits for that first, up to
+    // 5 s (starting while still loading stuttered). After VR restarted on its own (Room or Passthrough,
+    // or SteamVR taking it) it carries on as it was: playing, or paused if you had paused it.
     const resume = sessionStorage.getItem('xrvpResume') === '1';
     sessionStorage.removeItem('xrvpResume');
+    const reloaded = sessionStorage.getItem('xrvpReloaded') === '1';   // VR restarted to reload a stopped video
+    sessionStorage.removeItem('xrvpReloaded');
     const wasPlaying = !video.paused;
     video.pause();
     const steady = makeSteadyStart(() => session.visibilityState === 'visible', ms => {
+      if (reloaded) flash('Reloaded: back where you were', 3000);
       if (resume && wasPlaying) { vlog('VR steady after', Math.round(ms), 'ms: playing on'); video.play().catch(() => {}); return; }
-      vlog('VR steady after', Math.round(ms), 'ms: paused until you press play');
-      showMenu(null); flash('Press A or ▶ to play', 6000);
+      if (resume) { vlog('VR steady after', Math.round(ms), 'ms: still paused, as you left it'); showMenu(null); return; }
+      const loading = video.readyState < 4, waited = video;
+      vlog('VR steady after', Math.round(ms), loading ? 'ms: playing once it has loaded' : 'ms: playing');
+      const start = () => {
+        clearTimeout(late); waited.removeEventListener('canplaythrough', start);
+        if (!active || waited !== video || active.video !== video || !video.paused) return;
+        video.play().then(() => { if (!st.hover && !st.sheet && !ui.notice) st.menu = null; }, e => {   // nothing over the picture; the trigger shows the menu
+         vlog('the video did not start by itself:', e.message); if (active) { showMenu(null); flash('Press A or ▶ to play', 6000); } });
+      };
+      const late = loading ? setTimeout(start, 5000) : 0;
+      if (loading) video.addEventListener('canplaythrough', start, { once: true }); else start();
     });
 
     // Copy the video's picture only when it has a new frame. The headset draws 90 times a second and
@@ -212,9 +332,9 @@
     // miss frames (and SteamVR flicker) while the page was busy loading. If the browser never tells
     // us about new frames (frames.seen stays old), it falls back to copying whenever the time moved.
     const frames = { fresh: true, seen: 0 };
-    const onVideoFrame = () => { frames.fresh = true; frames.seen = performance.now(); vrlog.videoFrame(); if (active) video.requestVideoFrameCallback(onVideoFrame); };
+    const onVideoFrame = v => { if (v !== video) return; frames.fresh = true; frames.seen = performance.now(); vrlog.videoFrame(); if (active) v.requestVideoFrameCallback(() => onVideoFrame(v)); };
 
-    if (video.requestVideoFrameCallback) video.requestVideoFrameCallback(onVideoFrame);
+    if (video.requestVideoFrameCallback) { const v = video; v.requestVideoFrameCallback(() => onVideoFrame(v)); }
 
     // This video's web page and title, for Like / Favourite. A video file played on the app's own
     // page (from the extension) gives its page in the address (?page=, else ?video=).
@@ -226,7 +346,7 @@
     const rotKey = pageUrl ? 'xrvpRot:' + pageUrl : null;
     if (rotKey) view.rot = (Number(localStorage.getItem(rotKey)) || 0) % 4;
     const saveRot = () => { if (rotKey) view.rot ? localStorage.setItem(rotKey, String(view.rot)) : localStorage.removeItem(rotKey); };
-    // The Frame buttons Chrome doesn't pass on (X, Y, ☰, ⧉, D-pad) come from the app's helper while VR is on.
+    // The Frame buttons Chrome doesn't pass on (X, Y, bumpers, D-pad) come from the app's helper while VR is on.
     if (app) { app('buttons', 'on').catch(() => {}); session.addEventListener('end', () => app('buttons', 'off').catch(() => {})); }
     // The real Steam Frame controllers (page/controllers.js), once loaded; simple shapes until then.
     const controllers = {};
@@ -236,7 +356,7 @@
     }
     if (app && pageUrl) app('saved', pageUrl).then(saved => { st.saved = saved; st.menuDirty = true; }).catch(() => {});
     if (app && pageUrl) app('watched', { name: pageTitle, url: pageUrl });   // History (app/library.js)
-    // A short message in the menu's top line for two seconds ("No next video").
+    // A short message in the menu's top line for two seconds ("Not rotated").
     // open: also open the menu to show it (for news you didn't ask for, like a quality step down).
     const flash = (text, ms = 2000, open = false) => { st.flash = text; st.flashUntil = performance.now() + ms; st.flashOpen = open; st.menuDirty = true; };
     // What a controller press did ("⏸ Paused", "+10 s"): in the menu's top line, and on its own
@@ -249,7 +369,6 @@
       st.toast = { words, until: performance.now() + 1500, at: st.toast && st.toast.at };   // keeps its place while presses follow
     };
     // Next on a site without an "up next" list: press the site's own Next button, if it has one.
-    const siteNext = () => { const b = document.querySelector('.ytp-next-button, [aria-label="Next"], [aria-label="Next video"]'); if (b) b.click(); return !!b; };
 
     // quiet: pressed on a controller (not pointed at in the menu): don't open the menu for it.
     const doAction = (id, frac, quiet = false) => {
@@ -260,17 +379,6 @@
         video.currentTime = Math.max(0, isFinite(d) ? Math.min(d - 0.5, t) : t);
       }
       else if (id === 'bar' && isFinite(d)) video.currentTime = frac * d;
-      else if (id === 'prev') {                                // twice within 0.4 s: previous video
-        const twice = performance.now() - (st.lastPrev || 0) < 400;
-        st.lastPrev = performance.now();
-        if (twice && app) app('previous').then(r => r === 'none' && say('No previous video'));
-        else { video.currentTime = 0; if (quiet) say('⏮ From the start · again: previous video'); }
-      }
-      else if (id === 'next') {
-        const done = r => r === 'ok' || siteNext() || say('No next video');
-        if (quiet) say('⏭ Next video');
-        app ? app('next').then(done) : done('none');
-      }
       else if ((id === 'like' || id === 'fav') && app && st.saved) {
         app(id, { name: pageTitle, url: pageUrl }).then(on => {
           st.saved = { ...st.saved, [id]: on }; st.menuDirty = true;
@@ -300,7 +408,8 @@
       else if (id === 'hide') { st.menu = null; st.sheet = null; return; }   // until the trigger opens it again
       else if (id === 'more' || id === 'leave' || id === 'formats') st.sheet = st.sheet === id ? null : id;   // open / close a sheet
       else if (id === 'stay') st.sheet = null;
-      else if (id === 'chrome') { session.end(); if (window.__xrvpApp) window.__xrvpApp('chrome'); return; }
+      // The browser you cast from, on this page: the Framecast Browser, or (Cast here) this tab in your own Chrome.
+      else if (id === 'chrome') { session.end(); if (window.__xrvpApp) window.__xrvpApp(window.__xrvpCastHere ? 'backtotab' : 'browser', { url: location.href, t: video.currentTime || 0 }); return; }
       else if (id === 'apphome') { session.end(); if (window.__xrvpApp) window.__xrvpApp('home', 'fromvr'); return; }
       else if (id === 'rotate' || id === 'rotr' || id === 'rotl') {   // a quarter turn; rotl: the other way
         view.rot = (view.rot + (id === 'rotl' ? 3 : 1)) % 4; saveRot();
@@ -308,25 +417,42 @@
       }
       else if (id === 'reset') {   // face front, normal size and tilt (rotation stays: it fixes the video)
         Object.assign(view, { yaw: 0, pitch: 0, zoom: 1 }); screen.width = 6.5;
+        if (screenMode === 'lying') { place(lastHead); if (st.menu) { st.menu = null; showMenu(lastHead); } }   // Lying down: where you look, now
         if (quiet) say('Reset view');
       }
-      else if (id === 'leavehold') st.sheet = 'leave';   // held B / ☰: the Leave VR menu (✕ toggles it, above)
+      else if (id === 'leavehold') st.sheet = 'leave';   // held B / right bumper: the Leave VR menu (✕ toggles it, above)
       else if (id === 'subs') captions.toggle();             // the site's own subtitles switch
       else if (id === 'slower' || id === 'faster') video.playbackRate = Math.min(2, Math.max(0.5, video.playbackRate + (id === 'faster' ? 0.25 : -0.25)));
+      else if (id === 'adult18') {   // makes this video private (its 18+ mark), or not (app/library.js)
+        adult18 = !adult18;
+        askApp('markadultvideo', { name: document.title, url: location.href, on: adult18 });
+        say(adult18 ? 'Private: hidden until you turn on private videos' : 'Not private');
+      }
+      else if (id === 'screenmode') {   // the next of Normal, Lying down, Locked; the screen and menu move at once
+        screenMode = SCREEN_MODES[(SCREEN_MODES.indexOf(screenMode) + 1) % SCREEN_MODES.length];
+        localStorage.setItem('xrvpScreen', screenMode);
+        Object.assign(view, { yaw: 0, pitch: 0 }); place(lastHead);
+        st.menu = null; showMenu(lastHead);
+        say({ normal: 'Screen: normal', lying: 'Lying down: the screen follows when you settle', locked: 'Locked: the screen moves with your head' }[screenMode]);
+      }
       else if (id === 'labels') { labelsOn = !labelsOn; localStorage.setItem('xrvpLabels', labelsOn ? '1' : '0'); say(labelsOn ? 'Labels on' : 'Labels off'); }
-      else if (id === 'room' && canSee) {   // background passthrough: your room behind the video (right bumper, or Room in More)
-        view.room = !view.room; localStorage.setItem('xrvpRoom', view.room ? '1' : '0');
+      // A 360° video fills the whole view: no space around it for your room to show in.
+      else if (id === 'room' && mode.fov === 360 && !view.room) say('Background passthrough: not with 360° video, it fills the view');
+      else if (id === 'room' && canSee) {   // background passthrough: your room behind the video (Room behind video in More)
+        view.room = !view.room; saveRoom(view.room);
         if (quiet) say(view.room ? 'Background passthrough on' : 'Background passthrough off');
       }
       else if (id === 'see' && canSee) {   // full passthrough: the video hidden (left bumper, or Passthrough in More)
         view.see = !view.see;
         if (quiet) say(view.see ? 'Full passthrough: video hidden' : 'Video back');
       }
+      else if ((id === 'room' || id === 'see') && arNeedsOK) say('Passthrough: first press Allow passthrough on the panel, outside VR');
       else if ((id === 'room' || id === 'see') && quiet && !canSwitch) say("Passthrough isn't available on this headset");   // the bumpers
       // In plain VR: restart VR see-through, with Room or Passthrough on (pressing a VR button counts
       // as a click, so Chrome lets VR start again). The video carries on from where it is.
       else if ((id === 'room' || id === 'see') && canSwitch) {
-        if (id === 'room') localStorage.setItem('xrvpRoom', '1'); else sessionStorage.setItem('xrvpSeeNow', '1');
+        sessionStorage.setItem(id === 'room' ? 'xrvpRoomNow' : 'xrvpSeeNow', '1');
+        if (id === 'room') saveRoom(true);
         vlog('restarting VR see-through for', id === 'room' ? 'Room' : 'Passthrough');
         st.restart = true;
         session.end().catch(() => {});
@@ -337,7 +463,7 @@
     };
     // For tests (tests/vr-buttons.browser.test.js): press a button by its id, and read what it changed.
     active.press = doAction;
-    active.peek = () => ({ mode: mode.id, menu: !!st.menu, sheet: st.sheet, labels: labelsOn, zoom: view.zoom, depth: view.depth,
+    active.peek = () => ({ notice: ui.notice && ui.notice.join(' '), mode: mode.id, menu: !!st.menu, sheet: st.sheet, labels: labelsOn, screen: screenMode, placed: !!view.anchor, adult18, zoom: view.zoom, depth: view.depth,
       rot: view.rot, room: view.room, see: view.see, width: screen.width, subs: captions.on(), toast: st.toast && st.toast.words, flash: st.flash });
 
     // Place the menu in front of where the user is looking, below eye level.
@@ -345,13 +471,7 @@
     function showMenu(head) {
       head = head || lastHead;
       if (!head) return;
-      if (!st.menu) {
-        const m = head.matrix;
-        let fx = -m[8], fz = -m[10];
-        const len = Math.hypot(fx, fz) || 1; fx /= len; fz /= len;
-        const hp = [m[12], m[13], m[14]];
-        st.menu = { c: [hp[0] + fx * 1.2, hp[1] - 0.38, hp[2] + fz * 1.2], r: [-fz, 0, fx], u: [0, 1, 0], n: [-fx, 0, -fz], w: 1.3, h: 1.3 * MENU_H / MENU_W };
-      }
+      if (!st.menu) st.menu = { ...inFront(head, 1.2, 0.38, screenMode !== 'normal'), w: 1.3, h: 1.3 * MENU_H / MENU_W };
       st.menuUntil = performance.now() + 6000;
       st.menuDirty = true;
     }
@@ -377,13 +497,14 @@
       // Chrome also counts a bumper press as a click (seen on the Steam Frame): the helper's bumper
       // press came just before, so this one isn't the trigger. Without this, each bumper press
       // also showed or hid the menu.
-      if (performance.now() - st.bumperAt < BUMPER_CLICK_MS) return vlog('click ignored: bumper');
+      if (performance.now() - st.bumperAt < (st.bumperDown ? BUMPER_HOLD_MS : BUMPER_CLICK_MS)) return vlog('click ignored: bumper');
       const held = st.hold && st.hold.src === e.inputSource && st.hold.opened;
       st.hold = null;
       if (held) return;                                     // the long press already opened the list
       const h = st.menu && st.hits.get(e.inputSource);
       const hit = h ? h.target : null;
       vlog('click', hit ? hit.id : 'nothing', 'mode', mode.id);
+      st.emptyClick = hit ? null : { at: performance.now(), menu: st.menu, sheet: st.sheet };
       if (hit && hit.id !== 'panel') doAction(hit.id, hit.frac);
       else if (st.menu && !hit && st.sheet) { st.sheet = null; st.menuDirty = true; }   // click away: close the sheet
       else if (st.menu && !hit) st.menu = null;            // click away again: hide the menu
@@ -448,7 +569,7 @@
           let tex = callouts.get(key);
           if (!tex) {
             const cv = document.createElement('canvas'); cv.width = CALLOUT_W; cv.height = CALLOUT_H;
-            drawCallout(cv.getContext('2d'), c.key, c.does, side < 0);
+            drawCallout(cv.getContext('2d'), c.key, c.does, side < 0, c.icon);
             tex = r.makeTex(false); r.upload(tex, cv); callouts.set(key, tex);
           }
           const w = LABEL_W_M, h = w * CALLOUT_H / CALLOUT_W;
@@ -463,7 +584,7 @@
       return { quads, lines };
     }
 
-    // B and ☰: a short press shows / hides the menu; held, a message warns, then the Leave VR menu opens.
+    // B and the right bumper: a short press shows / hides the menu; held, a message warns, then the Leave VR menu opens.
     function holdButton(name, down, now) {
       const h = st.holds[name];
       if (down && !h) st.holds[name] = { at: now, warned: false, fired: false };
@@ -481,12 +602,27 @@
     // The extra buttons, from the app's helper (app/buttons.js): action name, pressed or let go.
     window.__xrvp.onButton = (action, down) => {
       if (!active) return;
-      if (action === 'passthrough' || action === 'fullpassthrough') st.bumperAt = performance.now();   // see the click handler
+      if (action === 'menu' || action === 'fullpassthrough') {   // the bumpers: see the click handler
+        const now = performance.now(), early = st.emptyClick;
+        st.bumperAt = now; st.bumperDown = down;
+        // Its click came first and already showed or hid the menu: put that back, then do the bumper's own job.
+        if (down && early && now - early.at < EARLY_CLICK_MS) { st.menu = early.menu; st.sheet = early.sheet; st.menuDirty = true; vlog('click undone: bumper'); }
+        st.emptyClick = null;
+      }
       const id = HELPER_ACTIONS[action];
       if (!id) return vlog('control: unknown button action', action);
-      if (id === 'menuhold') return holdButton('☰', down, performance.now());
+      if (id === 'menuhold') return holdButton('Bumper', down, performance.now());
       if (down) { vlog('control:', action); doAction(id, undefined, true); }
     };
+    // Cast here: the app can't reach this page, so it keeps the presses until we collect them (it
+    // answers once there are some, or after 10 s with none). No answer (app closed): try again in 2 s.
+    if (app && window.__xrvpCastHere) (async (mine) => {
+      while (active === mine) {   // this session only: a next one starts its own
+        const presses = await app('buttonpresses').catch(() => null);
+        if (!Array.isArray(presses)) { await new Promise(r => setTimeout(r, 2000)); continue; }
+        if (active === mine) for (const [action, down] of presses) window.__xrvp.onButton(String(action), !!down);
+      }
+    })(active);
 
     // The Chrome buttons and sticks (page/controls.js): right A, B, stick; either stick click; left stick.
     function handleGamepad(src, now) {
@@ -516,7 +652,7 @@
           say(`🔊 ${Math.round(video.volume * 100)}%`);
         }
       } else {
-        if (repeat('rotate', dirX, [Infinity, Infinity])) doAction(dirX > 0 ? 'rotr' : 'rotl', undefined, true);   // once per push
+        // Left stick ←→: nothing, so a slip of the thumb can't turn the video (the D-pad turns it).
         if (Math.abs(y) > 0.3) {                                    // larger / smaller screen, smoothly
           if (mode.kind === 'screen') screen.width = Math.min(40, Math.max(1, screen.width * (1 - y * 0.015)));
           else view.zoom = Math.min(2.5, Math.max(0.4, view.zoom * (1 - y * 0.01)));
@@ -569,7 +705,13 @@
       if (!pose) return;
       lastHead = pose.transform;
       if (!st.started) {
-        st.started = true; st.startedAt = performance.now(); showMenu(pose.transform);
+        st.started = true; st.startedAt = performance.now(); place(pose.transform); showMenu(pose.transform);
+      }
+      // Screen: Locked follows your head every frame; Lying down once you've settled somewhere new.
+      if (screenMode === 'locked') view.anchor = new Float32Array(pose.transform.matrix);
+      else if (follow) view.anchor = poseMatrix(followHead(follow, headOf(pose.transform), performance.now()));
+      if (st.started && !st.loggedStart) {
+        st.loggedStart = true;
         vlog('first VR frame drawn; inputs', session.inputSources.length);
         // The first time: the main buttons, in the menu's top line (the labels show with the menu).
         if (localStorage.getItem('xrvpControlsTip') !== '1') {
@@ -601,10 +743,8 @@
       if (st.flash && now > st.flashUntil) { st.flash = null; st.menuDirty = true; }
       if (st.toast && (now > st.toast.until || st.menu)) st.toast = null;   // with the menu open, its top line says it
       if (st.toast && !st.toast.at) {   // placed once, in front of you, a little below eye level
-        const m = pose.transform.matrix, hp = pose.transform.position;
-        let fx = -m[8], fz = -m[10]; const fl = Math.hypot(fx, fz) || 1; fx /= fl; fz /= fl;
         const w = 0.5;
-        st.toast.at = panelMatrix({ c: [hp.x + fx * 1.4, hp.y - 0.22, hp.z + fz * 1.4], r: [-fz, 0, fx], u: [0, 1, 0], n: [-fx, 0, -fz] }, w, w * TOAST_H / TOAST_W);
+        st.toast.at = panelMatrix(inFront(pose.transform, 1.4, 0.22, screenMode !== 'normal'), w, w * TOAST_H / TOAST_W);
       }
       if (ui.notice && !st.menu) showMenu(pose.transform);
       if (st.flashOpen) { st.flashOpen = false; if (!st.menu) showMenu(pose.transform); }
@@ -612,9 +752,9 @@
       if (!st.menu) st.sheet = null;
       if (st.menu && (st.menuDirty || now - st.lastMenuDraw > 500)) {
         const s = {
-          notice: ui.notice, paused: video.paused, modeLabel: mode.short, hover: st.hover, sphere: mode.kind === 'sphere', stereo: !!mode.stereo, zoom: view.zoom, depth: view.depth, yaw: view.yaw, rot: view.rot, kind: mode.kind, canSee: canSee || canSwitch, room: view.room, see: view.see,
+          notice: ui.notice, paused: video.paused, modeLabel: mode.short, hover: st.hover, sphere: mode.kind === 'sphere', stereo: !!mode.stereo, zoom: view.zoom, depth: view.depth, yaw: view.yaw, rot: view.rot, kind: mode.kind, canSee: canSee || canSwitch || arNeedsOK, fills: mode.fov === 360, room: view.room, see: view.see,
           subs: captions.on(), subsOff: !captions.available(),
-          modeId: mode.id, saved: st.saved, flash: st.flash, title: pageTitle, rate: video.playbackRate, labels: labelsOn, size: screen.width / 6.5,
+          modeId: mode.id, saved: st.saved, flash: st.flash, title: pageTitle, rate: video.playbackRate, labels: labelsOn, screenMode, adult18, size: screen.width / 6.5,
           time: video.currentTime, duration: video.duration,
           fraction: isFinite(video.duration) && video.duration > 0 ? video.currentTime / video.duration : 0,
         };

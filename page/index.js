@@ -14,7 +14,7 @@ const path = require('path');
 
 const FILES = [
   'begin.js',      // opens the function; top frame only, runs once
-  '../extension/look.js',  // the picture check, shared with the extension's card
+  'look.js',      // the picture check and the formats
   'formats.js',    // MODES and working out a video's format
   'videos.js',     // finding the video on the page; a site's own VR button
   'math.js',       // 3D math helpers, panel hit-testing
@@ -29,8 +29,9 @@ const FILES = [
   'vr-log.js',     // the VR player's log (launcher.log)
   'ads.js',        // skips a YouTube ad when YouTube offers Skip
   'vr-session.js', // VR session, controllers, frame loop
+  'bar.js',        // the browser bar: back, forward, reload, address, how far the page has got
+  'steps.js',      // what to do when a page can't be cast
   'panel.js',      // the page panel and site helpers
-  'starting.js',   // the Starting VR cover while the app starts VR for you
   'end.js',        // exports for tests; closes the function
 ];
 
@@ -39,5 +40,33 @@ function pageScript() {
   return FILES.map(f => fs.readFileSync(path.join(__dirname, f), 'utf8')).join('');
 }
 
+// The same player for the extension's Cast here (a tab of your Computer Browser, for sites whose robot
+// check loops in the Framecast Browser): extension/player.js, made by the build (and the tests), not
+// kept in Git. The flag tells the panel it has no browser bar and no app behind it.
+// Before the page script: __xrvpApp and __xrvpLog, which in the Framecast Browser the app provides,
+// here go through the extension (extension/relay.js, then the app's short CAST_HERE_ACTIONS list).
+const CAST_HERE_LINK = `window.__xrvpCastHere = true;
+(() => {
+  let n = 0;
+  const waiting = new Map();
+  addEventListener('message', e => {
+    const d = e.data;
+    if (e.source === window && d && d.source === 'framecast-relay' && waiting.has(d.id)) { waiting.get(d.id)(d.result); waiting.delete(d.id); }
+  });
+  window.__xrvpApp = (action, arg) => new Promise(resolve => {
+    const id = ++n;
+    waiting.set(id, resolve);
+    postMessage({ source: 'framecast-player', id, action, arg }, location.origin);
+    setTimeout(() => { if (waiting.delete(id)) resolve(null); }, 15000);   // no answer: as if the app had none
+  });
+  window.__xrvpLog = m => { window.__xrvpApp('log', String(m)); };
+})();
+`;
+function writeExtensionPlayer(extensionDir) {
+  fs.writeFileSync(path.join(extensionDir, 'player.js'),
+    '// Made from page/*.js by page/index.js writeExtensionPlayer (the build). Do not edit.\n' + CAST_HERE_LINK + pageScript());
+}
+
 module.exports = pageScript;
 module.exports.FILES = FILES;
+module.exports.writeExtensionPlayer = writeExtensionPlayer;

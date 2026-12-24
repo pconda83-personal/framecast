@@ -24,17 +24,17 @@ test.after(async () => { if (browser) await browser.close(); });
 
 // The pretend app: records every call, and answers like the real one (app/actions.js) so the page
 // shows everything: a newer version, an error to report, adult sites on with a PIN (or off: adultOff).
-function pretendApp({ adultOff = false, history = [], straight = false, mostliked = [], unlocked = false, likes = [], favs = [], sites = [] } = {}) {
+function pretendApp({ adultOff = false, history = [], straight = false, mostliked = [], unlocked = false, privateonly = false, likes = [], favs = [], sites = [], videos = [], mysites = [], hosts = [] } = {}) {
   window.calls = [];
   const answers = {
-    settings: { straight }, adult: adultOff ? { on: false, hasPin: false, sites: [] } : { on: true, unlocked, hasPin: true, sites },
+    settings: { straight, privateonly }, adult: adultOff ? { on: false, hasPin: false, sites, videos } : { on: true, unlocked, hasPin: true, sites, videos, hosts },   // marks are kept while off, as in the app
     update: { current: '1.1.0', channel: 'beta', checks: true, enabled: true, latest: { version: '1.2.0', url: 'https://github.com/o/r/releases/tag/v1.2.0', beta: false } },
     errors: [{ fp: 'f1', where: 'page', message: 'something broke', count: 1, last: '' }],
-    extsetup: 'C:\\Framecast\\extension', copyreport: 'ok', favs, history, likes, mostliked, recentliked: [], thumbs: {},
+    extsetup: 'C:\\Framecast\\extension', copyreport: 'ok', favs, history, likes, mostliked, mysites, recentliked: [], thumbs: {},
   };
   window.__xrvpApp = async (action, arg) => {
     window.calls.push([action, arg === undefined ? null : arg]);
-    if (action === 'setsetting') return { straight: arg.value };
+    if (action === 'setsetting') return (answers.settings = { ...answers.settings, [arg.name]: arg.value });   // kept, as the app does
     if (action === 'like') {   // like / take back, like the app's library does
       const i = answers.likes.findIndex(l => l.url === arg.url);
       i < 0 ? answers.likes.push(arg) : answers.likes.splice(i, 1);
@@ -70,6 +70,7 @@ const BUTTONS = {
   copyreport:    { calls: [['copyreport', 'f1']] },
   dismiss:       { calls: [['dismiss', 'f1']] },
   reportproblem: { calls: [['report', null]] },
+  troubleshoot:  { calls: [['openinchrome', 'https://github.com/pconda83-personal/framecast/blob/main/docs/TROUBLESHOOTING.md']] },   // the guide, in your Chrome
   donate:        { calls: [['openinchrome', 'https://github.com/sponsors/pconda83-personal']] },
   contactask:    { calls: [['openinchrome', 'https://github.com/pconda83-personal/framecast/discussions/new/choose']] },
   contactbug:    { calls: [['openinchrome', 'https://github.com/pconda83-personal/framecast/issues/new/choose']] },
@@ -88,12 +89,15 @@ const BUTTONS = {
   // No app call: these change the page itself (checked by what they show)
   extopen:   { shows: () => !document.getElementById('extsteps').hidden },
   exthide:   { shows: () => document.getElementById('ext').hidden && localStorage.getItem('xrvp-hide-ext') === '1' },
+  navonly:   { first: ['setsetting', { name: 'privateonly', value: true }] },   // Only private, in the left menu: remembered
   paste:     { shows: () => document.getElementById('url').value === 'https://example.com/watch?v=1' },
   // With a dialog first: Cancel asks nothing; the confirm button asks the app
   adulton:   { dialog: 'I am 18 or older, turn on', pin: '1234', first: ['setadult', { on: true, agreed: true, pin: '1234' }], options: { adultOff: true } },
+  navprivate: { dialog: 'I am 18 or older, turn on', pin: '1234', first: ['setadult', { on: true, agreed: true, pin: '1234' }], options: { adultOff: true } },   // Show private = Settings → On
   setpin:    { dialog: 'Save PIN', pin: '1234', first: ['setpin', '1234'] },
   // Only on a link from outside (?confirm=…): checked in their own test below
   confirmok: { own: true }, confirmno: { own: true },
+  addsite: { own: true },   // its own test below
 };
 
 test('every App home button asks the app for the right thing', { skip }, async t => {
@@ -149,12 +153,12 @@ test('every button on App home has a line in this test', () => {
   assert.deepEqual(missing, [], 'add these buttons to BUTTONS above');
 });
 
-test('a video tile has Like (👍) beside the heart, the same Like as in VR; a site tile has none', { skip }, async () => {
+test('a video tile has Like (👍) beside the heart, the same Like as in VR; a site tile has one too', { skip }, async () => {
   const page = await openHome('', { history: [{ name: 'Beach 360', url: 'https://www.youtube.com/watch?v=ioVU8ZIrVl4' }] });
   const video = await page.evaluate(() => !!document.querySelector('#homecont .likebtn'));
   const site = await page.evaluate(() => !!document.querySelector('#homesites .likebtn'));
   assert.ok(video, 'Continue watching: the video has 👍');
-  assert.equal(site, false, 'Sites: no 👍');
+  assert.equal(site, true, 'Sites: 👍 too (shared with everyone; the heart is only yours)');
   const calls = await callsAfter(page, () => page.evaluate(() => document.querySelector('#homecont .likebtn').click()));
   assert.deepEqual(calls[0], ['like', { name: 'Beach 360', url: 'https://www.youtube.com/watch?v=ioVU8ZIrVl4' }]);
   assert.ok(!calls.some(c => c[0] === 'play'), 'liking does not open the video');
@@ -203,6 +207,76 @@ test('with Go straight to VR on, a site opens as a page (panel, no auto VR); a v
   await page.close();
 });
 
+test('Most liked sites: a liked site is listed under Sites, never with the videos', { skip }, async () => {
+  const mostliked = [{ title: 'Beach', url: 'https://www.youtube.com/watch?v=ioVU8ZIrVl4', count: 3, adult: false },
+    { title: 'Some VR site', url: 'https://somevr.example/', count: 5, adult: false }];
+  const page = await openHome('', { mostliked });
+  const got = await page.evaluate(() => ({ top: [...document.querySelectorAll('#vrtop b')].map(b => b.textContent),
+    sites: [...document.querySelectorAll('#vrsites .group')].map(g => g.textContent),
+    first: [...document.querySelector('#vrsites .grid').querySelectorAll('b')].map(b => b.textContent) }));
+  assert.deepEqual(got.top, ['Beach'], 'Top likes: videos only');
+  assert.equal(got.sites[0], 'Most liked sites');
+  assert.deepEqual(got.first, ['Some VR site']);
+  await page.close();
+});
+
+test('Add a site: it goes in My sites at the top of Sites; Remove takes it off', { skip }, async () => {
+  let page = await openHome();
+  await page.evaluate(() => document.getElementById('addsite').click());
+  assert.equal(await page.evaluate(() => document.getElementById('dlgtitle').textContent), 'Add a site');
+  await page.type('.addsite input:nth-child(1)', 'My channel');
+  await page.type('.addsite input:nth-child(2)', 'example.com/vr');
+  const calls = await callsAfter(page, () => page.evaluate(() => [...document.querySelectorAll('#dlgacts button')].find(b => b.textContent === 'Add').click()));
+  assert.deepEqual(calls[0], ['mysite', { name: 'My channel', url: 'https://example.com/vr' }], 'https:// is added for you');
+  await page.close();
+  page = await openHome('', { mysites: [{ name: 'My channel', url: 'https://example.com/vr' }] });
+  assert.equal(await page.evaluate(() => document.querySelector('#mysites .group').textContent), 'My sites');
+  const rm = await callsAfter(page, () => page.evaluate(() => document.querySelector('#mysites .mark').click()));
+  assert.deepEqual(rm[0], ['mysite', { name: 'My channel', url: 'https://example.com/vr', on: false }]);
+  await page.close();
+});
+
+test('a site has the lock too: it asks, then the site goes to Private sites, never on Home', { skip }, async () => {
+  // Off: the lock on a Sites tile asks first, then tells the app.
+  let page = await openHome();
+  const first = await page.evaluate(() => { const t = document.querySelector('#vrsites .tile'); return { name: t.querySelector('b').textContent, url: t.href, lock: !!t.querySelector('.privbtn') }; });
+  assert.ok(first.lock, 'Sites: the lock beside Like and the heart');
+  await page.evaluate(() => document.querySelector('#vrsites .tile .privbtn').click());
+  assert.match(await page.evaluate(() => document.getElementById('dlgtitle').textContent), /^Make .+ private\?$/);
+  const calls = await callsAfter(page, () => page.evaluate(() => [...document.querySelectorAll('#dlgacts button')].find(b => b.textContent === 'Make private').click()));
+  assert.equal(calls[0][0], 'markadult');
+  assert.equal(await page.evaluate(() => !!document.querySelector('#adultsites .group')), false, 'Show private off: no Private sites section');
+  await page.close();
+  // On, with that site private: in Private sites (lock filled, press to undo), and not on Home.
+  const host = new URL(first.url).hostname.replace(/^www\./, '');
+  page = await openHome('', { unlocked: true, sites: [{ host, how: 'marked', name: first.name, url: first.url }] });
+  const got = await page.evaluate(h => ({ group: document.querySelector('#adultsites .group').textContent,
+    inPrivate: [...document.querySelectorAll('#adultsites .tile')].map(t => t.href),
+    onHome: [...document.querySelectorAll('#home .tile')].some(t => new URL(t.href).hostname.replace(/^www\./, '') === h) }), host);
+  assert.equal(got.group, '🔒 Private sites');
+  assert.ok(got.inPrivate.includes(first.url), 'the site (and every page of it) is in Private sites');
+  assert.equal(got.onHome, false, 'Home never shows a private site');
+  const undo = await callsAfter(page, () => page.evaluate(() => document.querySelector('#adultsites .tile .privbtn.on').click()));
+  assert.deepEqual(undo[0], ['unmarkadult', host]);
+  await page.close();
+});
+
+test('the lock on a channel hides that channel only; a private site you added keeps Remove; a known adult site you add is private', { skip }, async () => {
+  const channel = { name: 'My channel', url: 'https://www.youtube.com/@somechannel' }, adult = { name: 'Adult', url: 'https://www.vrporn.com/' };
+  let page = await openHome('', { mysites: [channel] });
+  await page.evaluate(() => document.querySelector('#mysites .tile .privbtn').click());
+  assert.equal(await page.evaluate(() => document.getElementById('dlgtitle').textContent), 'Make this site private?', 'not "Make youtube.com private?"');
+  const calls = await callsAfter(page, () => page.evaluate(() => [...document.querySelectorAll('#dlgacts button')].find(b => b.textContent === 'Make private').click()));
+  assert.deepEqual(calls[0], ['markadultvideo', channel], 'its own address, not all of YouTube');
+  await page.close();
+  page = await openHome('', { mysites: [channel, adult], videos: ['youtube.com/@somechannel'], unlocked: true, hosts: ['vrporn.com'] });
+  const got = await page.evaluate(() => ({ mine: [...document.querySelectorAll('#mysites b')].map(b => b.textContent),
+    priv: [...document.querySelectorAll('#adultsites .tile')].map(t => [t.querySelector('b').textContent, !!t.querySelector('.mark')]) }));
+  assert.deepEqual(got.mine, [], 'both are private');
+  assert.deepEqual(got.priv.sort(), [['Adult', true], ['My channel', true]], 'in Private sites, each with Remove');
+  await page.close();
+});
+
 test('Recommended and Top likes are separate: our picks always, viewers’ likes only when there are some', { skip }, async () => {
   const shelves = page => page.evaluate(() => ({
     nav: [...document.querySelectorAll('nav [data-view]')].map(b => b.textContent.trim()),
@@ -224,52 +298,102 @@ test('Recommended and Top likes are separate: our picks always, viewers’ likes
   await page.close();
 });
 
-test('Most liked: 18+ videos have their own row with an 18+ badge, only while adult sites are on', { skip }, async () => {
-  const mostliked = [{ title: 'Beach', url: 'https://www.youtube.com/watch?v=ioVU8ZIrVl4', count: 3, adult: false },
-    { title: 'Grown-up', url: 'https://vrporn.com/v/1', count: 9, adult: true }];
-  const look = page => page.evaluate(() => ({ groups: [...document.querySelectorAll('#vrtop .group')].map(g => g.textContent),
+test('Show private: private videos sit with the others in the tabs, with a Private badge, never on Home; off, they are hidden', { skip }, async () => {
+  const mostliked = [{ title: 'Beach', url: 'https://www.youtube.com/watch?v=ioVU8ZIrVl4', count: 3 }];
+  const mine = { likes: [{ name: 'Grown-up', url: 'https://vrporn.com/v/1' }], sites: [{ host: 'vrporn.com', how: 'marked', name: 'VR', url: 'https://vrporn.com/' }] };   // you liked it, and it's private
+  const look = page => page.evaluate(() => ({ top: [...document.querySelectorAll('#vrtop b')].map(b => b.textContent),
     badges: [...document.querySelectorAll('#vrtop .badge18')].map(b => b.closest('.tile').querySelector('b').textContent),
-    top3: [...document.querySelectorAll('#hometop b')].map(b => b.textContent) }));
-  let page = await openHome('', { mostliked, unlocked: true });
+    top3: [...document.querySelectorAll('#hometop b')].map(b => b.textContent), note: !document.getElementById('privnote').hidden,
+    nav: document.getElementById('navprivate').getAttribute('aria-checked'), only: !document.getElementById('navonly').hidden }));
+  let page = await openHome('', { mostliked, ...mine, unlocked: true });
   let got = await look(page);
-  assert.ok(got.groups.includes('Most liked · 18+'), 'on: its own row');
+  assert.deepEqual(got.top, ['Beach', 'Grown-up'], 'on: your own private like, on the same page as the others');
   assert.deepEqual(got.badges, ['Grown-up'], 'with the badge');
-  assert.ok(!got.top3.includes('Grown-up'), 'never on the home shelf');
+  assert.deepEqual(got.top3, ['Beach'], 'never on Home');
+  assert.equal(got.note, true, 'Home says where private videos are');
+  assert.deepEqual([got.nav, got.only], ['true', true], 'the menu switch is on, with Only private under it');
   await page.close();
-  page = await openHome('', { mostliked, unlocked: false });
+  page = await openHome('', { mostliked, ...mine, unlocked: false });
   got = await look(page);
-  assert.ok(!got.groups.includes('Most liked · 18+'), 'off: no 18+ row');
-  assert.deepEqual(got.badges, []);
+  assert.deepEqual(got.top, ['Beach'], 'off: hidden');
+  assert.equal(got.note, false);
+  assert.deepEqual([got.nav, got.only], ['false', false]);
   await page.close();
 });
 
-test('All / 18+ only: in Top likes and History while adult sites are on; Continue watching stays clean', { skip }, async () => {
+test('Only private (left menu): every list shows only private videos; Show private off asks nothing', { skip }, async () => {
   const beach = { name: 'Beach', url: 'https://www.youtube.com/watch?v=ioVU8ZIrVl4' }, grown = { name: 'Grown-up', url: 'https://vrporn.com/v/1' };
   const opts = { history: [beach, grown], sites: [{ host: 'vrporn.com', how: 'marked', name: 'VR', url: 'https://vrporn.com/' }],
-    mostliked: [{ title: 'Beach', url: beach.url, count: 3, adult: false }, { title: 'Grown-up', url: grown.url, count: 9, adult: true }] };
-  const look = page => page.evaluate(() => ({
-    filters: [...document.querySelectorAll('.adultfilter')].map(f => !f.hidden),
-    history: [...document.querySelectorAll('#histlist b')].map(b => b.textContent),
-    top: [...document.querySelectorAll('#vrtop .group')].map(g => g.textContent),
-    rec: [...document.querySelectorAll('#vrrec .group')].map(g => g.textContent),
-    cont: [...document.querySelectorAll('#homecont b')].map(b => b.textContent) }));
-
+    mostliked: [{ title: 'Beach', url: beach.url, count: 3 }], likes: [grown] };
+  const get = page => page.evaluate(() => {
+    const n = sel => [...document.querySelectorAll(sel + ' b')].map(b => b.textContent);
+    const groups = sel => [...document.querySelectorAll(sel + ' .group')].map(g => g.textContent);
+    return { history: n('#histlist').sort(), top: n('#vrtop'), cont: n('#homecont').sort(), histGroups: groups('#histlist'), topGroups: groups('#vrtop'),
+      rec: [...document.querySelectorAll('#vrrec .group')].map(g => g.textContent) };
+  });
   let page = await openHome('', { ...opts, unlocked: true });
-  let got = await look(page);
-  assert.deepEqual(got.filters, [true, true], 'shown on Top likes and History');
-  assert.deepEqual(got.history.sort(), ['Beach', 'Grown-up'], 'All: everything');
-  assert.ok(got.rec.includes('18+ · most liked by viewers'), 'Recommended has the 18+ row');
-  await page.evaluate(() => document.querySelector('#history .adultfilter [data-only18="1"]').click());
-  got = await look(page);
-  assert.deepEqual(got.history, ['Grown-up'], '18+ only: History');
-  assert.deepEqual(got.top, ['Most liked · 18+'], '18+ only: Top likes');
-  assert.deepEqual(got.cont, ['Beach'], 'Continue watching never shows 18+');
+  let got = await get(page);
+  assert.deepEqual(got.history, ['Beach', 'Grown-up'], 'everything');
+  assert.deepEqual(got.histGroups, ['Public', '🔒 Private'], 'History: public and private apart');
+  assert.deepEqual(got.topGroups, ['Most liked', '🔒 Private · your likes'], 'Top likes: private ones are only your own');
+  assert.deepEqual(got.cont, ['Beach'], 'Home: never private');
+  assert.ok(got.rec.length > 0 && !got.rec.some(g => /private/i.test(g)), 'Recommended: nothing private');
+  await page.evaluate(() => document.getElementById('navonly').click());
+  got = await get(page);
+  assert.deepEqual(got.history, ['Grown-up'], 'Only private: History');
+  assert.deepEqual(got.histGroups, ['🔒 Private'], 'only the private section');
+  assert.deepEqual(got.top, ['Grown-up'], 'Top likes');
+  assert.deepEqual(got.cont, ['Beach'], 'Home stays public, even with Only private');
+  assert.deepEqual(got.rec, [], 'Recommended has nothing private to show');
   await page.close();
 
-  page = await openHome('', { ...opts, unlocked: false });
-  got = await look(page);
-  assert.deepEqual(got.filters, [false, false], 'adult sites off: no filter');
+  // Remembered: after a restart it filters again as soon as Show private is on, and not before.
+  page = await openHome('', { ...opts, unlocked: true, privateonly: true });
+  got = await get(page);
+  assert.deepEqual(got.history, ['Grown-up'], 'Only private remembered');
+  assert.equal(await page.evaluate(() => document.getElementById('navonly').getAttribute('aria-checked')), 'true');
+  await page.close();
+  page = await openHome('', { ...opts, unlocked: false, privateonly: true });
+  assert.deepEqual((await get(page)).history, ['Beach'], 'Show private off: public only, whatever Only private says');
+  await page.close();
+
+  page = await openHome('', { ...opts, adultOff: true });
+  got = await get(page);
   assert.deepEqual(got.history, ['Beach']);
-  assert.ok(!got.rec.includes('18+ · most liked by viewers'));
+  assert.deepEqual(got.histGroups, [], 'Show private off: one list, no titles');
+  // Show private in the menu is the same as Settings → Private videos → On: it asks for the PIN.
+  await page.evaluate(() => document.getElementById('navprivate').click());
+  assert.match(await page.evaluate(() => document.getElementById('dlgtitle').textContent), /PIN|private/i);
+  await page.close();
+});
+
+test('PRIVATE: another person\'s private video is never shown or recommended, even with Show private on', { skip }, async () => {
+  const page = await openHome('', { unlocked: true, hosts: ['vrporn.com'], mostliked: [{ title: 'Beach', url: 'https://www.youtube.com/watch?v=ioVU8ZIrVl4', count: 3 },
+    { title: 'Someone else’s', url: 'https://vrporn.com/v/2', count: 9 }] });
+  assert.ok(!(await page.evaluate(() => document.body.textContent)).includes('Someone else’s'));
+  await page.close();
+});
+
+test('Private: a video you make private leaves every list until private videos are on; then Not private undoes it', { skip }, async () => {
+  const beach = { name: 'Beach', url: 'https://www.youtube.com/watch?v=ioVU8ZIrVl4' }, alps = { name: 'Alps', url: 'https://www.youtube.com/watch?v=abcdefghijk' };
+  const history = () => page.evaluate(() => [...document.querySelectorAll('#histlist b')].map(b => b.textContent).sort());
+  // Off: the Private button on a tile asks first, then tells the app.
+  let page = await openHome('', { history: [beach, alps] });
+  assert.deepEqual(await history(), ['Alps', 'Beach']);
+  await page.evaluate(() => [...document.querySelectorAll('#histlist .tile')].find(t => t.textContent.includes('Beach')).querySelector('.privbtn').click());
+  assert.equal(await page.evaluate(() => document.getElementById('dlgtitle').textContent), 'Make this video private?');
+  const calls = await callsAfter(page, () => page.evaluate(() => [...document.querySelectorAll('#dlgacts button')].find(b => b.textContent === 'Make private').click()));
+  assert.deepEqual(calls[0], ['markadultvideo', { name: 'Beach', url: beach.url }]);
+  await page.close();
+  // A private video (the app says so) is hidden while private videos are off...
+  page = await openHome('', { history: [beach, alps], videos: ['youtube:ioVU8ZIrVl4'], unlocked: false });
+  assert.deepEqual(await history(), ['Alps']);
+  await page.close();
+  // ...and with them on it is in Private only, with Not private to undo it.
+  page = await openHome('', { history: [beach, alps], videos: ['youtube:ioVU8ZIrVl4'], unlocked: true });
+  await page.evaluate(() => document.getElementById('navonly').click());
+  assert.deepEqual(await history(), ['Beach']);
+  const undo = await callsAfter(page, () => page.evaluate(() => document.querySelector('#histlist .tile .privbtn.on').click()));
+  assert.deepEqual(undo[0], ['markadultvideo', { name: 'Beach', url: beach.url, on: false }]);
   await page.close();
 });

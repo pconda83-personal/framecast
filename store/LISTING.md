@@ -5,7 +5,7 @@ Everything for publishing the extension, field by field, in the order the
 
 **Files**
 - Package to upload: `dist/Framecast-extension-<version>-chrome-web-store.zip` (made by `npm run build`; the same extension without the `key`, which the store doesn't accept)
-- Screenshots (1280×800): `store/screenshot-1-home.png`, `store/screenshot-2-vr-menu.png`
+- Screenshots (1280×800): `store/screenshot-1-player.png`, `store/screenshot-2-vr-menu.png`
 - Small promo tile (440×280): `store/promo-small.png`
 - Icon: taken from the package (`icon128.png`)
 - Remake the images any time with `node scripts/make-store-images.js`

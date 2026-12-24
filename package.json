@@ -10,7 +10,8 @@
     "start": "node launcher.js",
     "build": "node scripts/build-release.js",
     "test": "node --test --test-timeout=300000 --test-force-exit tests/",
-    "lint": "eslint . && node scripts/lint-page.js"
+    "lint": "eslint . && node scripts/lint-page.js",
+    "verify": "node scripts/verify.js"
   },
   "dependencies": {
     "puppeteer-core": "^24.43.1"

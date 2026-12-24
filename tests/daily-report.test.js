@@ -25,3 +25,9 @@ test('the alert: from 240 likes a day (80% of 300), or 80% of the free writes; n
   assert.match(alert(day({ likes: 240 })), /240 likes.*close to 300/);
   assert.match(alert(day({ freePlan: { rowsWritten: 85000, limit: 100000, percent: 85 } })), /85%/);
 });
+
+test('problems: most common first, with how often VR then started and the fixes pressed', () => {
+  const r = report(day({ problems: { robot: 2, drm: 5, 'drm.solved': 1, 'drm.bigscreen': 3 } }));
+  assert.match(r, /\| Problems \| drm 5: solved 1 \(20%\) · bigscreen 3<br>robot 2: solved 0 \(0%\) \|/);
+  assert.match(report(day()), /\| Problems \| none \|/, 'older counters send none');
+});

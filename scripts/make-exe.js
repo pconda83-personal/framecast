@@ -1,8 +1,11 @@
 // Makes "<app name>.exe" for a release (scripts/build-release.js calls it):
-//  1. a copy of the Node.js running this script, its old signature removed (it no longer matches);
+//  1. a copy of the Node.js running this script, its old signature removed (it no longer matches),
+//     with app/starter.js built in, as a Node "single executable application"
+//     (nodejs.org/api/single-executable-applications.html);
 //  2. our icon, name and version in its file details (what Explorer and Task Manager show);
-//  3. app/starter.js built in, as a Node "single executable application" (nodejs.org/api/single-executable-applications.html);
-//  4. marked as a Windows (not console) program, so no black window opens.
+//  3. marked as a Windows (not console) program, so no black window opens.
+// In this order: the tool that builds the starter in (postject) misreads an exe whose file details
+// changed ("Relocation corrupted") or that still has its signature ("signature seems corrupted").
 // Unsigned: Windows SmartScreen may say "unknown publisher" for a download (code signing costs money:
 // the owner's decision, docs/HARDENING.md step 3).
 const fs = require('fs');
@@ -15,9 +18,19 @@ const ROOT = path.join(__dirname, '..');
 async function makeExe({ out, name, version, icon = path.join(ROOT, 'app', 'framecast.ico') }) {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'xrvp-exe-'));
   try {
-    // 1 + 2: icon and file details
+    // 1: the starter script, built into a copy of Node without its signature
     const ResEdit = await require('resedit/cjs').load();
-    const exe = ResEdit.NtExecutable.from(fs.readFileSync(process.execPath), { ignoreCert: true });
+    fs.writeFileSync(out, Buffer.from(ResEdit.NtExecutable.from(fs.readFileSync(process.execPath), { ignoreCert: true }).generate()));
+    const blob = path.join(tmp, 'starter.blob');
+    fs.writeFileSync(path.join(tmp, 'sea.json'), JSON.stringify({
+      main: path.join(ROOT, 'app', 'starter.js'), output: blob, disableExperimentalSEAWarning: true,
+    }));
+    execFileSync(process.execPath, ['--experimental-sea-config', path.join(tmp, 'sea.json')], { stdio: 'ignore' });
+    await require('postject').inject(out, 'NODE_SEA_BLOB', fs.readFileSync(blob),
+      { sentinelFuse: 'NODE_SEA_FUSE_fce680ab2cc467b6e072b8b5df1996b2' });
+
+    // 2: icon and file details
+    const exe = ResEdit.NtExecutable.from(fs.readFileSync(out), { ignoreCert: true });
     const res = ResEdit.NtExecutableResource.from(exe);
     const group = ResEdit.Resource.IconGroupEntry.fromEntries(res.entries)[0];
     const iconFile = ResEdit.Data.IconFile.from(fs.readFileSync(icon));
@@ -38,16 +51,7 @@ async function makeExe({ out, name, version, icon = path.join(ROOT, 'app', 'fram
     res.outputResource(exe);
     fs.writeFileSync(out, Buffer.from(exe.generate()));
 
-    // 3: the starter script, built in
-    const blob = path.join(tmp, 'starter.blob');
-    fs.writeFileSync(path.join(tmp, 'sea.json'), JSON.stringify({
-      main: path.join(ROOT, 'app', 'starter.js'), output: blob, disableExperimentalSEAWarning: true,
-    }));
-    execFileSync(process.execPath, ['--experimental-sea-config', path.join(tmp, 'sea.json')], { stdio: 'ignore' });
-    await require('postject').inject(out, 'NODE_SEA_BLOB', fs.readFileSync(blob),
-      { sentinelFuse: 'NODE_SEA_FUSE_fce680ab2cc467b6e072b8b5df1996b2' });
-
-    // 4: Windows program, not console (the "Subsystem" field of the PE header: 3 console → 2 Windows)
+    // 3: Windows program, not console (the "Subsystem" field of the PE header: 3 console → 2 Windows)
     const fd = fs.openSync(out, 'r+');
     try {
       const head = Buffer.alloc(4096); fs.readSync(fd, head, 0, 4096, 0);

@@ -5,17 +5,22 @@ const { spawn } = require('child_process');
 const { ROOT } = require('./paths');
 const { log, currentRef } = require('./log');
 const { webUrl } = require('./requests');
-const { clipboard, focusAppWindow, focusOwnChrome } = require('./windows');
-const { openSteamVRDesktop, hideSteamVRMenu, startSteamVR } = require('./steamvr');
+const { pressSkipAd, clipboard, focusAppWindow, focusOwnChrome, restartOwnChrome, reconnectOwnChromeVR, ownChromeStart } = require('./windows');
+const steamvr = require('./steamvr');
+const { openSteamVRDesktop, hideSteamVRMenu, startSteamVR } = steamvr;
 const steamvrLog = require('./steamvr-log');
 const errors = require('./errors');
 const updates = require('./updates');
 const library = require('./library');
 const likes = require('./likes');
+const ADULT_HOSTS = require('./adult-hosts.json').hosts;
 const usage = require('./usage');
 const thumbs = require('./thumbs');
 const { controllerModel } = require('./controller-models');
 const buttons = require('./buttons');
+
+// How long a window may take to answer after VR before the app calls it frozen (tests make it short).
+const FROZEN_MS = Number(process.env.XRVP_FROZEN_MS) || 10000;
 
 // YouTube's Skip ad button (the same names as SKIP_AD in page/ads.js).
 const SKIP_AD = '.ytp-skip-ad-button, .ytp-ad-skip-button, .ytp-ad-skip-button-modern';
@@ -26,20 +31,40 @@ const SKIP_AD = '.ytp-skip-ad-button, .ytp-ad-skip-button, .ytp-ad-skip-button-m
 let interB64 = null;
 const interFont = () => interB64 || (interB64 = require('fs').readFileSync(path.join(ROOT, 'app', 'fonts', 'InterVariable.woff2')).toString('base64'));
 
-function makeAppAction({ browser, exe, goHome, openPage, starting = () => null, stopStarting = () => {} }) {
+function makeAppAction({ browser, exe, goHome, openPage, fromChrome = () => false, playSentFile = async () => false }) {
+  let reconnectedAt = 0;   // when your Chrome was last reconnected to VR
   const startChrome = args => spawn(exe, args, { detached: true, stdio: 'ignore' }).unref();
   // SteamVR's own log, read around each VR start (app/steamvr-log.js). Made on first use.
   let vrWatch = null;
   const watcher = () => vrWatch || (vrWatch = steamvrLog.makeWatcher());
 
+  // After you leave VR, Chrome sometimes hangs: in the headset test (2026-12-06) the window froze for a
+  // minute, then SteamVR crashed. 3 s after leaving, the app asks the window for a tiny picture; no picture
+  // within 10 s means it's frozen, so the app restarts it on the page you were on (to: {url, t}; null: App
+  // home). Not twice in 2 minutes, like restartwindow below.
+  function watchAfterVR(to) {
+    setTimeout(async () => {
+      const drawn = (async () => {
+        const [p] = await browser.pages();
+        await p.screenshot({ type: 'jpeg', quality: 1, clip: { x: 0, y: 0, width: 8, height: 8 } });
+      })().then(() => true, () => true);   // an error is an answer: only silence means frozen
+      if (await Promise.race([drawn, new Promise(r => setTimeout(() => r(false), FROZEN_MS))])) return;
+      if (Date.now() - restartedAt() < 120000) { log('window froze after VR, soon after a restart: not restarting'); return; }
+      log('window froze after VR: restarting it');
+      restartApp(to ? { kind: 'page', ...to } : { kind: 'home' });
+    }, 3000).unref();
+  }
+
   // page: the tab that asked (puppeteer Page), for actions that answer later.
-  return async (action, arg, page) => {
-    if (action === 'starting') return starting();   // asked by every page as it loads: not logged
-    if (action === 'stopstarting') { stopStarting(); return 'ok'; }   // the cover's Open in Chrome
+  const appAction = async (action, arg, page) => {
+    if (action === 'fromchrome') return fromChrome();   // asked by every page as it loads: not logged
+    if (action === 'robotfile') return playSentFile(webUrl(arg));  // a robot check: remember the site; its video file instead
     if (action === 'font') return interFont();       // Inter, for the page script's cover and VR panels
     if (action === 'controllermodel') return controllerModel(arg);   // 'left' / 'right': the Steam Frame model, for VR
     // The Frame buttons Chrome doesn't pass on (X, Y, Menu, View, D-pad), while VR is on: app/buttons.js.
-    if (action === 'buttons') { if (arg === 'on' && page) buttons.start(page); else buttons.stop(); return 'ok'; }
+    // Cast here has no page here (null): its player collects the presses with 'buttonpresses'.
+    if (action === 'buttons') { if (arg === 'on') buttons.start(page || null); else buttons.stop(); return 'ok'; }
+    if (action === 'buttonpresses') return buttons.take();
     // Tile pictures (app/thumbs.js): a page asks for its picture to be taken; the home screen reads them.
     if (action === 'thumb') {
       const url = webUrl(arg && arg.url);
@@ -53,24 +78,22 @@ function makeAppAction({ browser, exe, goHome, openPage, starting = () => null, 
     // Skip ad (page/ads.js saw YouTube's Skip button): press it with a real mouse click, which YouTube
     // accepts (a click from page code it ignores). The app finds the button itself on that page, so a
     // page can't use this to click anything else.
-    // A real click lands on whatever is on top, and the Starting VR cover (page/starting.js) covers the
-    // whole page: it lets clicks through for that moment. Then it checks the button really went away.
+    // Then it checks the button really went away.
     if (action === 'skipad') {
       const url = webUrl(arg);
       const page = url && (await browser.pages()).find(p => p.url() === url);
       const button = page && await page.$(SKIP_AD);
       if (!button || !(await button.evaluate(b => !!b.offsetParent))) return 'no button';   // none, or not shown yet
-      const coverClicks = on => page.evaluate(on => { const c = document.querySelector('[data-xrvp-starting]'); if (c) c.style.pointerEvents = on ? '' : 'none'; }, on);
       try {
-        await coverClicks(false);
         await button.click();
         await new Promise(r => setTimeout(r, 500));
         const gone = await page.evaluate(sel => { const b = document.querySelector(sel); return !b || !b.offsetParent; }, SKIP_AD);
         log(gone ? 'ad skipped on' : 'ad Skip pressed but the ad is still there on', new URL(url).hostname);
         return gone ? 'skipped' : 'not skipped';
       } catch (e) { log('ad skip failed:', e.message); return 'failed'; }
-      finally { await coverClicks(true).catch(() => {}); }
     }
+    // The same while you cast from your own Chrome: the app can't reach into it, so Windows presses the button.
+    if (action === 'skipadhere') { const r = await pressSkipAd(arg); log('ad: Skip in your Chrome:', r); return r; }
     // A VR start, as the page goes through it. Around it the app copies SteamVR's side of the story
     // into the log, so a VR that shows nothing can be explained afterwards (app/steamvr-log.js).
     if (action === 'vrstarting') { watcher().mark(); return 'ok'; }   // just before asking for VR
@@ -83,21 +106,58 @@ function makeAppAction({ browser, exe, goHome, openPage, starting = () => null, 
     // view away from Chrome? Answers what went wrong ('' if SteamVR's log shows nothing wrong).
     if (action === 'vrcheck') return watcher().report('VR still covered').problem;
     if (action === 'vrended') { watcher().report('VR ended'); return 'ok'; }
+    // The panel's SteamVR line, asked every 5 s (so not logged): { steamvr: 'on' | 'off' | 'missing', headset: 'on' | 'off' | '' (unknown), steam: 'on' | 'signin' | 'off' }.
+    if (action === 'vrstatus') {
+      const [up, steam] = await Promise.all([steamvr.steamVRRunning(), steamvr.steamState()]);
+      if (!up) return { steamvr: steamvr.findVrcmd() ? 'off' : 'missing', headset: '', steam };
+      return { steamvr: 'on', headset: steamvrLog.headsetState(), steam };
+    }
     log('app button:', action);
 
     // App home (from VR: also show the desktop view, so you see the app's window in the headset).
     if (action === 'home') {
       try { await goHome(); } catch (e) { log('home failed:', e.message); }
       focusAppWindow();
-      if (arg === 'fromvr') await openSteamVRDesktop();
+      if (arg === 'fromvr') { await openSteamVRDesktop(); watchAfterVR(null); }
       return 'ok';
     }
 
+    // Cast here couldn't show the video (the site won't let your browser read it; page/panel.js): the
+    // Framecast Browser can, so the page opens there at that moment, in front, and casts from there.
+    if (action === 'framecast') {
+      const url = webUrl(arg && arg.url);
+      if (!url) return 'bad url';
+      log('cast here could not read the video: opening it in the Framecast Browser:', new URL(url).hostname);
+      await openPage(url, { t: Math.max(0, Number(arg.t) || 0), visible: true });
+      focusAppWindow();
+      return 'ok';
+    }
+
+    // Leave VR to the Framecast Browser (the VR menu's tile): the app's window stays on the page you
+    // were watching, in front, and the headset shows the desktop so you see it.
+    if (action === 'browser') {
+      focusAppWindow();
+      await openSteamVRDesktop();
+      const url = webUrl(arg && arg.url);
+      watchAfterVR(url && { url, t: Math.max(0, Number(arg.t) || 0) });
+      return 'ok';
+    }
+
+    // Leave VR to your own Chrome (Cast here): the extension brought its tab to the front; the headset
+    // shows the desktop so you see it.
+    if (action === 'backtotab') { await openSteamVRDesktop(); return 'ok'; }
+
     // Favourites and likes (app/library.js), shared by the home page and the player.
-    if (action === 'favs' || action === 'likes' || action === 'history') return library.list(action);
+    if (action === 'favs' || action === 'likes' || action === 'history' || action === 'mysites') return library.list(action);
+    // Your own sites (App home → Sites → Add a site): add one, or take it off (on: false)
+    if (action === 'mysite') {
+      const on = !arg || arg.on !== false;
+      return library.has('mysites', arg && arg.url) === on ? on : library.toggle('mysites', arg);
+    }
     if (action === 'fav') return library.toggle('favs', arg);
     if (action === 'like') { const on = library.toggle('likes', arg); likes.send(arg, on); return on; }   // also counted anonymously (app/likes.js)
     if (action === 'mostliked') return likes.mostLiked();
+    if (action === 'mostlikedsites') return likes.mostLikedSites();
     if (action === 'recentliked') return likes.recentlyLiked();
     if (action === 'saved') return { fav: library.has('favs', arg), like: library.has('likes', arg) };
     if (action === 'watched') { library.watched(arg); return 'ok'; }
@@ -109,8 +169,9 @@ function makeAppAction({ browser, exe, goHome, openPage, starting = () => null, 
       if (forget && !arg.value) require('fs').rmSync(forget, { force: true });
       return library.setSetting(arg);
     }
-    // Go straight to VR: open a page and start VR there without waiting on its Cast in VR button.
-    if (action === 'play') { const url = webUrl(arg); if (url) await openPage(url); return url ? 'ok' : 'bad url'; }
+    // Go straight to VR (a tile on App home): open the page in view, then cast it after a short
+    // countdown on the page, so you see it load and can stop it.
+    if (action === 'play') { const url = webUrl(arg); if (url) await openPage(url, { visible: true }); return url ? 'ok' : 'bad url'; }
     // The site's player died in VR (page/recover.js): open the page again at that moment, in the same
     // format, and start VR there. Not awaited: the page asking is the one being replaced.
     if (action === 'reopen') {
@@ -133,21 +194,18 @@ function makeAppAction({ browser, exe, goHome, openPage, starting = () => null, 
 
     // Adult (18+) sites: settings, PIN and marks (app/library.js). 'detected' comes from the page
     // script when a site carries an adult label (page/panel.js).
-    if (action === 'adult') return library.adult();
+    if (action === 'adult') return { ...library.adult(), hosts: ADULT_HOSTS };   // hosts: well-known adult sites, for App home
     if (action === 'setadult') return library.setAdult(arg);
     if (action === 'setpin') return library.setPin(arg);
     if (action === 'unlock') return library.unlock(arg);
-    if (action === 'markadult') return library.markAdult(arg, 'marked');
+    // Made private: a like you shared before is taken back from the counter (app/likes.js).
+    const madePrivate = answer => { likes.takeBackPrivate().catch(() => {}); return answer; };
+    if (action === 'markadult') return madePrivate(library.markAdult(arg, 'marked'));
     if (action === 'unmarkadult') return library.unmarkAdult(arg);
-    if (action === 'detected') { log('adult label found on', arg && arg.url); return library.markAdult(arg, 'detected'); }
-
-    // Up next: the home page says which list a video came from; the player's previous/next move along it.
-    if (action === 'queue') { library.setQueue(arg && arg.urls, arg && arg.at); return 'ok'; }
-    if (action === 'next' || action === 'previous') {
-      const url = library.step(action === 'next' ? 1 : -1);
-      if (url) await openPage(url);
-      return url ? 'ok' : 'none';
-    }
+    // One video (App home, the page's panel, More in VR): arg { name, url, on }. 'isadult' answers for a link.
+    if (action === 'markadultvideo') return madePrivate(library.markAdultVideo(arg, !arg || arg.on !== false));
+    if (action === 'isadult') return likes.isAdult(arg);
+    if (action === 'detected') { log('adult label found on', arg && arg.url); return madePrivate(library.markAdult(arg, 'detected')); }
 
     // Open this page in your own Chrome (its normal profile): a new tab in your open window.
     if (action === 'openinchrome') {
@@ -169,6 +227,65 @@ function makeAppAction({ browser, exe, goHome, openPage, starting = () => null, 
       startChrome([ext ? `${ext}/back.html?why=${why}&ref=${currentRef()}#${encodeURIComponent(url)}` : url]);   // ref: same click in the extension's log
       log('back to normal Chrome (' + why + '):', new URL(url).hostname);
       try { await goHome(); } catch (e) { log('home failed:', e.message); }
+      return 'ok';
+    }
+
+    // The Framecast button, before SteamVR starts: was your Chrome open across a SteamVR restart, after
+    // using VR? Then its link is broken, and the panel restarts it first (app/steamvr-log.js staleChrome).
+    if (action === 'stalechrome') {
+      if (process.env.XRVP_TEST) return false;   // the end-to-end test: your own Chrome is never looked at, nor restarted
+      const start = await ownChromeStart();
+      const stale = !!start && steamvrLog.staleChrome(start, await steamvr.steamVRRunning());
+      if (stale) log('your Chrome was open across a SteamVR restart: its link to SteamVR is broken');
+      return stale;
+    }
+    // The headset is connected but your Chrome, open since before SteamVR, doesn't see it: reconnect it to VR
+    // (app/windows.js). Once a minute at most: a site could ask for it too.
+    if (action === 'reconnectvr') {
+      if (process.env.XRVP_TEST) return 'test';   // the end-to-end test never touches your own Chrome
+      if (Date.now() - reconnectedAt < 60000) return 'recent';
+      reconnectedAt = Date.now();
+      const r = await reconnectOwnChromeVR();
+      log('your Chrome does not see the connected headset: reconnecting it to VR:', r);
+      return r;
+    }
+    // Cast here lost SteamVR: restart your Chrome (you said yes in the page; app/windows.js says how).
+    if (action === 'restartbrowser') {
+      if (process.env.XRVP_TEST) return 'test';
+      // Counted here, not in the page: the page asking closes with Chrome.
+      const why = arg === 'stalelink' ? 'stalelink' : 'lostlink';
+      const r = await restartOwnChrome();
+      if (r === 'ok') usage.problem(why, 'restart');
+      log('restart your Chrome' + (why === 'stalelink' ? ' (open across a SteamVR restart):' : ':'), r === 'ok' ? 'closed and started again with your tabs' : r);
+      return r;
+    }
+    // Framecast's window lost its link to SteamVR (page/panel.js): only restarting this Chrome mends it.
+    // The app starts again with the page (at arg.t) and this copy closes. Not twice in 2 minutes: then
+    // the page says to close and reopen Framecast, so a headset that's really off doesn't loop.
+    if (action === 'restartwindow') {
+      const url = webUrl(arg && arg.url);
+      if (!url) return 'bad url';
+      if (Date.now() - restartedAt() < 120000) { log('lost SteamVR again soon after a restart: not restarting'); return 'recent'; }
+      restartApp({ kind: 'page', url, t: Math.max(0, Number(arg.t) || 0) });
+      return 'restarting';
+    }
+
+    // Open in Computer Browser (a robot check, which loops here, page/steps.js): Framecast goes to App home,
+    // then the page opens in your own Chrome, in front, so you don't have to find it. Press the
+    // Framecast button there and the app plays the video your Chrome loaded.
+    // why: 'robot' (the step's button; arg is the address) or 'stops' (the site kept stopping its video
+    // here, page/panel.js; arg is { url, why }). Either way the extension casts that site from then on.
+    if (action === 'backtomine') {
+      const url = webUrl(arg && typeof arg === 'object' ? arg.url : arg);
+      const why = arg && arg.why === 'stops' ? 'stops' : 'robot';
+      if (!url) return 'bad url';
+      try { await goHome(); } catch (e) { log('home failed:', e.message); }
+      // Through the extension's back.html when it's known: it marks the site for Cast here (the button
+      // then casts it from your Computer Browser). Without the extension, the page just opens.
+      const ext = require('./instance').extensionOrigin();
+      startChrome([ext ? `${ext}/back.html?why=${why}&ref=${currentRef()}#${encodeURIComponent(url)}` : url]);
+      setTimeout(() => focusOwnChrome().catch(() => {}), 1500);   // in front of the app's window once it has opened
+      log('opened in your Computer Browser (' + (why === 'robot' ? 'robot check' : 'the site kept stopping its video') + '):', new URL(url).hostname);
       return 'ok';
     }
 
@@ -222,10 +339,51 @@ function makeAppAction({ browser, exe, goHome, openPage, starting = () => null, 
     }
     if (action === 'chrome' || action === 'dashboard') await openSteamVRDesktop();
     if (action === 'hidedash') { await hideSteamVRMenu(); return 'ok'; }
-    if (action === 'startsteamvr') return startSteamVR();   // Cast in VR found no headset
+    if (action === 'problem') { usage.problem(arg && arg.kind, arg && arg.fix); return 'ok'; }   // counted for Help improve Framecast
+    // Cast in VR found no headset; or 'early': you pressed the Framecast button, so it's ready by your click
+    if (action === 'startsteamvr') {
+      const r = await startSteamVR();
+      if (arg === 'early') return r;
+      if (r === 'started' || r === 'missing') usage.problem(r === 'started' ? 'steamvroff' : 'steamvrmissing');
+      // SteamVR runs but the page sees no headset: its log says whether the headset is off (else
+      // Chrome lost its link to SteamVR, which only a browser restart mends).
+      if (r === 'running' && steamvrLog.headsetState() === 'off') { usage.problem('noheadset'); return 'noheadset'; }
+      return r;
+    }
+    // A protected video, full screen in your Computer Browser: seen in the headset on SteamVR's desktop
+    // view. SteamVR first, if it's off: its menu can't open until it's up (tried for up to 40 s).
+    if (action === 'bigscreen') {
+      const steam = await startSteamVR();
+      if (steam === 'missing') return 'missing';
+      for (let i = 0; i < 10 && !(await openSteamVRDesktop()); i++) await new Promise(r => setTimeout(r, 4000));
+      return 'ok';
+    }
     if (action === 'close') setTimeout(() => browser.close().catch(() => process.exit(0)), 300);
     return 'ok';
   };
+  appAction.watchAfterVR = watchAfterVR;   // for tests
+  return appAction;
 }
 
-module.exports = { makeAppAction, SKIP_AD };
+// When the app last restarted its window (restartwindow), kept in a file so the new copy knows it too.
+const RESTARTED = () => path.join(require('./paths').DATA, 'restarted.json');
+function restartedAt() { try { return JSON.parse(require('fs').readFileSync(RESTARTED(), 'utf8')).at || 0; } catch { return 0; } }
+// Starts a new copy of the app with this request (it waits for this one to end), then closes this one.
+function restartApp(req) {
+  const { linkFromMessage } = require('./requests');
+  const { CHANNEL } = require('./channel');
+  require('fs').writeFileSync(RESTARTED(), JSON.stringify({ at: Date.now() }));
+  log('restarting the window with', req.url ? new URL(req.url).hostname + ' at ' + Math.round(req.t) + 's' : 'App home');
+  spawn(process.execPath, restartArgs(linkFromMessage(req, CHANNEL.scheme)),
+    { detached: true, stdio: 'ignore', windowsHide: true, cwd: path.join(__dirname, '..') }).unref();
+  setTimeout(() => process.exit(0), 300);   // the window closes with this process; the new copy opens its own
+}
+
+// What the new copy is started with: like the extension's helper (app/native-host.js), "Framecast.exe"
+// runs the app when given no flag; from source, Node runs launcher.js.
+function restartArgs(link) {
+  const args = [link, '--trusted', '--after=' + process.pid];
+  return require('node:sea').isSea() ? args : [path.join(__dirname, '..', 'launcher.js'), ...args];
+}
+
+module.exports = { makeAppAction, SKIP_AD, restartArgs };

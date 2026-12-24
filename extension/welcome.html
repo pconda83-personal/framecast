@@ -3,8 +3,9 @@
 <head>
 <meta charset="utf-8">
 <title>Welcome to Framecast</title>
-<!-- Opens once, when the extension is first installed (background.js onInstalled). Three steps from
-     design/prototype's "Get started": get the app, pin the button, play a video. Logic: welcome.js. -->
+<!-- Opens once, when the extension is first installed (background.js onInstalled), and from the
+     button's right-click menu (Allow on all sites). Steps from design/prototype's "Get started": get
+     the app, pin the button, allow all sites, play a video. Logic: welcome.js. -->
 <link rel="stylesheet" href="pages.css">
 <style>
   .glass { position: relative; width: 720px; margin: 56px auto; padding: 40px 44px; display: flex; flex-direction: column; gap: 26px; }
@@ -23,15 +24,23 @@
   <main class="glass">
     <div class="head">
       <img src="icon128.png" alt="">
-      <div><h1>Welcome to Framecast</h1><p class="muted">You’ve added the Framecast button to Chrome. Here’s how to watch any web video in VR.</p></div>
+      <div><h1>Welcome to Framecast</h1><p class="muted">Press this button on a video page to watch it in your headset. You need the Framecast app open on this PC.</p></div>
     </div>
 
+    <!-- What the button reads and where it goes, said before it is ever used (the Chrome Web Store asks for this) -->
+    <p class="muted" id="yourdata"><b>What it reads.</b> When you press the button, Framecast reads that page’s address, title and video, and passes them to the Framecast app on this PC. If you press Like, the app sends that video’s address and title to our anonymous like counter; private videos are never sent. The app also sends an anonymous daily usage count, which you can turn off in its Settings. <a href="https://github.com/pconda83-personal/framecast/blob/main/PRIVACY.md" target="_blank" rel="noopener">Privacy policy</a></p>
+
     <div class="step"><span class="num">1</span><div>
-      <h2>Get the Framecast app</h2>
+      <h2>You need the Framecast app</h2>
       <!-- welcome.js shows one of these two, and switches when the app starts -->
-      <p class="ok" id="appok" hidden>✓ Framecast is running on this PC</p>
+      <p class="ok" id="appok" hidden>✓ You have it, and it’s running. Great!</p>
+      <div id="appclosed" hidden>
+        <p class="ok">✓ You have it. Great!</p>
+        <p class="muted">It isn’t open right now, but the button starts it by itself.</p>
+        <button class="button" id="startapp" type="button">Start Framecast</button>
+      </div>
       <div id="getapp">
-        <p class="muted">The button sends videos to the free Framecast app, which plays them in SteamVR. Windows 10 or 11.</p>
+        <p class="muted">Downloaded it already? Great, open it once. If not, download it: it’s free, for Windows 10 or 11 with SteamVR.</p>
         <a class="button" href="https://github.com/pconda83-personal/framecast/releases" target="_blank" rel="noopener">Download Framecast</a>
         <p class="muted small" style="margin-top:10px">Unzip it anywhere and open <b>Framecast.exe</b> once: it sets itself up, no installer needed.</p>
       </div>
@@ -42,9 +51,17 @@
       <p class="muted">Click the puzzle piece next to the address bar, then the pin beside <b>Framecast</b>.</p>
     </div></div>
 
-    <div class="step"><span class="num">3</span><div>
-      <h2>Play a video and click the button</h2>
-      <p class="muted">Framecast shows the format it found, then casts it to your headset after 4 seconds. Point at the card to stop it, or change the format first.</p>
+    <div class="step" id="allsites"><span class="num">3</span><div>
+      <h2>Allow Framecast on all sites</h2>
+      <p class="muted">So Chrome doesn’t ask on every new site. Chrome’s question says Framecast could “read and change all your data on websites”: it only adds its player to a page when you press its button there.</p>
+      <!-- welcome.js shows one of these two -->
+      <p class="ok" id="allok" hidden>✓ Allowed on all sites</p>
+      <button class="button" id="allowall" type="button">Allow on all sites</button>
+    </div></div>
+
+    <div class="step"><span class="num">4</span><div>
+      <h2>On a video, click the button</h2>
+      <p class="muted">Framecast’s player loads on the page. Then click the video to watch it in VR.</p>
     </div></div>
 
     <p class="muted small note"><b>Framecast only links to videos.</b> It opens the site's own page and shows it in VR; it doesn't host, copy or download anything.</p>

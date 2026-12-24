@@ -57,11 +57,12 @@
     // Labels on controllers: a tag; off, the tag struck through
     labels: 'M3 12V4a1 1 0 0 1 1-1h8l9 9-9 9zM7.5 7.5h.01',
     labelsoff: 'M3 12V4a1 1 0 0 1 1-1h8l9 9-9 9zM7.5 7.5h.01M3 21 21 3',
+    // Screen: Normal (a screen), Lying down (a bed), Locked (a target: fixed in front of your eyes)
+    lying: 'M2 19V6M2 15h20v4M22 15v-3a3 3 0 0 0-3-3h-8v6M8.5 12a2 2 0 1 1-4 0a2 2 0 1 1 4 0',
+    locked: 'M12 2v4M12 18v4M2 12h4M18 12h4M18 12a6 6 0 1 1-12 0a6 6 0 1 1 12 0M13 12a1 1 0 1 1-2 0a1 1 0 1 1 2 0',
     hide: 'M3 3l18 18M10.6 6.1A10 10 0 0 1 12 6c5 0 9 6 9 6a16 16 0 0 1-2.4 3M6.6 6.6C4.3 8.1 3 12 3 12s4 6 9 6a9 9 0 0 0 4.4-1.2M9.9 9.9a3 3 0 0 0 4.2 4.2',
   };
   const SOLID = {   // filled icons
-    prev: 'M18.5 5.2v13.6c0 .7-.8 1.1-1.4.7l-9.6-6.8c-.5-.4-.5-1.1 0-1.4l9.6-6.8c.6-.4 1.4 0 1.4.7zM5.3 4.5a1.2 1.2 0 0 1 1.2 1.2v12.6a1.2 1.2 0 0 1-2.4 0V5.7a1.2 1.2 0 0 1 1.2-1.2z',
-    next: 'M5.5 5.2v13.6c0 .7.8 1.1 1.4.7l9.6-6.8c.5-.4.5-1.1 0-1.4L6.9 4.5c-.6-.4-1.4 0-1.4.7zM18.7 4.5a1.2 1.2 0 0 1 1.2 1.2v12.6a1.2 1.2 0 0 1-2.4 0V5.7a1.2 1.2 0 0 1 1.2-1.2z',
     play: 'M7 4 20 12 7 20z',
     pause: 'M7 4h3v16H7zM14 4h3v16h-3z',
     favon: 'M12 20s-7-4.5-9-9a4.5 4.5 0 0 1 9-3 4.5 4.5 0 0 1 9 3c-2 4.5-9 9-9 9z',
@@ -96,7 +97,7 @@
   }
 
   // The Framecast logo (in place of the prototype's video thumbnail). Shapes from design/brand/framecast-logo.svg.
-  const LOGO_PATHS = {   // also drawn as an SVG on the Starting VR cover (page/starting.js)
+  const LOGO_PATHS = {   // the logo, drawn in VR
     lines: 'M846 642C930 610 960 690 1010 780C1035 820 1050 824 1080 824H1310Q1474 824 1474 660V370Q1474 201 1310 201H434Q270 201 270 370V660Q270 710 292 742'
       + 'M354 653A205 205 0 0 1 559 858M354 528A330 330 0 0 1 684 858M354 403A455 455 0 0 1 809 858',
     shapes: 'M477 843A95 95 0 1 1 287 843A95 95 0 1 1 477 843Z'
@@ -123,7 +124,7 @@
 
   // ---------- the player bar ----------
   // Top: logo, title, what's playing, time, Hide, Like and Favourite. Then the progress track.
-  // Bottom: Format on the left; previous, back 10 s, play, forward 10 s, next in the middle; More and ✕ on the right.
+  // Bottom: Format on the left; back 10 s, play, forward 10 s in the middle; More and ✕ on the right.
   const MENU_W = 1700, MENU_H = 380;
   const BAR = { x: 48, y: 150, w: MENU_W - 96, h: 12 };
   const circle = (id, cx, d, extra) => ({ id, x: cx - d / 2, y: 270 - d / 2, w: d, h: d, r: d / 2, ...extra });
@@ -133,8 +134,7 @@
     { id: 'like', x: MENU_W - 228, y: 28, w: 84, h: 84, r: 26, ghost: true },
     { id: 'fav',  x: MENU_W - 136, y: 28, w: 84, h: 84, r: 26, ghost: true },
     { id: 'mode', x: 48, y: 222, w: 340, h: 96, r: 32 },   // tap: next format; hold: pick from all
-    circle('prev', 589, 90), circle('back', 710, 100), circle('play', 850, 128, { white: true }),
-    circle('fwd', 990, 100), circle('next', 1111, 90),
+    circle('back', 710, 100), circle('play', 850, 128, { white: true }), circle('fwd', 990, 100),
     { id: 'more', x: 1270, y: 222, w: 250, h: 96, r: 32 },
     circle('leave', 1604, 96, { red: true }),
   ];
@@ -197,6 +197,7 @@
   // ---------- sheets that open above the bar: More, Leave and Formats ----------
   // A row is a button with a label and a value on the right; a stepper has − and + at its ends.
   const onOff = v => (v ? 'On' : 'Off');
+  const SCREEN_LABELS = { normal: 'Normal', lying: 'Lying down', locked: 'Locked' };
   const row = (id, label, value, x, y, w, extra) => ({ id, label, value, x, y, w, h: 100, r: 30, ...extra });
   const stepper = (minus, plus, label, value, x, y, w, off) => ({ step: true, label, value, off, x, y, w, h: 100, r: 30,
     parts: [{ id: minus, sign: '−', x: x + 10, y: y + 10, w: 80, h: 80 }, { id: plus, sign: '+', x: x + w - 90, y: y + 10, w: 80, h: 80 }] });
@@ -207,16 +208,19 @@
       stepper('small', 'big', 'Size', sizeText, cx(0), 90, COL),
       stepper('dless', 'dmore', 'Depth', s => String(Math.round((s.depth || 0) / 0.004)), cx(0), 210, COL, s => !s.stereo),
       row('rotate', 'Rotate 90°', s => (s.rot ? `${s.rot * 90}°` : ''), cx(0), 330, COL, { icon: 'rotate' }),
-      row('room', 'Room', s => onOff(s.room), cx(1), 90, COL, { on: s => s.room, off: s => !s.canSee }),
+      row('room', 'Room behind video', s => onOff(s.room), cx(1), 90, COL, { on: s => s.room, off: s => !s.canSee || s.fills }),
       row('see', 'Passthrough', s => onOff(s.see), cx(1), 210, COL, { on: s => s.see, off: s => !s.canSee }),
+      row('screenmode', 'Screen', s => SCREEN_LABELS[s.screenMode], cx(1), 330, COL,
+        { on: s => s.screenMode !== 'normal', icon: s => ({ normal: 'chrome', lying: 'lying', locked: 'locked' })[s.screenMode] }),
       row('formats', 'Format', s => s.modeLabel, cx(2), 90, COL),
       stepper('slower', 'faster', 'Speed', s => `${s.rate || 1}×`, cx(2), 210, COL),
       row('subs', 'Subtitles', s => (s.subsOff ? 'None' : onOff(s.subs)), cx(2), 330, COL, { on: s => s.subs, off: s => s.subsOff }),
-      row('labels', 'Labels on controllers', s => (s.labels ? 'On' : 'Off'), cx(0), 490, COL, { on: s => s.labels }),
+      row('labels', 'Labels on controllers', s => (s.labels ? 'On' : 'Off'), cx(0), 490, COL, { on: s => s.labels, icon: s => (s.labels ? 'labels' : 'labelsoff') }),
+      row('adult18', 'Private video', s => onOff(s.adult18), cx(1), 490, COL, { on: s => s.adult18 }),
     ] },
     leave: { w: 830, h: 440, title: 'Leave VR and go to…', note: 'video pauses', items: [
       { id: 'apphome', label: 'App home', x: 36, y: 110, w: 369, h: 180, r: 42, tile: true },
-      { id: 'chrome', label: 'Chrome browser', x: 425, y: 110, w: 369, h: 180, r: 42, tile: true },
+      { id: 'chrome', label: window.__xrvpCastHere ? 'Computer Browser' : 'Framecast Browser', x: 425, y: 110, w: 369, h: 180, r: 42, tile: true },
       { id: 'stay', label: 'Keep watching', x: 36, y: 316, w: 758, h: 88, r: 44, ghost: true, outline: true, center: true },
     ] },
     formats: { w: 1240, h: 140 + Math.ceil(MODES.length / 4) * 106, title: 'Pick a format', note: 'how the video was filmed',
@@ -247,7 +251,7 @@
       } else {
         face(ctx, b, off ? {} : s, b.r);
         if (b.mode) formatIcon(ctx, b.mode, b.x + 22, cy, 48, WHITE);
-        if (b.icon) icon(ctx, b.icon, b.x + 50, cy, 38, WHITE);
+        if (b.icon) icon(ctx, typeof b.icon === 'function' ? b.icon(s) : b.icon, b.x + 50, cy, 38, WHITE);   // a function: the icon for now
         const left = b.x + (b.mode ? 90 : b.icon ? 88 : 32);
         text(ctx, b.label, b.center ? b.x + b.w / 2 : left, cy, 30, WHITE, 600, b.center ? 'center' : 'left', b.w - 130);
         if (value) text(ctx, value, b.x + b.w - 32, cy, 26, b.on && b.on(s) ? '#B9CEFF' : DIM, 600, 'right');
@@ -278,20 +282,23 @@
     }
     return rows;
   }
-  // A blue key ("A") and what it does, on a dark pill; right: pill against the right edge (for labels
-  // on the left of the left controller, so the line meets the pill's near end).
-  function drawCallout(ctx, key, does, right) {
+  // A blue key ("A"), the menu's icon for the job if it has one, and what it does, on a dark pill;
+  // right: pill against the right edge (for labels on the left of the left controller, so the line
+  // meets the pill's near end).
+  function drawCallout(ctx, key, does, right, iconName) {
     ctx.clearRect(0, 0, CALLOUT_W, CALLOUT_H);
+    const iw = iconName ? 56 : 0;   // room for the icon
     ctx.font = `700 40px ${FONT}`; const kw = ctx.measureText(key).width + 40;
-    ctx.font = `500 40px ${FONT}`; const dw = Math.min(ctx.measureText(does).width, CALLOUT_W - kw - 60);
-    const w = kw + dw + 52, x = right ? CALLOUT_W - w - 2 : 2;
+    ctx.font = `500 40px ${FONT}`; const dw = Math.min(ctx.measureText(does).width, CALLOUT_W - kw - iw - 60);
+    const w = kw + iw + dw + 52, x = right ? CALLOUT_W - w - 2 : 2;
     const pill = { x, y: 4, w, h: CALLOUT_H - 8 };
     round(ctx, pill, pill.h / 2); ctx.fillStyle = 'rgba(14,17,24,.9)'; ctx.fill();
     ctx.strokeStyle = 'rgba(255,255,255,.2)'; ctx.lineWidth = 3; ctx.stroke();
     const chip = { x: x + 10, y: 14, w: kw, h: CALLOUT_H - 28 };
     round(ctx, chip, chip.h / 2); ctx.fillStyle = ACCENT; ctx.fill();
     text(ctx, key, chip.x + kw / 2, CALLOUT_H / 2, 40, WHITE, 700, 'center');
-    text(ctx, does, chip.x + kw + 18, CALLOUT_H / 2, 40, WHITE, 500, 'left', dw + 4);
+    if (iconName) icon(ctx, iconName, chip.x + kw + 40, CALLOUT_H / 2, 44, WHITE);
+    text(ctx, does, chip.x + kw + 18 + iw, CALLOUT_H / 2, 40, WHITE, 500, 'left', dw + 4);
   }
 
   // ---------- the press message ----------

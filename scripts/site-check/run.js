@@ -2,11 +2,11 @@
 // doesn't work, so each problem can be looked at and fixed. Dev tool only (scripts/ is never in the
 // release ZIP). Needs no headset: it checks the page side, the part that must work before VR can.
 //
-//   node scripts/site-check/run.js [--only <text>] [--show]
+//   node scripts/site-check/run.js [--only <text>] [--failed] [--show]
 //
 // It runs its own Chrome with a fresh profile (like a new user: not signed in), muted, with the
 // page script added the way the app adds it. --show opens that Chrome on screen; --only checks just
-// the entries whose name or address contains the text.
+// the entries whose name or address contains the text; --failed only what failed last time.
 //
 // For each entry:
 //   video      (Recommended): it plays (moves 5 s in 8 s), its size and best quality, the format
@@ -34,7 +34,9 @@ function entries() {
     const kind = /360° photos/.test(g.group) ? 'experience' : /goxr\.io/.test(url) ? 'directory' : 'listing';
     list.push({ list: 'Sites', group: g.group, name, url, kind });
   }
-  return list.filter(e => !only || (e.name + ' ' + e.url).toLowerCase().includes(only));
+  let last = [];
+  if (args.includes('--failed')) try { last = require('./site-check.json').filter(r => !r.ok).map(r => r.url); } catch {}
+  return list.filter(e => (!only || (e.name + ' ' + e.url).toLowerCase().includes(only)) && (!last.length || last.includes(e.url)));
 }
 
 // Plays the page's main video, muted, and reports how it went. Runs in the page.
@@ -46,7 +48,16 @@ function playCheck() {
     const ytError = () => { const e = document.querySelector('.ytp-error'); return e && e.offsetParent ? e.innerText.split('\n')[0] : ''; };
     let v = null;
     for (let i = 0; i < 100 && !(v = x.pickVideo()); i++) await wait(250);   // up to 25 s for a video
-    if (!v) { r.problem = 'no video found on the page'; r.panel = panelMsg(); return r; }
+    if (!v) {
+      r.panel = panelMsg();
+      // No video of its own: the site's own VR button (DeoVR) or an embedded player (AirPano: YouTube)
+      // is still something Framecast can use.
+      const own = x.findSiteVRButton(), embed = document.querySelector('iframe[src*="youtube.com/embed"], iframe[src*="player.vimeo.com"]');
+      if (own) r.vrButton = (own.getAttribute('aria-label') || own.textContent || '').trim().slice(0, 30) || 'yes';
+      else if (embed) r.embed = embed.src.split('?')[0];
+      else r.problem = 'no video found on the page';
+      return r;
+    }
     v.muted = true; v.play().catch(() => {});
     // YouTube ads first: wait them out (up to 40 s), muted.
     for (let i = 0; i < 160 && document.querySelector('.ad-showing'); i++) await wait(250);
@@ -113,7 +124,9 @@ async function check(browser, e) {
     if (e.kind === 'experience') {
       await sleep(5000);   // tours build their viewer after loading
       const vr = await page.evaluate(() => { const b = window.__xrvp.findSiteVRButton(); return b ? (b.getAttribute('aria-label') || b.getAttribute('title') || b.textContent || b.className).toString().trim().slice(0, 40) : ''; });
-      return { title: await page.title(), vrButton: vr, problem: vr ? '' : 'no VR button found on the page (Framecast has nothing to press)' };
+      // Most WebXR sites show their Enter VR button only when Chrome sees a headset, which this Chrome
+      // hasn't: no button here means "check it in the headset", not broken.
+      return { title: await page.title(), vrButton: vr, headset: !vr };
     }
     if (e.kind === 'video') return await page.evaluate(playCheck);
     // listing: find a video on it
@@ -141,22 +154,31 @@ async function check(browser, e) {
     process.stdout.write(`${e.name} … `);
     const r = await check(browser, e);
     results.push({ ...e, ...r, ok: !r.problem });
-    console.log(r.problem ? 'FAIL: ' + r.problem : 'ok' + (r.size ? ` (${r.size}${r.best ? ', best ' + r.best : ''}, ${r.format})` : r.vrButton ? ` (VR button: ${r.vrButton})` : ''));
+    console.log(r.problem ? 'FAIL: ' + r.problem : r.headset ? 'check in the headset (no VR button without one)'
+      : 'ok' + (r.size ? ` (${r.size}${r.best ? ', best ' + r.best : ''}, ${r.format})` : r.vrButton ? ` (VR button: ${r.vrButton})` : r.embed ? ` (embedded player: ${r.embed})` : ''));
   }
   await browser.close();
+  // A partial run (--only, --failed) updates the last full results instead of replacing them.
+  if (only || args.includes('--failed')) {
+    let prev = []; try { prev = JSON.parse(fs.readFileSync(path.join(__dirname, 'site-check.json'), 'utf8')); } catch {}
+    const fresh = new Map(results.map(r => [r.url, r]));
+    const merged = prev.map(r => fresh.get(r.url) || r);
+    for (const r of results) if (!prev.some(x => x.url === r.url)) merged.push(r);
+    results.splice(0, results.length, ...merged);
+  }
 
   // The report: failures first, then everything that worked.
   const when = new Date().toISOString().slice(0, 16).replace('T', ' ');
-  const row = r => `| ${r.list} | ${r.name} | ${r.kind} | ${r.problem || 'ok'} | ${[r.size, r.best && 'best ' + r.best, r.format, r.vrButton && 'VR button: ' + r.vrButton, r.video && `[video](${r.video})`].filter(Boolean).join(', ')} | [link](${r.url}) |`;
-  const bad = results.filter(r => !r.ok), good = results.filter(r => r.ok);
+  const row = r => `| ${r.list} | ${r.name} | ${r.kind} | ${r.problem || (r.headset ? 'check in the headset' : 'ok')} | ${[r.size, r.best && 'best ' + r.best, r.format, r.vrButton && 'VR button: ' + r.vrButton, r.embed && 'embedded player', r.video && `[video](${r.video})`].filter(Boolean).join(', ')} | [link](${r.url}) |`;
+  const bad = results.filter(r => !r.ok), unsure = results.filter(r => r.ok && r.headset), good = results.filter(r => r.ok && !r.headset);
   const md = [`# Site check (${when})`, '',
     'Every site and video Framecast recommends, tried by `node scripts/site-check/run.js`: a fresh Chrome',
     "(not signed in), muted, with Framecast's page script. It checks the page side, not VR itself.", '',
-    `**${good.length} of ${results.length} work.** What failed comes first: each needs a fix or to come off the list.`, '',
+    `**${good.length} of ${results.length} work; ${bad.length} failed; ${unsure.length} need the headset to check.** Failures come first: each needs a fix or to come off the list.`, '',
     '| List | Name | Kind | Result | Details | Address |', '|---|---|---|---|---|---|',
-    ...bad.map(row), ...good.map(row), ''].join('\n');
+    ...bad.map(row), ...unsure.map(row), ...good.map(row), ''].join('\n');
   const docs = path.join(__dirname, '..', '..', 'docs');
   fs.writeFileSync(path.join(docs, 'SITE-CHECK.md'), md);
   fs.writeFileSync(path.join(__dirname, 'site-check.json'), JSON.stringify(results, null, 2));
-  console.log(`\n${good.length} of ${results.length} work. Report: docs/SITE-CHECK.md`);
+  console.log(`\n${good.length} of ${results.length} work, ${bad.length} failed, ${unsure.length} need the headset. Report: docs/SITE-CHECK.md`);
 })();

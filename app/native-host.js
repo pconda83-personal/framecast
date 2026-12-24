@@ -26,6 +26,9 @@ process.stdin.on('data', chunk => {
   // app remembers it, so it can send pages back to that extension's card ("back to your Chrome").
   const caller = process.argv.find(a => a.startsWith('chrome-extension://'));
   if (caller) require('./instance').rememberExtension(caller.replace(/\/$/, ''));
+  // { check: true }: the extension's welcome page asking "is Framecast set up on this PC?". It is
+  // (this helper ran), so say so, without starting the app.
+  if (msg.check) return reply({ ok: true, installed: true });
   // The app checks the request again (web addresses only), same as a framecast:// link.
   const link = linkFromMessage(msg, CHANNEL.scheme);
   log('native helper: starting the app with', msg.kind || 'page', msg.url || '', msg.ref ? '#' + msg.ref : '');

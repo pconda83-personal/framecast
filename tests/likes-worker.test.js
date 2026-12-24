@@ -60,8 +60,9 @@ test('the daily note adds up, and the report counts likes, installs, casts and f
     await call('/like', v(id(1)));
     await call('/like', v(id(2)));
     await call('/like', v(id(2), false));
-    assert.equal((await call('/usage', { install: id(1), version: '1.2.0', channel: 'beta', casts: 2, formats: { flat: 1, '180sbs': 1, nonsense: 5 } })).status, 200);
-    await call('/usage', { install: id(1), version: '1.2.0', channel: 'beta', casts: 1, formats: { flat: 1 } });   // sent again the same day
+    assert.equal((await call('/usage', { install: id(1), version: '1.2.0', channel: 'beta', casts: 2, formats: { flat: 1, '180sbs': 1, nonsense: 5 },
+      problems: { drm: 2, 'drm.bigscreen': 1, 'https://a.site': 3, 'drm.nonsense': 1 } })).status, 200);
+    await call('/usage', { install: id(1), version: '1.2.0', channel: 'beta', casts: 1, formats: { flat: 1 }, problems: { drm: 1 } });   // sent again the same day
     await call('/usage', { install: id(2), version: '1.1.0', channel: 'production', casts: 0, formats: {} });
     assert.equal((await call('/usage', { install: 'x' })).status, 400);
 
@@ -71,6 +72,7 @@ test('the daily note adds up, and the report counts likes, installs, casts and f
     assert.equal(s.activeInstalls, 2); assert.equal(s.newInstalls, 2);
     assert.equal(s.casts, 3);
     assert.deepEqual(s.formats, { flat: 2, '180sbs': 1 }, 'only known formats are kept');
+    assert.deepEqual(s.problems, { drm: 3, 'drm.bigscreen': 1 }, 'only known problem names are kept, added up');
     assert.deepEqual(s.versions, { '1.2.0': 1, '1.1.0': 1 });
     assert.deepEqual(s.channels, { beta: 1, production: 1 });
     assert.deepEqual(s.week.map(w => [w.likes, w.installs]), [[2, 2]]);
@@ -86,17 +88,45 @@ test('the database stops (the free plan\'s daily limit): 503, so the app keeps t
   } finally { await mf.dispose(); }
 });
 
-test('18+: a tagged like (or one from a well-known adult site) is listed only when asked for with ?adult=1', { skip }, async () => {
-  const { mf, call } = await counter();
+test('PRIVATE: the counter keeps no 18+ like, and lists none, whatever an older app sends or asks', { skip }, async () => {
+  const { mf, db, call } = await counter();
   try {
     await call('/like', v(id(1)));                                                         // a normal video
-    await call('/like', { ...v(id(1), true, 'tagged'), adult: true });                     // the app said 18+
-    await call('/like', { key: 'known', url: 'https://www.pornhub.com/view?v=1', title: 'known', install: id(1), on: true });   // an older app: no tag
-    await call('/like', { ...v(id(2), true, 'tagged'), adult: false });                    // another app didn't know: still 18+
-    const keys = l => l.map(x => x.key + (x.adult ? ' 18+' : '')).sort();
-    assert.deepEqual(keys((await call('/top')).body), ['youtube:abcdefghijk'], 'not asked: no 18+');
+    assert.equal((await call('/like', { ...v(id(1), true, 'tagged'), adult: true })).status, 200, 'an older app: answered, so it does not try again');
+    await call('/like', { key: 'known', url: 'https://www.pornhub.com/view?v=1', title: 'known', install: id(1), on: true });
+    assert.deepEqual((await db.prepare('SELECT key FROM videos').all()).results.map(r => r.key), ['youtube:abcdefghijk'], 'not kept');
+    assert.equal((await db.prepare('SELECT COUNT(*) AS n FROM likes').first()).n, 1);
+    // One kept from before this rule
+    await db.prepare("INSERT INTO videos (key, url, title, count, adult, liked_at) VALUES ('old', 'https://a.com/old', 'old', 5, 1, 1)").run();
+    for (const p of ['/top', '/recent', '/top?adult=1', '/recent?adult=1']) assert.deepEqual((await call(p)).body.map(x => x.key), ['youtube:abcdefghijk'], p);
+    const report = (await call('/stats?day=' + day(), null, { Authorization: 'Bearer secret' })).body;
+    assert.ok(!report.top.some(t => t.title === 'old'), 'nor in the daily report');
+  } finally { await mf.dispose(); }
+});
+
+test('PRIVATE: the last like taken back: the counter forgets the video, title and address too', { skip }, async () => {
+  const { mf, db, call } = await counter();
+  try {
+    await call('/like', v(id(1))); await call('/like', v(id(2)));
+    await call('/like', v(id(1), false));
+    assert.equal((await db.prepare('SELECT COUNT(*) AS n FROM videos').first()).n, 1, 'someone still likes it');
+    assert.equal((await call('/like', v(id(2), false))).body.count, 0);
+    assert.equal((await db.prepare('SELECT COUNT(*) AS n FROM videos').first()).n, 0);
+    assert.equal((await db.prepare('SELECT COUNT(*) AS n FROM likes').first()).n, 0);
+  } finally { await mf.dispose(); }
+});
+
+test('sites: a like marked site is listed only with ?sites=1, and never with the videos', { skip }, async () => {
+  const { mf, call } = await counter();
+  try {
+    await call('/like', v(id(1)));                                              // a video
+    await call('/like', { ...v(id(1), true, 'example.com'), site: true });     // a site
+    await call('/like', { ...v(id(2), true, 'example.com'), site: false });    // an app that didn't know: still a site
+    const keys = l => l.map(x => x.key);
+    assert.deepEqual(keys((await call('/top')).body), ['youtube:abcdefghijk'], 'videos only, for old apps too');
     assert.deepEqual(keys((await call('/recent')).body), ['youtube:abcdefghijk']);
-    assert.deepEqual(keys((await call('/top?adult=1')).body), ['known 18+', 'tagged 18+', 'youtube:abcdefghijk']);
+    assert.deepEqual((await call('/top?sites=1')).body.map(x => [x.key, x.count]), [['example.com', 2]]);
+    assert.deepEqual(keys((await call('/recent?sites=1&adult=1')).body), ['example.com']);
   } finally { await mf.dispose(); }
 });
 

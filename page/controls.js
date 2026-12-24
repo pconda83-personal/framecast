@@ -3,25 +3,25 @@
   // One table drives the labels on the controllers, and the page's Controls list.
 
   // Per hand, top to bottom as the buttons sit. part: the controller model's piece the label points at
-  // (app/controller-models.js). Trigger and grip are the same on both hands.
+  // (app/controller-models.js). icon: the VR menu's icon for the same job (page/vr-menu.js), shown on
+  // the label. Trigger and grip are the same on both hands.
   const POINT = [
     { key: 'Trigger', part: 'trigger', does: 'Point and click' },
     { key: 'Grip', part: 'button_grip', does: 'Hold to look around' },
   ];
   const CONTROLS = {
     right: [
-      { key: 'Y', part: 'button_y', does: '♡ Favourite' },
+      { key: 'Y', part: 'button_y', does: 'Favourite', icon: 'fav' },
       { key: 'B', part: 'button_b', does: 'Show / hide menu · hold: leave VR' },
-      { key: 'X', part: 'button_x', does: '👍 Like' },
-      { key: 'A', part: 'button_a', does: 'Play / pause' },
+      { key: 'X', part: 'button_x', does: 'Like', icon: 'like' },
+      { key: 'A', part: 'button_a', does: 'Play / pause', icon: 'play' },
       { key: 'Stick', part: 'thumbstick', does: '↑↓ volume · ←→ 10 s · click: reset view' },
-      { key: '☰', part: 'button_menu', does: 'Show / hide menu · hold: leave VR' },
-      { key: 'Bumper', part: 'bumper', does: 'Background passthrough on / off' },
+      { key: 'Bumper', part: 'bumper', does: 'Show / hide menu · hold: leave VR' },
       ...POINT,
     ],
     left: [
-      { key: 'D-pad', part: 'dpad', does: '← start over (twice: previous) · → next · ↑↓ format' },
-      { key: 'Stick', part: 'thumbstick', does: '↑↓ larger / smaller screen · ←→ turn 90° · click: reset' },
+      { key: 'D-pad', part: 'dpad', does: '←→ turn 90° · ↑↓ format' },
+      { key: 'Stick', part: 'thumbstick', does: '↑↓ larger / smaller screen · click: reset' },
       { key: 'Bumper', part: 'bumper', does: 'Full passthrough: hide / show video' },
       ...POINT,
     ],
@@ -33,12 +33,16 @@
   const PAD = { A: 4, B: 5, STICK: 3 };
   // The extra buttons, from the app's helper (app/buttons.js, app/vr-input/actions.json): its action
   // name -> the player's.
-  const HELPER_ACTIONS = { like: 'like', favourite: 'fav', menu: 'menuhold', passthrough: 'room', fullpassthrough: 'see', restart: 'prev', next: 'next', formatnext: 'mode', formatprev: 'modeprev' };
+  const HELPER_ACTIONS = { like: 'like', favourite: 'fav', menu: 'menuhold', fullpassthrough: 'see', rotateleft: 'rotl', rotateright: 'rotr', formatnext: 'mode', formatprev: 'modeprev' };
 
-  // Holding B or ☰ this long opens the Leave VR menu; a shorter press shows / hides the menu.
+  // Holding B or the right bumper this long opens the Leave VR menu; a shorter press shows / hides the menu.
   const HOLD_MS = 800;
   // Chrome's click that comes with a bumper press arrives up to about 0.4 s after it: clicks this soon are ignored.
   const BUMPER_CLICK_MS = 1000;
+  // In your own Chrome the bumper press comes by way of the app, so that click can also arrive first, by up to this.
+  const EARLY_CLICK_MS = 400;
+  // A held bumper keeps clicks ignored this long at most, in case its "let go" never arrives.
+  const BUMPER_HOLD_MS = 5000;
   // Stick timing: skipping repeats while held (first after REPEAT_FIRST, then every REPEAT_NEXT);
   // after FASTER_AFTER of holding it skips FAST_STEP seconds at a time. Volume changes VOLUME_STEP every VOLUME_EVERY.
   const REPEAT_FIRST = 500, REPEAT_NEXT = 300, FASTER_AFTER = 2000, SKIP_STEP = 10, FAST_STEP = 30;

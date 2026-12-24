@@ -22,3 +22,10 @@ test('titles: the same video uploaded in another quality is the same; a differen
   assert.equal(sameTitle('Swiss Alps Hike: North Face Trail', 'Swiss Alps Hike: South Ridge'), false);
   assert.equal(sameTitle('8K VR', '8K VR'), false, 'nothing left to compare');
 });
+
+test('each YouTube playlist has its own key; a video in a playlist is still the video', () => {
+  const { videoKey } = require('../app/video-key');
+  assert.notEqual(videoKey('https://www.youtube.com/playlist?list=PLa'), videoKey('https://www.youtube.com/playlist?list=PLb'));
+  assert.equal(videoKey('https://youtube.com/playlist?list=PLa&si=x'), videoKey('https://www.youtube.com/playlist?list=PLa'));
+  assert.equal(videoKey('https://www.youtube.com/watch?v=abcdefghijk&list=PLa'), 'youtube:abcdefghijk');
+});

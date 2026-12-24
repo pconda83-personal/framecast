@@ -81,10 +81,10 @@
   function captionMatrix(mode, screen, view, head, aspect) {
     const turn = mul(rotYaw(view.yaw || 0), rotPitch(view.pitch || 0));
     if (mode.kind === 'sphere') {
-      return mul(trs(head[0], head[1], head[2]), mul(turn, trs(0, -0.55, -2.5, 1.6, 1.6 * CAPTION_H / CAPTION_W, 1)));
+      return anchored(view, mul(turn, trs(0, -0.55, -2.5, 1.6, 1.6 * CAPTION_H / CAPTION_W, 1)), head);
     }
     const w = screen.width * 0.8, h = w * CAPTION_H / CAPTION_W, bottom = screen.y - screen.width / aspect / 2;
-    return mul(turn, trs(0, bottom + h * 0.6, -screen.dist + 0.01, w, h, 1));
+    return anchored(view, mul(turn, trs(0, bottom + h * 0.6, -screen.dist + 0.01, w, h, 1)));
   }
   const rotYaw = a => { const c = Math.cos(a), s = Math.sin(a); return new Float32Array([c, 0, -s, 0, 0, 1, 0, 0, s, 0, c, 0, 0, 0, 0, 1]); };
   const rotPitch = a => { const c = Math.cos(a), s = Math.sin(a); return new Float32Array([1, 0, 0, 0, 0, c, s, 0, 0, -s, c, 0, 0, 0, 0, 1]); };

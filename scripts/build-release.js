@@ -1,6 +1,7 @@
 // Builds the ready-to-run download and the Chrome Web Store ZIP for one channel (docs/RELEASING.md):
 //   node scripts/build-release.js                                  the normal app, version from package.json
 //   node scripts/build-release.js --channel beta --version 1.2.0-beta.1   the Beta (side by side with the normal app)
+//   node scripts/build-release.js --channel alpha --version 1.2.0-alpha.1  the Alpha (the newest changes)
 // (npm run build -- --channel beta --version 1.2.0-beta.1 does the same.)
 // The app ZIP holds the app, the Chrome extension, its one library (node_modules) and
 // "Framecast.exe" (Node.js with app/starter.js built in: scripts/make-exe.js), so people only unzip
@@ -16,15 +17,15 @@ const ROOT = path.join(__dirname, '..');
 const arg = name => { const i = process.argv.indexOf('--' + name); return i > 0 ? process.argv[i + 1] : undefined; };
 const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
 const channel = CHANNELS[arg('channel') || 'production'];
-if (!channel) throw new Error('--channel must be production or beta');
+if (!channel) throw new Error('--channel must be production, beta or alpha');
 const version = arg('version') || pkg.version;
 // Versions follow semver: 1.2.0 for the normal app, 1.2.0-beta.1 for a Beta; both build on package.json's 1.2.0.
-const m = /^(\d+\.\d+\.\d+)(?:-beta\.(\d+))?$/.exec(version);
-if (!m || m[1] !== pkg.version || (channel.id === 'beta') !== !!m[2])
+const m = /^(\d+\.\d+\.\d+)(?:-(alpha|beta)\.(\d+))?$/.exec(version);
+if (!m || m[1] !== pkg.version || (m[2] || 'production') !== channel.id)
   throw new Error(`Version ${version} doesn't fit: package.json says ${pkg.version}; a Beta needs ${pkg.version}-beta.N, the normal app ${pkg.version}`);
 
-const beta = channel.id === 'beta';
-const label = beta ? 'Framecast-Beta' : 'Framecast';
+const test = channel.id !== 'production';   // the Beta or the Alpha
+const label = channel.name.replace(' ', '-');
 const DIST = path.join(ROOT, 'dist');
 const STAGE = path.join(DIST, channel.name);
 const ZIP = path.join(DIST, `${label}-${version}-windows.zip`);
@@ -46,21 +47,23 @@ for (const f of files) {
 fs.writeFileSync(path.join(STAGE, 'channel.json'), JSON.stringify({ channel: channel.id, version, ...(process.env.XRVP_BUILD ? { build: process.env.XRVP_BUILD } : {}) }, null, 2) + '\n');
 fs.writeFileSync(path.join(STAGE, 'package.json'), JSON.stringify({ ...pkg, version }, null, 2) + '\n');
 
-// The extension, set up for this channel (the Beta: its own name, ID, port and helper).
+// The extension, set up for this channel (the Beta and the Alpha: their own name, ID, port and helper).
 function channelExtension(dir) {
   const file = path.join(dir, 'manifest.json');
   const manifest = JSON.parse(fs.readFileSync(file, 'utf8'));
-  if (beta) {
-    manifest.name += ' (Beta)';
+  if (test) {
+    manifest.name += channel.id === 'beta' ? ' (Beta)' : ' (Alpha)';
     manifest.key = channel.extensionKey;
-    manifest.version += '.' + m[2];   // Chrome wants plain numbers: 1.6.0 + beta.3 → 1.6.0.3
+    manifest.version += '.' + m[3];   // Chrome wants plain numbers: 1.6.0 + beta.3 → 1.6.0.3
     manifest.host_permissions = [`http://127.0.0.1:${channel.port}/*`];
     manifest.action.default_title = manifest.action.default_title.replace('Framecast', channel.name);
   }
   fs.writeFileSync(file, JSON.stringify(manifest, null, 2) + '\n');
+  require('../page').writeExtensionPlayer(dir);   // Framecast's player, for Cast here
   fs.writeFileSync(path.join(dir, 'channel.js'),
     `// Which app this extension talks to (written by scripts/build-release.js for the ${channel.id} channel).\n` +
     `// eslint-disable-next-line no-unused-vars\nconst CHANNEL = ${JSON.stringify({ name: channel.name, port: channel.port, host: channel.host, oldHost: channel.old.host, scheme: channel.scheme })};\n`);
+  if (channel.id === 'alpha') require('./alpha').setApart(dir);   // so it works beside the Beta's in one Chrome
   return manifest;
 }
 channelExtension(path.join(STAGE, 'extension'));
@@ -86,6 +89,7 @@ fs.rmSync(ZIP, { force: true });
 execFileSync(tar, ['-a', '-c', '-f', ZIP, channel.name], { cwd: DIST, stdio: 'inherit' });
 console.log(`\nBuilt ${ZIP} (${(fs.statSync(ZIP).size / 1048576).toFixed(1)} MB), ${channel.name} ${version}, Node ${process.version}, ${files.length} project files`);
 
+if (channel.id === 'alpha') return;   // never in the store
 // The extension for the Chrome Web Store: the same files, without the "key" (the store gives it its own ID).
 const STORE = path.join(DIST, `store-extension-${channel.id}`);
 fs.rmSync(STORE, { recursive: true, force: true });
@@ -96,7 +100,7 @@ fs.writeFileSync(path.join(STORE, 'manifest.json'), JSON.stringify(manifest, nul
 const STORE_ZIP = path.join(DIST, `${label}-extension-${manifest.version}-chrome-web-store.zip`);
 fs.rmSync(STORE_ZIP, { force: true });
 execFileSync(tar, ['-a', '-c', '-f', STORE_ZIP, ...fs.readdirSync(STORE)], { cwd: STORE, stdio: 'inherit' });
-console.log(`Built ${STORE_ZIP} (upload this one to the Chrome Web Store${beta ? ': the Beta item' : ''})`);
+console.log(`Built ${STORE_ZIP} (upload this one to the Chrome Web Store${test ? ': the Beta item' : ''})`);
 }
 
 finish().catch(e => { console.error(e); process.exit(1); });

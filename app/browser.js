@@ -9,13 +9,8 @@ const { makeAppAction } = require('./actions');
 const { allowVideoReading } = require('./video-access.js');
 const errors = require('./errors');
 const pageScript = require('../page');
-const { VR_SITES } = require('./vr-videos');
 const { startSteamVR } = require('./steamvr');
-
-// Sites known to have their own VR mode (the home screen's "use the site's own VR button" group).
-// Framecast doesn't start VR by itself there, so the Starting VR cover offers Chrome straight away.
-const OWN_VR = new Set(VR_SITES.filter(g => /own VR/i.test(g.group)).flatMap(g => g.items.map(i => new URL(i[1]).hostname)));
-const ownVR = url => { try { return OWN_VR.has(new URL(url).hostname); } catch { return false; } };
+const { makeLinkCheck } = require('./steamvr-log');
 
 function launchOptions(exe) {
   return ({
@@ -88,21 +83,45 @@ async function run(browser, wanted, exe, welcome) {
   require('./updates').status().catch(() => {});
   // Help improve Framecast: the anonymous daily note (app/usage.js). Not from tests, which run the real app.
   if (!process.env.XRVP_TEST) require('./usage').start();
+  // SteamVR and your Chrome made ready as soon as the headset connects, so one press is enough.
+  if (!process.env.XRVP_TEST) require('./get-ready').watch();
 
   const goHome = async () => {
     const [page] = await browser.pages();
     if (page) { await openRequest(page, { kind: 'home' }); await page.bringToFront(); }
   };
-  // extra: { t, mode, picked } to start at a moment in a given format (the page's 'reopen').
+  // extra: { t, mode, picked } to start at a moment in a given format (the page's 'reopen');
+  // { visible: true } to bring the app's window to the front and count down before VR (a tile on App home).
   const openPage = async (url, extra = {}) => {
     const [page] = await browser.pages();
     if (page) await openRequest(page, { kind: 'page', url, t: 0, ...extra });
   };
-  // While the app waits to start VR for a video you sent: its format, for the page's Starting VR cover.
-  let starting = null;
-  // stopStarting: you chose to open the page in your own Chrome from the Starting VR cover.
-  const stopStarting = () => { autoRun++; starting = null; log('Starting VR: opened in Chrome instead'); };
-  const appAction = makeAppAction({ browser, exe, goHome, openPage, starting: () => starting, stopStarting });
+  // The page now open came from your own Chrome (the extension): if it needs you (a robot check,
+  // sign-in) it goes back there (page/panel.js asks 'fromchrome' as it loads).
+  let fromChrome = false;
+  // The request you sent from your Chrome, while it has the video's file address (the extension found
+  // it there). If the page hits a robot check here, which you already passed in your Chrome, the app
+  // plays that file instead (page/panel.js asks 'robotfile'). Once per request.
+  let sentWithFile = null;
+  let lastFound = '', lastProbe = '';   // what the extension saw on the page you sent: file, stream, none or unreadable (+ what the player is made of)
+  // Sites that showed a robot check here (this run): a page from one, sent from your Chrome with its
+  // video file, plays that file straight away instead of looping on the check again.
+  const robotSites = new Set();
+  const hostOf = u => { try { return new URL(u).hostname; } catch { return ''; } };
+  const playSentFile = async url => {
+    if (url && hostOf(url)) robotSites.add(hostOf(url));
+    const r = sentWithFile;
+    // Each robot check, for working out which sites a file can rescue (docs/TROUBLESHOOTING.md).
+    if (url) log('robot check on', hostOf(url) + ': from the Computer Browser', fromChrome ? 'yes' : 'no', '| video in the Computer Browser:', (lastFound || 'not asked') + (lastProbe ? ' | ' + lastProbe : ''));
+    if (url) autoRun++;   // VR can't start on a robot check page: stop waiting for a video (no 'couldn't start' message)
+    sentWithFile = null;
+    const [page] = await browser.pages();
+    if (!r || !page) return false;
+    log('robot check here: playing the video file your Chrome loaded');
+    await openRequest(page, { kind: 'video', url: r.file, page: r.url, t: r.t, title: r.title, ref: r.ref, visible: true });
+    return true;
+  };
+  const appAction = makeAppAction({ browser, exe, goHome, openPage, fromChrome: () => fromChrome, playSentFile });
 
   // Every page gets the page script and the app's functions it calls.
   const setup = async page => {
@@ -132,8 +151,23 @@ async function run(browser, wanted, exe, welcome) {
 
   // A video file plays on the start page (resuming at t); a web page opens as it is,
   // and the panel jumps its video to t once it loads.
+  // A request from the extension goes the same way as Cast on App home (the owner's call, 2026-12-06):
+  // the page itself, in view with the browser bar and the countdown.
+  // Today's extension only ever sends the page; an older one (with the card) may still send the video
+  // file (the page goes instead: the file loses the site's player, its quality and the DeoVR takeover)
+  // or a format (kept only if you picked it). The wrench (tune), a confirm and App home stay as they are.
+  function likeAppHome(req) {
+    if (!req || req.kind === 'home' || req.confirm || req.tune) return req;
+    const page = req.kind === 'video' && /^https?:\/\//.test(req.page || '') ? { kind: 'page', url: req.page } : {};
+    return { ...req, ...page, visible: true, fromChrome: true, mode: req.picked ? req.mode : '' };
+  }
+
   async function openRequest(page, req) {
-    starting = null;
+    fromChrome = !!(req && req.fromChrome);
+    lastFound = fromChrome ? req.found : '';
+    lastProbe = fromChrome ? req.probe : '';
+    sentWithFile = fromChrome && req.file ? req : null;
+    if (sentWithFile && robotSites.has(hostOf(req.url))) { log('robot check last time on', hostOf(req.url) + ': playing the video file straight away'); return playSentFile(); }
     forRequest(req && req.ref);   // the app's log lines from here on carry this click's reference
     if (!req || req.kind === 'home') {
       autoRun++;
@@ -148,7 +182,6 @@ async function run(browser, wanted, exe, welcome) {
       log('asked before opening a link to', new URL(req.url).hostname);
       return;
     }
-    if (!req.tune) starting = { mode: req.mode || '', ownVR: ownVR(req.url) };   // the page shows Starting VR… until VR starts (page/starting.js)
     if (req.kind === 'video') {
       const q = new URLSearchParams({ video: req.url, t: String(req.t), title: req.title, page: req.page || '', mode: req.mode || '', picked: req.picked ? '1' : '' });
       await page.goto(START + '?' + q.toString());
@@ -160,55 +193,94 @@ async function run(browser, wanted, exe, welcome) {
     }
     log('opened', req.kind, req.url, req.t ? 'at ' + req.t + 's' : '', req.tune ? '(to adjust)' : '');
     if (req.tune) { autoRun++; await page.bringToFront(); return; }   // the wrench: you adjust it, then press Cast in VR
-    autoStartVR(page);
+    if (req.visible) { await page.bringToFront().catch(() => {}); focusAppWindow(); }   // in view: the app's window in front of your Chrome
+    autoStartVR(page, req.visible);
   }
 
   // Waits (up to 30 s) for the page's main video, then presses Cast in VR for you. The press comes
   // from the app as a real user gesture, which Chrome requires before it starts VR.
+  // countdown: the page counts down first and you can cancel (a page opened in view from App home).
   let autoRun = 0;
-  async function autoStartVR(page) {
+  async function autoStartVR(page, countdown) {
     const run = ++autoRun;
     // SteamVR off: start it, and wait up to 90 s for it to see the headset before pressing Cast in VR.
     const steam = await startSteamVR();
     const until = Date.now() + (steam === 'started' || steam === 'starting' ? 90000 : 30000);
+    const linkBroken = makeLinkCheck();
+    let linkCheckedAt = 0;
+    let noHeadset = 0;   // when the video was ready but SteamVR didn't see the headset yet (0: not so)
     while (run === autoRun && Date.now() < until) {
       await new Promise(r => setTimeout(r, 250));   // check often: VR starts the moment the video is ready
       if (run !== autoRun) return;
       const ready = await page.evaluate(() => window.__xrvp && (window.__xrvp.session ? 'in vr' : !!(window.__xrvp.autoReady && window.__xrvp.autoReady()))).catch(() => false);
-      if (ready === 'in vr') { starting = null; log('auto VR: VR is already on'); return; }   // started another way (Go straight to VR, you)
-      if (ready && steam !== 'running' && !(await page.evaluate(() => navigator.xr.isSessionSupported('immersive-vr')).catch(() => false))) continue;   // SteamVR still starting
+      if (ready === 'in vr') { log('auto VR: VR is already on'); return; }   // started another way (Go straight to VR, you)
+      if (ready && steam !== 'running' && !(await page.evaluate(() => navigator.xr.isSessionSupported('immersive-vr')).catch(() => false))) {
+        // SteamVR still starting, or the headset is off or asleep: after 5 s say so, so the wait isn't a mystery
+        if (!noHeadset) noHeadset = Date.now();
+        else if (noHeadset > 0 && Date.now() - noHeadset > 5000) {
+          noHeadset = -1; log('auto VR: the video is ready; waiting for SteamVR to see the headset');
+          await page.evaluate(() => window.__xrvp.needsYou && window.__xrvp.needsYou('The video is ready. Waiting for SteamVR to see your headset: turn it on and put it on (it may be asleep). VR starts as soon as SteamVR shows it ready.')).catch(() => {});
+        }
+        // The headset is connected but this window can't see it: only a new window can. Checked every 2 s.
+        if (Date.now() - linkCheckedAt > 2000) {
+          linkCheckedAt = Date.now();
+          if (await linkBroken()) {
+            const t = await page.evaluate(() => { const v = document.querySelector('video'); return v ? v.currentTime : 0; }).catch(() => 0);
+            if (run !== autoRun) return;
+            if (await appAction('restartwindow', { url: page.url(), t }) === 'restarting') { log('auto VR: this window cannot see the connected headset: restarting it'); return; }
+          }
+        }
+        continue;
+      }
+      if (ready && countdown) {
+        const go = await page.evaluate(() => window.__xrvp.castSoon()).catch(() => false);
+        if (run !== autoRun) return;
+        if (!go) { log('auto VR: you stopped the countdown'); return; }
+      }
       if (ready) {
         const ok = await page.evaluate(() => window.__xrvp.autoGo()).catch(e => { log('auto VR failed:', e.message); return false; });
         log(ok ? 'started VR automatically' : 'auto VR: not ready after all');
-        if (ok) { starting = null; return; }   // the cover goes when VR starts (or with the error)
+        if (ok) return;
       }
     }
     if (run !== autoRun) return;
-    starting = null;
-    log('auto VR: no main video found in time; showing the panel to sort it out');
-    await page.evaluate(() => {
-      if (window.__xrvp.hideStarting) window.__xrvp.hideStarting();
-      if (window.__xrvp.needsYou) window.__xrvp.needsYou('We couldn’t start this video in VR by ourselves. Play it here or pick it in the list, check the format, then press Cast in VR.');
-    }).catch(() => {});
+    // The video was ready but the headset never showed up: say that, not "no video"
+    log(noHeadset ? 'auto VR: the video is ready but SteamVR never saw the headset' : 'auto VR: no main video found in time; showing the panel to sort it out');
+    await page.evaluate(headset => {
+      if (window.__xrvp.needsYou) window.__xrvp.needsYou(headset
+        ? 'The video is ready, but SteamVR doesn’t see your headset. Turn it on and put it on (it may be asleep), wait until SteamVR shows it ready, then press Cast in VR.'
+        : 'We couldn’t start this video in VR by ourselves. Play it here or pick it in the list, check the format, then press Cast in VR.');
+    }, !!noHeadset).catch(() => {});
     await page.bringToFront().catch(() => {});
     focusAppWindow();   // the app's window, in front of your Chrome
   }
 
+  // Cast here (extension/background.js): the video plays in your Computer Browser, so nothing opens
+  // here; the app starts SteamVR for it and logs it.
+  const castHere = req => {
+    forRequest(req.ref);
+    log('cast here: playing in the Computer Browser on', new URL(req.url).hostname, '- starting SteamVR');
+    startSteamVR().then(s => log('SteamVR:', s)).catch(e => log('SteamVR start failed:', e.message));
+  };
+
   const [first] = await browser.pages();  await setup(first);
-  await openRequest(first, wanted);
+  if (wanted && wanted.kind === 'casthere') { castHere(wanted); wanted = null; }
+  await openRequest(first, likeAppHome(wanted));
 
   // A new video replaces whatever is open: one tab, any VR session there ends.
   listen(async req => {
+    if (req && req.kind === 'casthere') return castHere(req);
     try {
       const pages = await browser.pages();
       let page = pages[0];
       for (const p of pages.slice(1)) await p.close().catch(() => {});
       if (!page) { page = await browser.newPage(); await setup(page); }
-      await openRequest(page, req);
+      await openRequest(page, likeAppHome(req));
       await page.bringToFront();
       focusAppWindow();
     } catch (e) { log('open failed:', e.message); errors.record('open link', e); }
-  }, () => browser.close().catch(() => process.exit(0)));   // another copy started: it takes over
+  }, () => browser.close().catch(() => process.exit(0)),   // another copy started: it takes over
+  (action, arg) => appAction(action, arg, null));   // Cast here's player asks (only app/instance.js CAST_HERE_ACTIONS)
 
   browser.on('disconnected', () => {
     log('browser closed');
