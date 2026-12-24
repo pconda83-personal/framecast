@@ -14,7 +14,7 @@ process.env.XRVP_PORT = '47895';
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { handOver, closeOtherChannels, listen, EXT_PORT, PROTOCOL, extensionOrigin, rememberExtension } = require('../app/instance');
+const { handOver, closeOtherChannels, listen, forgetInstance, EXT_PORT, PROTOCOL, extensionOrigin, rememberExtension } = require('../app/instance');
 const { extensionId } = require('../app/setup');
 
 const portFree = port => new Promise(res => {
@@ -112,4 +112,28 @@ test('only one Framecast at a time: the Beta open while the normal app starts is
   assert.equal(asked[0].token, 't0k');
   assert.equal(asked[0].from, path.join(__dirname, '..'), 'says which folder is starting, so the Beta closes');
   assert.match(logText(), /Framecast Beta was open: it closes so only one Framecast runs/);
+});
+
+test('a second launch from another copy: the running one closes and this launch starts as the app', async t => {
+  // A pretend running app from another folder: it answers 409 (it closes), so handOver waits for it to go.
+  const other = http.createServer((req, res) => { req.resume(); req.on('end', () => { res.writeHead(409); res.end('closing'); }); }).listen(0, '127.0.0.1');
+  t.after(() => close(other));
+  await new Promise(r => other.once('listening', r));
+  const ended = require('child_process').spawnSync(process.execPath, ['-e', '']).pid;   // a process that already ended
+  fs.mkdirSync(path.join(tmp, 'Framecast'), { recursive: true });
+  fs.writeFileSync(path.join(tmp, 'Framecast', 'instance.json'), JSON.stringify({ port: other.address().port, token: 'x', pid: ended }));
+
+  assert.equal(await handOver({ url: 'https://a.com' }), false, 'not handed over: this launch becomes the app');
+  assert.match(logText(), /another copy of Framecast was open: it closes so this one takes over/);
+});
+
+test('closing removes instance.json only when it is this app\'s, never another running copy\'s', () => {
+  const file = path.join(tmp, 'Framecast', 'instance.json');
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs.writeFileSync(file, JSON.stringify({ port: 1, token: 'x', pid: process.pid + 1 }));
+  forgetInstance();
+  assert.ok(fs.existsSync(file), 'another app\'s file stays');
+  fs.writeFileSync(file, JSON.stringify({ port: 1, token: 'x', pid: process.pid }));
+  forgetInstance();
+  assert.ok(!fs.existsSync(file), 'our own file is removed');
 });
