@@ -253,6 +253,8 @@ const QUIET = [
   'tests/reconnect-vr.test.js',
   'tests/skip-ad.test.js',
 ];
+// These two open several real Chrome windows each and timed out beside the rest (2026-12-24): after everything else.
+const LAST = ['tests/e2e.test.js', 'tests/restart-chrome.test.js'];
 const NODE_TEST = [
   '--test',
   '--test-reporter=tap',
@@ -266,14 +268,14 @@ async function main() {
     .readdirSync(path.join(ROOT, 'tests'))
     .filter(f => f.endsWith('.test.js'))
     .map(f => 'tests/' + f)
-    .filter(f => !QUIET.includes(f));
+    .filter(f => !QUIET.includes(f) && !LAST.includes(f));
   const lint = Promise.all([run(['node_modules/eslint/bin/eslint.js', '.']), run(['scripts/lint-page.js'])]);
   const parts = await Promise.all([1, 2, 3].map(i => run([...NODE_TEST, `--test-shard=${i}/3`, ...files])));
   const [builtRun, ...quiet] = await Promise.all([
     built ? run([...NODE_TEST, 'tests/e2e.test.js'], { XRVP_E2E_ROOT: built }) : null,
     ...QUIET.map(f => run([...NODE_TEST, f])),
   ]);
-  parts.push(...quiet);
+  parts.push(...quiet, ...(await Promise.all(LAST.map(f => run([...NODE_TEST, f])))));
   const linted = (await lint).every(r => r.code === 0);
   const all = parts.flatMap(p => results(p.out));
   const good = (list, words) => {
