@@ -84,6 +84,7 @@ function installId() {
 // usage = "Help improve Framecast", the anonymous daily counts (app/usage.js), on unless turned off.
 // minclip = "Skip clips shorter than" (seconds, 0-60): previews and ads are never cast (page/videos.js).
 // countdown = Go straight to VR's countdown before casting (seconds, 3-30), which you can cancel.
+// background = "Ready in the background": Framecast starts with Windows, without a window (app/autostart.js), on unless turned off.
 // browsertip = the "two browsers" tip on the page bar was read (page/bar.js), so it shows only once.
 const SETTINGS = {
   straight: false,
@@ -94,6 +95,7 @@ const SETTINGS = {
   minclip: 30,
   browsertip: false,
   privateonly: false,
+  background: true,
 };
 const settings = () => ({ ...SETTINGS, ...load().settings });
 function setSetting({ name, value } = {}) {

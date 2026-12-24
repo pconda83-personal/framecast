@@ -36,6 +36,7 @@ Write-Host '  - closed the app'
 "HKCU:\Software\Microsoft\Edge\NativeMessagingHosts\com.$($old[0])",
 "HKCU:\Software\Classes\$($old[1])",
 "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\$dataName" | ForEach-Object { Remove-Item $_ -Recurse -Force }
+Remove-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run' -Name $name -Force   # app/autostart.js
 Write-Host "  - removed the extension helper and the ${scheme}:// link"
 
 # 3. Shortcuts

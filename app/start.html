@@ -285,6 +285,8 @@
     <div class="card glass"><b>Go straight to VR</b><span class="muted">A video you pick, or press the Framecast button on, starts in your headset after a countdown you can stop.</span>
       <div class="seg" style="margin-top:10px"><button type="button" class="alt" id="straightoff">Off</button><button type="button" class="alt" id="straighton">On</button></div>
       <div style="margin-top:10px;display:flex;align-items:center;gap:12px"><span class="muted">Countdown</span><input type="range" id="countdown" min="3" max="30" step="1" style="flex:1"><b id="countdownval"></b></div></div>
+    <div class="card glass"><b>Ready in the background</b><span class="muted">Starts with Windows, with no window, so Cast in VR works from your own Chrome while Framecast is closed. Turning on your headset then starts SteamVR.</span>
+      <div class="seg" style="margin-top:10px"><button type="button" class="alt" id="backgroundoff">Off</button><button type="button" class="alt" id="backgroundon">On</button></div></div>
     <div class="card glass"><b>Skip short clips</b><span class="muted">Clips shorter than this are previews or ads, so they're never cast.</span>
       <div style="margin-top:10px;display:flex;align-items:center;gap:12px"><input type="range" id="minclip" min="0" max="60" step="5" style="flex:1"><b id="minclipval"></b></div></div>
     <div class="card glass"><b>Help improve Framecast</b><span class="muted">Sends anonymous counts once a day, never what you watch. <a href="https://github.com/pconda83-personal/framecast/blob/main/PRIVACY.md#usage-counts-help-improve-framecast" id="usagewhat">What&rsquo;s sent</a></span>
@@ -690,7 +692,7 @@
     $('countdown').disabled = !prefs.straight;   // the countdown is Go straight to VR's: set only while it's on
     $('minclip').value = prefs.minclip ?? 30; $('minclipval').textContent = clipText(prefs.minclip ?? 30);
     $('countdown').value = prefs.countdown ?? 5; $('countdownval').textContent = (prefs.countdown ?? 5) + ' s';
-    for (const [name, id] of [['usage', 'usage'], ['sharelikes', 'likes'], ['errorlog', 'log']]) {
+    for (const [name, id] of [['usage', 'usage'], ['sharelikes', 'likes'], ['errorlog', 'log'], ['background', 'background']]) {
       $(id + 'off').classList.toggle('on', prefs[name] === false); $(id + 'on').classList.toggle('on', prefs[name] !== false);
     }
   }
@@ -704,6 +706,8 @@
   $('straightoff').addEventListener('click', () => loadPrefs({ name: 'straight', value: false }));
   $('usageon').addEventListener('click', () => loadPrefs({ name: 'usage', value: true }));
   $('usageoff').addEventListener('click', () => loadPrefs({ name: 'usage', value: false }));
+  $('backgroundon').addEventListener('click', () => loadPrefs({ name: 'background', value: true }));
+  $('backgroundoff').addEventListener('click', () => loadPrefs({ name: 'background', value: false }));
   $('likeson').addEventListener('click', () => loadPrefs({ name: 'sharelikes', value: true }));
   $('likesoff').addEventListener('click', () => loadPrefs({ name: 'sharelikes', value: false }));
   $('logon').addEventListener('click', () => loadPrefs({ name: 'errorlog', value: true }));

@@ -133,6 +133,8 @@ flowchart LR
 | `app/steamvr.js` | Show the SteamVR desktop view in the headset, or close the SteamVR menu (with SteamVR's own `vrcmd.exe`) |
 | `app/steamvr-log.js` | Copies SteamVR's own log lines about a VR start into `launcher.log` (`[steamvr]`) and names the problem when SteamVR takes the view away. See `docs/VR-LOG.md` |
 | `app/one-browser.js` | Two browsers can cast, and SteamVR drops the picture of the one that connected last: just before VR starts, moves the other one behind |
+| `app/background.js` | Framecast without a window (`--quiet`): casting from your own Chrome while Framecast is closed. The same app minus its browser; opening Framecast replaces it |
+| `app/autostart.js` | Starts that with Windows (Settings → Ready in the background) |
 | `app/windows.js` + `app/focus-chrome.ps1` | Clipboard and bringing windows to the front |
 | `app/video-access.js` | Lets the VR view read a video from another site (adds a permission header to video downloads only, for the page you opened) |
 | `app/setup.js` | First run, for your Windows account only: extension helper, `framecast://` link, shortcuts, the Installed apps entry. Runs again if the folder moves |

@@ -36,12 +36,17 @@ function linkIn(file, most) {
 }
 
 // One look, called every few seconds. The parts are options so tests can use a pretend PC.
-function makeGetReady({ link, running, state, start, reconnect }) {
+// onlyLinked: with no headset connected it doesn't even look for SteamVR (all day in the background).
+function makeGetReady({ link, running, state, start, reconnect, onlyLinked = false }) {
   let wasLinked = false,
     reconnected = false;
   return async () => {
-    const linked = link(),
-      up = await running();
+    const linked = link();
+    if (onlyLinked && !linked) {
+      wasLinked = reconnected = false;
+      return;
+    }
+    const up = await running();
     if (linked && !wasLinked && !up) {
       log('the headset connected: starting SteamVR');
       await start();
@@ -57,13 +62,32 @@ function makeGetReady({ link, running, state, start, reconnect }) {
   };
 }
 
-// Runs it until the app closes. Never two looks at once.
-function watch() {
+// Reads the log again only when Steam has written to it.
+function whenChanged(file, read) {
+  let seen = '',
+    last = false;
+  return () => {
+    let now = '';
+    try {
+      const s = fs.statSync(file);
+      now = s.size + ' ' + s.mtimeMs;
+    } catch {}
+    if (now !== seen) {
+      seen = now;
+      last = read(file);
+    }
+    return last;
+  };
+}
+
+// Runs it until the app closes. Never two looks at once. quiet: from app/background.js.
+function watch({ quiet = false } = {}) {
   const server = steamvrLog.findServerLog(steamvr.findVrcmd());
   if (!server) return log('getting VR ready by itself: off (no SteamVR log found)');
   const steamFile = path.join(path.dirname(server), 'remote_connections.txt');
   const tick = makeGetReady({
-    link: () => headsetLink(steamFile),
+    onlyLinked: quiet,
+    link: whenChanged(steamFile, headsetLink),
     running: steamvr.steamVRRunning,
     state: () => steamvrLog.headsetState(server),
     start: () => steamvr.startSteamVR(),
@@ -84,4 +108,4 @@ function watch() {
   log('getting VR ready by itself: on (it watches for the headset)');
 }
 
-module.exports = { headsetLink, makeGetReady, watch };
+module.exports = { headsetLink, makeGetReady, whenChanged, watch };

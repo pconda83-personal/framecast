@@ -21,6 +21,10 @@ The extension does not store this information, does not track your browsing, has
 
 The app opens the pages you choose in its own browser window on your PC, like any web browser. That window keeps its own cookies, history and settings in `%LOCALAPPDATA%\Framecast` on your PC. Your favourites, likes, history and settings are kept there too (`library.json`); an adult-site PIN is stored only as a one-way hash. Small pictures of the pages and videos you open, for the home screen's tiles, are kept there too (`thumbs`). The app writes a log (`launcher.log` in the app folder) to help with troubleshooting; it names the sites you opened, not the pages or videos, and it stays on your PC.
 
+### Ready in the background
+
+Framecast starts with Windows, without a window, so the button in your own Chrome works while Framecast is closed. It waits for that button and for your headset to connect (it reads Steam's and SteamVR's own logs on your PC), and then starts SteamVR. It sends nothing until you cast. Turn it off in **Settings → Ready in the background**, or in Windows under Settings → Apps → Startup.
+
 ### Update check
 
 At most twice a day, when it starts or its home page opens, the app asks GitHub's public releases page whether there is a newer version. Like visiting a web page, GitHub sees your internet address; nothing about you, your PC or what you watch is sent. If there is a newer version the home page says so, with a link, and so does the extension's card (it asks the app on your PC, not GitHub); nothing is downloaded by itself. Turn it off with **Turn off** next to the version line at the bottom of the home page.

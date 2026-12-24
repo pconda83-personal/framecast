@@ -236,7 +236,9 @@ function makeAppAction({ browser, exe, goHome, openPage, fromChrome = () => fals
       // Turned off: forget what was kept for it (the day's counts, likes waiting to be sent, the error log).
       const forget = { usage: usage.FILE, sharelikes: likes.PENDING, errorlog: errors.FILE }[arg && arg.name];
       if (forget && !arg.value) require('fs').rmSync(forget, { force: true });
-      return library.setSetting(arg);
+      const now = library.setSetting(arg);
+      if (arg && arg.name === 'background' && !process.env.XRVP_TEST) await require('./autostart').sync(now.background);
+      return now;
     }
     // Go straight to VR (a tile on App home): open the page in view, then cast it after a short
     // countdown on the page, so you see it load and can stop it.
@@ -522,6 +524,7 @@ function restartedAt() {
 }
 // Starts a new copy of the app with this request (it waits for this one to end), then closes this one.
 function restartApp(req) {
+  require('./background').willBeReplaced(); // by this new copy, not by the one without a window
   const { linkFromMessage } = require('./requests');
   const { CHANNEL } = require('./channel');
   require('fs').writeFileSync(RESTARTED(), JSON.stringify({ at: Date.now() }));

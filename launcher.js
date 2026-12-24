@@ -5,15 +5,18 @@
 //   log.js       launcher.log              requests.js  checking links passed in
 //   browser.js   Chrome launch, pages      actions.js   the app's buttons
 //   steamvr.js   SteamVR helpers           windows.js   clipboard, window focus
+//   background.js  without a window: casting from your own Chrome while Framecast is closed
+//   autostart.js   starting that with Windows
 //   setup.js     first-run setup           native-host.js  how the extension starts the app
 //   migrate.js   moving over from the old name (XR Video Player)
 //   start.html   the app home page         uninstall.ps1   removes it again
 const { log } = require('./app/log');
 const { findBrowser } = require('./app/paths');
 const { requestFromArgs } = require('./app/requests');
-const { handOver, closeOtherChannels } = require('./app/instance');
+const { handOver, closeOtherChannels, whatIsOpen } = require('./app/instance');
 const { launch, run } = require('./app/browser');
 const errors = require('./app/errors');
+const background = require('./app/background');
 const migrate = require('./app/migrate');
 
 // Anything that goes wrong and isn't handled is kept for an error report (app/errors.js).
@@ -48,6 +51,9 @@ async function main() {
   const all = process.argv.slice(2);
   await waitForOldCopy(all);
   const args = all.filter(a => !a.startsWith('--after='));
+  // --quiet: no window (app/background.js). One is enough, and it never takes the place of an open window.
+  const quiet = args.includes('--quiet');
+  if (quiet && (await whatIsOpen())) return process.exit(0);
   const wanted = requestFromArgs(args.filter(a => a !== '--trusted'));
   // Only our extension's helper passes --trusted. Anything else (a framecast:// link, which any
   // website can try to open) shows the address and waits for you to click Open.
@@ -88,8 +94,15 @@ async function main() {
 
   const exe = findBrowser();
   if (!exe) throw new Error('Chrome or Edge not found.');
+  if (!process.env.XRVP_TEST)
+    require('./app/autostart')
+      .sync(require('./app/library').settings().background)
+      .catch(e => log('starting with Windows:', e.message));
+  // A cast from your own Chrome needs no window of ours either: it's ready sooner, and nothing covers your video.
+  if (quiet || (wanted && wanted.kind === 'casthere')) return background.run(wanted, exe);
   const browser = await launch(exe, wanted);
   log('started', exe);
+  await handOver(null, { onlyQuiet: true }); // one that started meanwhile, as an earlier window closed
   return run(browser, wanted, exe, welcome);
 }
 

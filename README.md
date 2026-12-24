@@ -48,7 +48,7 @@ That's it. Keep the folder where it is (if you move it, start Framecast once fro
 
 ## Watch a video
 
-**From your PC:** on a video page in Chrome, click the Framecast button. The first time on a site, Chrome asks for your OK. With your headset on and SteamVR ready, that click starts VR and the video plays by itself. If SteamVR isn't running, Framecast starts it and asks you to click the video once it's ready. A few sites can't be shown from your own Chrome: those open in Framecast's own window.
+**From your PC:** on a video page in Chrome, click the Framecast button. The first time on a site, Chrome asks for your OK. With your headset on and SteamVR ready, that click starts VR and the video plays by itself. Framecast doesn't need to be open: it waits in the background from when Windows starts (**Settings → Ready in the background** turns that off), and starts SteamVR when you turn on your headset. If SteamVR isn't running yet, it starts it and asks you to click the video once it's ready. A few sites can't be shown from your own Chrome: those open in Framecast's own window.
 
 **From the headset:** open SteamVR's Desktop view, find a video in Framecast (Sites, Recommended, Favourites) or in Chrome, and press **Cast in VR**.
 

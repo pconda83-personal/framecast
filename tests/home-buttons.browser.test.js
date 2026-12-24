@@ -126,6 +126,8 @@ const BUTTONS = {
   usageoff: { first: ['setsetting', { name: 'usage', value: false }] },
   likeson: { first: ['setsetting', { name: 'sharelikes', value: true }] },
   likesoff: { first: ['setsetting', { name: 'sharelikes', value: false }] },
+  backgroundon: { first: ['setsetting', { name: 'background', value: true }] },
+  backgroundoff: { first: ['setsetting', { name: 'background', value: false }] },
   logon: { first: ['setsetting', { name: 'errorlog', value: true }] },
   logoff: { first: ['setsetting', { name: 'errorlog', value: false }] },
   openlogs: { first: ['openlogs', null] },

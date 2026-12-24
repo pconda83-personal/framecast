@@ -14,8 +14,8 @@ const { cleanRequest } = require('./requests');
 
 // Asks the app described by info ({ port, token, pid } from an instance.json) to open request.
 // Resolves its answer: 200 took it, 409 it is another copy and closes, 0 not running.
-function post(info, request) {
-  const body = JSON.stringify({ token: info.token, request, from: ROOT });
+function post(info, request, more = {}) {
+  const body = JSON.stringify({ token: info.token, request, from: ROOT, ...more });
   return new Promise(resolve => {
     const req = http.request(
       {
@@ -50,9 +50,15 @@ const readInstance = file => {
 // Second launch: give the request to the app that's already running. Resolves true if it took it.
 // If the running app is another copy (another folder, say an older version), it closes instead
 // and this launch waits for it to go, then resolves false so it starts as the app itself.
-async function handOver(request) {
+// onlyQuiet: only takes the place of one without a window.
+async function handOver(request, { onlyQuiet = false } = {}) {
   const info = readInstance(INSTANCE);
-  if (!info) return false;
+  if (!info || (onlyQuiet && !info.quiet)) return false;
+  // Framecast without a window (app/background.js): it takes a cast from your Chrome; for the rest the window opens instead of it.
+  if (info.quiet && !(request && request.kind === 'casthere')) {
+    if ((await post(info, null, { replace: true })) === 409) await gone(info.pid);
+    return false;
+  }
   const answer = await post(info, request);
   if (answer === 409) {
     log('another copy of Framecast was open: it closes so this one takes over');
@@ -76,6 +82,19 @@ async function closeOtherChannels() {
   }
 }
 
+// Is a Framecast open: 'window', 'quiet' (app/background.js) or ''? Any channel's; asks it nothing that opens anything.
+async function whatIsOpen() {
+  let found = '';
+  for (const c of Object.values(CHANNELS)) {
+    const file = c.id === CHANNEL.id ? INSTANCE : path.join(process.env.LOCALAPPDATA || ROOT, c.data, 'instance.json');
+    const info = readInstance(file);
+    if (!info || (await post({ ...info, token: '' }, null)) !== 403) continue; // refused: it's there
+    if (!info.quiet) return 'window';
+    found = 'quiet';
+  }
+  return found;
+}
+
 // Waits (up to 15 s) until the process with this id has ended.
 async function gone(pid) {
   for (let i = 0; i < 75; i++) {
@@ -93,7 +112,7 @@ const sameFolder = (a, b) => path.resolve(a).toLowerCase() === path.resolve(b).t
 
 // Running app: accept requests from later launches (token) and from the extension. onOpen(request).
 // onReplace(): a launch from another copy of the app: close, so the one just started takes over.
-function listen(onOpen, onReplace = () => {}, onAction = async () => null) {
+function listen(onOpen, onReplace = () => {}, onAction = async () => null, { quiet = false } = {}) {
   const token = crypto.randomBytes(24).toString('hex');
   const server = http.createServer((req, res) => {
     if (req.method !== 'POST' || req.url !== '/open') {
@@ -114,8 +133,8 @@ function listen(onOpen, onReplace = () => {}, onAction = async () => null) {
         res.writeHead(403);
         return res.end();
       }
-      if (msg.from && !sameFolder(msg.from, ROOT)) {
-        log('Framecast started from another folder:', msg.from, '- closing so it takes over');
+      if (msg.replace || (msg.from && !sameFolder(msg.from, ROOT))) {
+        if (!msg.replace) log('Framecast started from another folder:', msg.from, '- closing so it takes over');
         res.writeHead(409);
         res.end('closing');
         return onReplace();
@@ -127,7 +146,7 @@ function listen(onOpen, onReplace = () => {}, onAction = async () => null) {
   });
   server.listen(0, '127.0.0.1', () => {
     fs.mkdirSync(DATA, { recursive: true });
-    fs.writeFileSync(INSTANCE, JSON.stringify({ port: server.address().port, token, pid: process.pid }));
+    fs.writeFileSync(INSTANCE, JSON.stringify({ port: server.address().port, token, pid: process.pid, quiet }));
   });
   server.extension = listenForExtension(onOpen, onAction); // the extension's port, so tests can close it too
   return server;
@@ -344,6 +363,7 @@ module.exports = {
   CAST_HERE_ACTIONS,
   castHereAction,
   handOver,
+  whatIsOpen,
   closeOtherChannels,
   listen,
   extensionOrigin,

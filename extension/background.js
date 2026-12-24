@@ -125,7 +125,17 @@ const APP = 'http://127.0.0.1:' + CHANNEL.port;
 // The version of the messages between this extension and the app. It must match app/instance.js
 // PROTOCOL: raise both when what they send each other changes. (The app logs a mismatch.)
 const PROTOCOL = 1;
+// Until when the app may still be starting (the button pressed with Framecast closed): ready() waits for it.
+// Chrome lets VR start only within about 5 s of your press, so not longer than that leaves room for.
+const START_MS = 3500;
+let startingUntil = 0;
 async function send(tab, params) {
+  startingUntil = Date.now() + START_MS;
+  const res = await sendOnce(tab, params);
+  if (!res) startingUntil = 0; // it couldn't be started: say so now
+  return res;
+}
+async function sendOnce(tab, params) {
   params = { ...params, ref: tab.ref, protocol: PROTOCOL }; // the app logs them too
   try {
     const r = await fetch(APP + '/open', {
@@ -401,10 +411,13 @@ chrome.tabs.onRemoved.addListener(id => chrome.storage.session.remove(noticeKey(
 async function ready() {
   let app = null;
   // POST: Chrome sends no Origin with an extension's GET, and the app answers only our extension's Origin.
-  try {
-    app = await (await fetch(APP + '/ping', { method: 'POST' })).json();
-  } catch {
-    return 'noapp';
+  while (!app) {
+    try {
+      app = await (await fetch(APP + '/ping', { method: 'POST' })).json();
+    } catch {
+      if (Date.now() >= startingUntil) return 'noapp';
+      await new Promise(r => setTimeout(r, 150));
+    }
   }
   if (!app || app.app !== 'framecast') return 'noapp';
   const parts = v =>

@@ -221,6 +221,17 @@ const IMPROVEMENTS = [
     'Busy PC: a left-over window is really closed, and no other Chrome is ever taken for it',
     ["closes the app's leftover window", 'a busy PC: Windows leaves', 'details stay blank is never'],
   ],
+  [
+    'Framecast closed: the button in your own Chrome still works, with no window, and it can be turned off',
+    [
+      'BACKGROUND: with no window',
+      'BACKGROUND: a cast with nothing running',
+      'BACKGROUND: Framecast closed',
+      'BACKGROUND: the switch',
+      'BACKGROUND: all day',
+      'BACKGROUND: pressed with Framecast closed',
+    ],
+  ],
   ['The whole way: button, panel, wait, one click, VR', ['the Framecast button → the panel']],
 ];
 const built = process.argv[2] && path.resolve(process.argv[2]);

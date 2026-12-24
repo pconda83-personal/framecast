@@ -9,6 +9,7 @@ const vm = require('vm');
 // Loads the extension with a pretend Chrome. `time` and `file` are the page's video (whereYouAre);
 // `appOpen` whether the app answers; `reply` what answers on the app's port (another program there
 // answers something else); `answers` the app's answers to the player's questions (else 'answer:<action>').
+// startsIn: the app is closed, and the helper starts it: it answers after this many ms.
 // appExtension: the extension version that came with the app (its /ping); installType: how this one was installed.
 function loadExtension({
   time = 0,
@@ -16,6 +17,7 @@ function loadExtension({
   frames = true,
   probe = null,
   appOpen = true,
+  startsIn = 0,
   reply = 'ok',
   allow = true,
   playerIn = false,
@@ -72,6 +74,10 @@ function loadExtension({
       getURL: p => 'chrome-extension://id/' + p,
       sendNativeMessage: async (host, m) => {
         helper.push(m);
+        if (startsIn) {
+          setTimeout(() => (appOpen = true), startsIn);
+          return { ok: true };
+        }
         throw new Error('Specified native messaging host not found.');
       },
     },
@@ -171,7 +177,7 @@ function loadExtension({
     fetch,
     URL,
     URLSearchParams,
-    setTimeout() {},
+    setTimeout: startsIn ? setTimeout : () => {},
     console: { ...console, info: (...a) => logs.push(a.join(' ')) },
   });
   ctx.importScripts = f => vm.runInContext(ext(f).replace('const CHANNEL', 'var CHANNEL'), ctx); // as a service worker does
@@ -457,6 +463,23 @@ test('Cast here: the player asks the app through the extension, only on a site y
   assert.deepEqual(plain(ext.args.at(-1)), { name: t.title, url: t.url, on: true });
   await ext.ask({ type: 'ask', action: 'saved', arg: 'https://evil.com/' }, t);
   assert.equal(ext.args.at(-1), t.url);
+});
+
+test('BACKGROUND: pressed with Framecast closed: the player waits while it starts, but not past the time Chrome gives a press', async () => {
+  const t = tab('https://a.com/v');
+  const pressed = async opts => {
+    const ext = loadExtension({ appOpen: false, ...opts });
+    await ext.click(t);
+    const at = Date.now();
+    return [await ext.ask({ type: 'ask', action: 'ready' }, t), Date.now() - at];
+  };
+  assert.equal((await pressed({ startsIn: 900 }))[0], 'ok', 'it came up: VR goes on by itself');
+  const [late, ms] = await pressed({ startsIn: 6000 });
+  assert.equal(late, 'noapp');
+  assert.ok(ms < 4500, 'answered while the press still counts: ' + ms);
+  const [never, soon] = await pressed({});
+  assert.equal(never, 'noapp');
+  assert.ok(soon < 500, "it can't be started: said at once");
 });
 
 test("Cast here, before VR: ready says whether the app is open and this extension is as new as the app's", async () => {

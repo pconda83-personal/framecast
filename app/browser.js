@@ -8,6 +8,7 @@ const { clipboard, focusAppWindow, closeLeftoverWindow } = require('./windows');
 const { makeAppAction } = require('./actions');
 const { allowVideoReading } = require('./video-access.js');
 const errors = require('./errors');
+const background = require('./background');
 const pageScript = require('../page');
 const { startSteamVR } = require('./steamvr');
 const { makeLinkCheck } = require('./steamvr-log');
@@ -425,13 +426,17 @@ async function run(browser, wanted, exe, welcome) {
         errors.record('open link', e);
       }
     },
-    () => browser.close().catch(() => process.exit(0)), // another copy started: it takes over
+    () => {
+      background.willBeReplaced();
+      browser.close().catch(() => process.exit(0));
+    }, // another copy started: it takes over
     (action, arg) => appAction(action, arg, null),
   ); // Cast here's player asks (only app/instance.js CAST_HERE_ACTIONS)
 
   browser.on('disconnected', () => {
     log('browser closed');
     forgetInstance();
+    background.afterClose(); // still ready for your own Chrome
     process.exit(0);
   });
 }
