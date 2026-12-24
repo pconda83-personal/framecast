@@ -94,7 +94,7 @@ test.before(async () => {
 
   browser = await puppeteer.launch({ executablePath: exe, headless: true, enableExtensions: true,
     args: ['--no-first-run', '--autoplay-policy=no-user-gesture-required'] });
-  extId = await browser.installExtension(ext);
+  extId = (await browser.installExtension(ext)).id;
   await extension(() => true);   // its service worker is up and listened to
 });
 
@@ -261,7 +261,7 @@ test('the extension updated: the player is back on the sites you use, before you
   const before = await there();
   assert.deepEqual(before, ['casthere-127.0.0.1', 'castrelay-127.0.0.1'], 'registered by the presses above');
   // Loading its folder again is what ↻ does. (chrome.runtime.reload() turns a test-loaded extension off.)
-  assert.equal(await browser.installExtension(path.join(tmp, 'extension')), extId);
+  assert.equal((await browser.installExtension(path.join(tmp, 'extension'))).id, extId);
   let now = [];
   await until(async () => (now = await there().catch(e => [e.message])).length === 2, () => 'the player to be registered again; now: ' + now, 10000);
   assert.deepEqual(now, before);

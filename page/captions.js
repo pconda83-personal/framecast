@@ -16,7 +16,7 @@
     if (yt.length) return [...yt].map(l => l.textContent.trim()).filter(Boolean).join('\n');
     for (const track of video.textTracks || []) {
       if (track.mode !== 'showing' || !track.activeCues) continue;
-      return [...track.activeCues].map(c => (c.text || '').replace(/<[^>]+>/g, '')).join('\n').trim();
+      return [...track.activeCues].map(c => (c.text || '').replace(/<[^<>]+>/g, '')).join('\n').trim();
     }
     return '';
   }
