@@ -218,12 +218,12 @@ footer a { color: var(--t2); text-decoration: none; }
 .way .list.soon li::before { content: '○'; background: rgba(168,85,247,.22); color: #D8B4FE; }
 
 /* contact */
-.contact { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; margin-top: 50px; text-align: left; }
-.contact a { text-decoration: none; padding: 26px; display: block; transition: transform .3s, border-color .3s; }
-.contact a:hover { transform: translateY(-4px); border-color: rgba(138,180,255,.6); }
-.contact .ic { font-size: 26px; }
-.contact h3 { font-size: 19px; margin: 12px 0 6px; }
-.contact p { font-size: 15px; color: var(--t2); }
+.support { display: grid; grid-template-columns: 1fr 1.2fr; gap: 40px; align-items: center; max-width: 900px; margin: 44px auto 0; padding: 40px; text-align: left; }
+.support h3 { font-size: 19px; }
+.support .list { margin-top: 16px; gap: 10px; font-size: 15px; }
+.address { margin-top: 20px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px; font-weight: 600; }
+.address button { font: 600 14px Inter, system-ui, sans-serif; color: var(--t1); padding: 8px 14px; border-radius: 10px; background: var(--s2); border: 1px solid var(--line2); cursor: pointer; }
+.address button:hover { border-color: rgba(138,180,255,.6); }
 
 /* the Beta: what people coming from the Beta extension need */
 #beta { padding: 40px 0; scroll-margin-top: 50px; }   /* clear of the top bar */
@@ -242,7 +242,8 @@ footer a { color: var(--t2); text-decoration: none; }
   .story .sticky { position: relative; top: 0; height: 340px; }
   .step { min-height: auto; padding: 30px 0; opacity: 1; }
   .formats { grid-template-columns: repeat(2, 1fr); }
-  .features, .contact, .ways { grid-template-columns: 1fr; }
+  .features, .support, .ways { grid-template-columns: 1fr; }
+  .support { padding: 26px; gap: 28px; }
   .way { padding: 26px; }
   .keys { grid-template-columns: repeat(2, 1fr); }
   #getit { left: 20px; right: 20px; justify-content: center; }
@@ -619,17 +620,28 @@ footer a { color: var(--t2); text-decoration: none; }
   </div>
 </section>
 
-<!-- contact: on GitHub, where the owner gets an email for each new post -->
+<!-- contact: by email, so nobody needs an account. support@ forwards to the owner (Cloudflare Email Routing). -->
 <section id="contact">
   <div class="wrap center">
     <p class="eyebrow reveal">Get in touch</p>
     <h2 class="reveal d1">Questions, ideas, problems?</h2>
-    <p class="lead reveal d2">Everything goes through GitHub, so you get an answer in public and others with the same question find it too. A free GitHub account is all you need.</p>
-    <div class="contact">
-      <a class="glass reveal" href="https://github.com/pconda83-personal/framecast/discussions/new?category=q-a"><div class="ic">💬</div><h3>Ask a question</h3><p>Not sure how something works, or which headset setting to use? Ask here.</p></a>
-      <a class="glass reveal d1" href="https://github.com/pconda83-personal/framecast/discussions/new?category=ideas"><div class="ic">💡</div><h3>Suggest an idea</h3><p>A feature you'd love, or a site that should be on the home screen.</p></a>
-      <a class="glass reveal d2" href="https://github.com/pconda83-personal/framecast/issues/new/choose"><div class="ic">🐞</div><h3>Report a problem</h3><p>Something broke? The app's Report it button fills this in for you.</p></a>
+    <p class="lead reveal d2">Send an email. No account needed.</p>
+    <div class="glass support reveal">
+      <div>
+        <a class="btn" href="mailto:support@framecastvr.com?subject=Framecast&amp;body=What%20happened%20(or%20your%20question%20or%20idea)%3A%0A%0AWebsite%20you%20were%20on%3A%0A%0AFramecast%20version%3A%0A%0AHeadset%3A%0A">Email support</a>
+        <p class="address"><span id="supportmail">support@framecastvr.com</span><button type="button" id="copymail">Copy address</button></p>
+      </div>
+      <div>
+        <h3>If something went wrong, tell us:</h3>
+        <ul class="list">
+          <li>What you did, and what happened</li>
+          <li>The website you were on, if you're happy to share it</li>
+          <li>Your Framecast version, at the bottom of the app's home page</li>
+          <li>Your headset</li>
+        </ul>
+      </div>
     </div>
+    <p class="quiet reveal" style="margin-top:22px">We may add your problem or idea to our public to-do list on GitHub, in our own words and without your name, email address or any private site.<br>Prefer GitHub? <a href="https://github.com/pconda83-personal/framecast/issues/new/choose">Report a problem there</a>.</p>
   </div>
 </section>
 
@@ -693,6 +705,14 @@ const tile = ([name, what], i) => { const [a, b] = COLORS[i % COLORS.length];
 const fill = (id, list) => { const html = list.map(tile).join(''); document.getElementById(id).innerHTML = html + html; };
 fill('row1', PLACES);
 fill('row2', [...PLACES].reverse());
+
+// Copy address, for people whose browser doesn't open an email app. If copying isn't allowed, select it instead.
+document.getElementById('copymail').addEventListener('click', async e => {
+  const mail = document.getElementById('supportmail'), button = e.currentTarget;
+  try { await navigator.clipboard.writeText(mail.textContent); button.textContent = 'Copied'; }
+  catch { getSelection().selectAllChildren(mail); button.textContent = 'Press Ctrl+C'; }
+  setTimeout(() => { button.textContent = 'Copy address'; }, 2500);
+});
 </script>
 </body>
 </html>
