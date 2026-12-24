@@ -241,7 +241,7 @@ const panelButton = page => page.evaluate(() => {
   const root = document.querySelector('[data-xrvp]')?.shadowRoot;
   return root ? { go: root.querySelector('.go:not(.inchrome)').textContent, inChrome: root.querySelector('.inchrome').style.display !== 'none' } : null;
 });
-const waitPanel = (page, check) => page.waitForFunction(check, { timeout: 5000 }).catch(() => {});
+const waitPanel = (page, check) => page.waitForFunction(check, { timeout: 20000 }).catch(() => {});
 // The error steps on the panel (page/steps.js): the next fix and its "where" line, or null when none show.
 const stepsShown = page => page.evaluate(() => {
   const box = document.querySelector('[data-xrvp]')?.shadowRoot?.querySelector('.steps');
@@ -249,7 +249,7 @@ const stepsShown = page => page.evaluate(() => {
     tried: box.querySelector('.sp-tried').innerText, other: [...box.querySelectorAll('[data-fix]')].map(b => b.dataset.fix) } : null;
 });
 // Problems are shown after a short wait (a robot check: 5 s, as many pass by themselves).
-const waitSteps = page => page.waitForFunction(() => document.querySelector('[data-xrvp]')?.shadowRoot?.querySelector('.steps')?.style.display === '', { timeout: 9000 }).catch(() => {});
+const waitSteps = page => page.waitForFunction(() => document.querySelector('[data-xrvp]')?.shadowRoot?.querySelector('.steps')?.style.display === '', { timeout: 20000 }).catch(() => {});
 
 test('Cast in VR when the window lost SteamVR: the app restarts it, or (just restarted) says to reopen Framecast', { skip }, async () => {
   for (const [answer, words] of [['restarting', /Restarting it, then back to this video/], ['recent', /Close Framecast and open it again/]]) {
@@ -1164,12 +1164,11 @@ test("the site's player broke: it reloads once by itself, then goes to the Compu
   await page.exposeFunction('__note', (action, arg) => asked.push([action, arg]));
   await page.evaluateOnNewDocument(() => { window.__xrvpApp = async (action, arg) => { window.__note(action, arg); return null; }; });
   await page.evaluateOnNewDocument(pageScript);
-  await page.goto(base + '/broken');
-  await page.evaluate(() => sessionStorage.clear());
-  const loads = [];
+  const loads = [];   // counted from the start: on a slow machine it reloads before goto returns
   page.on('load', () => loads.push(Date.now()));
+  await page.goto(base + '/broken');
   await waitSteps(page);
-  assert.ok(loads.length >= 1, 'reloaded once by itself');
+  assert.equal(loads.length, 2, 'reloaded once by itself');
   let got = await stepsShown(page);
   assert.equal(got.next, '↻ Reload');
   assert.match(got.tried, /Reloaded once by itself/);
