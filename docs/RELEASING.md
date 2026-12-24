@@ -14,6 +14,7 @@ flowchart LR
 | Channel | Who uses it | Where it comes from | What makes it move on |
 |---|---|---|---|
 | **Dev** | You, while changing code | `npm start` in your copy; extension loaded unpacked | `npm test` and `npm run lint` pass; a pull request |
+| **Alpha** | The owner, and anyone who wants the newest changes first | Tag `v1.2.0-alpha.1` → GitHub **pre-release** with only the Alpha app | It works in the headset: the same code becomes the next Beta |
 | **Integ** | Reviewers | GitHub **Checks** (`.github/workflows/ci.yml`) on every pull request and push to `main`; ZIPs under the run's Artifacts | All checks green, pull request merged into `main` |
 | **Staging (Beta)** | You and a few testers | Tag `v1.2.0-beta.1` → GitHub **pre-release** (`.github/workflows/release.yml`) | The [headset checklist](HEADSET-CHECKLIST.md) passes on the Beta |
 | **Production** | Everyone | Tag `v1.2.0` on the **same commit** → the **latest** GitHub release | — |
@@ -33,6 +34,9 @@ flowchart LR
    (`v1.2.0-beta.1`, then `beta.2` only for fixes found in testing), and the number starts again at 1 for
    each new version. (Until 1.1.0 a Beta was tagged for almost every change: 43 of them.)
 
+5. **One Alpha, one Beta.** Every change goes into the Alpha first. When it works in the headset, that same code
+   becomes the next Beta. There is one copy of each on the owner's PC, and one of each on the website.
+
 ## The Beta next to the normal app
 
 Testers keep their normal app and add the Beta. Each build has a `channel.json` (written by the build) and
@@ -47,6 +51,10 @@ Testers keep their normal app and add the Beta. Each build has a `channel.json` 
 | Link type | `framecast://` | `framecast-beta://` |
 | Extension | Framecast – VR Video Player | Framecast (Beta), its own ID |
 | Home page | | orange **BETA** mark |
+
+The Alpha has its own set in the same way (`Framecast-Alpha`, port 47812, purple button). Its extension also uses
+its own names inside pages (`scripts/alpha.js`), so the Alpha and Beta buttons can both be on in one Chrome. It
+offers newer Alphas only, and sends no usage counts.
 
 Uninstalling one leaves the other alone. A copy run from source (no `channel.json`) is the normal app.
 
@@ -74,6 +82,9 @@ Uninstalling one leaves the other alone. A copy run from source (no `channel.jso
    don't cover yet, then reports what it found.
 6. Testers install the Beta and go through the [headset checklist](HEADSET-CHECKLIST.md). Found a problem?
    Fix it on `main` and tag `v1.2.0-beta.2` (a new commit needs a new beta).
+
+**Website downloads.** After an Alpha or a Beta appears under Releases, put its version in the matching download link in
+`site/index.html` (`#alpha`, `#beta`) and merge that to `main`. Not before: until the release is there, the link fails.
 
 **Production**
 

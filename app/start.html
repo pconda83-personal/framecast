@@ -306,8 +306,8 @@
   const query = new URLSearchParams(location.search);
 
   // The Beta says so, so nobody mistakes it for the normal app.
-  if (window.__xrvpChannel && window.__xrvpChannel.id === 'beta') {
-    $('appname').querySelector('small').insertAdjacentHTML('beforebegin', '<span class="beta" title="A test version: thanks for trying it">BETA</span>');
+  if (window.__xrvpChannel && ['beta', 'alpha'].includes(window.__xrvpChannel.id)) {
+    $('appname').querySelector('small').insertAdjacentHTML('beforebegin', `<span class="beta" title="A test version: thanks for trying it">${window.__xrvpChannel.id.toUpperCase()}</span>`);
     document.title = window.__xrvpChannel.name;
   }
 

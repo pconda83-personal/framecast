@@ -25,6 +25,9 @@ const { findBrowser } = require('../app/paths');
 
 // XRVP_E2E_ROOT: a built app folder (dist/Framecast Beta), to test exactly what people get (scripts/verify.js).
 const ROOT = path.resolve(process.env.XRVP_E2E_ROOT || path.join(__dirname, '..'));
+// The built Alpha uses names of its own inside pages (scripts/alpha.js); this test then looks for those.
+const ALPHA = fs.existsSync(path.join(ROOT, 'channel.json')) && JSON.parse(fs.readFileSync(path.join(ROOT, 'channel.json'), 'utf8')).channel === 'alpha';
+const own = code => (ALPHA ? require('../scripts/alpha').ownNames(String(code)) : String(code));
 // How long a step may take: GitHub's Windows machines are much slower than a PC, especially the first time.
 const SLOW = 45000;
 const PORT = +process.env.XRVP_E2E_PORT || 47899;   // the test's own port (normally 47810: app/channel.js, extension/channel.js)
@@ -82,7 +85,7 @@ test.before(async () => {
   const ext = path.join(tmp, 'extension');
   fs.cpSync(path.join(ROOT, 'extension'), ext, { recursive: true });
   const channel = path.join(ext, 'channel.js');
-  fs.writeFileSync(channel, fs.readFileSync(channel, 'utf8').replace(/4781[01]/, PORT));
+  fs.writeFileSync(channel, fs.readFileSync(channel, 'utf8').replace(/4781[012]/, PORT));
   // Built: the player must already be in it. From source: made here, as the build does.
   if (!process.env.XRVP_E2E_ROOT) require('../page').writeExtensionPlayer(ext);
   const manifest = JSON.parse(fs.readFileSync(path.join(ext, 'manifest.json'), 'utf8'));
@@ -179,10 +182,10 @@ test('the Framecast button → the panel → wait for the headset → one click 
     clickButton(tab);   // eslint-disable-line no-undef -- background.js, what the toolbar button runs
   }, url);
   const panel = () => { const h = document.querySelector('[data-xrvp]'); return h && h.style.display !== 'none' ? h.shadowRoot.querySelector('.msg').textContent : null; };
-  const until1 = (fn, what) => until(() => page.evaluate(fn).catch(() => null), what, SLOW);   // the tab reloads once
+  const until1 = (fn, what) => until(() => page.evaluate(own(`(${fn})()`)).catch(() => null), what, SLOW);   // the tab reloads once
   await until1(() => { const h = document.querySelector('[data-xrvp]'); return !!h && h.style.display !== 'none'; }, 'the panel to show');
   await until1(() => document.querySelector('[data-xrvp]').shadowRoot.querySelector('.msg').textContent, 'the panel to say what it waits for');
-  assert.doesNotMatch(await page.evaluate(panel), /Click the video/, 'no click asked for before the headset is there');
+  assert.doesNotMatch(await page.evaluate(own(`(${panel})()`)), /Click the video/, 'no click asked for before the headset is there');
   await page.evaluate(() => { window.__sees = true; });
   await until1(() => /Click the video to watch it in VR/.test(document.querySelector('[data-xrvp]').shadowRoot.querySelector('.msg').textContent), 'the panel to ask for the click');
   await page.mouse.click(200, 150);
@@ -210,7 +213,7 @@ for (const firstTime of [false, true]) test(firstTime ? 'VR ready, player not in
   await page.goto(url);
   await page.bringToFront();
   const cdp = await page.createCDPSession(), whole = await browser.target().createCDPSession();
-  const read = async expression => (await cdp.send('Runtime.evaluate', { expression, userGesture: false, returnByValue: true })).result.value;
+  const read = async expression => (await cdp.send('Runtime.evaluate', { expression: own(expression), userGesture: false, returnByValue: true })).result.value;
   const press = async () => {
     const { targetInfos } = await whole.send('Target.getTargets', { filter: [{ type: 'tab' }] });
     await whole.send('Extensions.triggerAction', { id: extId, targetId: targetInfos.find(x => x.url === url).targetId });
