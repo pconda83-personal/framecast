@@ -106,9 +106,9 @@ If SteamVR also asks to restart, restart it, then press Cast in VR.
 - On YouTube, 8K (4320p) needs a fast PC. 4K (2160p) is usually smoother.
 
 ### Passthrough says it "is blocked here"
-In your Computer Browser, Chrome asks once per site, on the computer screen, the first time you cast
-there. One **Allow** covers the video and passthrough. If you chose Block, the video still plays, without
-passthrough. To allow it later: leave VR, click the icon left of the address, set **Augmented reality**
+In your Computer Browser, Chrome asks on the computer screen, once per site: for VR the first time you
+cast there, and for passthrough the first time you use it. If you chose Block for passthrough, the video
+still plays, without it. To allow it later: leave VR, click the icon left of the address, set **Augmented reality**
 to **Allow**, and press Cast in VR again.
 
 ### Cast in VR says "Open Framecast first" or "Framecast was updated"
@@ -117,8 +117,7 @@ controllers and Like need it) and its extension is as new as the app. After an u
 copy: open `chrome://extensions`, press ↻ on Framecast, reload the page.
 
 ### The room flickers through (passthrough)
-- Your room shows when **Room behind video** or **Passthrough** is on (in **More** in VR; the left bumper is Passthrough too). Turn
-  them off there.
+- Your room shows when **Passthrough** is **Partial** or **Full** (in **More** in VR, or the left bumper). Choose **None** there.
 - A flash of your room also appears whenever VR restarts (when SteamVR takes the view, or when a
   stopped video is reloaded). Framecast now reloads stopped videos without restarting VR. If it
   still happens often, report it from **Help → Report a problem**.

@@ -47,9 +47,9 @@ const SITE = {
     ['Bigger / smaller', 'Reset the view'],
   ],
   'left Bumper': [
-    'Full passthrough: hide / show video',
-    ['Full passthrough', 'hide / show video'],
-    ['<kbd>Bumper</kbd></dt><dd>Full passthrough'],
+    'Passthrough: none, partial, full',
+    ['Passthrough', 'none, partial, full'],
+    ['<kbd>Bumper</kbd></dt><dd>Passthrough: none, partial'],
   ],
   'left Trigger': ['Point and click', ['Point and click'], []],
   'left Grip': ['Hold to look around', ['Hold to look around'], []],

@@ -271,7 +271,7 @@ test('pointing at the VR menu finds the right button', { skip }, async () => {
   });
   assert.deepEqual(got.row, ['mode', 'back', 'play', 'fwd', 'more', 'leave']);
   assert.deepEqual(got.icons, ['like', 'fav']);
-  assert.deepEqual(got.more, ['small', 'big', 'room', 'see', 'formats', 'slower', 'labels', 'adult18']); // More (Screen: under Passthrough): the settings (beside Labels: Private video)
+  assert.deepEqual(got.more, ['small', 'big', 'pass:none', 'pass:full', 'formats', 'slower', 'labels', 'adult18']); // More (Screen: under Passthrough): the settings (beside Labels: Private video)
   assert.deepEqual(got.tags, ['labels', 'labelsoff'], 'Labels on controllers: a tag, struck through when off');
   assert.deepEqual(got.leave, ['apphome', 'chrome', 'stay']); // ✕: where to go
   assert.deepEqual(got.picks, ['fmt:flat', 'fmt:360sbs']); // holding Format: every format
@@ -1547,7 +1547,7 @@ test(
           .map(c => c.key + ' ' + c.icon),
       };
     }, actions);
-    assert.deepEqual(got.bumpers, ['see', 'menuhold'], 'left bumper: full passthrough; right bumper: the menu');
+    assert.deepEqual(got.bumpers, ['passnext', 'menuhold'], 'left bumper: none, partial, full; right bumper: the menu');
     assert.equal(got.view, undefined, "⧉ is SteamVR's (its own passthrough): Framecast gives it no job");
     assert.deepEqual(got.titles, ['Right controller', 'Left controller']);
     assert.deepEqual(got.rightKeys, ['Y', 'B', 'X', 'A', 'Stick', 'Bumper', 'Trigger', 'Grip'], '☰ has no job');

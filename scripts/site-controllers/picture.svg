@@ -23,8 +23,8 @@
 <text x="62" y="149" text-anchor="start" class="tt">← → Turn 90°</text>
 <text x="62" y="172" text-anchor="start" class="t2">sideways videos</text>
 <rect x="62" y="32" width="72" height="24" rx="12" class="badge"/><text x="98" y="49" class="bt xs2">BUMPER</text>
-<text x="62" y="77" text-anchor="start" class="tt">Full passthrough</text>
-<text x="62" y="100" text-anchor="start" class="t2">hide / show video</text>
+<text x="62" y="77" text-anchor="start" class="tt">Passthrough</text>
+<text x="62" y="100" text-anchor="start" class="t2">none, partial, full</text>
 <text x="800" y="182" text-anchor="middle" class="tt">Reset view</text>
 <text x="800" y="205" text-anchor="middle" class="t2">Click stick</text>
 <rect x="755" y="42" width="90" height="24" rx="12" class="badge"/><text x="800" y="59" class="bt xs2">TRIGGERS</text>

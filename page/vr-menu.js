@@ -315,7 +315,7 @@ const SHEETS = {
     w: 1532,
     h: 620,
     title: null,
-    sections: ['Picture', 'Your room', 'Playback'],
+    sections: ['Picture', 'Passthrough', 'Playback'],
     items: [
       stepper('small', 'big', 'Size', sizeText, cx(0), 90, COL),
       stepper(
@@ -329,11 +329,19 @@ const SHEETS = {
         s => !s.stereo,
       ),
       row('rotate', 'Rotate 90°', s => (s.rot ? `${s.rot * 90}°` : ''), cx(0), 330, COL, { icon: 'rotate' }),
-      row('room', 'Room behind video', s => onOff(s.room), cx(1), 90, COL, {
-        on: s => s.room,
-        off: s => !s.canSee || s.fills,
-      }),
-      row('see', 'Passthrough', s => onOff(s.see), cx(1), 210, COL, { on: s => s.see, off: s => !s.canSee }),
+      // Passthrough: one of three (page/vr-session.js)
+      ...[
+        ['none', 'None', () => ''],
+        ['partial', 'Partial', s => (s.fills ? 'not in 360°' : 'room around video')],
+        ['full', 'Full', () => 'video hidden'],
+      ].map(([id, label, value], i) =>
+        row('pass:' + id, label, value, cx(1), 90 + i * 77, COL, {
+          h: 66,
+          r: 24,
+          on: s => s.pass === id,
+          off: s => id !== 'none' && (!s.canSee || (id === 'partial' && s.fills)),
+        }),
+      ),
       row('screenmode', 'Screen', s => SCREEN_LABELS[s.screenMode], cx(1), 330, COL, {
         on: s => s.screenMode !== 'normal',
         icon: s => ({ normal: 'chrome', lying: 'lying', locked: 'locked' })[s.screenMode],

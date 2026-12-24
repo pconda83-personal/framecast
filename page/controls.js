@@ -22,7 +22,7 @@ const CONTROLS = {
   left: [
     { key: 'D-pad', part: 'dpad', does: '←→ turn 90° · ↑↓ format' },
     { key: 'Stick', part: 'thumbstick', does: '↑↓ larger / smaller screen · click: reset' },
-    { key: 'Bumper', part: 'bumper', does: 'Full passthrough: hide / show video' },
+    { key: 'Bumper', part: 'bumper', does: 'Passthrough: none, partial, full' },
     ...POINT,
   ],
 };
@@ -43,7 +43,7 @@ const HELPER_ACTIONS = {
   like: 'like',
   favourite: 'fav',
   menu: 'menuhold',
-  fullpassthrough: 'see',
+  fullpassthrough: 'passnext', // its name in SteamVR's bindings, from when it was full only
   rotateleft: 'rotl',
   rotateright: 'rotr',
   formatnext: 'mode',

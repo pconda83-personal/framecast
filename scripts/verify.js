@@ -195,7 +195,15 @@ const IMPROVEMENTS = [
       'player not in the page yet: the first press starts VR',
     ],
   ],
-  ['Room behind video is a setting, and it is remembered', ['Room behind video is a remembered setting']],
+  [
+    'Passthrough: none (how every video starts), partial or full; the first switch fades instead of flickering',
+    [
+      'PASSTHROUGH: partial is not for 360',
+      'PASSTHROUGH: partial shows your room',
+      'PASSTHROUGH: every video starts with none',
+      'PASSTHROUGH: the first press fades',
+    ],
+  ],
   [
     'Shared with Framecast Go: smooth video on the headset, one VR start per press, and broken videos reported',
     [

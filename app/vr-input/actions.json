@@ -52,7 +52,7 @@
       "/actions/player/in/like": "Like (👍)",
       "/actions/player/in/favourite": "Favourite (♡)",
       "/actions/player/in/menu": "Show / hide the menu (hold: leave VR)",
-      "/actions/player/in/fullpassthrough": "Full passthrough: hide / show the video",
+      "/actions/player/in/fullpassthrough": "Passthrough: none, partial, full",
       "/actions/player/in/rotateleft": "Turn the video 90° left",
       "/actions/player/in/rotateright": "Turn the video 90° right",
       "/actions/player/in/formatnext": "Next format",

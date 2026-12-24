@@ -79,7 +79,7 @@ const LABELS = {
     dup: ['↑ Next format', ''],
     ddown: ['↓ Previous format', ''],
     dleft: ['← → Turn 90°', 'sideways videos'],
-    bumper: ['Full passthrough', 'hide / show video'],
+    bumper: ['Passthrough', 'none, partial, full'],
     stick: { up: 'Larger screen', down: 'Smaller screen', click: ['Reset view', 'Click stick'] },
     grip: ['Hold to look around', 'grips'],
   },

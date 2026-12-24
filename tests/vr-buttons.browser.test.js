@@ -399,17 +399,23 @@ const CHECKS = {
     await press(page, 'rotate');
     assert.equal((await peek(page)).rot, (r + 1) % 4);
   },
-  async room(page) {
-    const r = (await peek(page)).room;
-    await press(page, 'room');
-    assert.equal((await peek(page)).room, !r);
-    await press(page, 'room');
+  async 'pass:none'(page) {
+    await press(page, 'pass:full');
+    await press(page, 'pass:none');
+    assert.equal((await peek(page)).pass, 'none');
   },
-  async see(page) {
-    await press(page, 'see');
-    assert.equal((await peek(page)).see, true);
-    await press(page, 'see');
-    assert.equal((await peek(page)).see, false);
+  async 'pass:partial'(page) {
+    await press(page, 'pass:partial');
+    const s = await peek(page);
+    assert.deepEqual([s.pass, s.room, s.see], ['partial', true, false]);
+    await press(page, 'pass:partial');
+    assert.equal((await peek(page)).pass, 'partial', 'pressed again: stays');
+  },
+  async 'pass:full'(page) {
+    await press(page, 'pass:full');
+    const s = await peek(page);
+    assert.deepEqual([s.pass, s.room, s.see], ['full', false, true]);
+    await press(page, 'pass:none');
   },
   async slower(page) {
     await press(page, 'slower');
@@ -784,9 +790,9 @@ test('your controllers are drawn in VR all the time, and not in Passthrough', { 
   });
   const parts = await page.evaluate(() => window.__xrvp.CONTROLLER_PARTS.length); // body, handle, thumbstick, trigger
   assert.ok((await drawn()) >= 6 * parts, 'the controller is drawn');
-  await press(page, 'see');
-  assert.equal(await drawn(), 0, 'in Passthrough you see the real ones');
-  await press(page, 'see');
+  await press(page, 'pass:full');
+  assert.equal(await drawn(), 0, 'in full passthrough you see the real ones');
+  await press(page, 'pass:none');
   await page.close();
 });
 
@@ -1064,7 +1070,8 @@ test(
     const page = await startVR({ room: false });
     assert.deepEqual(await page.evaluate(() => window.__sessions), ['immersive-vr'], 'plain VR at the start');
     const t = (await peek(page)).t;
-    await press(page, 'see');
+    await press(page, 'pass:full');
+    await press(page, 'pass:full'); // pressed twice: one restart
     await page.waitForFunction(() => window.__sessions.length === 2 && window.__xrvp.vrActive(), { timeout: 20000 });
     assert.deepEqual(await page.evaluate(() => window.__sessions), ['immersive-vr', 'immersive-ar']);
     await page.waitForFunction(() => window.__xrvp.vrActive().peek().see === true, { timeout: 20000 });
@@ -1224,13 +1231,21 @@ test(
     await settle(50);
     assert.equal((await peek(page)).rot, 0, 'D-pad left: back');
     {
-      const was = (await peek(page)).see;
-      await btn('fullpassthrough');
-      await settle(50);
-      assert.equal((await peek(page)).see, !was, 'left bumper: full passthrough, the video hidden / shown');
-      assert.equal((await peek(page)).flash, was ? 'Video back' : 'Full passthrough: video hidden', 'says so');
-      await btn('fullpassthrough');
-      await settle(50);
+      const seen = [(await peek(page)).pass];
+      for (let i = 0; i < 3; i++) {
+        await btn('fullpassthrough');
+        await settle(50);
+        const s = await peek(page);
+        seen.push(s.pass);
+        assert.match(s.flash, { none: /^No pass/, partial: /^Partial pass/, full: /^Full pass/ }[s.pass], 'says so');
+      }
+      const order = ['none', 'partial', 'full'];
+      const at = order.indexOf(seen[0]);
+      assert.deepEqual(
+        seen,
+        [0, 1, 2, 3].map(i => order[(at + i) % 3]),
+        'left bumper: none, partial, full, and round',
+      );
     }
     await hideMenu(page);
     // Chrome adds a click to a bumper press, a moment before or after it. Sent in one go, so a slow machine can't pull them apart.
@@ -1314,7 +1329,7 @@ test('Cast here: Leave → Computer Browser goes back to your tab', { skip }, as
 });
 
 test(
-  'Cast here: NO PASSTHROUGH until you press it: VR starts plain, even with the room saved; then VR starts again see-through',
+  'Cast here: NO PASSTHROUGH until you press it: VR starts plain, even with the room left on in an older version; then VR starts again see-through',
   { skip },
   async () => {
     const page = await startVR({ castHere: true, room: false, roomSaved: true, arAllowed: true });
@@ -1328,11 +1343,11 @@ test(
     });
     await settle(300);
     assert.equal(await sessions(), 'immersive-vr', 'VR is not ended for the bumper');
-    assert.match((await peek(page)).flash, /pull the trigger, then More, Passthrough/);
+    assert.match((await peek(page)).flash, /pull the trigger, then choose it in More/);
     // The menu's button, pressed with the trigger: a click.
     await page.evaluate(() => {
       Object.defineProperty(navigator, 'userActivation', { configurable: true, value: { isActive: true } });
-      window.__xrvp.vrActive().press('see');
+      window.__xrvp.vrActive().press('pass:full');
     });
     await page.waitForFunction(() => window.__sessions.length === 2 && window.__xrvp.vrActive(), { timeout: 20000 });
     assert.equal(await sessions(), 'immersive-vr,immersive-ar');
@@ -1366,7 +1381,7 @@ test(
     assert.equal(await count('hidedash'), 1, 'a normal start: closed once, before VR');
     assert.equal(await count('backtotab'), 0, 'a normal start never opens the desktop');
     await slowAnswer();
-    await page.evaluate(() => window.__xrvp.vrActive().press('see'));
+    await page.evaluate(() => window.__xrvp.vrActive().press('pass:full'));
     await page.waitForFunction(() => window.__sessions.length === 2 && window.__xrvp.vrActive(), { timeout: 20000 });
     await settle(300);
     assert.equal(await count('backtotab'), 1, 'the question is on the computer screen: the headset shows it');
@@ -1390,7 +1405,7 @@ test('Cast here, passthrough blocked in Chrome: plain VR comes back, and says ho
   const page = await startVR({ castHere: true, room: false });
   await page.evaluate(() => {
     Object.defineProperty(navigator, 'userActivation', { configurable: true, value: { isActive: true } });
-    window.__xrvp.vrActive().press('see');
+    window.__xrvp.vrActive().press('pass:partial');
   });
   await page.waitForFunction(() => window.__sessions.length === 3 && window.__xrvp.vrActive(), { timeout: 20000 });
   assert.equal(await page.evaluate(() => window.__sessions.join()), 'immersive-vr,immersive-ar,immersive-vr');
@@ -1404,58 +1419,95 @@ test('Cast here, passthrough blocked in Chrome: plain VR comes back, and says ho
 });
 
 test(
-  '360° video: background passthrough stays off (the video fills the view); full passthrough still works',
+  'PASSTHROUGH: partial is not for 360° video (it fills the view): the menu says so, and the left bumper goes from none to full',
   { skip },
   async () => {
     const page = await startVR({ mode: '360mono', room: false });
-    await page.evaluate(() => window.__xrvp.vrActive().press('room'));
-    await settle(100);
+    await page.evaluate(() => window.__xrvp.vrActive().press('pass:partial'));
+    await settle(400);
     let s = await peek(page);
-    assert.ok(!s.room, 'Room behind video: not on');
+    assert.equal(s.pass, 'none');
     assert.equal(await page.evaluate(() => window.__sessions.join()), 'immersive-vr', 'VR not restarted for it');
-    assert.equal(s.flash, 'Background passthrough: not with 360° video, it fills the view');
+    assert.equal(s.flash, 'Partial passthrough: not with 360° video, it fills the view');
+    await page.evaluate(() => window.__xrvp.onButton('fullpassthrough', true));
+    await page.waitForFunction(() => window.__sessions.length === 2 && window.__xrvp.vrActive(), { timeout: 20000 });
+    await settle(100);
+    assert.equal((await peek(page)).pass, 'full');
     await page.evaluate(() => window.__xrvp.onButton('fullpassthrough', true));
     await settle(100);
-    s = await peek(page);
-    assert.ok(s.see, 'left bumper: full passthrough on');
+    assert.equal((await peek(page)).pass, 'none');
     await page.close();
   },
 );
 
 test(
-  'Room behind video is a remembered setting: every start is plain, and it is on again once you press passthrough; not in 360° video',
+  'PASSTHROUGH: partial shows your room around a 2D and a 180° video, full hides the video; changing to 360° ends partial',
   { skip },
   async () => {
-    const allowed = { castHere: true, room: false, arAllowed: true };
-    let page = await startVR(allowed);
-    const saved = () => page.evaluate(() => localStorage.getItem('xrvpRoom'));
-    await press(page, 'room');
-    assert.equal(await saved(), '1', 'on: remembered');
-    await press(page, 'room');
-    assert.equal(await saved(), null, 'off: remembered too');
+    for (const mode of ['flat', '180sbs']) {
+      const page = await startVR({ mode }); // see-through already
+      await press(page, 'pass:partial');
+      await settle(100);
+      assert.equal((await peek(page)).pass, 'partial', mode);
+      if (mode === '180sbs') {
+        await press(page, 'fmt:360mono');
+        await settle(200);
+        assert.equal((await peek(page)).pass, 'none', '360° fills the view');
+      }
+      await page.close();
+    }
+  },
+);
+
+test(
+  'PASSTHROUGH: every video starts with none: the next one on the page too, but not the same one after an ad',
+  { skip },
+  async () => {
+    const page = await startVR();
+    await press(page, 'pass:partial');
+    const loaded = () => page.evaluate(() => document.querySelector('video').dispatchEvent(new Event('loadeddata')));
+    await loaded();
+    await settle(100);
+    assert.equal((await peek(page)).pass, 'partial', 'the same video: as you chose');
+    await page.evaluate(() => history.pushState(null, '', location.pathname + '?v=next'));
+    await loaded();
+    await settle(100);
+    assert.equal((await peek(page)).pass, 'none', 'the next video');
     await page.close();
-    // Passthrough pressed in plain VR: VR starts again see-through.
-    const seeThrough = async () => {
-      assert.equal((await peek(page)).room, false, 'left on, but the start is plain (no flicker)');
-      await page.evaluate(() => window.__xrvp.vrActive().press('see'));
-      await page.waitForFunction(() => window.__sessions.length === 2 && window.__xrvp.vrActive(), { timeout: 20000 });
-      await page.waitForFunction(() => window.__xrvp.vrActive().peek().see === true, { timeout: 20000 });
-    };
-    page = await startVR({ ...allowed, roomSaved: true });
-    await seeThrough();
-    assert.equal((await peek(page)).room, true, 'left on: on again with passthrough');
-    await page.close();
-    page = await startVR({ ...allowed, roomSaved: true, mode: '360mono' });
-    await seeThrough();
-    assert.equal((await peek(page)).room, false, '360°: it fills the view');
-    await page.close();
-    page = await startVR({ room: false, roomSaved: true });
-    assert.equal(
-      await page.evaluate(() => window.__sessions.join()),
-      'immersive-vr',
-      'plain VR starts plain (no flicker)',
+  },
+);
+
+test(
+  'PASSTHROUGH: the first press fades to black, then restarts VR; it still restarts when no frames come',
+  { skip },
+  async () => {
+    const page = await startVR({ room: false });
+    await page.evaluate(() => {
+      window.__blacks = [];
+      const gl = WebGL2RenderingContext.prototype,
+        real = gl.uniform4fv;
+      gl.uniform4fv = function (l, c) {
+        if (c.length === 4 && !c[0] && !c[1] && !c[2] && c[3] > 0) window.__blacks.push(c[3]);
+        return real.call(this, l, c);
+      };
+      window.__xrvp.vrActive().press('pass:partial');
+    });
+    await page.waitForFunction(() => window.__sessions.length === 2 && window.__xrvp.vrActive(), { timeout: 20000 });
+    const blacks = await page.evaluate(() => window.__blacks);
+    assert.ok(blacks.length > 1 && blacks.at(-1) === 1, 'gets darker, to all black: ' + blacks);
+    assert.deepEqual(
+      blacks,
+      [...blacks].sort((a, b) => a - b),
     );
+    await page.waitForFunction(() => window.__xrvp.vrActive().peek().pass === 'partial', { timeout: 20000 });
     await page.close();
+    const stuck = await startVR({ room: false });
+    await stuck.evaluate(() => {
+      window.__session.requestAnimationFrame = () => 0;
+      window.__xrvp.vrActive().press('pass:full');
+    });
+    await stuck.waitForFunction(() => window.__sessions.length === 2, { timeout: 5000 });
+    await stuck.close();
   },
 );
 

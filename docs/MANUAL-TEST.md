@@ -66,8 +66,8 @@ Each press shows a short message in front of you. The log line for each is in th
 | D-pad ← (once, then twice quickly) | Back to the start; twice: previous video | `button: restart` |
 | D-pad → | Next video | `button: next` |
 | D-pad ↑ / ↓ | Next / previous format | `button: formatnext` |
-| More → Room behind video | Your room shows behind the video, then goes again (the first time: a blink while VR restarts). Leave it on: the next video still starts plain, and it's on again once you press Passthrough | `click room` |
-| Left bumper | The video hides and you see only your room; again: the video is back; the menu doesn't flash | `button: fullpassthrough`, `control: Full passthrough: video hidden` |
+| More → Passthrough: Partial, Full, None | Partial: your room around the video. Full: only your room. None: the video alone. The first one fades to black, then VR restarts; later ones switch at once. The next video starts with None | `restarting VR see-through for partial passthrough` |
+| Left bumper | None, partial, full, and round (360° video: none, full); the menu doesn't flash | `button: fullpassthrough`, `control: Full passthrough: video hidden` |
 | More → Labels on controllers | The labels on the controllers go off, and on again | `click labels` |
 | Menu open | A label beside each button on both controllers | — |
 | SteamVR → Controller Bindings | "Framecast" is listed with these defaults | — |

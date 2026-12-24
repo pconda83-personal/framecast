@@ -28,6 +28,8 @@ async function waitForHeadset(ms) {
   }
 }
 
+const FADE_MS = 250; // to black, before passthrough restarts VR
+
 // VR ended without you leaving: SteamVR took it. On the Steam Frame every ⧉ press does (its own
 // passthrough, going on and going off), so VR starts again each time, and the second ⧉ brings the
 // video back. Not a fourth time within a minute: then something is wrong, and the page's Cast in VR
@@ -267,11 +269,22 @@ async function enterVROnce(video, modeId, onAsk = () => {}) {
   session.addEventListener('end', () => sessionDone.abort());
   // Everything that follows one video, stopped when VR switches to another (switchTo).
   let videoDone;
+  let passUrl = location.href; // the page passthrough was chosen on
   const followVideo = () => {
     videoDone = new AbortController();
     const signal = AbortSignal.any([sessionDone.signal, videoDone.signal]);
     quality = keepBestQuality(video, signal, { onStepDown: text => flash(text, 5000, true) }); // say why, in VR
-    video.addEventListener('loadeddata', () => checkCube(), { signal });
+    video.addEventListener(
+      'loadeddata',
+      () => {
+        checkCube();
+        // The next video starts with no passthrough too (an ad before this one, or a restart, isn't a next video).
+        if (location.href !== passUrl) view.room = view.see = false;
+        passUrl = location.href;
+        st.menuDirty = true;
+      },
+      { signal },
+    );
     watchPlayer(video, signal, playerDied);
   };
   // The page's real video, when the one being cast is gone: a playable one other than it.
@@ -453,10 +466,9 @@ async function enterVROnce(video, modeId, onAsk = () => {}) {
   const toastTex = r.makeTex(false);
 
   let mode = modeById(modeId);
-  // Room behind video (More), remembered: VR that starts see-through starts with it as you left it. Plain
-  // VR still starts plain, since starting see-through made the room flicker (above): press it again there.
-  const roomSaved = () => localStorage.getItem('xrvpRoom') === '1';
-  const saveRoom = on => (on ? localStorage.setItem('xrvpRoom', '1') : localStorage.removeItem('xrvpRoom'));
+  // Passthrough, one of three (the founder's choice, 2026-12-24): none, which every video starts with; partial, your
+  // room around the video (2D and 180° only: a 360° video fills the view); full, only your room, the video hidden.
+  // view.room is partial, view.see is full; never both.
   const screen = { dist: 3.5, width: 6.5, y: 0 }; // ~85° wide: fills most of the view
   const view = {
     zoom: 1,
@@ -464,7 +476,7 @@ async function enterVROnce(video, modeId, onAsk = () => {}) {
     yaw: 0,
     pitch: 0,
     rot: 0,
-    room: canSee && (roomNow || (roomSaved() && mode.fov !== 360)),
+    room: canSee && roomNow && !seeNow && mode.fov !== 360,
     see: canSee && seeNow,
   }; // 180/360 zoom and turn/tilt, 3D depth, rotation
   // YouTube's cube-map 360° videos (page/formats.js youTubeFormat): asked again for each new video.
@@ -754,36 +766,43 @@ async function enterVROnce(video, modeId, onAsk = () => {}) {
       labelsOn = !labelsOn;
       localStorage.setItem('xrvpLabels', labelsOn ? '1' : '0');
       say(labelsOn ? 'Labels on' : 'Labels off');
-    }
-    // A 360° video fills the whole view: no space around it for your room to show in.
-    else if (id === 'room' && mode.fov === 360 && !view.room)
-      say('Background passthrough: not with 360° video, it fills the view');
-    else if (id === 'room' && canSee) {
-      // background passthrough: your room behind the video (Room behind video in More)
-      view.room = !view.room;
-      saveRoom(view.room);
-      if (quiet) say(view.room ? 'Background passthrough on' : 'Background passthrough off');
-    } else if (id === 'see' && canSee) {
-      // full passthrough: the video hidden (left bumper, or Passthrough in More)
-      view.see = !view.see;
-      if (quiet) say(view.see ? 'Full passthrough: video hidden' : 'Video back');
-    } else if ((id === 'room' || id === 'see') && arBlocked)
-      say('Passthrough is blocked here. After VR, click the icon left of the address: Augmented reality, Allow');
-    else if ((id === 'room' || id === 'see') && quiet && !canSwitch)
-      say("Passthrough isn't available on this headset"); // the bumpers
-    // In plain VR: restart VR see-through, with Room or Passthrough on (pressing a VR button counts
-    // as a click, so Chrome lets VR start again). The video carries on from where it is.
-    else if ((id === 'room' || id === 'see') && canSwitch) {
-      // In your own Chrome only a click lets VR start again, and Chrome never sees the bumper: ending VR for it
-      // would leave you outside. The trigger counts, so the menu's own Passthrough button is the way in.
-      if (quiet && window.__xrvpCastHere && navigator.userActivation && !navigator.userActivation.isActive)
-        return say('Passthrough: pull the trigger, then More, Passthrough');
-      sessionStorage.setItem(id === 'room' ? 'xrvpRoomNow' : 'xrvpSeeNow', '1');
-      if (id === 'room') saveRoom(true);
-      vlog('restarting VR see-through for', id === 'room' ? 'Room' : 'Passthrough');
-      st.restart = true;
-      session.end().catch(() => {});
-      return;
+    } else if (id === 'passnext' || id.startsWith('pass:')) {
+      const now = view.see ? 'full' : view.room ? 'partial' : 'none';
+      const order = mode.fov === 360 ? ['none', 'full'] : ['none', 'partial', 'full'];
+      // The left bumper steps through them; More has a button for each.
+      const want = id === 'passnext' ? order[(order.indexOf(now) + 1) % order.length] : id.slice(5);
+      if (want === now) return;
+      if (want === 'partial' && mode.fov === 360)
+        return say('Partial passthrough: not with 360° video, it fills the view');
+      if (canSee) {
+        view.room = want === 'partial';
+        view.see = want === 'full';
+        if (quiet)
+          say(
+            {
+              none: 'No passthrough',
+              partial: 'Partial passthrough: your room around the video',
+              full: 'Full passthrough: video hidden',
+            }[want],
+          );
+      } else if (arBlocked)
+        return say(
+          'Passthrough is blocked here. After VR, click the icon left of the address: Augmented reality, Allow',
+        );
+      else if (st.restart)
+        return; // pressed again while it fades
+      else if (!canSwitch) return say("Passthrough isn't available on this headset");
+      else {
+        // In plain VR: restart VR see-through (pressing a VR button counts as a click, so Chrome lets VR start again).
+        // The video carries on from where it is. In your own Chrome only a click lets VR start again, and Chrome never
+        // sees the bumper: ending VR for it would leave you outside, unless you pulled the trigger just before.
+        if (quiet && window.__xrvpCastHere && navigator.userActivation && !navigator.userActivation.isActive)
+          return say('Passthrough: pull the trigger, then choose it in More');
+        sessionStorage.setItem(want === 'partial' ? 'xrvpRoomNow' : 'xrvpSeeNow', '1');
+        vlog('restarting VR see-through for', want, 'passthrough');
+        fadeOut();
+        return;
+      }
     }
     st.menuDirty = true;
     if (!quiet || id === 'leavehold') showMenu(null);
@@ -805,11 +824,25 @@ async function enterVROnce(video, modeId, onAsk = () => {}) {
     rot: view.rot,
     room: view.room,
     see: view.see,
+    pass: view.see ? 'full' : view.room ? 'partial' : 'none',
     width: screen.width,
     subs: captions.on(),
     toast: st.toast && st.toast.words,
     flash: st.flash,
   });
+
+  // The first passthrough restarts VR, about half a second in which SteamVR shows its own space. Cutting to that from
+  // a bright video flickered (headset test, 2026-12-24), so the picture goes black first. The new VR shows your room
+  // from its first frame. (Starting that one black and fading in would flash: SteamVR shows the room for late frames.)
+  function fadeOut() {
+    st.restart = true;
+    st.fadeAt = performance.now();
+    st.fadeEnd = setTimeout(endFade, FADE_MS * 3); // no frames are coming: don't wait for them
+  }
+  function endFade() {
+    clearTimeout(st.fadeEnd);
+    session.end().catch(() => {});
+  }
 
   // Place the menu in front of where the user is looking, below eye level.
   let lastHead = null;
@@ -1231,8 +1264,7 @@ async function enterVROnce(video, modeId, onAsk = () => {}) {
         kind: mode.kind,
         canSee: canSee || canSwitch || arBlocked,
         fills: mode.fov === 360,
-        room: view.room,
-        see: view.see,
+        pass: view.see ? 'full' : view.room ? 'partial' : 'none',
         subs: captions.on(),
         subsOff: !captions.available(),
         modeId: mode.id,
@@ -1265,6 +1297,7 @@ async function enterVROnce(video, modeId, onAsk = () => {}) {
 
     const layer = session.renderState.baseLayer;
     gl.bindFramebuffer(gl.FRAMEBUFFER, layer.framebuffer);
+    if (mode.fov === 360) view.room = false; // changed to a 360° format: no room around it any more
     gl.clearColor(0, 0, 0, canSee && (view.room || view.see) ? 0 : 1); // alpha 0 = your room shows through
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     const p = pose.transform.position;
@@ -1282,6 +1315,7 @@ async function enterVROnce(video, modeId, onAsk = () => {}) {
     const wordsAt =
       words &&
       captionMatrix(mode, screen, view, [p.x, p.y, p.z], r.screenAspect(mode, video.videoWidth, video.videoHeight));
+    const dark = st.restart ? Math.min(1, (now - st.fadeAt) / FADE_MS) : 0; // fadeOut
     r.begin();
     for (const v of pose.views) {
       const vp = layer.getViewport(v);
@@ -1319,8 +1353,10 @@ async function enterVROnce(video, modeId, onAsk = () => {}) {
       for (const q of labels.lines) r.drawQuad(pv, q.m, null, LINE_COLOR);
       for (const q of labels.quads) r.drawQuad(pv, q.m, q.tex);
       if (st.toast) r.drawQuad(pv, st.toast.at, toastTex);
+      if (dark) r.drawQuad(pv, panelMatrix(inFront(pose.transform, 0.2, 0, true), 4, 4), null, [0, 0, 0, dark]); // last: over everything
     }
     r.end();
+    if (dark >= 1) endFade();
   }
 
   return new Promise(resolve => {
