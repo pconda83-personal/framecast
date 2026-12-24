@@ -1,6 +1,8 @@
 // app/controller-models.js: the Steam Frame controller 3D models, read from your own SteamVR install,
 // so the controllers drawn in VR (page/controllers.js) look like the ones in your hands.
 // They are Valve's files: we read them where SteamVR keeps them and never copy them into the app.
+// Where SteamVR has none, the models made from Valve's published CAD are used instead (extension/controllers/, under
+// Valve's own licence: LICENSE.txt there). Framecast Go, which can't read SteamVR's files, always uses those.
 const fs = require('fs');
 const path = require('path');
 const { findVrcmd } = require('./steamvr');
@@ -66,11 +68,15 @@ function load(hand, root = steamVRRoot()) {
 // Read once per hand and kept: the page asks again each time VR starts. A failed read isn't kept,
 // so it's tried again next time (SteamVR may have been updating, or installed since the app started).
 const cache = {};
+const carried = hand => {
+  try { return JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'extension', 'controllers', hand + '.json'), 'utf8')); }
+  catch (e) { log(`no ${hand} controller model at all (simple shapes instead):`, e.message); return null; }
+};
 function controllerModel(hand, root) {
   if (hand !== 'left' && hand !== 'right') return null;
   if (!cache[hand]) {
     try { cache[hand] = load(hand, root); }
-    catch (e) { log(`no ${hand} controller model (simple shapes instead):`, e.message); return null; }
+    catch (e) { log(`no ${hand} controller model in SteamVR (the one that comes with Framecast instead):`, e.message); return carried(hand); }
   }
   return cache[hand];
 }

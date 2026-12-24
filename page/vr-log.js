@@ -65,7 +65,12 @@
     // to another quality). An error is always written.
     const follow = () => { for (const ev of ['waiting', 'stalled', 'resize', 'playing'])
       video.addEventListener(ev, () => { if (performance.now() - t0 < 31000) vlog('video', ev, video.videoWidth + 'x' + video.videoHeight, 'at', at()); }, { signal: quiet.signal });
-    video.addEventListener('error', () => vlog('video error', video.error ? video.error.code + ' ' + video.error.message : ''), { signal: quiet.signal }); };
+    // A video that breaks is a problem to report, with what kind it is (not its address).
+    video.addEventListener('error', () => {
+      const what = video.error ? video.error.code + ' ' + video.error.message : '', kind = /^blob:/.test(video.currentSrc) ? 'streamed in pieces' : 'one file';
+      vlog('video error', what, kind);
+      vreport('the video broke', { name: 'VideoError', message: what + ', ' + kind });
+    }, { signal: quiet.signal }); };
     follow();
 
     return {

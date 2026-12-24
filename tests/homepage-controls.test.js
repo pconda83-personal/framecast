@@ -1,12 +1,11 @@
 'use strict';
 // The homepage says what every controller button does, twice: in the picture and in the phone list. Both
 // must match the app's own list (page/controls.js). If a button's job changes, the first test fails: update
-// scripts/site-controllers/draw.js (then run it), the phone list in site/index.html, and SITE below.
+// LABELS in scripts/site-controllers/render.js (then run it), the phone list in site/index.html, and SITE below.
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('fs');
 const path = require('path');
-const { picture } = require('../scripts/site-controllers/draw');
 
 const read = (...p) => fs.readFileSync(path.join(__dirname, '..', ...p), 'utf8').replace(/\r\n/g, '\n');
 const html = read('site', 'index.html');
@@ -46,8 +45,10 @@ test('every button is in the picture and in the phone list', () => {
 
 test('the buttons with no job in Framecast (⧉ and ☰) have no label', () => assert.doesNotMatch(svg + list.join(''), /⧉|☰|Labels on/));
 
-test('the picture on the page is the one draw.js makes, with nothing from Valve\'s model', () => {
-  assert.equal(svg, picture());
-  assert.doesNotMatch(html, /controllers\.webp|BY-NC|Controller model/);
-  assert.ok(!fs.existsSync(path.join(__dirname, '..', 'site', 'img', 'controllers.webp')));
+test('the picture is the one render.js made from Valve\'s CAD, and it credits Valve and its licence', () => {
+  assert.equal(svg, read('scripts', 'site-controllers', 'picture.svg').trim());
+  assert.match(svg, /href="img\/controllers\.webp"/);
+  assert.match(svg, /© Valve, CC BY-NC-SA 4\.0/);
+  assert.match(html.match(/<footer>[\s\S]*<\/footer>/)[0], /© Valve, <a href="https:\/\/creativecommons\.org\/licenses\/by-nc-sa\/4\.0\/">/, 'phones hide the picture, so the page\'s end says it too');
+  assert.ok(fs.statSync(path.join(__dirname, '..', 'site', 'img', 'controllers.webp')).size > 20000);
 });

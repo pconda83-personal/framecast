@@ -111,6 +111,10 @@ Framecast is a personal project, vibe coded with an AI coding assistant and test
 
 ## License
 
-MIT, see [LICENSE](LICENSE).
+MIT, see [LICENSE](LICENSE), for everything except the Steam Frame controller models.
+
+The controller models and pictures (`extension/controllers`, `site/img/controllers.webp`) are made from CAD files by Valve Corporation, under
+[CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/): credit Valve, keep that licence, no commercial use. Details: [extension/controllers/LICENSE.txt](extension/controllers/LICENSE.txt).
+Framecast is not affiliated with Valve.
 
 The [Inter](https://github.com/rsms/inter) font (in `app/fonts` and `extension/fonts`) is by The Inter Project Authors, under the SIL Open Font License 1.1 (`Inter-LICENSE.txt` next to it).

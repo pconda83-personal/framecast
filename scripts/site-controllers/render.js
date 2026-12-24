@@ -1,4 +1,3 @@
-// NOT USED by the homepage any more: Valve's licence is non-commercial. The homepage has our own drawing (draw.js).
 // scripts/site-controllers/render.js: makes the homepage's controller picture from Valve's own Steam
 // Frame controller CAD (CC BY-NC-SA 4.0, © Valve: https://gitlab.steamos.cloud/SteamHardware/SteamFrame).
 //
@@ -6,8 +5,9 @@
 //        the two Valve_Steam_Frame_Controller_{L,R}_*.stp files into scripts/site-controllers/valve/
 //        (git ignores that folder), then: npm i --no-save occt-import-js && node scripts/site-controllers/convert.js
 // Then:  node scripts/site-controllers/render.js
-// Writes site/img/controllers.webp (the render, transparent) and picture.svg beside this file (the render
-// plus a label for each button), to paste into site/index.html.
+// Writes site/img/controllers.webp (the render, transparent), and the render plus a label for each button into
+// site/index.html and picture.svg beside this file. Valve's licence for both: extension/controllers/LICENSE.txt.
+// What the buttons do comes from page/controls.js; tests/homepage-controls.test.js fails if they differ.
 const fs = require('fs');
 const path = require('path');
 const puppeteer = require('puppeteer-core');
@@ -29,7 +29,7 @@ const BUTTONS = {
   R: {
     y: { at: [15, 5.8], r: 4.5, key: 'Y' }, x: { at: [6.1, -3.1], r: 4.5, key: 'X', side: 'out' },
     b: { at: [23.9, -3.1], r: 4.5, key: 'B' }, a: { at: [15, -12], r: 4.5, key: 'A' },
-    menu: { at: [-0.6, 9.5], pill: [5, 2.3], key: '☰', side: 'top' }, stick: { at: [-13.1, -10.1], r: 8.7, side: 'below' },
+    stick: { at: [-13.1, -10.1], r: 8.7, side: 'below' },
     trigger: { at: [-24, 22], z: -14, word: 'TRIGGERS', wordInLabel: true, level: -55 }, grip: { at: [-18.8, -40.8], edge: true, word: 'GRIP', below: 160 },
     bumper: { at: [13, 30], z: -4, word: 'BUMPER', wordInLabel: true, side: 'out' },   // a bar across the front, above the trigger: the line meets its outer end
   },
@@ -50,12 +50,11 @@ const ICONS = {
   fav: 'M12 20s-7-4.5-9-9a4.5 4.5 0 0 1 9-3 4.5 4.5 0 0 1 9 3c-2 4.5-9 9-9 9z',
 };
 const LABELS = {
-  R: { trigger: ['Point and click', ''], bumper: ['Background passthrough', ''], y: ['Favourite', '', 'fav'], x: ['Like', '', 'like'], b: ['Show / hide menu', 'hold: leave VR'],
-    a: ['Play / pause', ''], menu: ['Show / hide menu', 'hold: leave VR'],
-    stick: { up: '🔊 Volume up', down: '🔉 Volume down', left: '⏪ 10 s', right: '10 s ⏩', click: ['Reset view', 'Click stick'] },
+  R: { trigger: ['Point and click', ''], bumper: ['Show / hide menu', 'hold: leave VR'], y: ['Favourite', '', 'fav'], x: ['Like', '', 'like'], b: ['Show / hide menu', 'hold: leave VR'],
+    a: ['Play / pause', ''], stick: { up: '🔊 Volume up', down: '🔉 Volume down', left: '⏪ 10 s', right: '10 s ⏩', click: ['Reset view', 'Click stick'] },
     grip: ['Hold to look around', 'grips'] },
-  L: { trigger: ['Point and click', ''], dup: ['↑ Next format', ''], ddown: ['↓ Previous format', ''], dleft: ['← Start over', 'twice: previous video'], dright: ['→ Next video', ''],
-    bumper: ['Full passthrough', 'hide / show video'], stick: { up: 'Larger screen', down: 'Smaller screen', left: '⟲ Turn 90°', right: '⟳ Turn 90°', click: ['Reset view', 'Click stick'] }, grip: ['Hold to look around', 'grips'] },
+  L: { trigger: ['Point and click', ''], dup: ['↑ Next format', ''], ddown: ['↓ Previous format', ''], dleft: ['← → Turn 90°', 'sideways videos'],
+    bumper: ['Full passthrough', 'hide / show video'], stick: { up: 'Larger screen', down: 'Smaller screen', click: ['Reset view', 'Click stick'] }, grip: ['Hold to look around', 'grips'] },
 };
 
 // Runs in the page: draw both controllers with lighting, and report where each button landed.
@@ -159,7 +158,7 @@ function inPage({ models, BUTTONS, W, H, SCALE }) {
     for (let t = 0; t < idx.length; t += 3) {
       const ks = [idx[t] * 3, idx[t + 1] * 3, idx[t + 2] * 3];
       const cx = (pos[ks[0]] + pos[ks[1]] + pos[ks[2]]) / 3, cy = (pos[ks[0] + 1] + pos[ks[1] + 1] + pos[ks[2] + 1]) / 3, cz = (pos[ks[0] + 2] + pos[ks[1] + 2] + pos[ks[2] + 2]) / 3;
-      const col = COLOR[cz > -6 ? onButton(hand, cx, cy) : 'body'];
+      const col = COLOR[cz > (Math.hypot(cx - BUTTONS[hand].stick.at[0], cy - BUTTONS[hand].stick.at[1]) < 14 ? 3 : -6) ? onButton(hand, cx, cy) : 'body'];
       for (const k of ks) { P.push(...place(hand, [pos[k], pos[k + 1], pos[k + 2]])); N.push(...norm(turn(hand, [vn[k], vn[k + 1], vn[k + 2]]))); C.push(...col); }
     }
     gl.useProgram(shade); gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.clear(gl.DEPTH_BUFFER_BIT);
@@ -269,13 +268,13 @@ function svg(spots) {
     const L = 20, arm = L + 12;   // L: arrow half length
     const t = (x, y, a, words, cls = 'tt') => `<text x="${x.toFixed(0)}" y="${y.toFixed(0)}" text-anchor="${a}" class="${cls}">${esc(words)}</text>`;
     const tip = (px, py, dx, dy) => `<path d="M${px} ${py}l${-dx * 7 - dy * 5} ${-dy * 7 - dx * 5}l${dy * 10} ${dx * 10}z" class="ah"/>`;
-    const arrows = `<path d="M${cx - L} ${cy}H${cx + L}M${cx} ${cy - L}V${cy + L}" class="ar"/>` +
-      tip(cx + L, cy, 1, 0) + tip(cx - L, cy, -1, 0) + tip(cx, cy - L, 0, -1) + tip(cx, cy + L, 0, 1);
+    const arrows = `<path d="${w.left ? `M${cx - L} ${cy}H${cx + L}` : ''}M${cx} ${cy - L}V${cy + L}" class="ar"/>` +   // a stick with no job sideways has no arrows there
+      (w.left ? tip(cx + L, cy, 1, 0) + tip(cx - L, cy, -1, 0) : '') + tip(cx, cy - L, 0, -1) + tip(cx, cy + L, 0, 1);
     return [arrows, t(cx, cy - L - 12, 'middle', w.up), t(cx, cy + L + 28, 'middle', w.down),
-      t(cx - arm, cy + 7, 'end', w.left), t(cx + arm, cy + 7, 'start', w.right)].join('');
+      ...(w.left ? [t(cx - arm, cy + 7, 'end', w.left), t(cx + arm, cy + 7, 'start', w.right)] : [])].join('');
   }
-  // Under each stick, toward the middle (below right of the left stick, below left of the right one), no line.
-  for (const { words, at: [bx, by], hand } of under) text.push(cross(words, bx + (hand === 'L' ? 1 : -1) * 115, by + 128));
+  // Below each stick, in the clear space between the two handles, no line.
+  for (const { words, hand } of under) text.push(cross(words, W / 2 + (hand === 'L' ? -124 : 144), 440));
   const badge = (word, x, y) => { const w = word.length * 9 + 18; return `<rect x="${(x - w / 2).toFixed(0)}" y="${(y - 12).toFixed(0)}" width="${w}" height="24" rx="12" class="badge"/><text x="${x.toFixed(0)}" y="${(y + 5).toFixed(0)}" class="bt xs2">${word}</text>`; };
   // The outer columns' text edge: as far out as their widest label needs (widths estimated per letter).
   const widest = list => Math.max(...list.map(it => Math.max(it.words[0].length * 10.5, (it.words[1] || '').length * 7.8)));
@@ -300,7 +299,7 @@ function svg(spots) {
     for (const { at: [bx, by], b, hand } of it.links) {
       const dx = dotOf(name, { hand }, it);
       lines.push(`<path d="M${bx.toFixed(0)} ${by.toFixed(0)} L${dx.toFixed(0)} ${y.toFixed(0)}" class="ln"/><circle cx="${dx.toFixed(0)}" cy="${y.toFixed(0)}" r="3" class="dot2"/>`);
-      if (b.key) text.push(`<text x="${bx.toFixed(0)}" y="${(by + 6).toFixed(0)}" class="bt${'ABXY'.includes(b.key) ? '' : ' sm'}">${b.key}</text>`);
+      if (b.key) text.push(`<text x="${bx.toFixed(0)}" y="${(by + 12).toFixed(0)}" class="bt${'ABXY'.includes(b.key) ? '' : ' sm'}">${b.key}</text>`);
       if (b.word && !b.wordInLabel) text.push(badge(b.word, bx, by));
     }
   }
@@ -318,6 +317,10 @@ function svg(spots) {
   const { image, spots } = await page.evaluate(inPage, { models, BUTTONS, W, H, SCALE });
   await browser.close();
   fs.writeFileSync(path.join(__dirname, '..', '..', 'site', 'img', 'controllers.webp'), Buffer.from(image.split(',')[1], 'base64'));
-  fs.writeFileSync(path.join(__dirname, 'picture.svg'), svg(spots));
-  console.log('wrote site/img/controllers.webp and picture.svg');
+  const picture = svg(spots), home = path.join(__dirname, '..', '..', 'site', 'index.html');
+  fs.writeFileSync(path.join(__dirname, 'picture.svg'), picture + '\n');
+  const html = fs.readFileSync(home, 'utf8'), old = /<svg [^>]*class="ctrl-pic">[\s\S]*?<\/svg>/;
+  if (!old.test(html)) throw new Error('no controller picture in site/index.html');
+  fs.writeFileSync(home, html.replace(old, () => picture));
+  console.log('wrote site/img/controllers.webp, picture.svg and the picture in site/index.html');
 })().catch(e => { console.error(e); process.exit(1); });

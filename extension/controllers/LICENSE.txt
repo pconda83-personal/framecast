@@ -1,0 +1,15 @@
+left.json, right.json, and the website's controllers.webp
+
+These are made from the Steam Frame controller CAD files by Valve Corporation:
+https://gitlab.steamos.cloud/SteamHardware/SteamFrame
+
+Licence: Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International (CC BY-NC-SA 4.0)
+https://creativecommons.org/licenses/by-nc-sa/4.0/
+
+What we changed: turned the CAD into triangles, simplified it, turned and moved it to fit the player, and
+added plain colours (and, on the website, light and blue buttons).
+
+This licence is for these files only. Framecast's own code is under its own licence. You may share and
+change these files if you credit Valve, keep this same licence, and don't use them commercially.
+
+Framecast is not affiliated with or endorsed by Valve. Steam and Steam Frame are trademarks of Valve Corporation.

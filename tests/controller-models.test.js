@@ -39,9 +39,9 @@ function writeModel(root, hand) {
   } }));
 }
 
-test('no model on this PC: null (simple shapes), and tried again later instead of remembering the failure', () => {
+test('no model in SteamVR: the one made from Valve\'s CAD, and SteamVR is asked again next time', () => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'fc-models-'));
-  assert.equal(controllerModel('right', root), null, 'SteamVR has no Steam Frame model here');
+  assert.match(controllerModel('right', root).about, /Valve.*CC BY-NC-SA 4\.0/, 'the model that comes with Framecast');
   writeModel(root, 'right');                                  // e.g. SteamVR finished updating
   assert.equal(controllerModel('right', root).count, 6, 'found on the next VR start');
   assert.equal(controllerModel('up', root), null, 'only left and right');
@@ -59,4 +59,27 @@ test('load reads a hand from a SteamVR folder, and the aim point and button posi
   assert.deepEqual(m.aim, { origin: [1, 2, 3], rotate: [-40, 0, 0] });
   assert.deepEqual(m.parts, { openxr_aim: [1, 2, 3], button_a: [0.004, 0.008, 0.046] }, 'where each button sits, for its label');
   fs.rmSync(root, { recursive: true, force: true });
+});
+
+// The models made from Valve's CAD (scripts/site-controllers/make-app-models.js), shared by both apps.
+const { CONTROLS } = new Function(fs.readFileSync(path.join(__dirname, '..', 'page', 'controls.js'), 'utf8') + '\nreturn { CONTROLS };')();
+for (const hand of ['left', 'right']) test(`the ${hand} controller from Valve's CAD: whole, life-size, and with a place for every label`, () => {
+  const m = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'extension', 'controllers', hand + '.json'), 'utf8'));
+  const floats = Buffer.from(m.verts, 'base64'), v = new Float32Array(new Uint8Array(floats).buffer), idx = new Uint16Array(new Uint8Array(Buffer.from(m.idx, 'base64')).buffer);
+  assert.equal(idx.length, m.count);
+  assert.ok(m.count / 3 > 8000 && m.count / 3 < 20000, 'detailed, but quick to draw');
+  assert.ok(Math.max(...idx) < v.length / 8, 'every triangle has its corners');
+  const size = [0, 1, 2].map(k => { let lo = 9, hi = -9; for (let i = k; i < v.length; i += 8) { lo = Math.min(lo, v[i]); hi = Math.max(hi, v[i]); } return hi - lo; });
+  [0.0716, 0.0694, 0.139].forEach((want, k) => assert.ok(Math.abs(size[k] - want) < 0.003, 'as big as SteamVR\'s model (metres): ' + size));
+  for (const { part } of CONTROLS[hand]) {
+    const [x, y, z] = m.parts[part];
+    let near = 9; for (let i = 0; i < v.length; i += 8) near = Math.min(near, Math.hypot(v[i] - x, v[i + 1] - y, v[i + 2] - z));
+    assert.ok(near < 0.012, `${part}: its label points at the controller (${Math.round(near * 1000)} mm away)`);
+  }
+});
+
+test('Valve\'s controller files carry Valve\'s own licence, and the README says so', () => {
+  const read = (...p) => fs.readFileSync(path.join(__dirname, '..', ...p), 'utf8');
+  for (const words of ['Valve Corporation', 'NonCommercial-ShareAlike 4.0', 'What we changed', 'not affiliated']) assert.ok(read('extension', 'controllers', 'LICENSE.txt').includes(words), words);
+  assert.match(read('README.md'), /extension\/controllers\/LICENSE\.txt/);
 });

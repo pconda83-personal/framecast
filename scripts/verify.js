@@ -38,6 +38,8 @@ const IMPROVEMENTS = [
   ['The right bumper shows / hides the menu (held: Leave VR); ☰ does nothing', ['the helper buttons (X, Y, bumpers', 'one controls table', 'Frame default bindings']],
   ['New site: one question covers VR and passthrough', ['ONE question covers VR', 'one Allow, no button before it', 'passthrough blocked: plain VR', 'player not in the page yet: the first press starts VR']],
   ['Room behind video is a setting, and it is remembered', ['Room behind video is a remembered setting']],
+  ['Shared with Framecast Go: smooth video on the headset, one VR start per press, and broken videos reported', ['SHARED: on the headset itself', 'SHARED: on Windows', 'SHARED: two quick presses', 'SHARED: a video that breaks', 'SHARED: a video the browser fails', 'SHARED: a video that can\'t be decoded']],
+  ['Valve\'s real controllers, in VR and on the homepage, with Valve credited', ['the controllers that come with Framecast', 'the left controller from Valve', 'the right controller from Valve', 'carry Valve\'s own licence', 'the picture is the one render.js made']],
   ['Busy PC: a left-over window is really closed, and no other Chrome is ever taken for it', ['closes the app\'s leftover window', 'a busy PC: Windows leaves', 'details stay blank is never']],
   ['The whole way: button, panel, wait, one click, VR', ['the Framecast button → the panel']],
 ];

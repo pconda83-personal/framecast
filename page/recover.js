@@ -23,7 +23,8 @@
   };
 
   // The player is dead when the site shows its error, or the video has had nothing loaded and isn't
-  // loading anything, for 3 s in a row. (While a video loads, networkState is LOADING: a site switching
+  // loading anything, for 3 s in a row. Or the browser couldn't decode it (video.error): it never plays on by
+  // itself, but still says it is half loaded (DeoVR on the headset, 2026-12-24: 20 s of waiting). (While a video loads, networkState is LOADING: a site switching
   // to the next video, or Framecast reloading it in readable mode, isn't a dead player.)
   // seconds: the last moment that played (YouTube remembers it too).
   function watchPlayer(video, signal, onDead) {
@@ -32,7 +33,7 @@
       if (done) return;
       const idle = video.networkState === video.NETWORK_EMPTY || video.networkState === video.NETWORK_NO_SOURCE;
       if (video.readyState >= 2 && video.currentTime > 0) { lastGood = video.currentTime; emptyFor = 0; playing = !video.paused; }
-      else if (video.readyState === 0 && idle) emptyFor++;
+      else if (video.error || (video.readyState === 0 && idle)) emptyFor++;
       else emptyFor = 0;
       const error = siteError();
       if (!error && emptyFor < 3) return;
@@ -40,18 +41,34 @@
       const yt = document.getElementById('movie_player');
       const ytTime = yt && typeof yt.getCurrentTime === 'function' ? yt.getCurrentTime() : 0;
       // onDead answers true when the video plays again here: then keep watching it.
-      Promise.resolve(onDead(Math.max(lastGood, ytTime || 0), error || 'the video stopped loading', playing))
+      Promise.resolve(onDead(Math.max(lastGood, ytTime || 0), error || (video.error ? 'the browser could not decode the video' : 'the video stopped loading'), playing))
         .then(back => { if (back) { done = false; emptyFor = 0; } });
     }, 1000);
     signal.addEventListener('abort', () => clearInterval(timer));
   }
 
-  // Step 1 (YouTube only): load the same video again in YouTube's own player, at that moment. The
+  // Step 1, a video that broke and is one file: load the same file again at that moment. (One streamed in pieces, a
+  // blob: address, only the site's own player can load again.)
+  async function reloadFile(video, at, playing) {
+    if (!video.error || !/^https?:/.test(video.currentSrc)) return false;
+    video.load();
+    for (let i = 0; i < 40 && !video.error; i++) {
+      await new Promise(r => setTimeout(r, 250));
+      if (video.readyState < 1) continue;
+      if (Math.abs(video.currentTime - at) > 2 && !video.seeking) video.currentTime = at;
+      if (video.readyState < 2 || video.seeking) continue;
+      if (playing) await video.play().catch(() => {});
+      return true;
+    }
+    return false;
+  }
+
+  // Step 1 (YouTube): load the same video again in YouTube's own player, at that moment. The
   // <video> stays the same, so VR keeps drawing it. true if it has a picture again within 15 s.
   async function reloadInPlace(video, at, playing) {
     const yt = document.getElementById('movie_player');
     const id = (location.search.match(/[?&]v=([\w-]{11})/) || [])[1];
-    if (!yt || typeof yt.loadVideoById !== 'function' || !id) return false;
+    if (!yt || typeof yt.loadVideoById !== 'function' || !id) return reloadFile(video, at, playing);
     yt.loadVideoById({ videoId: id, startSeconds: Math.floor(at) });
     for (let i = 0; i < 60; i++) {
       await new Promise(r => setTimeout(r, 250));

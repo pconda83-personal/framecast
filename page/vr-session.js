@@ -36,7 +36,14 @@
   }
 
   // onAsk(text): words for the panel just before Chrome may ask about VR ('' once it's asked).
-  async function enterVR(video, modeId, onAsk = () => {}) {
+  // Two quick presses must not ask for VR twice: the second fails ("already an active session", headset 2026-12-24).
+  let startingVR = false;
+  async function enterVR(...how) {
+    if (startingVR) return vlog('VR is already starting: this press is ignored');
+    startingVR = true;
+    try { return await enterVROnce(...how); } finally { startingVR = false; }
+  }
+  async function enterVROnce(video, modeId, onAsk = () => {}) {
     if (active) return;
     sampleLooks(video);
     vlog('Cast in VR clicked; mode', modeId, 'video', video.videoWidth + 'x' + video.videoHeight);
@@ -194,7 +201,7 @@
       if (!active || active.session !== session) return false;
       const other = otherVideo();
       if (other) { switchTo(other); return false; }
-      if (mayRecover(Date.now(), undefined, 'here') && document.getElementById('movie_player')) {
+      if ((document.getElementById('movie_player') || (video.error && /^https?:/.test(video.currentSrc))) && mayRecover(Date.now(), undefined, 'here')) {
         flash('The site stopped the video. Reloading it…', 15000);   // you see why the picture froze
         if (await reloadInPlace(video, at, playing)) { vlog('reloaded it in VR at', at.toFixed(1), 's'); flash('Video back', 1500); return true; }
         vlog("reloading it in VR didn't work");

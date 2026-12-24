@@ -89,8 +89,9 @@ function fakeXR() {
 // castHere: the player in your own Chrome (it collects the helper's presses from the app).
 // roomSaved: Room behind video was left on.
 // arAllowed (Cast here): Allow chosen on Chrome's question at the first cast; otherwise Block.
-async function startVR({ room = true, models = null, mode = 'flat', cubeMap = false, play = true, castHere = false, arAllowed = false, loading = false, roomSaved = false } = {}) {
+async function startVR({ room = true, models = null, mode = 'flat', cubeMap = false, play = true, castHere = false, arAllowed = false, loading = false, roomSaved = false, linux = false } = {}) {
   const page = await browser.newPage();
+  if (linux) await page.setUserAgent('Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36');
   page.on('pageerror', e => { throw e; });
   await page.evaluateOnNewDocument(fakeXR);
   if (castHere) await page.evaluateOnNewDocument(ok => {
@@ -445,6 +446,91 @@ test('with the Steam Frame model from the app, the real controller is drawn inst
   assert.ok(drawn.model > 0, 'the model is drawn');
   assert.equal(drawn.boxes, 0, 'no simple shapes');
   assert.deepEqual(await calls(page, 'controllermodel'), [['controllermodel', 'left'], ['controllermodel', 'right']]);
+  await page.close();
+});
+
+test('the controllers that come with Framecast (Valve\'s CAD) are drawn in VR, both hands', { skip }, async () => {
+  const carried = hand => JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'extension', 'controllers', hand + '.json'), 'utf8'));
+  const models = { left: carried('left'), right: carried('right') };
+  const page = await startVR({ models });
+  await page.evaluate(() => { for (const handedness of ['left', 'right']) window.__session.inputSources.push({ handedness, targetRaySpace: { hand: true }, gripSpace: { hand: true } }); });
+  const drawn = await page.evaluate(() => new Promise(r => {
+    const gl2 = WebGL2RenderingContext.prototype, orig = gl2.drawElements, counts = new Set();
+    gl2.drawElements = function (mode, count) { if (this.isEnabled(this.DEPTH_TEST)) counts.add(count); return orig.apply(this, arguments); };
+    setTimeout(() => { gl2.drawElements = orig; r([...counts]); }, 1000);
+  }));
+  assert.ok(drawn.includes(models.left.count) && drawn.includes(models.right.count), 'both models: ' + drawn);
+  assert.ok(!drawn.includes(6), 'no simple shapes');
+  assert.ok(!await page.evaluate(() => window.__logs.some(l => /controller model failed/.test(l))));
+  await page.close();
+});
+
+// The fixes found on the headset with Framecast Go, which uses this same player.
+for (const linux of [true, false]) test(`SHARED: ${linux ? 'on the headset itself (Linux) every video frame is copied on the graphics chip' : 'on Windows a video frame still reuses its texture'}`, { skip }, async () => {
+  const page = await startVR({ linux });
+  const copies = await page.evaluate(() => new Promise(r => {
+    const n = { texImage2D: 0, texSubImage2D: 0 }, gl2 = WebGL2RenderingContext.prototype;
+    for (const how of Object.keys(n)) { const real = gl2[how]; gl2[how] = function (...a) { if (a.at(-1) instanceof HTMLVideoElement) n[how]++; return real.apply(this, a); }; }
+    setTimeout(() => r(n), 1500);
+  }));
+  assert.ok(copies[linux ? 'texImage2D' : 'texSubImage2D'] > 3, JSON.stringify(copies));
+  assert.equal(copies[linux ? 'texSubImage2D' : 'texImage2D'], 0, JSON.stringify(copies));
+  await page.close();
+});
+
+test('SHARED: two quick presses ask for VR once', { skip }, async () => {
+  const page = await startVR({ room: false });
+  await page.evaluate(() => window.__session.end());
+  await page.waitForFunction(() => !window.__xrvp.vrActive());
+  const asked = await page.evaluate(async () => {
+    window.__sessions = [];
+    const v = document.querySelector('video'), real = navigator.xr.requestSession;
+    navigator.xr.requestSession = async (...a) => { await new Promise(r => setTimeout(r, 500)); return real(...a); };   // the headset takes seconds
+    window.__xrvp.enterVR(v, 'flat').catch(() => {}); window.__xrvp.enterVR(v, 'flat').catch(() => {});   // not awaited: they finish when VR ends
+    await new Promise(r => setTimeout(r, 1500));
+    return window.__sessions.length;
+  });
+  assert.equal(asked, 1);
+  await page.close();
+});
+
+// A decoding error, as on DeoVR in the headset: the video keeps readyState 1 and never plays on. again: loading it again helps.
+const breakVideo = (page, again) => page.evaluate(again => {
+  const v = document.querySelector('video'), load = v.load.bind(v); v.pause();
+  Object.defineProperty(v, 'error', { value: { code: 3, message: 'PIPELINE_ERROR_DECODE' }, configurable: true });
+  Object.defineProperty(v, 'readyState', { value: 1, configurable: true });
+  window.__loads = 0;
+  v.load = () => { window.__loads++; if (again) { delete v.error; delete v.readyState; } load(); };
+}, again);
+test('SHARED: a video the browser fails to decode is loaded again in VR, at the same moment', { skip }, async () => {
+  const page = await startVR({ castHere: true });
+  await seekTo(page, 12);
+  await page.evaluate(() => document.querySelector('video').play());
+  await settle(1500);
+  await breakVideo(page, true);
+  await page.waitForFunction(() => window.__logs.some(l => /reloaded it in VR/.test(l)), { timeout: 20000 });
+  assert.equal(await page.evaluate(() => window.__loads), 1);
+  const t = (await peek(page)).t;
+  assert.ok(t >= 10 && t < 20, 'back where it was, t = ' + t);
+  await page.close();
+});
+test('SHARED: a video that can\'t be decoded at all says so in the headset, never an endless wait', { skip }, async () => {
+  const page = await startVR({ castHere: true });
+  await breakVideo(page, false);
+  await page.waitForFunction(() => /The video stopped/.test(window.__xrvp.vrActive().peek().notice || ''), { timeout: 30000 });
+  await page.close();
+});
+
+test('SHARED: a video that breaks in VR is reported, with its kind and not its address', { skip }, async () => {
+  const page = await startVR();
+  const told = await page.evaluate(() => {
+    const got = []; window.__xrvpError = (where, e) => got.push(where + ': ' + e.message);
+    document.querySelector('video').dispatchEvent(new Event('error'));
+    return got;
+  });
+  assert.equal(told.length, 1, JSON.stringify(told));
+  assert.match(told[0], /^the video broke: .*one file$/);
+  assert.doesNotMatch(told[0], /http|127\.0/);
   await page.close();
 });
 
