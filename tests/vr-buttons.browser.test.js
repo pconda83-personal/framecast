@@ -604,17 +604,24 @@ test('controls: the helper buttons (X, Y, bumpers, D-pad) do their jobs; the hel
     assert.equal((await peek(page)).flash, was ? 'Video back' : 'Full passthrough: video hidden', 'says so');
     await btn('fullpassthrough'); await settle(50); }
   await hideMenu(page);
-  const chromeClick = () => page.evaluate(() => window.__session.dispatchEvent(Object.assign(new Event('select'), { inputSource: window.__session.inputSources[0] })));   // Chrome adds one to a bumper press
+  // Chrome adds a click to a bumper press, a moment before or after it. Sent in one go, so a slow machine can't pull them apart.
+  const together = (...steps) => page.evaluate(list => {
+    for (const s of list) {
+      if (s === 'click') window.__session.dispatchEvent(Object.assign(new Event('select'), { inputSource: window.__session.inputSources[0] }));
+      else window.__xrvp.onButton('menu', s === 'down');
+    }
+  }, steps);
+  const chromeClick = () => together('click');
   const room = (await peek(page)).room;
-  await btn('menu'); await btn('menu', false); await chromeClick(); await settle(50);
+  await together('down', 'up', 'click'); await settle(50);
   assert.equal((await peek(page)).menu, true, 'right bumper: shows the menu, and its click does not hide it again');
-  await btn('menu'); await btn('menu', false); await chromeClick(); await settle(50);
+  await together('down', 'up', 'click'); await settle(50);
   assert.equal((await peek(page)).menu, false, 'right bumper again: hides it');
   assert.equal((await peek(page)).room, room, 'the room behind the video is left alone');
   await settle(1100);
-  await chromeClick(); await btn('menu'); await btn('menu', false); await settle(50);
+  await together('click', 'down', 'up'); await settle(50);
   assert.equal((await peek(page)).menu, true, 'its click arriving first (your own Chrome): the menu still shows');
-  await btn('menu'); await settle(1500); await chromeClick(); await btn('menu', false); await chromeClick(); await settle(50);
+  await btn('menu'); await settle(1500); await together('click', 'up', 'click'); await settle(50);
   assert.equal((await peek(page)).sheet, 'leave', 'right bumper held: Leave VR stays open when you let go');
   await btn('fullpassthrough'); await btn('fullpassthrough', false); await btn('fullpassthrough');   // its "let go" never arrives
   await settle(5200); await chromeClick(); await settle(50);

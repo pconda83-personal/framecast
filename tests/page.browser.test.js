@@ -688,7 +688,8 @@ test('the Cast in VR panel: no video, an embedded player, a robot check', { skip
   }
   page = await open('/quiet-captcha', { panel: true });
   await new Promise(r => setTimeout(r, 6500));
-  assert.equal(await stepsShown(page), null, 'an invisible or far-down reCAPTCHA is not a robot check');
+  { const got = await stepsShown(page);   // on a slow machine "no video" may show by now: fine, it isn't the robot step
+    assert.ok(!got || got.next === 'Pick a video on this page', 'an invisible or far-down reCAPTCHA is not a robot check: ' + JSON.stringify(got)); }
   await page.close();
 });
 
