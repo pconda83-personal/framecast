@@ -53,7 +53,7 @@ What you make private stays on your PC. This covers videos and sites you make pr
 
 When something goes wrong, the app keeps a short record of the error on your PC (`errors.jsonl` in the folder above): what failed, where in the app's code, and the versions of the app, Chrome, Node.js and Windows. Web addresses are cut down to the site name, and your Windows user folder and name are removed. The newest 200 are kept. Turn it off with App home → Settings → **Error log** → Off, which also deletes the log; **Open folder** next to it shows the file.
 
-Nothing is sent automatically. If you click **Report it** or **Report a problem**, the app opens a page from your PC in your own Chrome, with an email to <support@framecastvr.com> and that record filled in. You can read and change all of it, and it is only sent if you press Send in your own email.
+Nothing is sent automatically. If you click **Report it** or **Report a problem**, the app opens a page from your PC in your own Chrome, with an email to <support@framecastvr.com> and that record filled in. You can read and change all of it, and it is only sent if you press Send in your own email. Versions before 1.2.0-beta.3 open a GitHub issue form instead: that is only sent if you press Submit there, and a submitted issue is public.
 
 ### Emailing support
 
