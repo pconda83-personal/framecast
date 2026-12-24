@@ -1,4 +1,4 @@
-# The form the app's "Report it" button opens, filled in (app/errors.js). Reviewed on request: docs/ERROR-TRIAGE.md.
+# For people who prefer GitHub (the app's "Report it" writes an email instead: extension/report.html). Reviewed on request: docs/ERROR-TRIAGE.md.
 name: Error report
 description: Something went wrong in Framecast (the app fills in the details).
 title: "Error: "
@@ -7,8 +7,8 @@ body:
   - type: markdown
     attributes:
       value: |
-        Thanks for reporting. The box at the bottom was filled in by the app: it names sites, never full
-        addresses, video titles or your Windows user name. Look it over, then press **Submit**.
+        Thanks for reporting. This page is public: leave out full web addresses and anything private. In the app,
+        **Copy report** (when it shows a problem) gives you the text for the box at the bottom.
   - type: textarea
     id: doing
     attributes:
@@ -27,7 +27,7 @@ body:
     id: report
     attributes:
       label: Error report (from the app)
-      description: Filled in by the app. To report a problem it didn't notice, describe it above and leave this empty.
+      description: Paste what Copy report gave you. If the app showed no problem, leave this empty.
       render: text
     validations:
       required: false

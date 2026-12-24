@@ -191,6 +191,17 @@ test('the Framecast button → the panel → wait for the headset → one click 
   await page.mouse.click(200, 150);
   await until1(() => window.__vr === 1, () => 'VR to start on that one click; the app log: ' + appLog().slice(-1500));
   assert.doesNotMatch(appLog(), /Open Framecast first/);
+  // Report this problem, asked for as the panel does: a filled-in email to support opens in a new tab.
+  await page.evaluate(own("window.postMessage({ source: 'framecast-player', id: 987654, action: 'report', arg: 'drm' }, location.origin)"));
+  let report;
+  await until(async () => (report = (await browser.pages()).find(p => p.url().startsWith(`chrome-extension://${extId}/report.html`))), 'the email page to open', SLOW);
+  await until(() => report.evaluate(() => /panel in your own browser: drm\nApp: Framecast.* button \d+\.\d+/.test(document.getElementById('message').value)).catch(() => false), 'the email to be filled in', SLOW);
+  assert.ok(!(await report.evaluate(() => document.getElementById('message').value)).includes('127.0.0.1'), 'the site is not named');
+  await report.evaluate(() => addEventListener('click', e => e.preventDefault()));   // read the link, open nothing
+  const gmail = new URL(await report.evaluate(() => { const a = document.getElementById('gmail'); a.click(); return a.href; }));
+  assert.equal(gmail.searchParams.get('to'), 'support@framecastvr.com');
+  assert.match(gmail.searchParams.get('body'), /^What happened:/);
+  await report.close();
   await page.close();
 });
 

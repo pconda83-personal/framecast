@@ -4,7 +4,7 @@
   "name": "Framecast – VR Video Player",
   "version": "1.57.0",
   "description": "Adds a VR player to the video page you choose, to watch it in your SteamVR headset. Needs the free Framecast app for Windows.",
-  "homepage_url": "https://github.com/pconda83-personal/framecast",
+  "homepage_url": "https://framecastvr.com/",
   "permissions": ["contextMenus", "scripting", "activeTab", "nativeMessaging", "storage"],
   "host_permissions": ["http://127.0.0.1:47810/*"],
   "optional_host_permissions": ["https://*/*", "http://*/*"],

@@ -72,8 +72,8 @@ const BUTTONS = {
   reportproblem: { calls: [['report', null]] },
   troubleshoot:  { calls: [['openinchrome', 'https://github.com/pconda83-personal/framecast/blob/main/docs/TROUBLESHOOTING.md']] },   // the guide, in your Chrome
   donate:        { calls: [['openinchrome', 'https://github.com/sponsors/pconda83-personal']] },
-  contactask:    { calls: [['openinchrome', 'https://github.com/pconda83-personal/framecast/discussions/new/choose']] },
-  contactbug:    { calls: [['openinchrome', 'https://github.com/pconda83-personal/framecast/issues/new/choose']] },
+  contactask:    { calls: [['contact', null]] },   // both write an email to support (extension/report.html)
+  contactbug:    { calls: [['report', null]] },
   extsetup:      { calls: [['extsetup', null]] },
   clearhistory:  { first: ['clearhistory', null] },
   straighton:    { first: ['setsetting', { name: 'straight', value: true }] },

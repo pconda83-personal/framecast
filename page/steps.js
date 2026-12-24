@@ -37,7 +37,9 @@
     pick:   { label: 'Pick a video on this page', where: 'here', done: '', quiet: true },
     here:   { label: 'I’ll do it here', where: 'here', sub: 'Sort it out on the page; Framecast waits.', done: '', quiet: true },
     back:   { label: '← Go back', where: 'here', done: '', run: () => history.back() },
-    report: { label: 'Report this problem', sub: 'A GitHub issue opens with the details', done: '', run: () => window.__xrvpApp && window.__xrvpApp('report') },
+    // In your Computer Browser the extension opens the email (background.js report); it's told which problem showed.
+    report: { label: 'Report this problem', sub: 'Opens an email to our support, for you to check and send', done: '',
+      run: p => window.__xrvpApp && (window.__xrvpCastHere ? window.__xrvpApp('report', p) : window.__xrvpApp('report')) },
   };
 
   // Counted for Help improve Framecast (app/usage.js): a problem showing (once per page, so a reload

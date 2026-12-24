@@ -15,6 +15,7 @@ test('support is by email: a button, the address in plain sight, and GitHub only
   assert.equal(links.filter(l => l.includes('github.com')).length, 1);
   assert.doesNotMatch(contact, /GitHub account is all you need/);
   assert.match(contact, /public to-do list on GitHub[^<]*without your name, email address/, 'people are told what may be made public');
+  assert.match(contact, /Error details from the app may be included/);
 });
 
 test('on phones the support card is one column', () => {
