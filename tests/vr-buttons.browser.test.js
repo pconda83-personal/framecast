@@ -88,14 +88,15 @@ function fakeXR() {
 // otherwise VR starts plain.
 // castHere: the player in your own Chrome (it collects the helper's presses from the app).
 // roomSaved: Room behind video was left on.
-// arAllowed (Cast here): Chrome's passthrough question was answered on the panel.
+// arAllowed (Cast here): Allow chosen on Chrome's question at the first cast; otherwise Block.
 async function startVR({ room = true, models = null, mode = 'flat', cubeMap = false, play = true, castHere = false, arAllowed = false, loading = false, roomSaved = false } = {}) {
   const page = await browser.newPage();
   page.on('pageerror', e => { throw e; });
   await page.evaluateOnNewDocument(fakeXR);
   if (castHere) await page.evaluateOnNewDocument(ok => {
     window.__xrvpCastHere = true;
-    ok ? localStorage.setItem('xrvpARAllowed', '1') : localStorage.removeItem('xrvpARAllowed');
+    localStorage.removeItem('xrvpARAllowed');   // the first cast on this site
+    window.__refuseAR = !ok;
   }, arAllowed);
   if (models) await page.evaluateOnNewDocument(m => { window.__models = m; }, models);
   if (cubeMap) await page.evaluateOnNewDocument(() => addEventListener('DOMContentLoaded', () => {   // YouTube's player, with a cube-map video
@@ -645,18 +646,18 @@ test('controls, Cast here: the helper presses reach the player through the app; 
   await page.close();
 });
 
-test('Cast here: passthrough waits for Allow passthrough on the panel (Chrome would ask outside the headset); Leave → Computer Browser', { skip }, async () => {
+test('Cast here, passthrough blocked: plain VR, and pressing passthrough says how to allow it (Chrome would ask outside the headset); Leave → Computer Browser', { skip }, async () => {
   const page = await startVR({ castHere: true, room: false });
   await page.evaluate(() => window.__xrvp.onButton('fullpassthrough', true)); await settle(100);
-  assert.equal((await peek(page)).flash, 'Passthrough: first press Allow passthrough on the panel, outside VR');
-  assert.equal(await page.evaluate(() => window.__sessions.join()), 'immersive-vr', 'VR not restarted see-through');
+  assert.equal((await peek(page)).flash, 'Passthrough is blocked here. After VR, click the icon left of the address: Augmented reality, Allow');
+  assert.equal(await page.evaluate(() => window.__sessions.join()), 'immersive-ar,immersive-vr', 'VR not restarted see-through');
   await page.evaluate(() => window.__xrvp.vrActive().press('chrome')); await settle(100);
   assert.equal((await calls(page, 'backtotab')).length, 1, 'back to this tab in your own Chrome');
   assert.equal((await calls(page, 'browser')).length, 0, 'not the Framecast Browser');
   await page.close();
 });
 
-test('Cast here, passthrough allowed: VR starts see-through with the room hidden, so passthrough switches at once; blocked since: plain VR, Allow passthrough again', { skip }, async () => {
+test('Cast here, first cast: one Allow, no button before it, and VR starts see-through with the room hidden, so passthrough switches at once; blocked since: plain VR', { skip }, async () => {
   const page = await startVR({ castHere: true, room: false, arAllowed: true });
   assert.equal(await page.evaluate(() => window.__sessions.join()), 'immersive-ar', 'see-through from the start');
   let s = await peek(page);
@@ -668,7 +669,7 @@ test('Cast here, passthrough allowed: VR starts see-through with the room hidden
   assert.ok((await peek(page)).see, 'left bumper: full passthrough on at once');
   assert.equal(await page.evaluate(() => window.__sessions.join()), 'immersive-ar', 'no restart');
   await page.evaluate(() => window.__session.end()); await settle(100);
-  // Passthrough blocked in Chrome since it was allowed: plain VR starts, and the panel offers Allow passthrough again.
+  // Passthrough blocked in Chrome since it was allowed: plain VR starts.
   await page.evaluate(() => {
     window.__refuseAR = true; window.__sessions.length = 0;
     window.__xrvp.enterVR(document.querySelector('video'), 'flat');   // resolves only when VR ends

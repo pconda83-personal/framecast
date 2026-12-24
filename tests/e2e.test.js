@@ -215,11 +215,12 @@ for (const firstTime of [false, true]) test(firstTime ? 'VR ready, player not in
   if (firstTime) await extension(async () => { await chrome.scripting.unregisterContentScripts(); });
   const page = await browser.newPage();
   page.on('dialog', d => d.dismiss().catch(() => {}));
-  await page.evaluateOnNewDocument(() => {
-    window.__vr = [];
-    Object.defineProperty(navigator, 'xr', { value: { isSessionSupported: async mode => mode === 'immersive-vr',
-      requestSession: async () => { window.__vr.push(navigator.userActivation.isActive); throw new DOMException('no real headset in this test', 'NotSupportedError'); } } });
-  });
+  await page.evaluateOnNewDocument(firstTime => {
+    window.__vr = []; window.__modes = [];
+    // On the new site the headset has passthrough, as the Steam Frame does: one question covers it and VR.
+    Object.defineProperty(navigator, 'xr', { value: { isSessionSupported: async mode => mode === 'immersive-vr' || firstTime,
+      requestSession: async mode => { window.__modes.push(mode); window.__vr.push(navigator.userActivation.isActive); throw new DOMException('no real headset in this test', 'NotSupportedError'); } } });
+  }, firstTime);
   const url = base + '/watch?one=1';
   await page.goto(url);
   await page.bringToFront();
@@ -241,6 +242,7 @@ for (const firstTime of [false, true]) test(firstTime ? 'VR ready, player not in
   await press();
   await until(async () => await read('window.__vr.length').catch(() => 0) > before, () => 'VR to start from the button; the app log: ' + appLog().slice(-1500) + extLog.slice(-6).join('\n'), 10000);
   assert.equal(await read('window.__vr.at(-1)'), true, 'Chrome counts the press as your click');
+  if (firstTime) assert.equal(await read(`window.__modes[${before}]`), 'immersive-ar', 'a new site: see-through VR is asked for first, with your press still counting');
   assert.equal(await read('performance.timeOrigin'), loaded, 'the page was not reloaded');
   await page.close();
 });

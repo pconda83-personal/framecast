@@ -298,7 +298,7 @@ test('Cast here, no fresh press (the page just reloaded): the panel shows, Steam
       window.__xrvpApp = async (action, arg) => { if (action === 'ready') return 'ok';   // the extension: app open, up to date
         window.__asked.push(action + (arg === 'early' ? ':early' : '')); return action === 'settings' ? { straight, countdown: 6 } : null; };
       Object.defineProperty(navigator, 'xr', { value: { isSessionSupported: async () => true,
-        requestSession: async () => { window.__vr += navigator.userActivation.isActive ? 1 : 100; throw new DOMException('stop here', 'NotSupportedError'); } } });   // 100: Chrome would refuse (no recent click)
+        requestSession: async mode => { window.__vr += !navigator.userActivation.isActive ? 100 : mode === 'immersive-vr' ? 1 : 0; throw new DOMException('stop here', 'NotSupportedError'); } } });   // 100: Chrome would refuse (no recent click)
     }, straight);
     await page.evaluateOnNewDocument(pageScript);
     await page.setViewport({ width: 1600, height: 900 });   // room beside the 1280×720 video to click
@@ -364,7 +364,7 @@ test('Cast here, SteamVR off when you press the button: no click is asked for un
     window.__status = { steamvr: 'off', headset: '' };
     window.__xrvpApp = async action => action === 'ready' ? 'ok' : action === 'vrstatus' ? window.__status : action === 'settings' ? { straight: false } : null;
     Object.defineProperty(navigator, 'xr', { value: { isSessionSupported: async () => window.__sees,
-      requestSession: async () => { window.__vr++; throw new DOMException('stop here', 'NotSupportedError'); } } });
+      requestSession: async mode => { if (mode === 'immersive-vr') window.__vr++; throw new DOMException('stop here', 'NotSupportedError'); } } });
   });
   await page.evaluateOnNewDocument(pageScript);
   await page.setViewport({ width: 1600, height: 900 });
@@ -412,7 +412,7 @@ test('Cast here, Cast in VR pressed while waiting for the headset: it keeps wait
     window.__xrvpCastHere = true; window.__vr = 0; window.__sees = false;
     window.__xrvpApp = async action => action === 'ready' ? 'ok' : action === 'vrstatus' ? { steamvr: 'on', headset: 'off', steam: 'on' } : action === 'startsteamvr' ? 'noheadset' : action === 'settings' ? { straight: false } : null;
     Object.defineProperty(navigator, 'xr', { value: { isSessionSupported: async () => window.__sees,
-      requestSession: async () => { window.__vr++; throw new DOMException('stop here', 'NotSupportedError'); } } });
+      requestSession: async mode => { if (mode === 'immersive-vr') window.__vr++; throw new DOMException('stop here', 'NotSupportedError'); } } });
   });
   await page.evaluateOnNewDocument(pageScript);
   await page.setViewport({ width: 1600, height: 900 });
@@ -480,7 +480,7 @@ test('Cast here, first VR on a site: the panel says to choose Allow in Chrome\'s
     const msg = () => document.querySelector('[data-xrvp]').shadowRoot.querySelector('.msg').textContent;
     // Chrome's question shows now (open 1.5 s, the panel refreshing meanwhile): note what the panel says
     // as it closes. The fake session then stops the start.
-    Object.defineProperty(navigator, 'xr', { value: { isSessionSupported: async () => true,
+    Object.defineProperty(navigator, 'xr', { value: { isSessionSupported: async mode => mode !== 'immersive-ar',   // a headset without passthrough
       requestSession: async () => { await new Promise(r => setTimeout(r, 1500)); window.__said.push(msg()); if ([1, 4].includes(window.__said.length)) throw new DOMException('stop here', 'NotSupportedError'); return {}; } } });
   });
   await page.evaluateOnNewDocument(pageScript);
@@ -499,7 +499,7 @@ test('Cast here, first VR on a site: the panel says to choose Allow in Chrome\'s
   const shown = () => page.evaluate(() => { const r = document.querySelector('[data-xrvp]').shadowRoot; return { msg: r.querySelector('.msg').textContent, restart: r.querySelector('.restart').style.display !== 'none' }; });
   await press(1);   // VR didn't start (Block, or no VR): still asked next time
   await page.waitForFunction(() => /Chrome didn’t start VR/.test(document.querySelector('[data-xrvp]').shadowRoot.querySelector('.msg').textContent), { timeout: 20000 });
-  assert.match((await shown()).msg, /chose Block.*set Virtual reality to Allow/);
+  assert.match((await shown()).msg, /chose Block.*set Virtual reality and Augmented reality to Allow/);
   assert.ok((await shown()).restart, 'Restart your browser is there too');
   assert.equal(await page.evaluate(() => localStorage.getItem('xrvpVRAllowed')), null);
   await press(2);   // VR started this time
@@ -622,34 +622,48 @@ test('Cast here, headset off at your click: the panel says to turn it on, and yo
   await page.close();
 });
 
-test('Cast here: Allow passthrough asks Chrome on this screen (before VR), then goes; a refusal says how to allow it', { skip }, async () => {
+test('Cast here, first cast on a site: ONE question covers VR and passthrough, with no Allow passthrough button; Block, answered slowly: one more click, then plain VR', { skip }, async () => {
   const page = await browser.newPage();
   await page.evaluateOnNewDocument(() => {
-    window.__xrvpCastHere = true; window.__ended = 0; window.__allow = false;
-    window.__xrvpApp = async action => (action === 'settings' ? { straight: false } : null);
+    window.__xrvpCastHere = true; window.__asked = []; window.__allow = true;
+    window.__xrvpApp = async action => (action === 'ready' ? 'ok' : action === 'settings' ? { straight: false } : null);
+    const msg = () => document.querySelector('[data-xrvp]').shadowRoot.querySelector('.msg').textContent;
     Object.defineProperty(navigator, 'xr', { value: { isSessionSupported: async () => true,
       requestSession: async mode => {
-        if (mode !== 'immersive-ar' || !window.__allow) throw new DOMException('The specified session configuration is not supported.', 'NotSupportedError');
-        return { end: async () => { window.__ended++; } };
+        await new Promise(r => setTimeout(r, 300));   // Chrome's question is open: what does the panel say?
+        window.__asked.push([mode, /choose Allow/.test(msg())]);
+        if (mode === 'immersive-ar' && !window.__allow) {
+          if (window.__slow) Object.defineProperty(navigator, 'userActivation', { configurable: true, value: { isActive: false } });   // answered after more than 5 s
+          throw new DOMException('The specified session configuration is not supported.', 'NotSupportedError');
+        }
+        return {};   // not a real session: the start stops here
       } } });
   });
   await page.evaluateOnNewDocument(pageScript);
   await page.setViewport({ width: 1600, height: 900 });
   await page.goto(base + '/video');
-  await page.evaluate(() => localStorage.removeItem('xrvpARAllowed'));
+  const forget = () => page.evaluate(() => { ['xrvpARAllowed', 'xrvpARBlocked', 'xrvpVRAllowed'].forEach(k => localStorage.removeItem(k)); window.__asked.length = 0; });
+  await forget();
   await page.waitForFunction(() => document.querySelector('[data-xrvp]'), { timeout: 20000 });
   await page.evaluate(() => { window.__xrvp.show(); });
-  const root = 'document.querySelector("[data-xrvp]").shadowRoot';
-  const shown = () => page.evaluate(r => getComputedStyle(eval(r).querySelector('.allowar')).display !== 'none', root);
-  await page.waitForFunction(r => getComputedStyle(eval(r).querySelector('.allowar')).display !== 'none', { timeout: 20000 }, root);
-  await page.evaluate(r => eval(r).querySelector('.allowar').click(), root);   // Block
-  await page.waitForFunction(r => /set Augmented reality to Allow/.test(eval(r).querySelector('.msg').textContent), { timeout: 20000 }, root);
-  assert.ok(await shown(), 'still offered');
-  await page.evaluate(r => { window.__allow = true; eval(r).querySelector('.allowar').click(); }, root);   // Allow
-  await page.waitForFunction(r => /Passthrough allowed for this site/.test(eval(r).querySelector('.msg').textContent), { timeout: 20000 }, root);
-  assert.equal(await page.evaluate(() => localStorage.getItem('xrvpARAllowed')), '1', 'remembered for this site');
-  assert.equal(await page.evaluate(() => window.__ended), 1, 'passthrough ended at once');
-  assert.equal(await shown(), false, 'not offered again');
+  const cast = async asked => {
+    await page.waitForFunction(() => !document.querySelector('[data-xrvp]').shadowRoot.querySelector('.go').disabled, { timeout: 20000 });
+    await page.evaluate(() => { delete navigator.userActivation; document.querySelector('[data-xrvp]').shadowRoot.querySelector('.go').click(); });
+    await page.waitForFunction(n => window.__asked.length >= n && !document.querySelector('[data-xrvp]').shadowRoot.querySelector('.go').disabled, { timeout: 20000 }, asked);
+    return page.evaluate(() => window.__asked.splice(0));
+  };
+  // show() casts by itself when the evaluate above still counts as a click: wait for that try to end.
+  await new Promise(r => setTimeout(r, 1500)); await forget();
+  assert.ok(await page.evaluate(() => !document.querySelector('[data-xrvp]').shadowRoot.querySelector('.allowar')), 'no separate button');
+  assert.deepEqual(await cast(1), [['immersive-ar', true]], 'one question, and the panel says to choose Allow');
+  assert.deepEqual(await cast(1), [['immersive-ar', false]], 'next time: no hint, straight to VR');
+  await forget();
+  await page.evaluate(() => { window.__allow = false; window.__slow = true; });
+  assert.deepEqual(await cast(1), [['immersive-ar', true]], 'Chrome would refuse VR now: not tried');
+  assert.match(await page.evaluate(() => document.querySelector('[data-xrvp]').shadowRoot.querySelector('.msg').textContent), /Passthrough wasn’t allowed. Click the video/);
+  await page.evaluate(() => { window.__slow = false; });
+  assert.deepEqual((await cast(2)).map(a => a[0]), ['immersive-ar', 'immersive-vr'], 'the next click: plain VR');
+  assert.deepEqual((await cast(2)), [['immersive-ar', false], ['immersive-vr', false]], 'blocked before, VR works: no hint');
   await page.close();
 });
 
@@ -1118,7 +1132,6 @@ const PANEL_BUTTONS = {
   like:     { calls: [['like', { name: 'Hello', url: 'PAGE' }]] },    // Like
   x:        { shows: root => root.querySelector('.full').style.display === 'none' && root.querySelector('.mini').style.display === '' },
   adult18:  { shows: root => root.querySelector('.adult18').classList.contains('on') },   // Private
-  allowar:  { own: 'the Allow passthrough test' },   // Cast here only, with a headset that has passthrough
 };
 
 test('every Cast in VR panel button does its job', { skip }, async t => {

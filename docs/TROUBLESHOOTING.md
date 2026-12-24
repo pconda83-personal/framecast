@@ -44,7 +44,7 @@ until it restarts; restarting SteamVR doesn't help.
 
 ### "Chrome didn't start VR" on a site, and Chrome doesn't ask any more
 Chrome asks once per site before VR starts. If you chose **Block**, it never asks again and VR can't
-start there. Click the icon left of the address, set **Virtual reality** to **Allow**, then press
+start there. Click the icon left of the address, set **Virtual reality** and **Augmented reality** to **Allow**, then press
 Cast in VR.
 
 ## The video won't start
@@ -105,11 +105,11 @@ If SteamVR also asks to restart, restart it, then press Cast in VR.
 - Close other programs, games especially.
 - On YouTube, 8K (4320p) needs a fast PC. 4K (2160p) is usually smoother.
 
-### Passthrough says "first press Allow passthrough on the panel"
-In your Computer Browser, Chrome asks once per site before passthrough, on the computer screen,
-where you can't answer from inside the headset. Leave VR, press **Allow passthrough** on the
-Framecast panel, choose **Allow**, then press Cast in VR. If you chose Block: click the icon left of
-the address, set **Augmented reality** to Allow, then press Allow passthrough again.
+### Passthrough says it "is blocked here"
+In your Computer Browser, Chrome asks once per site, on the computer screen, the first time you cast
+there. One **Allow** covers the video and passthrough. If you chose Block, the video still plays, without
+passthrough. To allow it later: leave VR, click the icon left of the address, set **Augmented reality**
+to **Allow**, and press Cast in VR again.
 
 ### Cast in VR says "Open Framecast first" or "Framecast was updated"
 In your Computer Browser, VR starts only when the Framecast app is open (the extra buttons, the

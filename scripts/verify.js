@@ -36,6 +36,7 @@ const IMPROVEMENTS = [
   ['Steam closed: the panel says so', ['the panel says Steam is the problem']],
   ['Pressing Cast in VR early doesn\'t stop the waiting', ['pressed while waiting for the headset']],
   ['The right bumper shows / hides the menu (held: Leave VR); ☰ does nothing', ['the helper buttons (X, Y, bumpers', 'one controls table', 'Frame default bindings']],
+  ['New site: one question covers VR and passthrough', ['ONE question covers VR', 'one Allow, no button before it', 'passthrough blocked: plain VR', 'player not in the page yet: the first press starts VR']],
   ['Room behind video is a setting, and it is remembered', ['Room behind video is a remembered setting']],
   ['Busy PC: a left-over window is really closed, and no other Chrome is ever taken for it', ['closes the app\'s leftover window', 'a busy PC: Windows leaves', 'details stay blank is never']],
   ['The whole way: button, panel, wait, one click, VR', ['the Framecast button → the panel']],
