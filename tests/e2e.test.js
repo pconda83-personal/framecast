@@ -383,8 +383,8 @@ for (const firstTime of [false, true])
       if (firstTime)
         assert.equal(
           await read(`window.__modes[${before}]`),
-          'immersive-ar',
-          'a new site: see-through VR is asked for first, with your press still counting',
+          'immersive-vr',
+          'a new site: plain VR is asked for, with your press still counting',
         );
       assert.equal(await read('performance.timeOrigin'), loaded, 'the page was not reloaded');
       await page.close();

@@ -131,8 +131,9 @@ async function enterVROnce(video, modeId, onAsk = () => {}) {
   // player, and in the headset test (2026-12-05) it showed through while SteamVR switched over: the
   // room and the video took turns for the first second. So every video starts in plain VR (no Room
   // remembered); AR only when you just pressed Room / Passthrough in plain VR (VR restarts in AR, below).
-  // In your Computer Browser VR always starts see-through, the room hidden: that restart took 10 s there,
-  // with the SteamVR menu in between (headset test, 2026-12-14), so passthrough switches at once instead.
+  // The same in your Computer Browser since 2026-12-24: from 1.51 it started see-through there, so passthrough
+  // could switch at once, but every start flickered between the room and the video. The founder chose a calm
+  // start; the first press of passthrough restarts VR.
   let session = null;
   const seeNow = sessionStorage.getItem('xrvpSeeNow') === '1',
     roomNow = sessionStorage.getItem('xrvpRoomNow') === '1';
@@ -141,12 +142,11 @@ async function enterVROnce(video, modeId, onAsk = () => {}) {
   const arSupported =
     localStorage.getItem('xrvpNoAR') !== '1' &&
     (await navigator.xr.isSessionSupported('immersive-ar').catch(() => false));
-  // Chrome asks once per site before VR (Allow or Block), and separately before passthrough, only in your
-  // Computer Browser: the Framecast Browser allows both by itself (app/browser.js). It asks on the computer
-  // screen, where you can't answer from inside VR. So the first cast asks for see-through VR straight away:
-  // one Allow covers the video and passthrough. Blocked: plain VR, which Chrome may ask about too. It's
-  // tried again at each cast (a blocked site refuses at once, with no question), so allowing it later is
-  // enough. A page can't ask Chrome whether it will ask, so the site remembers the answers.
+  // Chrome asks once per site before VR (Allow or Block), and separately the first time you press passthrough,
+  // only in your Computer Browser: the Framecast Browser allows both by itself (app/browser.js). It asks on the
+  // computer screen, so for passthrough the app shows your desktop in the headset until you've answered.
+  // Blocked: plain VR again. It's tried at each press (a blocked site refuses at once, with no question), so
+  // allowing it later is enough. A page can't ask Chrome whether it will ask, so the site remembers the answers.
   const castHere = !!window.__xrvpCastHere;
   const remember = key => localStorage.setItem(key, '1'),
     known = key => localStorage.getItem(key) === '1';
@@ -154,13 +154,24 @@ async function enterVROnce(video, modeId, onAsk = () => {}) {
     if (castHere && first) onAsk('Chrome asks once for this site: choose Allow.');
   };
   let arBlocked = false;
-  if (arSupported && (seeNow || roomNow || castHere)) {
+  if (arSupported && (seeNow || roomNow)) {
     hint(!known('xrvpARAllowed') && !known('xrvpARBlocked'));
+    let desktop = false; // your desktop is open in the headset, for Chrome's question
+    const asking =
+      castHere && !known('xrvpARAllowed')
+        ? setTimeout(() => {
+            desktop = true;
+            askApp('backtotab');
+          }, 700)
+        : 0;
     try {
       session = await navigator.xr.requestSession('immersive-ar');
+      clearTimeout(asking);
+      if (desktop) askApp('hidedash');
       remember('xrvpARAllowed');
       localStorage.removeItem('xrvpARBlocked');
     } catch (e) {
+      clearTimeout(asking);
       vlog('AR session refused:', e.message);
       if (castHere) {
         arBlocked = true;
@@ -175,11 +186,11 @@ async function enterVROnce(video, modeId, onAsk = () => {}) {
     }
   }
   if (!session) {
-    hint(!known('xrvpVRAllowed'));
+    hint(!known('xrvpPlainAllowed'));
     session = await navigator.xr.requestSession('immersive-vr');
     if (arBlocked) remember('xrvpARBlocked'); // VR works, passthrough doesn't: no "choose Allow" next time
   }
-  remember('xrvpVRAllowed');
+  remember('xrvpPlainAllowed');
   if (castHere) onAsk('');
   window.__xrvp.session = session;
   // Every end Framecast asks for goes through here, so an end that didn't is SteamVR's (see recoverVR).
@@ -763,6 +774,10 @@ async function enterVROnce(video, modeId, onAsk = () => {}) {
     // In plain VR: restart VR see-through, with Room or Passthrough on (pressing a VR button counts
     // as a click, so Chrome lets VR start again). The video carries on from where it is.
     else if ((id === 'room' || id === 'see') && canSwitch) {
+      // In your own Chrome only a click lets VR start again, and Chrome never sees the bumper: ending VR for it
+      // would leave you outside. The trigger counts, so the menu's own Passthrough button is the way in.
+      if (quiet && window.__xrvpCastHere && navigator.userActivation && !navigator.userActivation.isActive)
+        return say('Passthrough: pull the trigger, then More, Passthrough');
       sessionStorage.setItem(id === 'room' ? 'xrvpRoomNow' : 'xrvpSeeNow', '1');
       if (id === 'room') saveRoom(true);
       vlog('restarting VR see-through for', id === 'room' ? 'Room' : 'Passthrough');

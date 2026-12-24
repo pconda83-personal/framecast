@@ -186,11 +186,11 @@ const IMPROVEMENTS = [
     ['the helper buttons (X, Y, bumpers', 'one controls table', 'Frame default bindings'],
   ],
   [
-    'New site: one question covers VR and passthrough',
+    'New site: one question, and no passthrough until you press it (it made the start flicker)',
     [
-      'ONE question covers VR',
-      'one Allow, no button before it',
-      'passthrough blocked: plain VR',
+      'ONE question, for plain VR',
+      'NO PASSTHROUGH until you press it',
+      'passthrough blocked in Chrome: plain VR',
       'player not in the page yet: the first press starts VR',
     ],
   ],

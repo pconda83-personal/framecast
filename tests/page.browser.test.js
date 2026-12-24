@@ -862,7 +862,7 @@ test(
     await page.goto(base + '/video');
     await page.waitForFunction(() => document.querySelector('[data-xrvp]'), { timeout: 20000 });
     await page.evaluate(() => {
-      localStorage.removeItem('xrvpVRAllowed');
+      localStorage.removeItem('xrvpPlainAllowed');
     }); // other tests start VR on this site too
     await new Promise(r => setTimeout(r, 5500)); // no fresh press (evaluate counts as a click for 5 s): the panel asks for one
     await (
@@ -898,9 +898,9 @@ test(
     );
     assert.match((await shown()).msg, /chose Block.*set Virtual reality and Augmented reality to Allow/);
     assert.ok((await shown()).restart, 'Restart your browser is there too');
-    assert.equal(await page.evaluate(() => localStorage.getItem('xrvpVRAllowed')), null);
+    assert.equal(await page.evaluate(() => localStorage.getItem('xrvpPlainAllowed')), null);
     await press(2); // VR started this time
-    await page.waitForFunction(() => localStorage.getItem('xrvpVRAllowed') === '1', { timeout: 20000 });
+    await page.waitForFunction(() => localStorage.getItem('xrvpPlainAllowed') === '1', { timeout: 20000 });
     await press(3);
     const said = await page.evaluate(() => window.__said);
     assert.deepEqual(said.slice(0, 2), [
@@ -1133,14 +1133,13 @@ test(
 );
 
 test(
-  'Cast here, first cast on a site: ONE question covers VR and passthrough, with no Allow passthrough button; Block, answered slowly: one more click, then plain VR',
+  'Cast here, first cast on a site: ONE question, for plain VR; passthrough is never asked for at the start',
   { skip },
   async () => {
     const page = await browser.newPage();
     await page.evaluateOnNewDocument(() => {
       window.__xrvpCastHere = true;
       window.__asked = [];
-      window.__allow = true;
       window.__xrvpApp = async action =>
         action === 'ready' ? 'ok' : action === 'settings' ? { straight: false } : null;
       const msg = () => document.querySelector('[data-xrvp]').shadowRoot.querySelector('.msg').textContent;
@@ -1150,11 +1149,6 @@ test(
           requestSession: async mode => {
             await new Promise(r => setTimeout(r, 300)); // Chrome's question is open: what does the panel say?
             window.__asked.push([mode, /choose Allow/.test(msg())]);
-            if (mode === 'immersive-ar' && !window.__allow) {
-              if (window.__slow)
-                Object.defineProperty(navigator, 'userActivation', { configurable: true, value: { isActive: false } }); // answered after more than 5 s
-              throw new DOMException('The specified session configuration is not supported.', 'NotSupportedError');
-            }
             return {}; // not a real session: the start stops here
           },
         },
@@ -1165,7 +1159,7 @@ test(
     await page.goto(base + '/video');
     const forget = () =>
       page.evaluate(() => {
-        ['xrvpARAllowed', 'xrvpARBlocked', 'xrvpVRAllowed'].forEach(k => localStorage.removeItem(k));
+        ['xrvpARAllowed', 'xrvpARBlocked', 'xrvpPlainAllowed'].forEach(k => localStorage.removeItem(k));
         window.__asked.length = 0;
       });
     await forget();
@@ -1197,34 +1191,8 @@ test(
       await page.evaluate(() => !document.querySelector('[data-xrvp]').shadowRoot.querySelector('.allowar')),
       'no separate button',
     );
-    assert.deepEqual(await cast(1), [['immersive-ar', true]], 'one question, and the panel says to choose Allow');
-    assert.deepEqual(await cast(1), [['immersive-ar', false]], 'next time: no hint, straight to VR');
-    await forget();
-    await page.evaluate(() => {
-      window.__allow = false;
-      window.__slow = true;
-    });
-    assert.deepEqual(await cast(1), [['immersive-ar', true]], 'Chrome would refuse VR now: not tried');
-    assert.match(
-      await page.evaluate(() => document.querySelector('[data-xrvp]').shadowRoot.querySelector('.msg').textContent),
-      /Passthrough wasn’t allowed. Click the video/,
-    );
-    await page.evaluate(() => {
-      window.__slow = false;
-    });
-    assert.deepEqual(
-      (await cast(2)).map(a => a[0]),
-      ['immersive-ar', 'immersive-vr'],
-      'the next click: plain VR',
-    );
-    assert.deepEqual(
-      await cast(2),
-      [
-        ['immersive-ar', false],
-        ['immersive-vr', false],
-      ],
-      'blocked before, VR works: no hint',
-    );
+    assert.deepEqual(await cast(1), [['immersive-vr', true]], 'one question, and the panel says to choose Allow');
+    assert.deepEqual(await cast(1), [['immersive-vr', false]], 'next time: no hint, straight to VR');
     await page.close();
   },
 );

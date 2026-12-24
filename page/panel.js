@@ -790,7 +790,7 @@ function buildPanel() {
             // that's off or asleep looks the same to the page, so that comes first.
             // VR never started on this site, and Chrome says "not supported": maybe Block was chosen on its
             // question (Chrome gives a block the same error, and doesn't ask again), so how to undo that first.
-            noVR && window.__xrvpCastHere && !localStorage.getItem('xrvpVRAllowed')
+            noVR && window.__xrvpCastHere && !localStorage.getItem('xrvpPlainAllowed')
             ? 'Chrome didn’t start VR. If you chose Block on its question: click the icon left of the address, set Virtual reality and Augmented reality to Allow, then press Cast in VR. Otherwise turn on your headset, or restart your browser (keep SteamVR running).'
             : (noVR || e.lostSteamVR) && window.__xrvpCastHere
               ? 'Your browser doesn’t see the headset. Turn it on (it may be asleep), then press Cast in VR. Still not working? Restart your browser (keep SteamVR running).'
