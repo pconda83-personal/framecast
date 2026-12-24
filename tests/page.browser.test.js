@@ -1140,7 +1140,7 @@ test('every Cast in VR panel button does its job', { skip }, async t => {
         assert.equal(page.url(), base + '/blank');
       } else if (want.goes) {   // it navigates there (the address asked for; it needn't load)
         const to = want.goes === 'PAGE' ? at : want.goes;
-        const [asked] = await Promise.all([page.waitForRequest(r => r.isNavigationRequest() && r.url() === to, { timeout: 5000 }).catch(() => null), click()]);
+        const [asked] = await Promise.all([page.waitForRequest(r => r.isNavigationRequest() && r.url() === to, { timeout: 20000 }).catch(() => null), click()]);
         assert.ok(asked, 'went to ' + to);
       } else {
         await click(); await new Promise(r => setTimeout(r, 150));

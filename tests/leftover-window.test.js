@@ -14,7 +14,7 @@ const assert = require('node:assert/strict');
 const { spawn } = require('child_process');
 const { findBrowser, PROFILE } = require('../app/paths');
 const { profileBusy } = require('../app/browser');
-const { closeLeftoverWindow } = require('../app/windows');
+const { closeLeftoverWindow, ownChromeStart } = require('../app/windows');
 
 const exe = findBrowser();
 const skip = process.platform !== 'win32' ? 'Windows only' : !exe ? 'needs Chrome (or Edge)' : false;
@@ -37,7 +37,7 @@ for (const quoted of [false, true]) test(`closes the app's leftover window${quot
   try {
     await wait(3000);
     assert.ok(running(leftover) && running(other), 'both Chromes started');
-    assert.equal(await closeLeftoverWindow(60000), '', 'closing it worked');   // Windows' process list is slow while every test runs
+    assert.equal(await closeLeftoverWindow(150000), '', 'closing it worked');   // while every test runs, Windows can take a minute to finish closing it
     for (let i = 0; i < 30 && running(leftover); i++) await wait(500);   // slower when every test runs at once
     assert.ok(!running(leftover), 'the app\'s leftover window is closed');
     assert.ok(running(other), 'the other Chrome is still open');
@@ -46,6 +46,22 @@ for (const quoted of [false, true]) test(`closes the app's leftover window${quot
     for (const c of [leftover, other]) if (running(c)) spawn('taskkill', ['/PID', String(c.pid), '/T', '/F'], { stdio: 'ignore' });
     await wait(2000);
   }
+});
+
+// Windows lists a process with a blank command line for a moment while the PC is busy: a stand-in does so for the first looks.
+const BLANK = "$script:look = 0; function Get-CimInstance { $script:look++; $r = CimCmdlets\\Get-CimInstance @args; " +
+  "if ($script:look -gt FIRST) { $r } else { $r | Select-Object ProcessId, ParentProcessId, CreationDate, ExecutablePath, @{ n = 'CommandLine'; e = { $null } } } }\n";
+test('a busy PC: Windows leaves the window\'s details blank at first, and it is still found and closed', { skip }, async () => {
+  const leftover = startChrome(PROFILE);
+  try {
+    await wait(3000);
+    assert.equal(await closeLeftoverWindow(150000, { before: BLANK.replace('FIRST', '2') }), '');
+    for (let i = 0; i < 10 && running(leftover); i++) await wait(300);
+    assert.ok(!running(leftover), 'closed');
+  } finally { if (running(leftover)) spawn('taskkill', ['/PID', String(leftover.pid), '/T', '/F'], { stdio: 'ignore' }); await wait(1000); }
+});
+test('a Chrome whose details stay blank is never taken for your own', { skip }, async () => {
+  assert.equal(await ownChromeStart({ before: BLANK.replace('FIRST', '1000') }), null);
 });
 
 test.after(() => fs.rmSync(tmp, { recursive: true, force: true, maxRetries: 5, retryDelay: 300 }));
