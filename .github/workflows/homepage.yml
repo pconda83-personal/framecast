@@ -1,4 +1,4 @@
-# The homepage: publishes site/ to GitHub Pages, at https://pconda83-personal.github.io/framecast/
+# The homepage: publishes site/ to GitHub Pages, at https://framecastvr.com/
 # Runs when site/ changes on main, or by hand (Actions → this workflow → Run workflow).
 # One-time setup in the repo: Settings → Pages → Source: GitHub Actions.
 name: Homepage
