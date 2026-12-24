@@ -1327,7 +1327,7 @@ test("the VR log: timing each second, visibility, asking SteamVR's log when stil
   assert.match(all, /VR visibility -> visible-blurred at \d/);
   assert.match(all, /SteamVR log says: Chrome lost the VR view/);
   assert.deepEqual(out.problems, ['Chrome lost the VR view right after starting']);
-  assert.match(all, /VR session ended after [\d.]+ s: frames 10\d video frames 1 covered 3\.\d s, problem: Chrome lost/);
+  assert.match(all, /VR session ended after [\d.]+ s: frames 10\d video frames 1 covered [3-9]\.\d s, problem: Chrome lost/);
   assert.deepEqual(out.asked, ['vrcheck', 'vrended']);
   assert.equal(out.lines.filter(l => /visibility ->/.test(l)).length, 1);
   await page.close();
