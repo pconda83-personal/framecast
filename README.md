@@ -81,7 +81,7 @@ favourites and settings and tidies up the old shortcuts.
 
 ## Running from the source code
 
-With [Node.js](https://nodejs.org) 18 or newer: `npm install`, then `npm start` (the first run sets things up as above).
+With [Node.js](https://nodejs.org) 22.12 or newer: `npm install`, then `npm start` (the first run sets things up as above).
 `npm run build` (or `node scripts/build-release.js`) builds the ready-to-run ZIP (`Framecast.exe`, Node.js built in) in `dist/`.
 
 `node scripts/make-store-images.js` remakes the pictures in this README and the store; `node scripts/make-bookmarks.js` writes `VR videos bookmarks.html` from `app/vr-videos.js`, to import into Chrome.
@@ -99,14 +99,24 @@ Where things are:
 | `scripts/` | developer tools: release build, store images, bookmarks file |
 | `store/` | Chrome Web Store listing text and images |
 | `design/` | the design kit and the clickable prototype |
-| `docs/` | plans and notes |
+| `docs/` | how it works, every feature and its test, releasing; old plans are in `docs/history/` |
+| `site/` | the homepage, framecastvr.com |
+| `tests/` | the automated tests |
 
 ## Privacy and safety
 
 - Everything runs on your PC. The extension only talks to the app on `127.0.0.1:47810` and the helper registered by `register.bat`
-- The app window uses its own Chrome profile (`%LOCALAPPDATA%\Framecast`) with some browser security relaxed so it can read video pictures from other sites. Use it only for watching videos; don't sign in to accounts there
+- The app window uses its own Chrome profile (`%LOCALAPPDATA%\Framecast`) separate from your normal Chrome. Browser security stays on: only video files are allowed to be read across sites (`app/video-access.js`)
 - `launcher.log` names the sites you opened (not the pages or videos); it stays on your PC
 - DRM-protected services (Netflix, Disney+ and similar) can't be shown in VR
+
+## Built with AI, checked by machines and a headset
+
+This app was "vibe coded": a product manager described what they wanted, and an AI coding assistant wrote the code. So don't take its quality on trust.
+Every change goes through ESLint, Prettier and about 350 automated tests, which include the real app and the real extension working together in a real Chrome.
+What they can't check: SteamVR and the headset themselves (one person tries those), other people's PCs, and whether each website still works. No outside developer has reviewed it yet.
+
+Found something wrong or badly done? Please say so: [CONTRIBUTING.md](CONTRIBUTING.md#weak-spots-we-know-about) lists the weak spots we already know.
 
 ## Support Framecast
 

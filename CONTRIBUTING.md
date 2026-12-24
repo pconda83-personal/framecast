@@ -1,11 +1,13 @@
 # Contributing to Framecast
 
+Telling us where we went wrong is as useful as fixing it: open an issue, or email support@framecastvr.com. Security problem? See [SECURITY.md](SECURITY.md).
+
 Thanks for helping. Start with [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): it shows how the pieces fit
 and where every file is.
 
 ## Set up
 
-You need Windows, [Node.js](https://nodejs.org) 18 or newer, and Chrome (or Edge).
+You need Windows, [Node.js](https://nodejs.org) 22.12 or newer, and Chrome (or Edge).
 
 ```powershell
 git clone https://github.com/pconda83-personal/framecast
@@ -19,6 +21,19 @@ shortcuts). Then add the extension: `chrome://extensions` → turn on **Develope
 choose the `extension` folder.
 
 To try changes without a headset you only need Chrome; the VR part needs SteamVR and a headset.
+
+## Weak spots we know about
+
+If you review the code, start here. These are known, and help with any of them is welcome.
+
+- **`page/vr-session.js` (about 1,300 lines) and `page/panel.js` (about 1,000) do too much.** Splitting them is the most useful cleanup.
+- **The page script's parts share one scope.** They are joined in order, not JavaScript modules, because the result is put into other sites' pages as one script. The cost: a part's needs aren't listed at its top.
+- **The extension can ask for any website.** It asks for one site at a time, when you first cast there, because nobody can list every video site in advance.
+- **It isn't code signed**, so Windows shows a warning the first time. A certificate costs money every year.
+- **It depends on how sites are built.** YouTube's quality, ads and subtitles are found through its page, so a YouTube change can break them.
+- **Tested on one headset, by one person.** Steam Frame only.
+- **The browser tests are slow** (about five minutes), and a busy PC can make one time out. Run it again alone before believing it.
+- **No type checking.** Plain JavaScript with comments; types would catch some mistakes earlier.
 
 ## Making a change
 
