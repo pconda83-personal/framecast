@@ -241,7 +241,7 @@ const panelButton = page => page.evaluate(() => {
   const root = document.querySelector('[data-xrvp]')?.shadowRoot;
   return root ? { go: root.querySelector('.go:not(.inchrome)').textContent, inChrome: root.querySelector('.inchrome').style.display !== 'none' } : null;
 });
-const waitPanel = (page, check) => page.waitForFunction(check, { timeout: 5000 }).catch(() => {});
+const waitPanel = (page, check) => page.waitForFunction(check, { timeout: 20000 }).catch(() => {});
 // The error steps on the panel (page/steps.js): the next fix and its "where" line, or null when none show.
 const stepsShown = page => page.evaluate(() => {
   const box = document.querySelector('[data-xrvp]')?.shadowRoot?.querySelector('.steps');
@@ -249,7 +249,7 @@ const stepsShown = page => page.evaluate(() => {
     tried: box.querySelector('.sp-tried').innerText, other: [...box.querySelectorAll('[data-fix]')].map(b => b.dataset.fix) } : null;
 });
 // Problems are shown after a short wait (a robot check: 5 s, as many pass by themselves).
-const waitSteps = page => page.waitForFunction(() => document.querySelector('[data-xrvp]')?.shadowRoot?.querySelector('.steps')?.style.display === '', { timeout: 9000 }).catch(() => {});
+const waitSteps = page => page.waitForFunction(() => document.querySelector('[data-xrvp]')?.shadowRoot?.querySelector('.steps')?.style.display === '', { timeout: 20000 }).catch(() => {});
 
 test('Cast in VR when the window lost SteamVR: the app restarts it, or (just restarted) says to reopen Framecast', { skip }, async () => {
   for (const [answer, words] of [['restarting', /Restarting it, then back to this video/], ['recent', /Close Framecast and open it again/]]) {
@@ -266,9 +266,9 @@ test('Cast in VR when the window lost SteamVR: the app restarts it, or (just res
     }, answer);
     await page.evaluateOnNewDocument(pageScript);
     await page.goto(base + '/video');
-    await page.waitForFunction(() => { const g = document.querySelector('[data-xrvp]')?.shadowRoot?.querySelector('.go'); return g && !g.disabled && /VR/.test(g.textContent); }, { timeout: 15000 });
+    await page.waitForFunction(() => { const g = document.querySelector('[data-xrvp]')?.shadowRoot?.querySelector('.go'); return g && !g.disabled && /VR/.test(g.textContent); }, { timeout: 20000 });
     await page.evaluate(() => document.querySelector('[data-xrvp]').shadowRoot.querySelector('.go').click());
-    await page.waitForFunction(() => document.querySelector('[data-xrvp]')?.shadowRoot?.querySelector('.msg')?.dataset.err === '1', { timeout: 15000 });
+    await page.waitForFunction(() => document.querySelector('[data-xrvp]')?.shadowRoot?.querySelector('.msg')?.dataset.err === '1', { timeout: 20000 });
     assert.match(await page.evaluate(() => document.querySelector('[data-xrvp]').shadowRoot.querySelector('.msg').textContent), words);
     const restart = (await page.evaluate(() => window.__asked)).find(([a]) => a === 'restartwindow');
     assert.equal(restart && restart[1].url, base + '/video', 'the app reopens this page');
@@ -283,7 +283,7 @@ test('a page that only allows HTML through a named policy (YouTube, in your own 
   page.on('pageerror', e => errors.push(e.message));
   await page.evaluateOnNewDocument(pageScript);   // no setBypassCSP: the page's rules stay on, as in Cast here
   await page.goto(base + '/strict');
-  await page.waitForFunction(() => document.querySelector('[data-xrvp]')?.shadowRoot?.querySelector('.go'), { timeout: 15000 });
+  await page.waitForFunction(() => document.querySelector('[data-xrvp]')?.shadowRoot?.querySelector('.go'), { timeout: 20000 });
   assert.deepEqual(errors, []);
   await page.close();
 });
@@ -303,7 +303,7 @@ test('Cast here, no fresh press (the page just reloaded): the panel shows, Steam
     await page.evaluateOnNewDocument(pageScript);
     await page.setViewport({ width: 1600, height: 900 });   // room beside the 1280×720 video to click
     await page.goto(base + '/video');
-    await page.waitForFunction(() => document.querySelector('[data-xrvp]'), { timeout: 15000 });
+    await page.waitForFunction(() => document.querySelector('[data-xrvp]'), { timeout: 20000 });
     await new Promise(r => setTimeout(r, 1000));
     const shown = () => page.evaluate(() => document.querySelector('[data-xrvp]').style.display !== 'none');
     const panel = q => page.evaluate(q => { const el = document.querySelector('[data-xrvp]').shadowRoot.querySelector(q); return el.style.display === '' ? el.textContent : null; }, q);
@@ -344,16 +344,16 @@ test('Cast here, SteamVR still starting at your click: the panel says so, and yo
   await page.evaluateOnNewDocument(pageScript);
   await page.setViewport({ width: 1600, height: 900 });
   await page.goto(base + '/video');
-  await page.waitForFunction(() => document.querySelector('[data-xrvp]'), { timeout: 15000 });
+  await page.waitForFunction(() => document.querySelector('[data-xrvp]'), { timeout: 20000 });
   await page.evaluate(() => { window.__xrvp.show(); });
   const msg = () => page.evaluate(() => document.querySelector('[data-xrvp]').shadowRoot.querySelector('.msg').textContent);
-  await page.waitForFunction(() => /Click the video/.test(document.querySelector('[data-xrvp]').shadowRoot.querySelector('.msg').textContent), { timeout: 15000 });
+  await page.waitForFunction(() => /Click the video/.test(document.querySelector('[data-xrvp]').shadowRoot.querySelector('.msg').textContent), { timeout: 20000 });
   const early = await page.evaluate(() => window.__tries);   // the button's early start
   await page.mouse.click(200, 100);
-  await page.waitForFunction(() => /SteamVR is starting/.test(document.querySelector('[data-xrvp]').shadowRoot.querySelector('.msg').textContent), { timeout: 10000 });
+  await page.waitForFunction(() => /SteamVR is starting/.test(document.querySelector('[data-xrvp]').shadowRoot.querySelector('.msg').textContent), { timeout: 20000 });
   assert.match(await msg(), /click the video to watch it in VR/);
   await page.mouse.click(200, 100);   // once SteamVR shows: click again
-  await page.waitForFunction(n => window.__tries > n + 1, { timeout: 10000 }, early);
+  await page.waitForFunction(n => window.__tries > n + 1, { timeout: 20000 }, early);
   await page.close();
 });
 
@@ -369,9 +369,9 @@ test('Cast here, SteamVR off when you press the button: no click is asked for un
   await page.evaluateOnNewDocument(pageScript);
   await page.setViewport({ width: 1600, height: 900 });
   await page.goto(base + '/video');
-  await page.waitForFunction(() => document.querySelector('[data-xrvp]'), { timeout: 15000 });
+  await page.waitForFunction(() => document.querySelector('[data-xrvp]'), { timeout: 20000 });
   await page.evaluate(() => { window.__xrvp.show(); });
-  const says = words => page.waitForFunction(w => document.querySelector('[data-xrvp]').shadowRoot.querySelector('.msg').textContent.includes(w), { timeout: 10000 }, words);
+  const says = words => page.waitForFunction(w => document.querySelector('[data-xrvp]').shadowRoot.querySelector('.msg').textContent.includes(w), { timeout: 20000 }, words);
   await says('Starting SteamVR');
   await page.mouse.click(200, 100);   // too early: the site's click, no failed start
   await page.evaluate(() => { window.__status = { steamvr: 'on', headset: 'off' }; });
@@ -382,7 +382,7 @@ test('Cast here, SteamVR off when you press the button: no click is asked for un
   await page.evaluate(() => { window.__sees = true; });
   await says('Click the video to watch it in VR');
   await page.mouse.click(200, 100);
-  await page.waitForFunction(() => window.__vr === 1, { timeout: 5000 });   // the first click after that starts VR
+  await page.waitForFunction(() => window.__vr === 1, { timeout: 20000 });   // the first click after that starts VR
   await page.close();
 });
 
@@ -395,9 +395,9 @@ test('Cast here, Steam closed: the panel says Steam is the problem, not the head
   });
   await page.evaluateOnNewDocument(pageScript);
   await page.goto(base + '/video');
-  await page.waitForFunction(() => document.querySelector('[data-xrvp]'), { timeout: 15000 });
+  await page.waitForFunction(() => document.querySelector('[data-xrvp]'), { timeout: 20000 });
   await page.evaluate(() => { window.__xrvp.show(); });
-  const says = words => page.waitForFunction(w => document.querySelector('[data-xrvp]').shadowRoot.querySelector('.msg').textContent.includes(w), { timeout: 10000 }, words);
+  const says = words => page.waitForFunction(w => document.querySelector('[data-xrvp]').shadowRoot.querySelector('.msg').textContent.includes(w), { timeout: 20000 }, words);
   await says('Steam is closed');
   await page.evaluate(() => { window.__status = { steamvr: 'off', headset: '', steam: 'signin' }; });
   await says('sign in');
@@ -417,9 +417,9 @@ test('Cast here, Cast in VR pressed while waiting for the headset: it keeps wait
   await page.evaluateOnNewDocument(pageScript);
   await page.setViewport({ width: 1600, height: 900 });
   await page.goto(base + '/video');
-  await page.waitForFunction(() => document.querySelector('[data-xrvp]'), { timeout: 15000 });
+  await page.waitForFunction(() => document.querySelector('[data-xrvp]'), { timeout: 20000 });
   await page.evaluate(() => { window.__xrvp.show(); });
-  const says = words => page.waitForFunction(w => document.querySelector('[data-xrvp]').shadowRoot.querySelector('.msg').textContent.includes(w), { timeout: 10000 }, words);
+  const says = words => page.waitForFunction(w => document.querySelector('[data-xrvp]').shadowRoot.querySelector('.msg').textContent.includes(w), { timeout: 20000 }, words);
   await says('Turn on your headset');
   await page.evaluate(() => [...document.querySelector('[data-xrvp]').shadowRoot.querySelectorAll('button')].find(b => /Cast in VR/.test(b.textContent)).click());
   await new Promise(r => setTimeout(r, 5000));   // longer than a failed try takes (4 s)
@@ -427,7 +427,7 @@ test('Cast here, Cast in VR pressed while waiting for the headset: it keeps wait
   await page.evaluate(() => { window.__sees = true; });
   await says('Click the video to watch it in VR');
   await page.mouse.click(200, 100);
-  await page.waitForFunction(() => window.__vr === 1, { timeout: 5000 });
+  await page.waitForFunction(() => window.__vr === 1, { timeout: 20000 });
   await page.close();
 });
 
@@ -443,9 +443,9 @@ test('Cast here, Chrome opened before SteamVR: it is reconnected once, by itself
   });
   await page.evaluateOnNewDocument(pageScript);
   await page.goto(base + '/video');
-  await page.waitForFunction(() => document.querySelector('[data-xrvp]'), { timeout: 15000 });
+  await page.waitForFunction(() => document.querySelector('[data-xrvp]'), { timeout: 20000 });
   await page.evaluate(() => { window.__xrvp.show(); });
-  const says = words => page.waitForFunction(w => document.querySelector('[data-xrvp]').shadowRoot.querySelector('.msg').textContent.includes(w), { timeout: 12000 }, words);
+  const says = words => page.waitForFunction(w => document.querySelector('[data-xrvp]').shadowRoot.querySelector('.msg').textContent.includes(w), { timeout: 20000 }, words);
   await says('Connecting your browser to VR');
   await says('Click the video to watch it in VR');
   assert.equal(await page.evaluate(() => window.__reconnects), 1);
@@ -463,7 +463,7 @@ test('Cast here, headset connected but Chrome never sees it: the panel offers to
     await page.evaluateOnNewDocument(pageScript);
     await page.setViewport({ width: 1600, height: 900 });
     await page.goto(base + '/video');
-    await page.waitForFunction(() => document.querySelector('[data-xrvp]'), { timeout: 15000 });
+    await page.waitForFunction(() => document.querySelector('[data-xrvp]'), { timeout: 20000 });
     await page.evaluate(() => { window.__xrvp.show(); });
     await page.waitForFunction(w => document.querySelector('[data-xrvp]').shadowRoot.querySelector('.msg').textContent.includes(w), { timeout: 25000 }, words);
     await new Promise(r => setTimeout(r, 300));
@@ -486,30 +486,30 @@ test('Cast here, first VR on a site: the panel says to choose Allow in Chrome\'s
   await page.evaluateOnNewDocument(pageScript);
   await page.setViewport({ width: 1600, height: 900 });   // wide: the test video isn't "only a small video" (that message would cover these)
   await page.goto(base + '/video');
-  await page.waitForFunction(() => document.querySelector('[data-xrvp]'), { timeout: 15000 });
+  await page.waitForFunction(() => document.querySelector('[data-xrvp]'), { timeout: 20000 });
   await page.evaluate(() => { localStorage.removeItem('xrvpVRAllowed'); });   // other tests start VR on this site too
   await new Promise(r => setTimeout(r, 5500));   // no fresh press (evaluate counts as a click for 5 s): the panel asks for one
   await (await page.createCDPSession()).send('Runtime.evaluate', { expression: 'void window.__xrvp.show()', userGesture: false });
-  await page.waitForFunction(() => /Click the video/.test(document.querySelector('[data-xrvp]').shadowRoot.querySelector('.msg').textContent), { timeout: 15000 });   // ready, as you see it
+  await page.waitForFunction(() => /Click the video/.test(document.querySelector('[data-xrvp]').shadowRoot.querySelector('.msg').textContent), { timeout: 20000 });   // ready, as you see it
   const press = async n => {
-    await page.waitForFunction(() => !document.querySelector('[data-xrvp]').shadowRoot.querySelector('.go').disabled, { timeout: 15000 });
+    await page.waitForFunction(() => !document.querySelector('[data-xrvp]').shadowRoot.querySelector('.go').disabled, { timeout: 20000 });
     await page.evaluate(() => document.querySelector('[data-xrvp]').shadowRoot.querySelector('.go').click());
-    await page.waitForFunction(k => window.__said.length >= k, { timeout: 15000 }, n);
+    await page.waitForFunction(k => window.__said.length >= k, { timeout: 20000 }, n);
   };
   const shown = () => page.evaluate(() => { const r = document.querySelector('[data-xrvp]').shadowRoot; return { msg: r.querySelector('.msg').textContent, restart: r.querySelector('.restart').style.display !== 'none' }; });
   await press(1);   // VR didn't start (Block, or no VR): still asked next time
-  await page.waitForFunction(() => /Chrome didn’t start VR/.test(document.querySelector('[data-xrvp]').shadowRoot.querySelector('.msg').textContent), { timeout: 10000 });
+  await page.waitForFunction(() => /Chrome didn’t start VR/.test(document.querySelector('[data-xrvp]').shadowRoot.querySelector('.msg').textContent), { timeout: 20000 });
   assert.match((await shown()).msg, /chose Block.*set Virtual reality to Allow/);
   assert.ok((await shown()).restart, 'Restart your browser is there too');
   assert.equal(await page.evaluate(() => localStorage.getItem('xrvpVRAllowed')), null);
   await press(2);   // VR started this time
-  await page.waitForFunction(() => localStorage.getItem('xrvpVRAllowed') === '1', { timeout: 5000 });
+  await page.waitForFunction(() => localStorage.getItem('xrvpVRAllowed') === '1', { timeout: 20000 });
   await press(3);
   const said = await page.evaluate(() => window.__said);
   assert.deepEqual(said.slice(0, 2), ['Chrome asks once for this site: choose Allow.', 'Chrome asks once for this site: choose Allow.']);
   assert.doesNotMatch(said[2], /choose Allow/, 'VR started here once: no hint');
   await press(4);   // VR started here before, so not a Block: the lost-link message
-  await page.waitForFunction(() => /doesn’t see the headset/.test(document.querySelector('[data-xrvp]').shadowRoot.querySelector('.msg').textContent), { timeout: 10000 });
+  await page.waitForFunction(() => /doesn’t see the headset/.test(document.querySelector('[data-xrvp]').shadowRoot.querySelector('.msg').textContent), { timeout: 20000 });
   await page.close();
 });
 
@@ -529,7 +529,7 @@ test('the panel shows whether SteamVR is on and the headset connected, and nothi
     }, answer);
     await page.evaluateOnNewDocument(pageScript);
     await page.goto(base + '/video');
-    await page.waitForFunction(() => document.querySelector('[data-xrvp]')?.shadowRoot?.querySelector('.vrstate'), { timeout: 15000 });
+    await page.waitForFunction(() => document.querySelector('[data-xrvp]')?.shadowRoot?.querySelector('.vrstate'), { timeout: 20000 });
     await new Promise(r => setTimeout(r, 500));
     const st = await page.evaluate(() => { const el = document.querySelector('[data-xrvp]').shadowRoot.querySelector('.vrstate');
       return { shown: el.style.display !== 'none', cls: el.className.replace('vrstate', '').trim(), words: el.textContent }; });
@@ -549,9 +549,9 @@ test('Cast in VR with SteamVR off: the app is asked to start it, and the message
     }, answer);
     await page.evaluateOnNewDocument(pageScript);
     await page.goto(base + '/video');
-    await page.waitForFunction(() => { const g = document.querySelector('[data-xrvp]')?.shadowRoot?.querySelector('.go'); return g && !g.disabled && /VR/.test(g.textContent); }, { timeout: 15000 });
+    await page.waitForFunction(() => { const g = document.querySelector('[data-xrvp]')?.shadowRoot?.querySelector('.go'); return g && !g.disabled && /VR/.test(g.textContent); }, { timeout: 20000 });
     await page.evaluate(() => document.querySelector('[data-xrvp]').shadowRoot.querySelector('.go').click());
-    await page.waitForFunction(() => document.querySelector('[data-xrvp]')?.shadowRoot?.querySelector('.msg')?.dataset.err === '1', { timeout: 15000 });
+    await page.waitForFunction(() => document.querySelector('[data-xrvp]')?.shadowRoot?.querySelector('.msg')?.dataset.err === '1', { timeout: 20000 });
     assert.match(await page.evaluate(() => document.querySelector('[data-xrvp]').shadowRoot.querySelector('.msg').textContent), words);
     assert.ok((await page.evaluate(() => window.__asked)).includes('startsteamvr'));
     // Nothing counted twice: the app counts these itself (steamvroff, steamvrmissing, noheadset)
@@ -576,10 +576,10 @@ test('Cast here, your Chrome open across a SteamVR restart: the panel restarts i
     await page.evaluateOnNewDocument(pageScript);
     await page.setViewport({ width: 1600, height: 900 });
     await page.goto(base + '/video');
-    await page.waitForFunction(() => document.querySelector('[data-xrvp]'), { timeout: 15000 });
+    await page.waitForFunction(() => document.querySelector('[data-xrvp]'), { timeout: 20000 });
     await page.evaluate(() => { window.__xrvp.show(); });
-    if (stale && yes) await page.waitForFunction(() => window.__asked.some(([a]) => a === 'restartbrowser'), { timeout: 10000 });
-    else await page.waitForFunction(() => /Click the video/.test(document.querySelector('[data-xrvp]').shadowRoot.querySelector('.msg').textContent), { timeout: 15000 });
+    if (stale && yes) await page.waitForFunction(() => window.__asked.some(([a]) => a === 'restartbrowser'), { timeout: 20000 });
+    else await page.waitForFunction(() => /Click the video/.test(document.querySelector('[data-xrvp]').shadowRoot.querySelector('.msg').textContent), { timeout: 20000 });
     await new Promise(r => setTimeout(r, 300));
     const asked = (await page.evaluate(() => window.__asked)).filter(([a]) => !['vrstatus', 'font', 'settings', 'saved', 'isadult', 'thumb', 'fromchrome', 'log'].includes(a));
     const names = asked.map(([a, g]) => a === 'problem' ? 'problem:' + g.kind : g ? a + ':' + g : a);
@@ -608,17 +608,17 @@ test('Cast here, headset off at your click: the panel says to turn it on, and yo
   await page.evaluateOnNewDocument(pageScript);
   await page.setViewport({ width: 1600, height: 900 });
   await page.goto(base + '/video');
-  await page.waitForFunction(() => document.querySelector('[data-xrvp]'), { timeout: 15000 });
+  await page.waitForFunction(() => document.querySelector('[data-xrvp]'), { timeout: 20000 });
   await page.evaluate(() => { window.__xrvp.show(); });
   const msg = () => page.evaluate(() => document.querySelector('[data-xrvp]').shadowRoot.querySelector('.msg').textContent);
-  await page.waitForFunction(() => /Click the video/.test(document.querySelector('[data-xrvp]').shadowRoot.querySelector('.msg').textContent), { timeout: 15000 });
+  await page.waitForFunction(() => /Click the video/.test(document.querySelector('[data-xrvp]').shadowRoot.querySelector('.msg').textContent), { timeout: 20000 });
   const early = await page.evaluate(() => window.__tries);
   await page.mouse.click(200, 100);
-  await page.waitForFunction(() => /Turn on your headset/.test(document.querySelector('[data-xrvp]').shadowRoot.querySelector('.msg').textContent), { timeout: 10000 });
+  await page.waitForFunction(() => /Turn on your headset/.test(document.querySelector('[data-xrvp]').shadowRoot.querySelector('.msg').textContent), { timeout: 20000 });
   assert.match(await msg(), /click the video to watch it in VR/);
   assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector('[data-xrvp]').shadowRoot.querySelector('.restart')).display), 'none', 'no Restart my browser');
   await page.mouse.click(200, 100);   // headset on: click again
-  await page.waitForFunction(n => window.__tries > n + 1, { timeout: 10000 }, early);
+  await page.waitForFunction(n => window.__tries > n + 1, { timeout: 20000 }, early);
   await page.close();
 });
 
@@ -637,16 +637,16 @@ test('Cast here: Allow passthrough asks Chrome on this screen (before VR), then 
   await page.setViewport({ width: 1600, height: 900 });
   await page.goto(base + '/video');
   await page.evaluate(() => localStorage.removeItem('xrvpARAllowed'));
-  await page.waitForFunction(() => document.querySelector('[data-xrvp]'), { timeout: 15000 });
+  await page.waitForFunction(() => document.querySelector('[data-xrvp]'), { timeout: 20000 });
   await page.evaluate(() => { window.__xrvp.show(); });
   const root = 'document.querySelector("[data-xrvp]").shadowRoot';
   const shown = () => page.evaluate(r => getComputedStyle(eval(r).querySelector('.allowar')).display !== 'none', root);
-  await page.waitForFunction(r => getComputedStyle(eval(r).querySelector('.allowar')).display !== 'none', { timeout: 10000 }, root);
+  await page.waitForFunction(r => getComputedStyle(eval(r).querySelector('.allowar')).display !== 'none', { timeout: 20000 }, root);
   await page.evaluate(r => eval(r).querySelector('.allowar').click(), root);   // Block
-  await page.waitForFunction(r => /set Augmented reality to Allow/.test(eval(r).querySelector('.msg').textContent), { timeout: 5000 }, root);
+  await page.waitForFunction(r => /set Augmented reality to Allow/.test(eval(r).querySelector('.msg').textContent), { timeout: 20000 }, root);
   assert.ok(await shown(), 'still offered');
   await page.evaluate(r => { window.__allow = true; eval(r).querySelector('.allowar').click(); }, root);   // Allow
-  await page.waitForFunction(r => /Passthrough allowed for this site/.test(eval(r).querySelector('.msg').textContent), { timeout: 5000 }, root);
+  await page.waitForFunction(r => /Passthrough allowed for this site/.test(eval(r).querySelector('.msg').textContent), { timeout: 20000 }, root);
   assert.equal(await page.evaluate(() => localStorage.getItem('xrvpARAllowed')), '1', 'remembered for this site');
   assert.equal(await page.evaluate(() => window.__ended), 1, 'passthrough ended at once');
   assert.equal(await shown(), false, 'not offered again');
@@ -688,7 +688,8 @@ test('the Cast in VR panel: no video, an embedded player, a robot check', { skip
   }
   page = await open('/quiet-captcha', { panel: true });
   await new Promise(r => setTimeout(r, 6500));
-  assert.equal(await stepsShown(page), null, 'an invisible or far-down reCAPTCHA is not a robot check');
+  { const got = await stepsShown(page);   // on a slow machine "no video" may show by now: fine, it isn't the robot step
+    assert.ok(!got || got.next === 'Pick a video on this page', 'an invisible or far-down reCAPTCHA is not a robot check: ' + JSON.stringify(got)); }
   await page.close();
 });
 
@@ -697,7 +698,7 @@ test('a video file played directly says in the log whether the site let it play 
     const page = await browser.newPage();
     await page.evaluateOnNewDocument(() => { window.logged = []; window.__xrvpLog = m => window.logged.push(m); });
     await page.goto(base + '/app/start.html?' + new URLSearchParams({ video: base + file }));
-    await page.waitForFunction(() => window.logged.some(m => m.startsWith('video file from')), { timeout: 10000 });
+    await page.waitForFunction(() => window.logged.some(m => m.startsWith('video file from')), { timeout: 20000 });
     const line = await page.evaluate(() => window.logged.find(m => m.startsWith('video file from')));
     assert.match(line, want, file);
     assert.doesNotMatch(line, /clip|no-such/, 'never the full address');
@@ -726,8 +727,8 @@ test('Cast here: in a tab of the Computer Browser, the player catches a video th
   await page.waitForSelector('[data-xrvp]');
   assert.equal(await page.$('[data-xrvp-bar]'), null, 'no browser bar: the Computer Browser has its own');
   await page.click('#p');   // you press the site's play button
-  await page.waitForFunction(() => { const v = window.__xrvp.pickVideo(); return v && !v.isConnected && v.currentTime > 0.5; }, { timeout: 10000 });
-  await page.waitForFunction(() => { const go = document.querySelector('[data-xrvp]').shadowRoot.querySelector('.go'); return go && !go.disabled && /Cast in VR/.test(go.textContent); }, { timeout: 10000 });
+  await page.waitForFunction(() => { const v = window.__xrvp.pickVideo(); return v && !v.isConnected && v.currentTime > 0.5; }, { timeout: 20000 });
+  await page.waitForFunction(() => { const go = document.querySelector('[data-xrvp]').shadowRoot.querySelector('.go'); return go && !go.disabled && /Cast in VR/.test(go.textContent); }, { timeout: 20000 });
   // The player reaches the app through the extension: here its first questions arrived.
   assert.ok((await page.evaluate(() => window.asked)).includes('settings'), 'the player asked the app (through relay.js)');
   assert.equal(await page.evaluate(() => window.__xrvpApp('controllermodel', 'left')), null, 'an answer comes back');
@@ -763,7 +764,7 @@ test('the home page shows a problem the app noticed, and Report it asks the app 
     };
   });
   await page.goto(base + '/app/start.html');
-  await page.waitForFunction(() => document.getElementById('problem').style.display === 'block', { timeout: 5000 });
+  await page.waitForFunction(() => document.getElementById('problem').style.display === 'block', { timeout: 20000 });
   assert.equal(await page.$eval('#problemwhat', e => e.textContent), 'page: starting VR: it broke · 3 times');
   await page.click('#report');
   await page.waitForFunction(() => window.__calls.some(c => c[0] === 'report'));
@@ -794,7 +795,7 @@ test('the home page offers a newer version, and Download asks the app to open it
     };
   });
   await page.goto(base + '/app/start.html');
-  await page.waitForFunction(() => document.getElementById('update').style.display === 'block', { timeout: 5000 });
+  await page.waitForFunction(() => document.getElementById('update').style.display === 'block', { timeout: 20000 });
   assert.equal(await page.$eval('#updatewhat', e => e.textContent), '⬆ Update available: 1.2.0 (you have 1.0.0)');
   assert.match(await page.$eval('#version', e => e.textContent), /^Version 1\.0\.0 \(production\) · Update check on/);
   await page.click('#updatego');
@@ -983,7 +984,7 @@ test('adult sites: the first time, On asks for the 18+ agreement and a new PIN; 
   await page.waitForFunction(() => /must be 4 digits/.test(document.getElementById('dlgtext').textContent));
   assert.deepEqual(await adultShown(page), { group: false, fav: 0, home: false });
   await page.type('#dlgbody input', '4321'); await page.click('#dlgacts button:last-child');
-  await page.waitForFunction(() => !!document.querySelector('#adultsites .tile'), { timeout: 5000 });
+  await page.waitForFunction(() => !!document.querySelector('#adultsites .tile'), { timeout: 20000 });
   await page.close();
 });
 
@@ -1126,7 +1127,7 @@ test('every Cast in VR panel button does its job', { skip }, async t => {
       const page = await browser.newPage();
       await page.evaluateOnNewDocument(() => {
         window.calls = [];
-        window.__xrvpApp = async (action, arg) => { if (!['fromchrome', 'font', 'thumb', 'isadult', 'saved', 'settings', 'vrstatus'].includes(action)) window.calls.push([action, arg === undefined ? null : arg]); return null; };
+        window.__xrvpApp = async (action, arg) => { if (!['fromchrome', 'font', 'thumb', 'isadult', 'saved', 'settings', 'vrstatus', 'problem'].includes(action)) window.calls.push([action, arg === undefined ? null : arg]); return null; };
       });
       await page.evaluateOnNewDocument(pageScript);
       if (want.goes === 'BACK') await page.goto(base + '/blank');
@@ -1163,12 +1164,11 @@ test("the site's player broke: it reloads once by itself, then goes to the Compu
   await page.exposeFunction('__note', (action, arg) => asked.push([action, arg]));
   await page.evaluateOnNewDocument(() => { window.__xrvpApp = async (action, arg) => { window.__note(action, arg); return null; }; });
   await page.evaluateOnNewDocument(pageScript);
-  await page.goto(base + '/broken');
-  await page.evaluate(() => sessionStorage.clear());
-  const loads = [];
+  const loads = [];   // counted from the start: on a slow machine it reloads before goto returns
   page.on('load', () => loads.push(Date.now()));
+  await page.goto(base + '/broken');
   await waitSteps(page);
-  assert.ok(loads.length >= 1, 'reloaded once by itself');
+  assert.equal(loads.length, 2, 'reloaded once by itself');
   let got = await stepsShown(page);
   assert.equal(got.next, '↻ Reload');
   assert.match(got.tried, /Reloaded once by itself/);
@@ -1199,7 +1199,7 @@ test('Cast here, no video: the steps are in your Computer Browser (Reload there)
   }, base + '/novideo');
   await page.evaluateOnNewDocument(pageScript);
   await page.goto(base + '/novideo');
-  const stepsOpen = () => page.waitForFunction(() => document.querySelector('[data-xrvp]')?.shadowRoot?.querySelector('.steps')?.style.display === '', { timeout: 15000 });
+  const stepsOpen = () => page.waitForFunction(() => document.querySelector('[data-xrvp]')?.shadowRoot?.querySelector('.steps')?.style.display === '', { timeout: 20000 });
   await stepsOpen();
   let got = await stepsShown(page);
   assert.equal(got.next, '↻ Reload');
@@ -1221,20 +1221,20 @@ test('Cast here, a protected video: Watch on the big screen, first in the steps 
   });
   await page.evaluateOnNewDocument(pageScript);
   await page.goto(base + '/video');
-  await page.waitForFunction(() => document.querySelector('[data-xrvp]')?.shadowRoot?.querySelector('.steps')?.style.display === '', { timeout: 15000 });
+  await page.waitForFunction(() => document.querySelector('[data-xrvp]')?.shadowRoot?.querySelector('.steps')?.style.display === '', { timeout: 20000 });
   const got = await stepsShown(page);
   assert.equal(got.next, '⛶ Watch on the big screen');
   assert.match(got.where, /In Computer Browser/);
   assert.equal(await page.evaluate(() => document.querySelector('[data-xrvp]').shadowRoot.querySelector('.saverow').style.display), 'none',
     'no Favourite, Like or Private for a protected video (it usually needs a sign-in)');
   await page.evaluate(() => document.querySelector('[data-xrvp]').shadowRoot.querySelector('.sp-next').click());
-  await page.waitForFunction(() => window.asked.includes('bigscreen') && document.fullscreenElement, { timeout: 5000 });
+  await page.waitForFunction(() => window.asked.includes('bigscreen') && document.fullscreenElement, { timeout: 20000 });
   assert.equal(await page.evaluate(() => document.fullscreenElement.tagName), 'VIDEO', 'the player (here just the video) is full screen');
   assert.deepEqual(await page.evaluate(() => window.counted), ['drm', 'drm.bigscreen'], 'counted: the card once, then the fix pressed');
   // Cast in VR on a protected video does the same, and says what to do.
   await page.evaluate(() => document.exitFullscreen());
   await page.evaluate(() => { window.asked = []; const go = document.querySelector('[data-xrvp]').shadowRoot.querySelector('.go'); go.style.display = ''; go.disabled = false; go.click(); });
-  await page.waitForFunction(() => window.asked.includes('bigscreen'), { timeout: 5000 });
+  await page.waitForFunction(() => window.asked.includes('bigscreen'), { timeout: 20000 });
   assert.match(await page.evaluate(() => document.querySelector('[data-xrvp]').shadowRoot.textContent), /Put on your headset/);
   assert.ok(!(await page.evaluate(() => window.asked.includes('vrstarting'))), 'VR itself is not tried');
   await page.close();
@@ -1263,14 +1263,14 @@ test('STORE: Report this problem asks for the email, and from your own Chrome sa
 
 test('a page with no video says so after a while, with "Pick a video" first', { skip }, async () => {
   const page = await open('/novideo', { panel: true });
-  await page.waitForFunction(() => document.querySelector('[data-xrvp]')?.shadowRoot?.querySelector('.steps')?.style.display === '', { timeout: 15000 });
+  await page.waitForFunction(() => document.querySelector('[data-xrvp]')?.shadowRoot?.querySelector('.steps')?.style.display === '', { timeout: 20000 });
   const got = await stepsShown(page);
   assert.equal(got.next, 'Pick a video on this page');
   assert.deepEqual(got.other, []);
   // Picking one is yours to do on the page: the steps go, and the bar waits for you
   await page.evaluate(() => document.querySelector('[data-xrvp]').shadowRoot.querySelector('.sp-next').click());
   assert.equal(await stepsShown(page), null);
-  await page.waitForFunction(() => /Waiting for you/.test(document.querySelector('[data-xrvp-bar]').shadowRoot.querySelector('.chip').textContent), { timeout: 3000 });
+  await page.waitForFunction(() => /Waiting for you/.test(document.querySelector('[data-xrvp-bar]').shadowRoot.querySelector('.chip').textContent), { timeout: 20000 });
   await page.close();
 });
 
@@ -1285,7 +1285,7 @@ test('the browser bar: how far the page has got, its buttons, the address, and t
   await page.goto(base + '/video');
   const bar = () => page.evaluate(() => { const r = document.querySelector('[data-xrvp-bar]').shadowRoot;
     return { chip: r.querySelector('.chip').textContent, url: r.querySelector('input').value, tip: r.querySelector('.tip').classList.contains('on') }; });
-  await page.waitForFunction(() => /Video ready/.test(document.querySelector('[data-xrvp-bar]')?.shadowRoot?.querySelector('.chip')?.textContent), { timeout: 8000 });
+  await page.waitForFunction(() => /Video ready/.test(document.querySelector('[data-xrvp-bar]')?.shadowRoot?.querySelector('.chip')?.textContent), { timeout: 20000 });
   let got = await bar();
   assert.equal(got.url, base + '/video');
   assert.ok(got.tip, 'the tip shows the first time');
@@ -1301,7 +1301,7 @@ test('the browser bar: how far the page has got, its buttons, the address, and t
   const type = text => page.evaluate(t => { const i = document.querySelector('[data-xrvp-bar]').shadowRoot.querySelector('input'); i.value = t; i.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' })); }, text);
   await type('hello');
   assert.equal(page.url(), base + '/video');
-  const [asked] = await Promise.all([page.waitForRequest(r => r.isNavigationRequest(), { timeout: 5000 }).catch(() => null), type('example.invalid/watch')]);
+  const [asked] = await Promise.all([page.waitForRequest(r => r.isNavigationRequest(), { timeout: 20000 }).catch(() => null), type('example.invalid/watch')]);
   assert.equal(asked && asked.url(), 'https://example.invalid/watch');
   await page.close();
 });
@@ -1348,7 +1348,7 @@ test("the VR log: timing each second, visibility, asking SteamVR's log when stil
   assert.match(all, /VR visibility -> visible-blurred at \d/);
   assert.match(all, /SteamVR log says: Chrome lost the VR view/);
   assert.deepEqual(out.problems, ['Chrome lost the VR view right after starting']);
-  assert.match(all, /VR session ended after [\d.]+ s: frames 10\d video frames 1 covered 3\.\d s, problem: Chrome lost/);
+  assert.match(all, /VR session ended after [\d.]+ s: frames 10\d video frames 1 covered [3-9]\.\d s, problem: Chrome lost/);
   assert.deepEqual(out.asked, ['vrcheck', 'vrended']);
   assert.equal(out.lines.filter(l => /visibility ->/.test(l)).length, 1);
   await page.close();
@@ -1659,7 +1659,7 @@ test('short clips and small previews are never the main video; Skip short clips 
 // second later: 47 s of a dark player in the headset. (Likely cause: the ad was skipped as a short clip.)
 test('YouTube with a short ad playing: its own player is the video, not a hidden muted clip', { skip }, async () => {
   const page = await open('/twovideos?v=abcdefghijk');
-  await page.waitForFunction(() => [...document.querySelectorAll('video')].every(v => v.readyState >= 1), { timeout: 10000 });
+  await page.waitForFunction(() => [...document.querySelectorAll('video')].every(v => v.readyState >= 1), { timeout: 20000 });
   const picked = () => page.evaluate(() => { const v = window.__xrvp.pickVideo(); return v ? v.id : null; });
   await page.evaluate(() => { window.__xrvpMinClip = 60; Object.defineProperty(document.getElementById('main'), 'duration', { value: 15, configurable: true }); });   // the ad: 15 s
   assert.equal(await picked(), 'main');

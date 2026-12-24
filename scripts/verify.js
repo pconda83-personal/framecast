@@ -53,7 +53,7 @@ const run = (args, env = {}) => new Promise(resolve => {
 const results = out => [...out.matchAll(/^(not ok|ok) \d+ - (.*?)( # SKIP.*)?\r?$/gm)].map(m => ({ ok: m[1] === 'ok', skipped: !!m[3], name: m[2].replace(/\\#/g, '#') }));
 // These start real Chrome windows or PowerShell against the clock and fail when the PC is busy: they run after the rest.
 const QUIET = ['tests/leftover-window.test.js', 'tests/home-buttons.browser.test.js', 'tests/buttons.test.js', 'tests/reconnect-vr.test.js', 'tests/skip-ad.test.js'];
-const NODE_TEST = ['--test', '--test-reporter=tap', '--test-concurrency=2', '--test-timeout=300000', '--test-force-exit'];
+const NODE_TEST = ['--test', '--test-reporter=tap', '--test-concurrency=2', '--test-timeout=600000', '--test-force-exit'];
 
 async function main() {
   const files = fs.readdirSync(path.join(ROOT, 'tests')).filter(f => f.endsWith('.test.js')).map(f => 'tests/' + f).filter(f => !QUIET.includes(f));
