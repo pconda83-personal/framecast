@@ -225,10 +225,19 @@ footer a { color: var(--t2); text-decoration: none; }
 .contact h3 { font-size: 19px; margin: 12px 0 6px; }
 .contact p { font-size: 15px; color: var(--t2); }
 
+/* the Beta: what people coming from the Beta extension need */
+#beta { padding: 40px 0; scroll-margin-top: 50px; }   /* clear of the top bar */
+.beta { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; align-items: center; padding: 40px; }
+.beta h2 { font-size: clamp(28px, 3.5vw, 40px); }
+.beta .btn { margin-top: 26px; }
+.beta ol { margin: 0; padding-left: 24px; display: grid; gap: 14px; color: var(--t2); }
+.beta li b { color: var(--t1); overflow-wrap: anywhere; }
+
 /* phones */
 @media (max-width: 860px) {
   .links { display: none; }
-  .hero .grid2, .story, .split { grid-template-columns: 1fr; }
+  .hero .grid2, .story, .split, .beta { grid-template-columns: 1fr; }
+  .beta { padding: 26px; gap: 28px; }
   .hero .logo { order: -1; width: 220px; }
   .story .sticky { position: relative; top: 0; height: 340px; }
   .step { min-height: auto; padding: 30px 0; opacity: 1; }
@@ -295,7 +304,8 @@ footer a { color: var(--t2); text-decoration: none; }
       <p class="lead reveal d2">Play a video in Chrome, click the Framecast button, and it opens around you in VR, right where you left off. Flat, 3D, 180° or 360°.</p>
       <div class="cta reveal d3">
         <a class="btn" href="https://github.com/pconda83-personal/framecast/releases/latest">Download Framecast</a>
-        <span class="quiet">Free · Windows 10 and 11<br>Want what's next? <a href="https://github.com/pconda83-personal/framecast/releases">Get the Beta (demo)</a></span>
+        <a class="btn ghost" href="#beta">Get the Beta</a>
+        <span class="quiet">Free · Windows 10 and 11</span>
       </div>
     </div>
     <img class="logo reveal d2" src="logo.svg" alt="The Framecast logo: a VR headset with a casting signal">
@@ -315,6 +325,25 @@ footer a { color: var(--t2); text-decoration: none; }
       <div class="glass key reveal d2"><div class="ic">🔒</div><b>Free and private</b><span>No account, no ads, open source</span></div>
     </div>
     <div class="cta2 reveal d3"><a class="btn" href="https://github.com/pconda83-personal/framecast/releases/latest">Download Framecast, free</a></div>
+  </div>
+</section>
+
+<!-- the Beta (the Chrome Web Store listing links here: framecastvr.com/#beta) -->
+<section id="beta">
+  <div class="wrap">
+    <div class="glass beta reveal">
+      <div>
+        <p class="eyebrow">Framecast Beta</p>
+        <h2>Have the Beta extension?<br>Get the Beta app.</h2>
+        <p class="muted" style="margin-top:14px">The Framecast (Beta) button in Chrome works only with the Beta app. It's free, and it installs beside the normal app.</p>
+        <a class="btn" href="https://github.com/pconda83-personal/framecast/releases">Get the Beta</a>
+      </div>
+      <ol>
+        <li>On the download page, open <b>Assets</b> under the newest Beta and choose the file that starts with <b>Framecast-Beta</b> and ends with <b>windows.zip</b>.</li>
+        <li>Unzip it and open <b>Framecast Beta.exe</b>.</li>
+        <li>Open a video in Chrome and press the <b>Framecast (Beta)</b> button.</li>
+      </ol>
+    </div>
   </div>
 </section>
 
@@ -553,7 +582,7 @@ footer a { color: var(--t2); text-decoration: none; }
         <li>Likes are anonymous. Usage counts are anonymous too, and you can turn them off.</li>
         <li>Framecast only links to videos: it opens the site's own page and never copies or downloads anything.</li>
       </ul>
-      <p class="reveal d3" style="margin-top:22px"><a href="https://github.com/pconda83-personal/framecast/blob/main/PRIVACY.md">Read the privacy policy</a></p>
+      <p class="reveal d3" style="margin-top:22px"><a href="privacy.html">Read the privacy policy</a></p>
     </div>
     <div class="lock reveal d2" aria-hidden="true">🔒</div>
   </div>
@@ -620,7 +649,7 @@ footer a { color: var(--t2); text-decoration: none; }
   <div class="wrap">
     <a class="brand" href="#top"><img src="logo.svg" alt="">Framecast</a>
     <a href="https://github.com/pconda83-personal/framecast">GitHub</a>
-    <a href="https://github.com/pconda83-personal/framecast/blob/main/PRIVACY.md">Privacy</a>
+    <a href="privacy.html">Privacy</a>
     <a href="https://github.com/sponsors/pconda83-personal">Sponsor</a>
     <a href="#contact">Contact</a>
     <span style="margin-left:auto">Framecast only links to videos. Site names belong to their owners. Steam Frame and SteamVR are trademarks of Valve; Framecast isn't made or endorsed by Valve.</span>

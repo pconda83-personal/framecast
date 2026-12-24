@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<!-- Made from PRIVACY.md by scripts/make-privacy-page.js. Change PRIVACY.md, not this file. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Privacy policy · Framecast</title>
+<meta name="description" content="What the Framecast app and Chrome extension read, what they send, and how to turn it off.">
+<link rel="canonical" href="https://framecastvr.com/privacy.html">
+<link rel="icon" href="img/icon.png">
+<style>
+@font-face { font-family: Inter; src: url(fonts/InterVariable.woff2) format('woff2'); font-weight: 100 900; font-display: swap; }
+* { box-sizing: border-box; }
+body { margin: 0; background: #07080C; color: rgba(236,239,245,.8); font: 17px/1.65 Inter, system-ui, sans-serif; -webkit-font-smoothing: antialiased; overflow-wrap: break-word; }
+.wrap { width: min(760px, 100% - 40px); margin: 0 auto; }
+header { border-bottom: 1px solid rgba(255,255,255,.09); }
+header .wrap { height: 64px; display: flex; align-items: center; justify-content: space-between; }
+.brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 18px; color: #F4F5F7; text-decoration: none; }
+.brand img { height: 26px; }
+main { padding: 56px 0 80px; }
+h1, h2, h3, b { color: #F4F5F7; }
+h1, h2, h3 { line-height: 1.2; letter-spacing: -.02em; scroll-margin-top: 20px; }
+h1 { font-size: clamp(36px, 7vw, 52px); margin: 0 0 12px; }
+h2 { font-size: 28px; margin: 52px 0 12px; }
+h3 { font-size: 20px; margin: 34px 0 8px; }
+p, ul { margin: 0 0 16px; }
+ul { padding-left: 24px; } li { margin-bottom: 8px; }
+a { color: #8AB4FF; }
+code { font-size: .88em; padding: 2px 6px; border-radius: 6px; background: rgba(255,255,255,.08); overflow-wrap: anywhere; }
+</style>
+</head>
+<body>
+<header><div class="wrap"><a class="brand" href="./"><img src="logo.svg" alt="">Framecast</a><a href="./">Home</a></div></header>
+<main class="wrap">
+<h1 id="privacy-policy">Privacy policy</h1>
+<p><i>Framecast (formerly XR Video Player) and the Framecast Chrome extension. Last updated: 23 December 2026.</i></p>
+<p><b>In short: what you watch stays on your PC. Only two things leave it, both anonymous, with no account, and each with an off switch in Settings: a like you give a video, to count it in Most liked, and a daily count of how many videos you started in VR. What you make private is never sent. Nothing is sold or shared.</b></p>
+<h2 id="the-chrome-extension">The Chrome extension</h2>
+<p>The extension does something only when you click its button or one of its right-click menu items. Then it reads, from the tab you clicked in:</p>
+<ul>
+  <li>the page's web address and title</li>
+  <li>the web address of the video playing on that page (if there is one), its size, and the time point you are at</li>
+</ul>
+<p>It passes these to the Framecast app <b>on your own PC</b>: either to the open app at <code>127.0.0.1</code> (an address that never leaves your computer), or through Chrome's native messaging helper that starts the app. It sends nothing anywhere else.</p>
+<p>The extension does not store this information, does not track your browsing, has no analytics or ads, and does not run on pages you don't click it on, with one exception you choose:</p>
+<p><b>Cast here.</b> The Framecast button plays videos from your own Chrome. The first time you press it on a site, it asks Chrome for your permission for that one site, unless you allowed Framecast on all sites (on the welcome page, or the button's right-click menu: Allow on all sites). Either way, the player loads on a site only after you press the button there. If you allow it, Framecast's player loads on that site's pages in your Chrome so the video can play in VR from there. It reads the video on the page to show it in your headset. The player asks the Framecast app on your PC only for what VR needs (your controllers' 3D models, starting SteamVR, its log) and for the buttons you press on it, such as Favourite, Like and Private, and if your Chrome can't show that page's video in VR, it asks the app to open that page in Framecast's own window. The extension then remembers that site's name, on your PC only, so the button sends it there next time. The extension itself sends nothing anywhere else; if you press <b>Like</b>, the app shares that like as described under <a href="#likes">Likes</a>. You can take the permission back on Chrome's extensions page (Framecast → Site access).</p>
+<h2 id="the-framecast-app">The Framecast app</h2>
+<p>The app opens the pages you choose in its own browser window on your PC, like any web browser. That window keeps its own cookies, history and settings in <code>%LOCALAPPDATA%\Framecast</code> on your PC. Your favourites, likes, history and settings are kept there too (<code>library.json</code>); an adult-site PIN is stored only as a one-way hash. Small pictures of the pages and videos you open, for the home screen's tiles, are kept there too (<code>thumbs</code>). The app writes a log (<code>launcher.log</code> in the app folder) to help with troubleshooting; it names the sites you opened, not the pages or videos, and it stays on your PC.</p>
+<h3 id="update-check">Update check</h3>
+<p>At most twice a day, when it starts or its home page opens, the app asks GitHub's public releases page whether there is a newer version. Like visiting a web page, GitHub sees your internet address; nothing about you, your PC or what you watch is sent. If there is a newer version the home page says so, with a link, and so does the extension's card (it asks the app on your PC, not GitHub); nothing is downloaded by itself. Turn it off with <b>Turn off</b> next to the version line at the bottom of the home page.</p>
+<h3 id="likes">Likes</h3>
+<p>When you like a video or a site (👍 in the player or on App home), the app sends the anonymous like counter, a small service of ours on Cloudflare:</p>
+<ul>
+  <li>the video's (or site's) web address, its title, and a short key that identifies it. For a site you added yourself, that is the name you gave it. Addresses on your own network (localhost, <code>.local</code> names, private addresses such as 192.168.x.x) are never sent.</li>
+  <li>a random ID made by the app when it was installed, so each install can like a video only once. It isn't linked to you, your PC, or any account.</li>
+</ul>
+<p>The counter keeps each video's address, title, number of likes and whether it is 18+, and which random IDs liked it. Like any web service, it sees your internet address; it uses it only to limit how many likes one place can send in an hour, as a salted one-way hash that is deleted after at most two hours. The counter's list of most-liked videos is public: it is the Most liked list in the app. Un-liking a video takes your like back, and when no one likes a video any more the counter deletes it. If a like can't be sent (no internet, or the counter is busy), it waits on your PC (<code>likes-pending.json</code>) and is sent later. To keep your likes on your PC only, turn off App home → Settings → <b>Share my likes</b>; that also deletes any likes still waiting to be sent.</p>
+<h3 id="usage-counts-help-improve-framecast">Usage counts (Help improve Framecast)</h3>
+<p>Unless you turn it off (App home → Settings → <b>Help improve Framecast</b> → Off), once a day the app sends the same counter:</p>
+<ul>
+  <li>the random install ID described under Likes</li>
+  <li>the app's version, and whether it is the normal app or the Beta</li>
+  <li>how many videos you started in VR that day, and in which formats (flat, 3D, 180°, 360°)</li>
+  <li>which kinds of problems came up (for example &quot;protected video&quot; or &quot;robot check&quot;), which fix you pressed, and whether VR started within 10 minutes after</li>
+</ul>
+<p>Never which videos, web addresses, titles, sites, your name or anything else about you. The counts wait on your PC (<code>usage.json</code>) until they are sent. Turning it off stops it straight away and deletes the counts not yet sent. They are used only to see how many people use Framecast, which formats matter and which problems to fix first, as daily totals.</p>
+<h3 id="private-videos-and-adult-sites">Private videos and adult sites</h3>
+<p>What you make private stays on your PC. This covers videos and sites you make private, sites that label themselves adult (the standard &quot;RTA&quot; label), and well-known adult sites. A like on one is kept only on your PC. If you liked a video or site before making it private, the app takes that like back from the counter; if you're offline, it does so later. Framecast never shows or recommends other people's private or adult videos to you. An error report never names a private site.</p>
+<h3 id="error-reports-only-if-you-send-one">Error reports (only if you send one)</h3>
+<p>When something goes wrong, the app keeps a short record of the error on your PC (<code>errors.jsonl</code> in the folder above): what failed, where in the app's code, and the versions of the app, Chrome, Node.js and Windows. Web addresses are cut down to the site name, and your Windows user folder and name are removed. The newest 200 are kept. Turn it off with App home → Settings → <b>Error log</b> → Off, which also deletes the log; <b>Open folder</b> next to it shows the file.</p>
+<p>Nothing is sent automatically. If you click <b>Report it</b> or <b>Report a problem</b>, the app opens a GitHub issue form in your own Chrome with that record filled in. You can read and change all of it, and it is only sent if you press Submit on GitHub, under your GitHub account and GitHub's privacy policy. A submitted issue is public.</p>
+<p>The websites you open in the app see your visit as they would in any browser, under their own privacy policies.</p>
+<h2 id="sharing-and-selling">Sharing and selling</h2>
+<p>We don't sell, share or transfer data. The like counter's counts are shown in the app; nothing else is collected. Error reports you choose to submit are public GitHub issues, read only to fix problems.</p>
+<h2 id="removing-everything">Removing everything</h2>
+<p>Uninstall the app from Settings → Apps → Installed apps and choose to delete its settings; remove the extension on Chrome's extensions page.</p>
+<h2 id="contact">Contact</h2>
+<p>Questions: email <a href="mailto:support@framecastvr.com">support@framecastvr.com</a>, or open an issue at <a href="https://github.com/pconda83-personal/framecast/issues">https://github.com/pconda83-personal/framecast/issues</a> (issues are public).</p>
+</main>
+</body>
+</html>
