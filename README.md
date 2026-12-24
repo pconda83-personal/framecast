@@ -6,7 +6,7 @@
 Play a video in Chrome, click one button, and it's around you in SteamVR: flat, 3D, 180° or 360°.<br>
 Free and open source, for Windows and Steam Frame. Built around its controllers and passthrough, so it's for Steam Frame only.</p>
 
-<p align="center"><a href="../../releases"><b>⬇ Download Framecast</b></a> · <a href="#install-about-5-minutes">How to install</a> · <a href="#questions">Questions</a></p>
+<p align="center"><a href="https://framecastvr.com/#download"><b>⬇ Download Framecast</b></a> · <a href="#install-about-5-minutes">How to install</a> · <a href="#questions">Questions</a></p>
 
 ![Framecast's home screen: top VR videos and sites](docs/images/home.png)
 
@@ -29,10 +29,10 @@ You need:
 
 Nothing else: the download includes everything.
 
-1. **Download.** Open the [Releases page](../../releases), and under the newest release click
-   **`Framecast-<version>-windows.zip`** (not the ones with *Beta* or *extension* in the name, unless you're testing).
+1. **Download.** Get the **Beta** from [framecastvr.com](https://framecastvr.com/#download) (or the **Alpha**, if you like
+   trying the newest changes first). They're the same files as on the [Releases page](../../releases).
 2. **Unzip it** anywhere you like, for example your Documents folder (right-click the ZIP → *Extract All*).
-3. **Start it.** Open the folder and double-click **Framecast** (`Framecast.exe`).
+3. **Start it.** Open the folder and double-click **Framecast Beta** (`Framecast Beta.exe`).
    Windows may say *"Windows protected your PC"* because the app isn't code-signed yet: click **More info → Run anyway**.
    This only happens the first time. Framecast adds itself to the Start menu and Desktop; there's no installer and no admin rights needed.
 4. **Add the Chrome button** (once). Framecast's home screen walks you through it:
