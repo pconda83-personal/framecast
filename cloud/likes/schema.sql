@@ -49,3 +49,16 @@ CREATE TABLE IF NOT EXISTS limits (
   sent INTEGER NOT NULL DEFAULT 0,
   PRIMARY KEY (who, hour)
 );
+
+-- Moderation (docs/MODERATION.md): who reported which video (one per install), and what the owner decided by hand.
+CREATE TABLE IF NOT EXISTS reports (
+  key     TEXT NOT NULL,
+  install TEXT NOT NULL,
+  day     TEXT NOT NULL,
+  PRIMARY KEY (key, install)
+);
+CREATE TABLE IF NOT EXISTS decisions (
+  key    TEXT PRIMARY KEY,
+  status TEXT NOT NULL,         -- 'blocked': on no list; 'ok': listed, whatever the reports say
+  day    TEXT NOT NULL
+);

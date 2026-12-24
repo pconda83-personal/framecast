@@ -30,7 +30,7 @@ const CHANNELS = {
     },
     // The store item's ID (the store gives it its own). Add it once the listing is published;
     // apps set themselves up again on their next start.
-    storeIds: [],
+    storeIds: ['jfamkeoogddiliiiopfoeceiojgjdcfl'], // Framecast in the Chrome Web Store (made as "Framecast (Beta)", moved here 2026-12-24)
   },
   beta: {
     id: 'beta',
@@ -47,7 +47,7 @@ const CHANNELS = {
       scheme: 'xrplayer-beta',
       appsKey: 'XRVideoPlayer-Beta',
     },
-    storeIds: ['jfamkeoogddiliiiopfoeceiojgjdcfl'], // the "Framecast (Beta)" item in the Chrome Web Store
+    storeIds: [], // not in the store: its extension is in the Beta's download
     // The Beta extension's own public key, so its unpacked copy has a fixed ID of its own
     // (lfmfgbjhpeajhaikhgeeandapfjnhmmc) and doesn't clash with the normal extension.
     extensionKey:

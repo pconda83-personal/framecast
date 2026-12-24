@@ -26,8 +26,12 @@ jobs:
         id: stats
         run: |
           if [ -z "$STATS_KEY" ]; then echo "::warning::No STATS_KEY secret yet: see cloud/likes/README.md"; echo "skip=1" >> "$GITHUB_OUTPUT"; exit 0; fi
-          curl -sf -H "Authorization: Bearer $STATS_KEY" https://framecast-likes.pconda83.workers.dev/stats -o stats.json
-          node scripts/daily-report.js stats.json
+          status=$(curl -s -H "Authorization: Bearer $STATS_KEY" https://framecast-likes.pconda83.workers.dev/stats -o stats.json -w '%{http_code}')
+          case "$status" in
+            200) node scripts/daily-report.js stats.json ;;
+            401) echo "::error::The counter refused the key: STATS_KEY here and in Cloudflare differ (cloud/likes/README.md)"; exit 1 ;;
+            *) echo "::error::The counter answered $status. Often its database lacks a new column: node scripts/counter.js check"; exit 1 ;;
+          esac
 
       - name: Post the report
         if: steps.stats.outputs.skip != '1'

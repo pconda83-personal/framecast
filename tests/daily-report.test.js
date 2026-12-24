@@ -15,7 +15,8 @@ const day = (over = {}) => ({
   formats: { flat: 3, '180sbs': 14 },
   versions: { '1.1.0': 5 },
   channels: { beta: 5 },
-  top: [{ title: 'Alps [8K]', url: 'https://youtu.be/x', count: 4 }],
+  top: [{ title: 'Alps [8K]', url: 'https://youtu.be/x', count: 4 }], // an older counter still sends these
+  moderation: { newReports: 2, blocked: 1, reported: 0 },
   week: [
     { day: '2026-12-03', likes: 8, installs: 4 },
     { day: '2026-12-04', likes: 12, installs: 5 },
@@ -24,12 +25,16 @@ const day = (over = {}) => ({
   ...over,
 });
 
-test('the report shows likes, installs, formats and Most liked', () => {
+test('MODERATION: the public daily report never names a video or a site, only numbers', () => {
+  assert.doesNotMatch(report(day()), /Alps|youtu|https?:|Most liked/);
+  assert.match(report(day()), /\| Moderation \| 2 new reports · hidden: 1 blocked, 0 by reports \|/);
+});
+
+test('the report shows likes, installs and formats', () => {
   const r = report(day());
   assert.match(r, /\| Likes \| 12 \(un-likes 1\) \|/);
   assert.match(r, /\| Active installs \| 5 \(new 2\) \|/);
   assert.match(r, /180sbs 14 · flat 3/, 'biggest first');
-  assert.match(r, /1\. \[Alps 8K\]\(https:\/\/youtu\.be\/x\): 4/);
   assert.match(r, /12-03 8\/4 · 12-04 12\/5/);
 });
 

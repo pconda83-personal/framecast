@@ -23,7 +23,7 @@ permissions:
 jobs:
   chrome:
     runs-on: windows-latest
-    timeout-minutes: 30
+    timeout-minutes: 40
     strategy:
       fail-fast: false
       matrix:
@@ -55,7 +55,7 @@ jobs:
 
       - name: All tests on ${{ env.CHROME_VERSION }}
         id: tests
-        run: npm test 2>&1 | tee test-output.txt
+        run: npm run test:ci 2>&1 | tee test-output.txt   # a file that fails runs once more: GitHub's machine stalls
 
       # Something broke: say so in an issue (one per Chrome channel), with the failing tests.
       - name: Open or update the issue

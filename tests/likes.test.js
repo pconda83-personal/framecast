@@ -81,7 +81,7 @@ test('PRIVATE: a like on a private video or site, or an adult site, never reache
     await likes.send({ name, url }, on);
   };
   await like('Reef', 'https://youtu.be/ddddddddddd');
-  await like('Adult', 'https://www.sexlikereal.com/scenes/1');
+  await like('Adult', 'https://www.blocked.example/scenes/1');
   library.markAdult({ name: 'My site', url: 'https://my-adult.example/home' });
   await like('Marked', 'https://my-adult.example/v/2');
   library.markAdultVideo({ name: 'One video', url: 'https://youtu.be/jjjjjjjjjjj' });
@@ -92,7 +92,7 @@ test('PRIVATE: a like on a private video or site, or an adult site, never reache
     got.map(l => l.title),
     ['Reef'],
   );
-  assert.doesNotMatch(sentText(), /sexlikereal|my-adult|jjjjjjjjjjj/);
+  assert.doesNotMatch(sentText(), /blocked\.example|my-adult|jjjjjjjjjjj/);
   assert.equal('adult' in got[0], false, 'and the counter is not told what is 18+');
   assert.equal(library.has('likes', 'https://youtu.be/jjjjjjjjjjj'), true, 'the like is kept on this PC');
 });
@@ -162,7 +162,7 @@ test("PRIVATE: nobody's 18+ videos are listed, even while Show private is on, an
   listAnswer = [
     { key: 'a', url: 'https://youtu.be/eeeeeeeeeee', title: 'Beach', count: 3, adult: false },
     { key: 'b', url: 'https://unknown.example/v/1', title: 'X', count: 9, adult: true }, // an older counter's tag
-    { key: 'c', url: 'https://pornhub.com/view?v=1', title: 'Y', count: 2 },
+    { key: 'c', url: 'https://blocked.example/view?v=1', title: 'Y', count: 2 },
   ];
   assert.ok(library.setAdult({ on: true, agreed: true, pin: '1234' }).on);
   assert.deepEqual(
@@ -231,4 +231,46 @@ test('a site like is sent marked as a site, and shows in Most liked sites, not w
   assert.equal(got.at(-1).site, true);
   assert.ok((await likes.mostLikedSites()).some(v => v.title === 'Some site'));
   assert.ok(!(await likes.mostLiked()).some(v => v.title === 'Some site'));
+});
+
+test('MODERATION: a blocked title is never sent or listed, on any site, and it is not marked private', async () => {
+  const library = require('../app/library');
+  answer = 200;
+  got.length = 0;
+  await likes.send({ name: 'A blockedtestword film', url: 'https://youtu.be/ooooooooooo' }, true);
+  await likes.send({ name: 'Fine', url: 'https://somesite.example/blockedtestword/1' }, true);
+  assert.deepEqual(got, []);
+  assert.deepEqual(
+    library.adult().sites.filter(s => /youtu|somesite/.test(s.host)),
+    [],
+    'private is only what you chose',
+  );
+});
+
+test('MODERATION: Report hides the video for you at once, and sends only its key, once', async () => {
+  answer = 200;
+  await likes.send({ name: 'Bad one', url: 'https://youtu.be/ppppppppppp' }, true);
+  assert.ok((await likes.mostLiked()).some(v => v.title === 'Bad one'));
+  got.length = 0;
+  await likes.reportVideo({ name: 'Bad one', url: 'https://youtu.be/ppppppppppp' });
+  await likes.reportVideo({ name: 'Bad one', url: 'https://youtu.be/ppppppppppp' });
+  assert.deepEqual(
+    got.map(r => Object.keys(r).sort()),
+    [['install', 'key']],
+  );
+  assert.equal(got[0].key, 'youtube:ppppppppppp');
+  assert.ok(!(await likes.mostLiked()).some(v => v.title === 'Bad one'));
+});
+
+test('MODERATION: a report that does not get through is kept, and sent later', async () => {
+  answer = 503;
+  got.length = 0;
+  await likes.reportVideo({ url: 'https://youtu.be/qqqqqqqqqqq' });
+  assert.equal(JSON.parse(fs.readFileSync(likes.REPORTS, 'utf8'))['youtube:qqqqqqqqqqq'], false);
+  answer = 200;
+  await likes.reportVideo({ url: 'https://youtu.be/rrrrrrrrrrr' });
+  assert.deepEqual(
+    got.map(r => r.key),
+    ['youtube:qqqqqqqqqqq', 'youtube:rrrrrrrrrrr'],
+  );
 });

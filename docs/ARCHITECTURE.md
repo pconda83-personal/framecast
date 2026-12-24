@@ -64,7 +64,7 @@ sequenceDiagram
   EXT->>APP: POST /open (page, time, #ref)
   APP-->>EXT: ok
   APP->>WIN: open the page (browser bar)
-  WIN->>WIN: find the video and its format, 3-second countdown
+  WIN->>WIN: find the video and its format, 5-second countdown (Settings: 3 to 30)
   WIN->>VR: start WebXR, the video paused until you play it
 ```
 
@@ -128,6 +128,7 @@ flowchart LR
 | `app/video-key.js` | One key per video from any of its links, and "is this title the same video?" (used by the app and the home page) |
 | `app/thumbs.js` | Tile pictures: a small screenshot of each page you open (its video, or the whole page), kept on this PC |
 | `app/likes.js` | Sends likes to the anonymous like counter (`cloud/likes`) and reads the most liked for Top likes; online at framecast-likes.pconda83.workers.dev |
+| `app/blocked.js` | Moderation: the sites and words never shared or listed, as codes (see `docs/MODERATION.md`). The counter has a copy |
 | `app/migrate.js` | Moves an old XR Video Player install's data over once (see `docs/history/RENAME.md`) |
 | `app/steamvr.js` | Show the SteamVR desktop view in the headset, or close the SteamVR menu (with SteamVR's own `vrcmd.exe`) |
 | `app/steamvr-log.js` | Copies SteamVR's own log lines about a VR start into `launcher.log` (`[steamvr]`) and names the problem when SteamVR takes the view away. See `docs/VR-LOG.md` |
@@ -164,7 +165,7 @@ flowchart LR
 | `.github/` | GitHub's **Checks** on every change (`workflows/ci.yml`), releases from version tags (`workflows/release.yml`), the pull request and error report forms |
 | `store/` | Chrome Web Store listing text and images |
 | `design/` | Design kit and the clickable prototype (the reference for the next UI) |
-| `docs/` | This file, every feature and how it's tested (`FEATURES.md`), reading the VR log (`VR-LOG.md`), releasing (`RELEASING.md`), error reports (`ERROR-TRIAGE.md`), the headset checklist, the plan (`HARDENING.md`) |
+| `docs/` | This file, every feature and how it's tested (`FEATURES.md`), reading the VR log (`VR-LOG.md`), releasing (`RELEASING.md`), error reports (`ERROR-TRIAGE.md`), the headset checklist, moderation (`MODERATION.md`), headset tests (`HEADSET-TESTS.md`), old plans (`history/`) |
 | `.claude/skills/` | `/review-errors` for Claude Code: reviews the error reports on request |
 
 ## Where it keeps things on a PC
@@ -179,7 +180,7 @@ flowchart LR
 | `%LOCALAPPDATA%\Framecast\update-check.json` | Last update check, a skipped version, update check on/off |
 | `%LOCALAPPDATA%\Framecast\setup.json` | What setup did, so it only runs again when something changes |
 | `launcher.log` (app folder) | The log, for troubleshooting |
-| Registry, current user only | Extension helper (Chrome and Edge), `framecast://` link, Installed apps entry |
+| Registry, current user only | Extension helper (Chrome; Edge is allowed but not tested), `framecast://` link, Installed apps entry |
 
 ## Safety rules the design keeps
 
@@ -189,7 +190,7 @@ flowchart LR
   registered for our ID only; everything else needs your click.
 - **Links are checked** (`app/requests.js`): http/https only, so nothing can make the app open local files.
 - **The log names sites, not pages** (`app/log.js`).
-- **No account, nothing personal sent.** The update check only reads GitHub's public release list (and can be turned off). A like sends the video's address, its title and a random install ID, nothing else (see `PRIVACY.md`). Error reports go to GitHub only when the person presses Submit there.
+- **No account, nothing personal sent.** The update check only reads GitHub's public release list (and can be turned off). A like sends the video's address, its title and a random install ID, nothing else (see `PRIVACY.md`). Error reports go by email to support, only when the person presses Submit there.
 
 ## Words used in the code
 

@@ -30,9 +30,26 @@ const IMPROVEMENTS = [
     ],
   ],
   [
+    'MODERATION: adult sites and titles are never shared or listed, people can report, and no code or report names one',
+    [
+      'MODERATION: adult sites',
+      'MODERATION: nothing Framecast recommends',
+      'MODERATION: the code names',
+      'MODERATION: a blocked title',
+      'MODERATION: Report',
+      'MODERATION: a report that',
+      'MODERATION: the public daily report',
+      'MODERATION: the counter',
+    ],
+  ],
+  [
+    'Release rules: tried in a headset, downloads that exist, and a counter whose database is ready',
+    ['RELEASE: a Beta', 'RELEASE: the homepage', 'RELEASE: a database'],
+  ],
+  [
     'Chrome Web Store: the store extension can reach the app, and says what it does with your data',
     [
-      'the Beta app answers the Beta store extension',
+      'Framecast answers the store extension',
       'the short description fits',
       'the welcome page says what the button reads',
     ],

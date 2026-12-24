@@ -1,0 +1,92 @@
+// The owner's tool for the like counter (cloud/likes), from this PC. It uses your Cloudflare sign-in (npx wrangler login):
+//   node scripts/counter.js list             the videos people reported, blocked ones, and how many reports each has
+//   node scripts/counter.js block <link>     keep this video off every list
+//   node scripts/counter.js allow <link>     list it, whatever the reports or the blocked list say
+//   node scripts/counter.js undo <link>      forget what you decided about it
+//   node scripts/counter.js check            does the live database have every table and column the counter needs?
+//   node scripts/counter.js deploy           add new tables, check, and only then put the counter online
+// Needs wrangler once, in cloud/likes: npm install --no-save --prefix . wrangler
+const fs = require('fs');
+const path = require('path');
+const { spawnSync } = require('child_process');
+const { videoKey } = require('../app/video-key');
+const { isBlocked } = require('../app/blocked');
+
+const DIR = path.join(__dirname, '..', 'cloud', 'likes');
+const quote = s => `'${String(s).replace(/'/g, "''")}'`;
+
+function wrangler(...args) {
+  const r = spawnSync(process.execPath, [path.join(DIR, 'node_modules', 'wrangler', 'bin', 'wrangler.js'), ...args], {
+    cwd: DIR,
+    encoding: 'utf8',
+    windowsHide: true,
+  });
+  if (r.status !== 0) throw new Error((r.stderr || r.stdout || 'wrangler did not start').slice(-1500));
+  return r.stdout;
+}
+const query = sql =>
+  JSON.parse(wrangler('d1', 'execute', 'framecast', '--remote', '--json', '--command', sql))[0].results;
+
+// The tables and columns in a schema: { videos: ['key', 'url', ...] }. For both schema.sql and what a live database answers.
+function columns(sql) {
+  const tables = {};
+  const text = sql.replace(/--.*$/gm, '');
+  for (const [, name, body] of text.matchAll(/CREATE TABLE (?:IF NOT EXISTS )?(\w+)\s*\(([^]*?)\)\s*(?:;|$)/g))
+    tables[name] = body
+      .replace(/\([^)]*\)/g, '')
+      .split(',')
+      .map(c => c.trim().split(/\s+/)[0])
+      .filter(c => c && c !== 'PRIMARY');
+  return tables;
+}
+// What the live database lacks: ['usage_days.problems']. Without it the counter answers errors (the daily report did, December 2026).
+function missing(wanted, live) {
+  return Object.entries(wanted).flatMap(([table, cols]) =>
+    live[table] ? cols.filter(c => !live[table].includes(c)).map(c => table + '.' + c) : [table],
+  );
+}
+function check() {
+  const live = query("SELECT sql FROM sqlite_master WHERE type = 'table' AND name NOT LIKE '_cf%'");
+  const wanted = columns(fs.readFileSync(path.join(DIR, 'schema.sql'), 'utf8'));
+  return missing(wanted, columns(live.map(t => t.sql + ';').join('\n')));
+}
+
+function decide(link, status, day = new Date().toISOString().slice(0, 10)) {
+  if (!/^https?:\/\//.test(link || '')) throw new Error('Give the link of the video, starting with https://');
+  const key = quote(videoKey(link));
+  return status
+    ? `INSERT OR REPLACE INTO decisions (key, status, day) VALUES (${key}, ${quote(status)}, ${quote(day)})`
+    : `DELETE FROM decisions WHERE key = ${key}`;
+}
+
+function main([what, link]) {
+  if (what === 'list') {
+    const rows = query(
+      'SELECT v.key, v.title, v.url, v.count, d.status, (SELECT COUNT(*) FROM reports r WHERE r.key = v.key) AS reports FROM videos v LEFT JOIN decisions d ON d.key = v.key WHERE v.count > 0 ORDER BY reports DESC',
+    ).map(v => ({ ...v, status: v.status || (isBlocked(v) ? 'blocked by the list' : '') }));
+    const shown = rows.filter(v => v.reports || v.status);
+    for (const v of shown) console.log(`${v.reports} reports  ${v.status || 'not decided'}  ${v.title}\n    ${v.url}`);
+    return console.log(shown.length ? '' : `Nothing reported or blocked, of ${rows.length} liked videos.`);
+  }
+  if (what === 'block' || what === 'allow' || what === 'undo') {
+    query(decide(link, { block: 'blocked', allow: 'ok', undo: null }[what]));
+    return console.log('Done. The apps read the lists again within the hour.');
+  }
+  if (what === 'check' || what === 'deploy') {
+    if (what === 'deploy') wrangler('d1', 'execute', 'framecast', '--remote', '--yes', '--file', 'schema.sql');
+    const lacks = check();
+    if (lacks.length) {
+      console.log(
+        'The live database lacks: ' + lacks.join(', ') + '. Add it first (the migrate-*.sql files in cloud/likes).',
+      );
+      return (process.exitCode = 1);
+    }
+    console.log('The live database has everything the counter needs.');
+    if (what === 'deploy') console.log(wrangler('deploy'));
+    return;
+  }
+  console.log('Use: list, block, allow, undo, check or deploy (see the top of this file)');
+  process.exitCode = 1;
+}
+if (require.main === module) main(process.argv.slice(2));
+module.exports = { columns, missing, decide };

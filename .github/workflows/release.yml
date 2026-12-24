@@ -15,6 +15,7 @@ on:
 
 permissions:
   contents: write   # to create the GitHub release
+  actions: write    # to start the homepage, which waits for its downloads to exist
 
 concurrency:
   group: release
@@ -79,7 +80,7 @@ jobs:
           Not a tester? Use the newest release without *Beta* in its name: [install guide](https://github.com/${GITHUB_REPOSITORY}#install-about-5-minutes).
 
           **Testers:** download \`Framecast-Beta-$VERSION-windows.zip\`. It installs next to the normal app
-          (its own name, settings and extension) and its home page shows an orange **BETA** mark.
+          (its own name, settings and extension) and its home page shows a **BETA** mark.
           Its extension: load the ZIP's \`extension\` folder unpacked, or use the "Framecast (Beta)" store item.
 
           **Before promoting:** go through the [headset checklist](https://github.com/${GITHUB_REPOSITORY}/blob/main/docs/HEADSET-CHECKLIST.md).
@@ -98,6 +99,13 @@ jobs:
           echo "BETA=$BETA" >> "$GITHUB_ENV"
           echo "Promoting the files built for $BETA"
 
+      # The line about the headset test is written after the beta, so it is read from main, not from this commit.
+      - name: Was it tried in a headset?
+        if: env.KIND == 'production'
+        run: |
+          git show origin/main:docs/HEADSET-TESTS.md > headset-tests.md
+          node scripts/headset-gate.js "$BETA" headset-tests.md
+
       - name: Publish the release
         if: env.KIND == 'production'
         run: |
@@ -109,7 +117,7 @@ jobs:
           **Framecast $BASE**: watch any web video in your VR headset (Windows, SteamVR, Chrome).
 
           **You need:** Windows 10 or 11, [SteamVR](https://store.steampowered.com/app/250820/SteamVR/) (free on Steam)
-          with a Steam Frame, and Google Chrome or Microsoft Edge. Framecast starts SteamVR for you if it isn't running.
+          with a Steam Frame, and Google Chrome. Framecast starts SteamVR for you if it isn't running.
 
           ### Install (about 5 minutes)
           1. Download **\`Framecast-$BASE-windows.zip\`** below (not the *extension* ZIP: that one is for the Chrome Web Store).
@@ -124,3 +132,7 @@ jobs:
           These are the same files that were tested as [$BETA](https://github.com/${GITHUB_REPOSITORY}/releases/tag/$BETA) (not rebuilt).
           EOF
           gh release create "$TAG" promote/*.zip --latest --title "Framecast $BASE" --notes-file notes.md --verify-tag
+
+      # The homepage goes online only once every download it links to is on GitHub (homepage.yml).
+      - name: Publish the homepage again
+        run: gh workflow run homepage.yml --ref main || echo "::warning::Start the Homepage workflow by hand"

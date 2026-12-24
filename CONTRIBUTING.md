@@ -7,7 +7,7 @@ and where every file is.
 
 ## Set up
 
-You need Windows, [Node.js](https://nodejs.org) 22.12 or newer, and Chrome (or Edge).
+You need Windows, [Node.js](https://nodejs.org) 22.12 or newer, and Chrome.
 
 ```powershell
 git clone https://github.com/pconda83-personal/framecast
@@ -33,6 +33,7 @@ If you review the code, start here. These are known, and help with any of them i
 - **It depends on how sites are built.** YouTube's quality, ads and subtitles are found through its page, so a YouTube change can break them.
 - **Tested on one headset, by one person.** Steam Frame only.
 - **The browser tests are slow** (about five minutes), and a busy PC can make one time out. Run it again alone before believing it.
+- **Moderation is a word and site list, plus people's reports.** It misses new sites and words in other languages, and someone with several internet addresses could report a fine video off the lists. The owner can undo that.
 - **No type checking.** Plain JavaScript with comments; types would catch some mistakes earlier.
 
 ## Making a change

@@ -122,6 +122,7 @@
 </style>
 <script src="vr-videos.js"></script>
 <script src="video-key.js"></script>
+<script src="blocked.js"></script>
 </head>
 <body>
 <div class="layout">
@@ -481,13 +482,24 @@
       });
       a.append(m);
     }
-    if (app && mySites.some(x => videoKey(x.url) === videoKey(url))) {   // a site you added (also when private): Remove
+    // From the shared lists (not your own like): Report. Hidden for you at once, for everyone when others report it too.
+    const mine = mySites.some(x => videoKey(x.url) === videoKey(url));
+    if (app && !mine && !isLiked(url) && sharedKeys().has(videoKey(url))) {
+      const r = Object.assign(document.createElement('button'), { className: 'mark reportbtn', textContent: 'Report', title: 'Report: this shouldn’t be in the shared lists' });
+      r.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); confirmReport(name, url); });
+      a.append(r);
+    }
+    if (app && mine) {   // a site you added (also when private): Remove
       const r = Object.assign(document.createElement('button'), { className: 'mark', textContent: 'Remove', title: 'Take it off My sites' });
       r.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); app('mysite', { name, url, on: false }).then(loadFavs); });
       a.append(r);
     }
     return a;
   }
+  const sharedKeys = () => new Set([...mostLiked, ...recentlyLiked, ...likedSitesList].map(v => videoKey(v.url)));
+  const confirmReport = (name, url) => dialog('Report this video?',
+    `"${name}" is hidden for you right away. If other people report it too, it’s hidden for everyone.`,
+    [['Cancel', () => {}, true], ['Report', () => app('reportvideo', { name, url }).then(loadFavs)]]);
   // Tiles for a row of [name, url] pairs, without the same video twice, and only what's shown
   // (shown: below), the first n. A private one has a Private badge. Home (onHome) is always public only.
   const tiles = (items, mark, n = Infinity, onHome = false) => {
@@ -577,8 +589,7 @@
   const markedVideo = url => (adultState.videos || []).includes(videoKey(url));   // a video you marked 18+
   function isAdult(url) {
     if (markedVideo(url)) return true;
-    const host = hostOf(url);   // a well-known adult site (app/adult-hosts.json, sent with 'adult')
-    if ((adultState.hosts || []).some(h => host === h || host.endsWith('.' + h))) return true;
+    if (isBlocked({ url })) return true;   // an adult site (app/blocked.js)
     const site = adultState.sites.find(x => x.host === hostOf(url));
     return !!site && (site.how === 'marked' || !CURATED.has(site.host));
   }

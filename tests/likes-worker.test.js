@@ -165,7 +165,7 @@ test(
       );
       await call('/like', {
         key: 'known',
-        url: 'https://www.pornhub.com/view?v=1',
+        url: 'https://www.blocked.example/view?v=1',
         title: 'known',
         install: id(1),
         on: true,
@@ -189,7 +189,11 @@ test(
           p,
         );
       const report = (await call('/stats?day=' + day(), null, { Authorization: 'Bearer secret' })).body;
-      assert.ok(!report.top.some(t => t.title === 'old'), 'nor in the daily report');
+      assert.doesNotMatch(
+        JSON.stringify(report),
+        /https?:|"title"/,
+        'and the public daily report names no video at all',
+      );
     } finally {
       await mf.dispose();
     }
@@ -230,7 +234,63 @@ test('sites: a like marked site is listed only with ?sites=1, and never with the
   }
 });
 
-test('the counter and the app use the same list of adult sites (app/adult-hosts.json)', async () => {
-  const { ADULT_HOSTS } = await import(require('url').pathToFileURL(path.join(DIR, 'worker.mjs')).href);
-  assert.deepEqual(ADULT_HOSTS, require('../app/adult-hosts.json').hosts);
-});
+const titles = l => l.body.map(v => v.key).sort();
+
+test(
+  'MODERATION: enough people report a video: it leaves every list; one person alone cannot do it',
+  { skip },
+  async () => {
+    const { mf, call } = await counter();
+    const from = ip => ({ 'CF-Connecting-IP': ip });
+    try {
+      await call('/like', v(id(1)));
+      await call('/like', v(id(1), true, 'fine'));
+      for (let i = 0; i < 6; i++)
+        await call('/report', { key: 'youtube:abcdefghijk', install: id(20 + i) }, from('9.9.9.9'));
+      await call('/report', { key: 'youtube:abcdefghijk', install: id(20) }, from('9.9.9.8')); // the same install, elsewhere
+      assert.deepEqual(
+        titles(await call('/top')),
+        ['fine', 'youtube:abcdefghijk'],
+        'one address, many installs: one report',
+      );
+      await call('/report', { key: 'youtube:abcdefghijk', install: id(31) }, from('9.9.9.7'));
+      assert.equal(titles(await call('/top')).length, 2, 'two people: still listed');
+      await call('/report', { key: 'youtube:abcdefghijk', install: id(32) }, from('9.9.9.6'));
+      for (const p of ['/top', '/recent'])
+        assert.deepEqual(titles(await call(p)), ['fine'], 'three people: hidden from ' + p);
+      assert.equal((await call('/report', { key: '', install: id(1) })).status, 400);
+      const s = (await call('/stats?day=' + day(), null, { Authorization: 'Bearer secret' })).body;
+      assert.deepEqual(s.moderation, { newReports: 3, blocked: 0, reported: 1 });
+    } finally {
+      await mf.dispose();
+    }
+  },
+);
+
+test(
+  'MODERATION: the owner decides last, both ways, and an old like is judged again when the lists are read',
+  { skip },
+  async () => {
+    const { mf, db, call } = await counter();
+    const { decide } = require('../scripts/counter');
+    const url = 'https://a.com/video/1';
+    try {
+      await call('/like', { key: 'a.com/video/1', url, title: 'Fine', install: id(1), on: true });
+      await db.prepare(decide(url, 'blocked')).run();
+      assert.deepEqual(titles(await call('/top')), []);
+      await db.prepare(decide(url, 'ok')).run();
+      for (const n of [1, 2, 3, 4])
+        await db.prepare("INSERT INTO reports VALUES ('a.com/video/1', ?, '2026-12-24')").bind(id(n)).run();
+      assert.deepEqual(titles(await call('/top')), ['a.com/video/1'], 'allowed by hand: reports no longer hide it');
+      await db
+        .prepare(
+          "INSERT INTO videos (key, url, title, count, liked_at) VALUES ('old', 'https://a.com/o', 'A blockedtestword film', 9, 1)",
+        )
+        .run();
+      for (const p of ['/top', '/recent'])
+        assert.deepEqual(titles(await call(p)), ['a.com/video/1'], 'kept from before the rule: ' + p);
+    } finally {
+      await mf.dispose();
+    }
+  },
+);

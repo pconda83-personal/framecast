@@ -9,6 +9,7 @@ const crypto = require('crypto');
 const { pathToFileURL } = require('url');
 const { CHANNEL_LABEL, DATA, ROOT } = require('./paths');
 const { siteOnly } = require('./log');
+const { hideBlockedSites } = require('./blocked');
 
 const FILE = path.join(DATA, 'errors.jsonl'); // one error per line, newest last
 const STATE = path.join(DATA, 'errors-state.json'); // which kinds you already reported or dismissed
@@ -141,18 +142,15 @@ function markHandled(fp) {
   } catch {}
 }
 
-// The sites you keep private (and well-known adult ones) are never named in a report. Done when the report is
+// The sites you keep private (and blocked ones, app/blocked.js) are never named in a report. Done when the report is
 // made, so a site you made private after the error counts too.
 function hidePrivate(text) {
-  const hosts = [
-    ...require('./library')
-      .adult()
-      .sites.map(s => s.host),
-    ...require('./adult-hosts.json').hosts,
-  ];
+  const hosts = require('./library')
+    .adult()
+    .sites.map(s => s.host);
   return hosts.reduce(
     (t, h) => t.replace(new RegExp('(?:[\\w-]+\\.)*' + reEscape(h) + '\\b', 'gi'), '<private site>'),
-    String(text),
+    hideBlockedSites(text, '<private site>'),
   );
 }
 

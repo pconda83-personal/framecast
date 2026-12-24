@@ -38,12 +38,12 @@ test('a report never names a private site: one you made private, or a well-known
   library.markAdult({ name: 'Mine', url: 'https://my-secret.example/' });
   errors.record(
     'page',
-    new Error('could not open https://www.my-secret.example/v/1, https://m.vrporn.com/x and https://youtu.be/a'),
+    new Error('could not open https://www.my-secret.example/v/1, https://m.blocked.example/x and https://youtu.be/a'),
   );
   const g = errors.groups()[0],
     form = decodeURIComponent(errors.supportUrl(g).replace(/\+/g, ' '));
   for (const text of [errors.reportText(g), form]) {
-    assert.doesNotMatch(text, /my-secret|vrporn/);
+    assert.doesNotMatch(text, /my-secret|blocked/);
     assert.match(text, /<private site>/);
     assert.match(text, /youtu\.be/, 'other sites are still named');
   }

@@ -1,13 +1,15 @@
 // Talks to the anonymous like counter (cloud/likes): sends your likes, and reads "Most liked".
 // Sends a video's key, link and title, and this install's random ID, nothing else (PRIVACY.md#likes).
-// Private stays private: a video or site you made private, or on an adult (18+) site, is never sent, and
-// never listed. One you shared before you made it private is taken back (takeBackPrivate). Until LIKES_URL is set (the counter is online), nothing is sent at all.
+// Two things keep a video out, and they are not the same (docs/MODERATION.md):
+//   Private: you made it private. It is never sent; one you shared before is taken back (takeBackPrivate).
+//   Blocked: moderation. Adult sites and titles (app/blocked.js), and what you reported, are never sent or listed. Until LIKES_URL is set (the counter is online), nothing is sent at all.
 const fs = require('fs');
 const path = require('path');
 const library = require('./library');
 const { DATA } = require('./paths');
 const { videoKey } = require('./video-key');
 const { log } = require('./log');
+const { isBlocked } = require('./blocked');
 
 const LIKES_URL = 'https://framecast-likes.pconda83.workers.dev'; // cloud/likes, on Cloudflare
 const TOP_EVERY = 3600 * 1000; // read "Most liked" at most once an hour
@@ -60,12 +62,9 @@ const saveShared = keys => {
 };
 const setShared = (key, on) => saveShared([...loadShared(key).filter(k => k !== key), ...(on ? [key] : [])]);
 
-const ADULT_HOSTS = require('./adult-hosts.json').hosts;
-
-// Is this link private: a video you made private, on a site you made private (or that labels itself
-// adult), or on a well-known adult site?
-// false for a link that isn't a web address.
-function isAdult(url) {
+// Is this link hidden on this PC: a video you made private, on a site you made private (or that labels itself
+// adult), or blocked by moderation? false for a link that isn't a web address.
+function isAdult(url, title) {
   let host;
   try {
     host = new URL(url).hostname.replace(/^www\./, '');
@@ -73,11 +72,7 @@ function isAdult(url) {
     return false;
   }
   const a = library.adult();
-  return (
-    a.videos.includes(videoKey(url)) ||
-    a.sites.some(s => host === s.host) ||
-    ADULT_HOSTS.some(h => host === h || host.endsWith('.' + h))
-  );
+  return a.videos.includes(videoKey(url)) || a.sites.some(s => host === s.host) || isBlocked({ url, title });
 }
 
 // Posts one like (on) or un-like to the counter. true if it was counted; false to try again later
@@ -102,7 +97,7 @@ async function post(like) {
 async function sendPending() {
   const waiting = loadPending();
   for (const key of Object.keys(waiting)) {
-    if (waiting[key].on && isAdult(waiting[key].url)) {
+    if (waiting[key].on && isAdult(waiting[key].url, waiting[key].title)) {
       delete waiting[key];
       savePending(waiting);
       continue;
@@ -121,9 +116,9 @@ async function takeBackPrivate() {
   const shared = loadShared();
   for (const { name, url } of library.list('likes')) {
     const key = videoKey(url);
-    if (!shared.includes(key) || !isAdult(url)) continue;
+    if (!shared.includes(key) || !isAdult(url, name)) continue;
     if (!(await post({ key, url, title: name, on: false }))) return;
-    log('took back a like: it is private now');
+    log('took back a like: it is private or blocked now');
   }
 }
 
@@ -134,12 +129,12 @@ async function send({ name, url, site }, on) {
   if (!isPublic(url)) return; // a page on your own network (a NAS, localhost): never shared
   const like = { key: videoKey(url), url, title: name, on, site: site === true };
   const shared = loadShared(like.key);
-  if (isAdult(url) && (on || !shared.includes(like.key))) return; // private: only on this PC (an un-like still takes back a shared one)
+  if (isAdult(url, name) && (on || !shared.includes(like.key))) return; // private or blocked: only on this PC (an un-like still takes back a shared one)
   showMine(like); // first, so the page sees it when it reads the lists straight after
   lastLikeAt = Date.now();
   await sendPending();
   if (await post(like)) {
-    if (on && isAdult(url)) await takeBackPrivate();
+    if (on && isAdult(url, name)) await takeBackPrivate();
     return;
   } // made private while it was being sent
   const waiting = loadPending();
@@ -178,6 +173,7 @@ async function readList(base, every, sites = false) {
   const l = lists[path] || (lists[path] = { at: 0, list: [] });
   if (LIKES_URL && Date.now() - l.at > every && (!l.at || Date.now() - lastLikeAt > 10000)) {
     await takeBackPrivate().catch(() => {});
+    await sendReports().catch(() => {});
     await sendPending().catch(() => {}); // retry likes that were waiting first, so the list has them
     try {
       const r = await fetch(LIKES_URL + path, { signal: AbortSignal.timeout(TIMEOUT) });
@@ -189,7 +185,47 @@ async function readList(base, every, sites = false) {
       log(path, 'not read from the like counter:', e.message);
     }
   }
-  return l.list.filter(v => /^https?:\/\//.test(v.url) && !v.adult && !isAdult(v.url));
+  const reported = loadReports();
+  return l.list.filter(v => /^https?:\/\//.test(v.url) && !v.adult && !isAdult(v.url, v.title) && !(v.key in reported));
+}
+
+// Report on a tile in the shared lists: hidden for you at once, and counted (once per install) by the counter, which
+// hides a video from everyone when enough people report it (cloud/likes/worker.mjs). Only its key and your install's
+// random ID are sent. Kept as { key: sent? }; one that doesn't get through is sent when the lists are read again.
+const REPORTS = path.join(DATA, 'reported.json');
+const loadReports = () => {
+  try {
+    return JSON.parse(fs.readFileSync(REPORTS, 'utf8'));
+  } catch {
+    return {};
+  }
+};
+const saveReports = r => {
+  try {
+    fs.mkdirSync(DATA, { recursive: true });
+    fs.writeFileSync(REPORTS, JSON.stringify(r));
+  } catch {}
+};
+async function sendReports() {
+  for (const [key, sent] of Object.entries(loadReports())) {
+    if (sent) continue;
+    const r = await fetch(LIKES_URL + '/report', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      signal: AbortSignal.timeout(TIMEOUT),
+      body: JSON.stringify({ key, install: library.installId() }),
+    });
+    if (!r.ok && r.status !== 400) return log('report not sent yet (counter answered ' + r.status + ')');
+    saveReports({ ...loadReports(), [key]: true });
+  }
+}
+async function reportVideo({ url } = {}) {
+  if (!url || !isPublic(url)) return 'bad url';
+  const key = videoKey(url),
+    reported = loadReports();
+  if (!(key in reported)) saveReports({ ...reported, [key]: false });
+  await sendReports().catch(e => log('report not sent (' + e.message + '): will try again later'));
+  return 'ok';
 }
 // Your own like (or un-like) shows in the lists at once: the counter's lists are only read again
 // later (Most liked once an hour), and you'd otherwise wonder where your like went. The next read
@@ -220,4 +256,15 @@ const mostLiked = () => readList('/top', TOP_EVERY);
 const recentlyLiked = () => readList('/recent', 10 * 60 * 1000);
 const mostLikedSites = () => readList('/top', TOP_EVERY, true);
 
-module.exports = { send, mostLiked, recentlyLiked, mostLikedSites, takeBackPrivate, isAdult, PENDING, SHARED };
+module.exports = {
+  send,
+  mostLiked,
+  recentlyLiked,
+  mostLikedSites,
+  takeBackPrivate,
+  reportVideo,
+  isAdult,
+  PENDING,
+  SHARED,
+  REPORTS,
+};

@@ -26,7 +26,7 @@ flowchart LR
    testers tried is what everyone gets.
 3. **Versions follow [semver](https://semver.org):** `MAJOR.MINOR.PATCH`. Fixes raise PATCH (1.2.1), new
    features MINOR (1.3.0), changes that break something people rely on MAJOR (2.0.0). Betas add `-beta.N`.
-   The version lives in `package.json`; the tags must match it. (1.2.0 is being promoted from beta.3, so the code after it is 1.3.0.)
+   The version lives in `package.json`; the tags must match it. (1.2.0 stayed a Beta: beta.3 was never tried in a headset. The next stable version is 1.3.0.)
 4. **A Beta is polished, and rare.** Everyday builds are integ: try them from the Checks run's Artifacts or a
    build on your PC, never as a Beta. Tag a Beta only when the owner says a set of changes is ready for
    testers: it may still have a few known bugs, but nothing half-done. Expect one to three Betas a version
@@ -73,16 +73,17 @@ Uninstalling one leaves the other alone. A copy run from source (no `channel.jso
 4. GitHub runs **Release**: checks, tests, builds, and a pre-release "Framecast Beta 1.2.0-beta.1"
    appears under Releases with four ZIPs: the Beta app and its store extension, and the normal app and its
    store extension, waiting.
-5. Optional: upload `Framecast-Beta-extension-…-chrome-web-store.zip` to the "Framecast (Beta)"
-   store item (private or unlisted), so testers get the Beta extension from the store.
+5. The Beta isn't in the Chrome Web Store: its extension is in its ZIP. The one store item is Framecast's.
 5a. **After every build: the after-build check** (`.claude/skills/after-build/`). Claude reviews the
    code changed since the last tag (clean, readable, organised) and adds tests for anything the tests
    don't cover yet, then reports what it found.
 6. Testers install the Beta and go through the [headset checklist](HEADSET-CHECKLIST.md). Found a problem?
    Fix it on `main` and tag `v1.2.0-beta.2` (a new commit needs a new beta).
 
-**Website downloads.** After Framecast or a Beta appears under Releases, put its version in the matching download link in
-`site/index.html` (`#stable`, `#beta`) and merge that to `main`. Not before: until the release is there, the link fails.
+**Before promoting:** add the Beta's line to [HEADSET-TESTS.md](HEADSET-TESTS.md) on `main` after trying it in the headset. Without a `worked` line the release stops.
+
+**Website downloads.** The links in `site/index.html` (`#stable`, `#beta`) name a version. The page goes online only when every
+download it links to is on GitHub (`homepage.yml` checks), so new versions can be merged early: the page before stays up until then.
 
 **Production**
 

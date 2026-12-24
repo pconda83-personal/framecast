@@ -40,7 +40,7 @@ module.exports = [
   },
   { files: ['tests/e2e.test.js'], languageOptions: { globals: globals.webextensions } }, // code it runs in the extension
   {
-    files: ['app/vr-videos.js', 'app/video-key.js'],
+    files: ['app/vr-videos.js', 'app/video-key.js', 'app/blocked.js'],
     languageOptions: { sourceType: 'script', globals: { ...globals.browser, module: 'writable' } },
   },
   // The like counter runs on Cloudflare (cloud/likes), not in Node.

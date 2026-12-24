@@ -1,5 +1,5 @@
 // The daily report: turns the counter's numbers (cloud/likes, GET /stats) into a short Markdown report,
-// and says whether to raise the limit alert. Run by .github/workflows/daily-report.yml every morning.
+// and says whether to raise the limit alert. Numbers only: it is posted in public, so it never names a video or a site. Run by .github/workflows/daily-report.yml every morning.
 //   node scripts/daily-report.js stats.json   ->  writes report.md, and alert.md when an alert is due
 const fs = require('fs');
 
@@ -49,6 +49,14 @@ function report(s) {
     row('Videos started in VR', s.casts),
     row('Formats', list(s.formats)),
     row('Problems', problemList(s.problems)),
+    ...(s.moderation
+      ? [
+          row(
+            'Moderation',
+            `${s.moderation.newReports} new reports · hidden: ${s.moderation.blocked} blocked, ${s.moderation.reported} by reports`,
+          ),
+        ]
+      : []),
     row('Versions', list(s.versions)),
     row('Normal / Beta', list(s.channels)),
     row(
@@ -56,13 +64,6 @@ function report(s) {
       `${s.freePlan.percent}% of D1's daily writes (about ${s.freePlan.rowsWritten} of ${s.freePlan.limit})`,
     ),
   ];
-  if (s.top && s.top.length)
-    lines.push(
-      '',
-      '**Most liked**',
-      '',
-      ...s.top.map((v, i) => `${i + 1}. [${v.title.replace(/[[\]]/g, '')}](${v.url}): ${v.count}`),
-    );
   if (s.week && s.week.length > 1)
     lines.push(
       '',

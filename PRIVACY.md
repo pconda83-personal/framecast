@@ -1,8 +1,8 @@
 # Privacy policy
 
-*Framecast (formerly XR Video Player) and the Framecast Chrome extension. Last updated: 23 December 2026.*
+*Framecast (formerly XR Video Player) and the Framecast Chrome extension. Last updated: 24 December 2026.*
 
-**In short: what you watch stays on your PC. Only two things leave it, both anonymous, with no account, and each with an off switch in Settings: a like you give a video, to count it in Most liked, and a daily count of how many videos you started in VR. What you make private is never sent. Nothing is sold or shared.**
+**In short: what you watch stays on your PC. Two anonymous things leave it by themselves, each with an off switch: a daily count of how many videos you started in VR, and a check for a newer version. A like, or a report on a video, leaves it only when you press it. What you make private is never sent. Nothing is sold or shared.**
 
 ## The Chrome extension
 
@@ -32,7 +32,11 @@ When you like a video or a site (👍 in the player or on App home), the app sen
 - the video's (or site's) web address, its title, and a short key that identifies it. For a site you added yourself, that is the name you gave it. Addresses on your own network (localhost, `.local` names, private addresses such as 192.168.x.x) are never sent.
 - a random ID made by the app when it was installed, so each install can like a video only once. It isn't linked to you, your PC, or any account.
 
-The counter keeps each video's address, title, number of likes and whether it is 18+, and which random IDs liked it. Like any web service, it sees your internet address; it uses it only to limit how many likes one place can send in an hour, as a salted one-way hash that is deleted after at most two hours. The counter's list of most-liked videos is public: it is the Most liked list in the app. Un-liking a video takes your like back, and when no one likes a video any more the counter deletes it. If a like can't be sent (no internet, or the counter is busy), it waits on your PC (`likes-pending.json`) and is sent later. To keep your likes on your PC only, turn off App home → Settings → **Share my likes**; that also deletes any likes still waiting to be sent.
+The counter keeps each video's address, title and number of likes, and which random IDs liked it. Like any web service, it sees your internet address; it uses it only to limit how many likes one place can send in an hour, as a salted one-way hash that is deleted after at most two hours. The counter's list of most-liked videos is public: it is the Most liked list in the app. Un-liking a video takes your like back, and when no one likes a video any more the counter deletes it. If a like can't be sent (no internet, or the counter is busy), it waits on your PC (`likes-pending.json`) and is sent later. To keep your likes on your PC only, turn off App home → Settings → **Share my likes**; that also deletes any likes still waiting to be sent.
+
+### Reporting a video, and moderation
+
+Adult sites and titles are blocked: a like on one is never sent, and none is listed. If you press **Report** on a video in the shared lists, the app sends the counter that video's key (a short code or address that identifies it) and your install's random ID, so each install counts once. When enough people report a video, it is hidden from everyone's lists. The counter keeps who reported it only as that random ID. The videos you reported are also kept on your PC (`reported.json`), to keep them hidden for you.
 
 ### Usage counts (Help improve Framecast)
 
@@ -47,7 +51,7 @@ Never which videos, web addresses, titles, sites, your name or anything else abo
 
 ### Private videos and adult sites
 
-What you make private stays on your PC. This covers videos and sites you make private, sites that label themselves adult (the standard "RTA" label), and well-known adult sites. A like on one is kept only on your PC. If you liked a video or site before making it private, the app takes that like back from the counter; if you're offline, it does so later. Framecast never shows or recommends other people's private or adult videos to you. An error report never names a private site.
+What you make private stays on your PC. This covers videos and sites you make private, sites that label themselves adult (the standard "RTA" label), and adult sites Framecast knows. A like on one is kept only on your PC. If you liked a video or site before making it private, the app takes that like back from the counter; if you're offline, it does so later. Framecast never shows or recommends other people's private or adult videos to you. An error report never names a private site.
 
 ### Error reports (only if you send one)
 
@@ -63,7 +67,7 @@ The websites you open in the app see your visit as they would in any browser, un
 
 ## Sharing and selling
 
-We don't sell, share or transfer data. The like counter's counts are shown in the app; nothing else is collected. Error reports you choose to submit are public GitHub issues, read only to fix problems.
+We don't sell, share or transfer data. The like counter's counts are shown in the app; nothing else is collected. Error reports you choose to send reach us by email, as described above.
 
 ## Removing everything
 

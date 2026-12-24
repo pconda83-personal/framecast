@@ -1,5 +1,6 @@
 # The homepage: publishes site/ to GitHub Pages, at https://framecastvr.com/
-# Runs when site/ changes on main, or by hand (Actions → this workflow → Run workflow).
+# Runs when site/ changes on main, when a release is out (release.yml starts it), or by hand (Actions → this workflow → Run workflow).
+# A page with a download that isn't on GitHub yet stays offline: the page before it stays up until the release is out.
 # One-time setup in the repo: Settings → Pages → Source: GitHub Actions.
 name: Homepage
 
@@ -26,6 +27,14 @@ jobs:
       url: ${{ steps.deploy.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Is every download on the page there?
+        run: |
+          links=$(grep -oE 'https://github.com/[^"]+/releases/download/[^"]+' site/index.html | sort -u)
+          for url in $links; do
+            curl -sfIL -o /dev/null "$url" || { echo "::error::Not on GitHub yet: $url. The page stays as it was."; exit 1; }
+          done
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

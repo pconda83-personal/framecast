@@ -21,7 +21,6 @@ const errors = require('./errors');
 const updates = require('./updates');
 const library = require('./library');
 const likes = require('./likes');
-const ADULT_HOSTS = require('./adult-hosts.json').hosts;
 const usage = require('./usage');
 const thumbs = require('./thumbs');
 const { controllerModel } = require('./controller-models');
@@ -214,6 +213,7 @@ function makeAppAction({ browser, exe, goHome, openPage, fromChrome = () => fals
     if (action === 'mostliked') return likes.mostLiked();
     if (action === 'mostlikedsites') return likes.mostLikedSites();
     if (action === 'recentliked') return likes.recentlyLiked();
+    if (action === 'reportvideo') return likes.reportVideo(arg); // Report on a tile in the shared lists
     if (action === 'saved') return { fav: library.has('favs', arg), like: library.has('likes', arg) };
     if (action === 'watched') {
       library.watched(arg);
@@ -265,7 +265,7 @@ function makeAppAction({ browser, exe, goHome, openPage, fromChrome = () => fals
 
     // Adult (18+) sites: settings, PIN and marks (app/library.js). 'detected' comes from the page
     // script when a site carries an adult label (page/panel.js).
-    if (action === 'adult') return { ...library.adult(), hosts: ADULT_HOSTS }; // hosts: well-known adult sites, for App home
+    if (action === 'adult') return library.adult();
     if (action === 'setadult') return library.setAdult(arg);
     if (action === 'setpin') return library.setPin(arg);
     if (action === 'unlock') return library.unlock(arg);

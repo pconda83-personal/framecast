@@ -4,15 +4,17 @@
 //   POST /like   { key, url, title, install, on, adult, site }  ->  { count }   one like per install per video
 //   GET  /top                                                  ->  [{ key, url, title, count, adult }]  most liked first
 //   GET  /recent                                               ->  the same, most recently liked first
-//   (18+ and private ones are never kept or listed: apps don't send them any more, and one from an older
-//   app, tagged adult or on a well-known adult site, is dropped here.
+//   (Blocked ones are never kept or listed (blocked.mjs, and see moderation below), whatever an app sends.
 //   ?sites=1 on either: liked sites instead of videos. Without it sites are left out, so no app,
 //   old or new, lists a site with the videos.) A video whose last like is taken back is deleted.
+//   POST /report { key, install }                              ->  { ok }      one report per install per video
 //   POST /usage  { install, version, channel, casts, formats, problems } ->  { ok }      the app's daily note (if on)
 //   GET  /stats?day=2026-12-04   (Authorization: Bearer STATS_KEY)  ->  the daily report's numbers
 //
 // Your internet address is only used, hashed, to limit how much one place can send in an hour, and is
 // deleted after two hours. Deploy and the daily report: README.md in this folder.
+
+import { isBlocked } from './blocked.mjs';
 
 const TOP_SIZE = 50; // how many videos "Most liked" and "Recently liked" list
 const PER_HOUR = 60; // likes and notes per internet address per hour
@@ -22,43 +24,9 @@ const HOUR = 3600;
 const FREE_ROWS_WRITTEN = 100000;
 const ROWS_PER_LIKE = 8,
   ROWS_PER_NOTE = 2;
-// Well-known adult sites: a like from there is dropped whatever the app said. The same list as
-// app/adult-hosts.json (tests/likes-worker.test.js checks they match).
-export const ADULT_HOSTS = [
-  'pornhub.com',
-  'xvideos.com',
-  'xnxx.com',
-  'xhamster.com',
-  'redtube.com',
-  'youporn.com',
-  'spankbang.com',
-  'eporner.com',
-  'onlyfans.com',
-  'sexlikereal.com',
-  'vrporn.com',
-  'povr.com',
-  'vrbangers.com',
-  'badoinkvr.com',
-  'naughtyamericavr.com',
-  'wankzvr.com',
-  'czechvr.com',
-  'vrconk.com',
-  'realitylovers.com',
-  'virtualrealporn.com',
-  '18vr.com',
-  'vrcosplayx.com',
-  'milfvr.com',
-  'vrhush.com',
-  'sinsvr.com',
-];
-const adultSite = u => {
-  try {
-    const h = new URL(u).hostname.replace(/^www\./, '');
-    return ADULT_HOSTS.some(a => h === a || h.endsWith('.' + a));
-  } catch {
-    return false;
-  }
-};
+// Moderation (docs/MODERATION.md). A video is kept off every list when, in this order: the owner decided so by hand
+// (decisions: scripts/counter.js), its site, address or title is on the blocked list, or enough people reported it.
+const REPORTS_TO_HIDE = 3; // different installs
 const FORMATS = ['flat', 'sbs3d', 'tb3d', '180sbs', '180mono', '360mono', '360tb', '360sbs']; // extension/look.js
 
 const json = (body, status = 200, cache = status === 200) =>
@@ -91,15 +59,15 @@ async function hashed(ip, salt) {
     .map(b => b.toString(16).padStart(2, '0'))
     .join('');
 }
-// true if this internet address has sent too much this hour.
-async function tooMany(req, env) {
-  const who = await hashed(req.headers.get('CF-Connecting-IP') || '', env.SALT || 'framecast');
+// true if this internet address has sent too much this hour (about: only this one thing).
+async function tooMany(req, env, about = '', most = PER_HOUR) {
+  const who = await hashed(about + (req.headers.get('CF-Connecting-IP') || ''), env.SALT || 'framecast');
   const row = await env.DB.prepare(
     'INSERT INTO limits (who, hour, sent) VALUES (?, ?, 1) ON CONFLICT (who, hour) DO UPDATE SET sent = sent + 1 RETURNING sent',
   )
     .bind(who, Math.floor(Date.now() / 1000 / HOUR))
     .first();
-  return row.sent > PER_HOUR;
+  return row.sent > most;
 }
 
 // Likes or un-likes one video for one install; returns the video's count. The steps that change
@@ -110,7 +78,7 @@ async function like(req, env) {
   const db = env.DB,
     key = text(b.key, 200),
     on = !!b.on;
-  if (on && (b.adult === true || adultSite(b.url))) return json({ count: 0 }, 200, false); // never kept; 200, so an older app doesn't send it again
+  if (on && (b.adult === true || isBlocked(b))) return json({ count: 0 }, 200, false); // never kept; 200, so an older app doesn't send it again
   const site = b.site === true ? 1 : 0; // a site, not a video: once said, it stays a site
   try {
     if (await tooMany(req, env)) return json({ error: 'too many likes, try later' }, 429);
@@ -147,6 +115,42 @@ async function like(req, env) {
     steps.push(db.prepare('SELECT count FROM videos WHERE key = ?').bind(key));
     const results = await db.batch(steps);
     return json({ count: (results.at(-1).results[0] || {}).count || 0 }, 200, false);
+  } catch {
+    return busy();
+  }
+}
+
+// What moderation says about each video in rows ([{ key, url, title }]): 'blocked' (by hand or by the list), 'reported'
+// (by enough people) or '' (fine). A decision by hand wins, both ways: 'ok' keeps a video people report by mistake.
+async function judge(env, rows) {
+  const [decisions, reports] = await env.DB.batch([
+    env.DB.prepare('SELECT key, status FROM decisions'),
+    env.DB.prepare('SELECT key, COUNT(*) AS n FROM reports GROUP BY key'),
+  ]);
+  const decided = new Map(decisions.results.map(d => [d.key, d.status])),
+    counts = new Map(reports.results.map(r => [r.key, r.n]));
+  return rows.map(v => {
+    if (decided.has(v.key)) return decided.get(v.key) === 'blocked' ? 'blocked' : '';
+    if (isBlocked(v)) return 'blocked';
+    return (counts.get(v.key) || 0) >= REPORTS_TO_HIDE ? 'reported' : '';
+  });
+}
+
+// One report on a video in the lists. One per install; and one an hour per internet address and video, so one person
+// can't easily hide a video alone. Answers ok either way.
+async function report(req, env) {
+  const b = await req.json().catch(() => null);
+  const key = b && text(b.key, 200);
+  if (!key || !isInstall(b.install)) return json({ error: 'bad request' }, 400);
+  try {
+    if (await tooMany(req, env)) return json({ error: 'too many, try later' }, 429);
+    if (!(await tooMany(req, env, 'report:' + key, 1)))
+      await env.DB.prepare(
+        'INSERT OR IGNORE INTO reports (key, install, day) SELECT key, ?2, ?3 FROM videos WHERE key = ?1 AND count > 0',
+      )
+        .bind(key, b.install, today())
+        .run();
+    return json({ ok: true }, 200, false);
   } catch {
     return busy();
   }
@@ -226,6 +230,10 @@ async function stats(req, env, url) {
     addCounts(formats, JSON.parse(r.formats), () => true);
     addCounts(problems, JSON.parse(r.problems), () => true);
   }
+  // How moderation stands: only numbers, because the daily report is public. Which videos: scripts/counter.js list.
+  const liked = await all('SELECT key, url, title FROM videos WHERE count > 0'),
+    verdicts = await judge(env, liked);
+  const newReports = (await one('SELECT COUNT(*) AS n FROM reports WHERE day = ?', day)).n;
   const rowsWritten = (likeDay.likes + likeDay.unlikes) * ROWS_PER_LIKE + notes.length * ROWS_PER_NOTE;
   return json(
     {
@@ -234,7 +242,11 @@ async function stats(req, env, url) {
       unlikes: likeDay.unlikes,
       totalLikes: (await one('SELECT COALESCE(SUM(count), 0) AS n FROM videos')).n,
       videosLiked: (await one('SELECT COUNT(*) AS n FROM videos WHERE count > 0')).n,
-      top: await all('SELECT title, url, count FROM videos WHERE count > 0 AND adult = 0 ORDER BY count DESC LIMIT 10'),
+      moderation: {
+        newReports,
+        blocked: verdicts.filter(v => v === 'blocked').length,
+        reported: verdicts.filter(v => v === 'reported').length,
+      },
       activeInstalls: notes.length,
       newInstalls: (
         await one(
@@ -260,21 +272,27 @@ async function stats(req, env, url) {
   );
 }
 
-// A list: videos, or only sites (sites). adult = 0: leaves out 18+ ones kept from before they were dropped.
-const list = (env, order, sites) =>
-  env.DB.prepare(
-    `SELECT key, url, title, count FROM videos WHERE count > 0 AND adult = 0 AND site = ${sites ? 1 : 0}${order === 'recent' ? ' AND liked_at IS NOT NULL ORDER BY liked_at DESC' : ' ORDER BY count DESC'} LIMIT ?`,
-  )
-    .bind(TOP_SIZE)
-    .all()
-    .then(r => json(r.results))
-    .catch(busy);
+// A list: videos, or only sites (sites), without what moderation keeps off. adult = 0: leaves out ones tagged by older apps.
+async function list(env, order, sites) {
+  try {
+    const { results } = await env.DB.prepare(
+      `SELECT key, url, title, count FROM videos WHERE count > 0 AND adult = 0 AND site = ${sites ? 1 : 0}${order === 'recent' ? ' AND liked_at IS NOT NULL ORDER BY liked_at DESC' : ' ORDER BY count DESC'} LIMIT ?`,
+    )
+      .bind(TOP_SIZE * 4) // more than needed: some may be kept off
+      .all();
+    const verdicts = await judge(env, results);
+    return json(results.filter((v, i) => !verdicts[i]).slice(0, TOP_SIZE));
+  } catch {
+    return busy();
+  }
+}
 
 export default {
   async fetch(req, env) {
     const url = new URL(req.url),
       p = url.pathname;
     if (req.method === 'POST' && p === '/like') return like(req, env);
+    if (req.method === 'POST' && p === '/report') return report(req, env);
     if (req.method === 'POST' && p === '/usage') return usage(req, env);
     const sites = url.searchParams.get('sites') === '1';
     if (req.method === 'GET' && p === '/top') return list(env, 'top', sites);

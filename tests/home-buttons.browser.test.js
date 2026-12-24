@@ -42,14 +42,11 @@ function pretendApp({
   sites = [],
   videos = [],
   mysites = [],
-  hosts = [],
 } = {}) {
   window.calls = [];
   const answers = {
     settings: { straight, privateonly },
-    adult: adultOff
-      ? { on: false, hasPin: false, sites, videos }
-      : { on: true, unlocked, hasPin: true, sites, videos, hosts }, // marks are kept while off, as in the app
+    adult: adultOff ? { on: false, hasPin: false, sites, videos } : { on: true, unlocked, hasPin: true, sites, videos }, // marks are kept while off, as in the app
     update: {
       current: '1.1.0',
       channel: 'beta',
@@ -381,7 +378,7 @@ test(
   { skip },
   async () => {
     const channel = { name: 'My channel', url: 'https://www.youtube.com/@somechannel' },
-      adult = { name: 'Adult', url: 'https://www.vrporn.com/' };
+      adult = { name: 'Adult', url: 'https://www.blocked.example/' };
     let page = await openHome('', { mysites: [channel] });
     await page.evaluate(() => document.querySelector('#mysites .tile .privbtn').click());
     assert.equal(
@@ -400,7 +397,6 @@ test(
       mysites: [channel, adult],
       videos: ['youtube.com/@somechannel'],
       unlocked: true,
-      hosts: ['vrporn.com'],
     });
     const got = await page.evaluate(() => ({
       mine: [...document.querySelectorAll('#mysites b')].map(b => b.textContent),
@@ -459,8 +455,8 @@ test(
   async () => {
     const mostliked = [{ title: 'Beach', url: 'https://www.youtube.com/watch?v=ioVU8ZIrVl4', count: 3 }];
     const mine = {
-      likes: [{ name: 'Grown-up', url: 'https://vrporn.com/v/1' }],
-      sites: [{ host: 'vrporn.com', how: 'marked', name: 'VR', url: 'https://vrporn.com/' }],
+      likes: [{ name: 'Grown-up', url: 'https://blocked.example/v/1' }],
+      sites: [{ host: 'blocked.example', how: 'marked', name: 'VR', url: 'https://blocked.example/' }],
     }; // you liked it, and it's private
     const look = page =>
       page.evaluate(() => ({
@@ -495,10 +491,10 @@ test(
   { skip },
   async () => {
     const beach = { name: 'Beach', url: 'https://www.youtube.com/watch?v=ioVU8ZIrVl4' },
-      grown = { name: 'Grown-up', url: 'https://vrporn.com/v/1' };
+      grown = { name: 'Grown-up', url: 'https://blocked.example/v/1' };
     const opts = {
       history: [beach, grown],
-      sites: [{ host: 'vrporn.com', how: 'marked', name: 'VR', url: 'https://vrporn.com/' }],
+      sites: [{ host: 'blocked.example', how: 'marked', name: 'VR', url: 'https://blocked.example/' }],
       mostliked: [{ title: 'Beach', url: beach.url, count: 3 }],
       likes: [grown],
     };
@@ -562,10 +558,9 @@ test(
   async () => {
     const page = await openHome('', {
       unlocked: true,
-      hosts: ['vrporn.com'],
       mostliked: [
         { title: 'Beach', url: 'https://www.youtube.com/watch?v=ioVU8ZIrVl4', count: 3 },
-        { title: 'Someone else’s', url: 'https://vrporn.com/v/2', count: 9 },
+        { title: 'Someone else’s', url: 'https://blocked.example/v/2', count: 9 },
       ],
     });
     assert.ok(!(await page.evaluate(() => document.body.textContent)).includes('Someone else’s'));
@@ -613,6 +608,30 @@ test(
       page.evaluate(() => document.querySelector('#histlist .tile .privbtn.on').click()),
     );
     assert.deepEqual(undo[0], ['markadultvideo', { name: 'Beach', url: beach.url, on: false }]);
+    await page.close();
+  },
+);
+
+test(
+  'MODERATION: Report shows on videos other people shared, not on your own, and asks before it reports',
+  { skip },
+  async () => {
+    const theirs = { title: 'Theirs', url: 'https://www.youtube.com/watch?v=ioVU8ZIrVl4', count: 3 },
+      mine = { title: 'Mine', url: 'https://www.youtube.com/watch?v=abcdefghijk', count: 1 };
+    const page = await openHome('', { mostliked: [theirs, mine], likes: [{ name: mine.title, url: mine.url }] });
+    const reports = await page.evaluate(() =>
+      [...document.querySelectorAll('#vrtop .tile')].map(t => [
+        t.querySelector('b').textContent,
+        !!t.querySelector('.reportbtn'),
+      ]),
+    );
+    assert.deepEqual(reports, [
+      ['Theirs', true],
+      ['Mine', false],
+    ]);
+    await page.evaluate(() => document.querySelector('#vrtop .reportbtn').click());
+    const calls = await callsAfter(page, () => clickDialog(page, 'Report'));
+    assert.deepEqual(calls[0], ['reportvideo', { name: theirs.title, url: theirs.url }]);
     await page.close();
   },
 );

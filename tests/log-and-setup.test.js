@@ -16,7 +16,7 @@ test('the extension ID comes from the key in its manifest', () => {
   assert.ok(allowedIds().includes(extensionId()));
 });
 
-test('Chrome Web Store: the Beta app answers the Beta store extension, and only the Beta does', () => {
+test('Chrome Web Store: Framecast answers the store extension, and only Framecast does', () => {
   const { execFileSync } = require('child_process');
   const store = 'jfamkeoogddiliiiopfoeceiojgjdcfl';
   const ids = channel =>
@@ -28,8 +28,8 @@ test('Chrome Web Store: the Beta app answers the Beta store extension, and only 
       }),
     );
   assert.match(store, /^[a-p]{32}$/);
-  assert.ok(ids('beta').includes(store));
-  assert.ok(!ids('production').includes(store));
+  assert.ok(ids('production').includes(store));
+  assert.ok(!ids('beta').includes(store));
 });
 
 test('Chrome Web Store: the short description fits, and says what the extension itself does', () => {

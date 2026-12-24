@@ -18,6 +18,7 @@ Free and open source, for Windows and Steam Frame. Built around its controllers 
 - **Sharp, with subtitles, without the wait.** On YouTube it asks for the best quality the video has, skips an ad as soon as YouTube offers Skip, and shows the subtitles under the picture (More → Subtitles).
 - **Your own VR library.** Top VR videos and sites to start with, Favourites, History and likes, with no account. The same video is never listed twice.
 - **Private stays private.** Videos you make private are hidden behind your PIN and never shared.
+- **Moderated lists.** Adult videos are never shared or listed, and you can report anything that shouldn't be there ([how](docs/MODERATION.md)).
 
 ## Install (about 5 minutes)
 
@@ -47,7 +48,7 @@ That's it. Keep the folder where it is (if you move it, start Framecast once fro
 
 ## Watch a video
 
-**From your PC:** on a video page in Chrome, click the Framecast button. The page opens in Framecast, which finds the video, counts down and starts VR (and SteamVR if it isn't running). Put on your headset: the video is paused, waiting for you.
+**From your PC:** on a video page in Chrome, click the Framecast button. The first time on a site, Chrome asks for your OK. With your headset on and SteamVR ready, that click starts VR and the video plays by itself. If SteamVR isn't running, Framecast starts it and asks you to click the video once it's ready. A few sites can't be shown from your own Chrome: those open in Framecast's own window.
 
 **From the headset:** open SteamVR's Desktop view, find a video in Framecast (Sites, Recommended, Favourites) or in Chrome, and press **Cast in VR**.
 
@@ -63,8 +64,8 @@ That's it. Keep the folder where it is (if you move it, start Framecast once fro
 **Which videos work?** Most sites with a normal video player: YouTube, Vimeo, DeoVR and many more.
 Netflix, Disney+ and other copy-protected services can't be shown in VR.
 
-**Does it send anything about me?** What you watch stays on your PC. The only thing that ever leaves it is a
-like you give a video, sent anonymously to count it in Top likes. See the [privacy policy](PRIVACY.md).
+**Does it send anything about me?** What you watch stays on your PC. Three anonymous things leave it: a like you give a video (or a report on one), a
+daily count of how many videos you started in VR, and a check for a newer version. You can turn off sharing likes, the daily count and the check. See the [privacy policy](PRIVACY.md).
 
 **Something isn't working.** Start with the [troubleshooting guide](docs/TROUBLESHOOTING.md): what to do for each problem, including the ones Framecast can't fix. Framecast's home screen has **Help → Report a problem**, which fills in an email to support for you
 to check and send. You can also [open an issue](../../issues) yourself.
@@ -105,7 +106,7 @@ Where things are:
 
 ## Privacy and safety
 
-- Everything runs on your PC. The extension only talks to the app on `127.0.0.1:47810` and the helper registered by `register.bat`
+- Everything runs on your PC. The extension only talks to the app on this PC (`127.0.0.1`, port 47810, or 47811 for the Beta) and its helper, which the app sets up the first time it starts
 - The app window uses its own Chrome profile (`%LOCALAPPDATA%\Framecast`) separate from your normal Chrome. Browser security stays on: only video files are allowed to be read across sites (`app/video-access.js`)
 - `launcher.log` names the sites you opened (not the pages or videos); it stays on your PC
 - DRM-protected services (Netflix, Disney+ and similar) can't be shown in VR
@@ -120,7 +121,7 @@ Found something wrong or badly done? Please say so: [CONTRIBUTING.md](CONTRIBUTI
 
 ## Support Framecast
 
-Framecast is a personal project, vibe coded with an AI coding assistant and tested in a real headset. It's free, and you never have to pay. If you'd like more features sooner, a sponsorship on [GitHub Sponsors](https://github.com/sponsors/pconda83-personal) (or **♥ Donate now** on the app's About & donate page) is appreciated and goes into building them.
+Framecast is a personal project, vibe coded with an AI coding assistant and tested in a real headset. It's free to download. If you'd like more features sooner, a sponsorship on [GitHub Sponsors](https://github.com/sponsors/pconda83-personal) (or **♥ Donate now** on the app's About & donate page) is appreciated and goes into building them.
 
 ## License
 

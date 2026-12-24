@@ -1,6 +1,6 @@
 # The like counter and usage counts (cloud)
 
-`worker.mjs` counts anonymous likes (Most liked, Recently liked) and the app's anonymous daily usage
+`worker.mjs` counts anonymous likes (Most liked, Recently liked), reports on videos, and the app's anonymous daily usage
 note, and gives the daily report its numbers. It runs as a [Cloudflare Worker](https://developers.cloudflare.com/workers/)
 on the free plan, with one [D1](https://developers.cloudflare.com/d1/) database (tables: `schema.sql`).
 Nothing here is in the app download: the app only knows the worker's address.
@@ -11,9 +11,13 @@ It is online at **https://framecast-likes.pconda83.workers.dev** (Cloudflare acc
 
 1. Edit `worker.mjs` (and `schema.sql` for a new table or column), and run its tests:
    `node --test tests/likes-worker.test.js` from the repo folder. They run the real worker on a real local
-   database (Cloudflare's Miniflare), so they need this folder's tools: `npm install --no-save wrangler` here.
-2. A new table or column: `npx wrangler d1 execute framecast --remote --file schema.sql` (safe to run again).
-3. `npx wrangler deploy` in this folder.
+   database (Cloudflare's Miniflare), so they need this folder's tools: `npm install --no-save --prefix . wrangler` here.
+2. A new column on a table that is already online needs its own `migrate-….sql`, run once.
+3. From the repo folder: `node scripts/counter.js deploy`. It adds new tables, checks that the live database has every column
+   the counter uses, and only then puts it online. (On 23 December 2026 the counter went online without a column it needed: the
+   daily report failed, and usage notes were refused, until the column was added a day later.)
+
+Reported videos and the owner's decisions: [docs/MODERATION.md](../../docs/MODERATION.md).
 
 ## Setting it up from nothing (done once already)
 
@@ -26,7 +30,7 @@ It is online at **https://framecast-likes.pconda83.workers.dev** (Cloudflare acc
 
 ## The daily report
 
-`.github/workflows/daily-report.yml` reads `/stats` every morning and posts the numbers on GitHub (a
+`.github/workflows/daily-report.yml` reads `/stats` every morning and posts the numbers, never a video's name, on GitHub (a
 comment on the "Daily report" issue, which GitHub emails you). If likes come near the limit you set, or
 the day used most of D1's free daily writes, it opens a `limit-alert` issue. It needs the same STATS_KEY
 as a GitHub secret: repo Settings → Secrets and variables → Actions → New repository secret, named `STATS_KEY`.
@@ -34,7 +38,8 @@ as a GitHub secret: repo Settings → Secrets and variables → Actions → New 
 ## What it stores
 
 - per video (or site): its key, link, title and like count, and whether it is a site (listed apart: `?sites=1`). Deleted when its last like is taken back.
-  Never an 18+ one: apps don't send them, and one from an older app is dropped (`adult` marks rows from before that, never listed)
+  Never a blocked one: apps don't send them, and one from an older app is dropped (`adult` marks rows from before that, never listed)
+- per report: the video's key, the install's random ID and the day; and what the owner decided by hand about a video
 - per install and video: that this install liked it (the install ID is random, made by the app)
 - per day: how many likes and un-likes there were
 - per install and day, if the app's "Help improve Framecast" is on: the app version, Normal or Beta, and
