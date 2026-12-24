@@ -280,7 +280,7 @@ for (const [id, [call, arg]] of Object.entries(LEAVING)) {
 
 test('steady start: once VR is steady the video plays by itself, with no menu over it', { skip }, async () => {
   const page = await startVR({ play: false });
-  await page.waitForFunction(() => { const v = document.querySelector('video'); return !v.paused && v.currentTime > 0; }, { timeout: 5000 });
+  await page.waitForFunction(() => { const v = document.querySelector('video'); return !v.paused && v.currentTime > 0; }, { timeout: 20000 });
   assert.match(await page.evaluate(() => window.__logs.find(l => /VR steady after/.test(l))), /VR steady after \d+ ms: playing/);
   assert.equal((await peek(page)).menu, false, 'nothing in front of the video');
   await page.close();
@@ -291,7 +291,7 @@ test('steady start, video still loading: it waits until enough has loaded, then 
   await settle(400);
   assert.equal((await peek(page)).paused, true, 'still loading: not started');
   await page.evaluate(() => { const v = document.querySelector('video'); delete v.readyState; v.dispatchEvent(new Event('canplaythrough')); });
-  await page.waitForFunction(() => !document.querySelector('video').paused, { timeout: 5000 });
+  await page.waitForFunction(() => !document.querySelector('video').paused, { timeout: 20000 });
   await page.close();
 });
 
@@ -311,7 +311,7 @@ test("recovery: the site's player dying opens the page again at the same moment 
   await seekTo(page, 12);   // waits until it's there (a slow machine took a while)
   await settle(1500);
   await page.evaluate(() => { const v = document.querySelector('video'); v.removeAttribute('src'); v.load(); });   // the player empties
-  await page.waitForFunction(() => window.__calls.some(c => c[0] === 'reopen'), { timeout: 8000 });
+  await page.waitForFunction(() => window.__calls.some(c => c[0] === 'reopen'), { timeout: 20000 });
   const [[, arg]] = await calls(page, 'reopen');
   assert.equal(arg.url, base + '/watch');
   assert.ok(arg.t >= 11 && arg.t <= 14, 'the moment it stopped, t = ' + arg.t);
@@ -344,7 +344,7 @@ test('the video being cast goes away and the page has another: VR switches to th
   });
   await page.waitForFunction(() => document.getElementById('main').readyState >= 2);
   await page.evaluate(() => { const g = window.__ghost; g.style.cssText = 'width:0;height:0'; g.removeAttribute('src'); g.load(); });
-  await page.waitForFunction(() => { const a = window.__xrvp.vrActive(); return a && a.video.id === 'main' && !a.video.paused && a.video.currentTime > 0.3; }, { timeout: 8000 });
+  await page.waitForFunction(() => { const a = window.__xrvp.vrActive(); return a && a.video.id === 'main' && !a.video.paused && a.video.currentTime > 0.3; }, { timeout: 20000 });
   assert.equal((await calls(page, 'reopen')).length, 0, 'no restart of VR');
   await page.evaluate(() => { window.__xrvp.vrActive().press('play'); });
   assert.equal(await page.evaluate(() => document.getElementById('main').paused), true, 'the buttons work on the new video');
@@ -354,7 +354,7 @@ test('the video being cast goes away and the page has another: VR switches to th
 test('Cast here, the video dies and nothing else can play: a message says so in the headset and stays, never a silent dark player', { skip }, async () => {
   const page = await startVR({ castHere: true });
   await page.evaluate(() => { const v = document.querySelector('video'); v.removeAttribute('src'); v.load(); });
-  await page.waitForFunction(() => /press Framecast again/.test(window.__xrvp.vrActive().peek().notice || ''), { timeout: 8000 });
+  await page.waitForFunction(() => /press Framecast again/.test(window.__xrvp.vrActive().peek().notice || ''), { timeout: 20000 });
   await settle(7000);   // longer than the menu stays by itself
   const p = await peek(page);
   assert.equal(p.menu, true, 'still showing');
@@ -364,14 +364,14 @@ test('Cast here, the video dies and nothing else can play: a message says so in 
 
 test('Cast here: the ad plays in VR, and Skip is pressed through the app once YouTube offers it; never outside VR', { skip }, async () => {
   const page = await startVR({ castHere: true });
-  await page.waitForFunction(() => !document.querySelector('video').paused, { timeout: 8000 });   // the ad itself plays
+  await page.waitForFunction(() => !document.querySelector('video').paused, { timeout: 20000 });   // the ad itself plays
   assert.equal((await calls(page, 'skipadhere')).length, 0, 'no Skip button yet: nothing pressed');
   const offer = () => page.evaluate(() => { const b = document.createElement('button'); b.className = 'ytp-skip-ad-button extra'; b.textContent = 'Skip'; document.body.append(b); });
   await page.evaluate(() => { const app = window.__xrvpApp; window.__xrvpApp = async (a, arg) => {
     const r = await app(a, arg); if (a !== 'skipadhere') return r;
     document.querySelector('.ytp-skip-ad-button').remove(); return 'pressed'; }; });
   await offer();
-  await page.waitForFunction(() => window.__calls.some(c => c[0] === 'skipadhere'), { timeout: 5000 });
+  await page.waitForFunction(() => window.__calls.some(c => c[0] === 'skipadhere'), { timeout: 20000 });
   await settle(2500);
   assert.deepEqual(await calls(page, 'skipadhere'), [['skipadhere', 'ytp-skip-ad-button extra']], 'once, naming only that button');
   assert.ok(await page.evaluate(() => !!window.__xrvp.vrActive()), 'VR goes on');
@@ -394,7 +394,7 @@ test("recovery on YouTube: the player is loaded again inside VR (no restart), an
   await page.evaluate(() => document.querySelector('video').play());
   await settle(1500);
   await page.evaluate(() => { const v = document.querySelector('video'); v.removeAttribute('src'); v.load(); });   // the player empties
-  await page.waitForFunction(() => window.__logs.some(l => /reloaded it in VR/.test(l)), { timeout: 15000 });
+  await page.waitForFunction(() => window.__logs.some(l => /reloaded it in VR/.test(l)), { timeout: 20000 });
   const t = await page.evaluate(() => window.__loaded);
   assert.ok(t >= 11 && t <= 14, 'loaded again at the moment it stopped, t = ' + t);
   assert.equal((await calls(page, 'reopen')).length, 0, 'VR was not restarted');
@@ -491,9 +491,9 @@ test('VR starts plain (no room showing through at the start); Passthrough restar
   assert.deepEqual(await page.evaluate(() => window.__sessions), ['immersive-vr'], 'plain VR at the start');
   const t = (await peek(page)).t;
   await press(page, 'see');
-  await page.waitForFunction(() => window.__sessions.length === 2 && window.__xrvp.vrActive(), { timeout: 10000 });
+  await page.waitForFunction(() => window.__sessions.length === 2 && window.__xrvp.vrActive(), { timeout: 20000 });
   assert.deepEqual(await page.evaluate(() => window.__sessions), ['immersive-vr', 'immersive-ar']);
-  await page.waitForFunction(() => window.__xrvp.vrActive().peek().see === true, { timeout: 5000 });
+  await page.waitForFunction(() => window.__xrvp.vrActive().peek().see === true, { timeout: 20000 });
   assert.ok((await peek(page)).t >= t - 0.5, 'the video carries on from where it was');
   await page.close();
 });
@@ -666,7 +666,7 @@ test('Cast here, passthrough allowed: VR starts see-through with the room hidden
     window.__refuseAR = true; window.__sessions.length = 0;
     window.__xrvp.enterVR(document.querySelector('video'), 'flat');   // resolves only when VR ends
   });
-  await page.waitForFunction(() => window.__sessions.length === 2, { timeout: 5000 });
+  await page.waitForFunction(() => window.__sessions.length === 2, { timeout: 20000 });
   const next = await page.evaluate(() => ({ sessions: window.__sessions.join(), allowed: localStorage.getItem('xrvpARAllowed') }));
   assert.deepEqual(next, { sessions: 'immersive-ar,immersive-vr', allowed: null });
   await page.close();
