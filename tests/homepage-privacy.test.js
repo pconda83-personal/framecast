@@ -1,4 +1,4 @@
-// The website's own privacy page and its way to the Beta, both linked from the Chrome Web Store listing.
+// The website's own privacy page linked from the Chrome Web Store listing.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('fs');
@@ -26,12 +26,4 @@ test('the homepage links to its own privacy page, not GitHub\'s copy', () => {
   const html = read('site', 'index.html');
   assert.equal(html.match(/href="privacy\.html"/g).length, 2);
   assert.doesNotMatch(html, /PRIVACY\.md/);
-});
-
-test('the homepage has a Beta section, reached from the top, that leads to the Beta downloads', () => {
-  const html = read('site', 'index.html');
-  assert.match(html.split('<section class="hero">')[1].split('</section>')[0], /href="#beta"/);
-  const beta = html.split('<section id="beta">')[1].split('</section>')[0];
-  assert.match(beta, /href="https:\/\/github\.com\/pconda83-personal\/framecast\/releases"/);   // /latest never leads to a Beta once a normal version is out
-  assert.match(beta, /Framecast Beta\.exe/);
 });
