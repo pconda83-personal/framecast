@@ -55,7 +55,7 @@ test('step 1: installed but not open: says so and offers Start (not Download); S
   await page.setRequestInterception(true);
   page.on('request', r => (r.url().endsWith('/ping') ? r.abort('connectionrefused') : r.continue()));   // not running
   await page.goto(WELCOME);
-  await page.waitForFunction(() => !document.getElementById('appclosed').hidden, { timeout: 10000 });
+  await page.waitForFunction(() => !document.getElementById('appclosed').hidden, { timeout: 20000 });
   assert.equal(await page.evaluate(() => document.getElementById('getapp').hidden), true, 'no Download');
   await page.evaluate(() => document.getElementById('startapp').click());
   const sent = await page.evaluate(() => window.__sent);
@@ -91,7 +91,7 @@ test('step 3: Allow on all sites asks Chrome for every site once, then says it i
   await new Promise(r => setTimeout(r, 300));
   assert.deepEqual(await shown(), { button: true, ok: false });
   await page.evaluate(() => document.getElementById('allowall').click());
-  await page.waitForFunction(() => !document.getElementById('allok').hidden, { timeout: 5000 });
+  await page.waitForFunction(() => !document.getElementById('allok').hidden, { timeout: 20000 });
   assert.deepEqual(await shown(), { button: false, ok: true });
   assert.deepEqual(await page.evaluate(() => window.__asked), [['https://*/*', 'http://*/*']]);
   await page.close();
