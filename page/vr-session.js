@@ -597,16 +597,16 @@ async function enterVROnce(video, modeId, onAsk = () => {}) {
   };
   // What a controller press did ("⏸ Paused", "+10 s"): in the menu's top line, and on its own
   // message in front of you while the menu is hidden. Logged, so a headset test shows each press.
-  const say = words => {
-    flash(words, 1500);
+  const say = (words, ms = 1500) => {
+    flash(words, ms);
     vlog('control:', words);
     if (st.toast && st.toast.words === words) {
-      st.toast.until = performance.now() + 1500;
+      st.toast.until = performance.now() + ms;
       return;
     }
     drawToast(toastCanvas.getContext('2d'), words);
     r.upload(toastTex, toastCanvas);
-    st.toast = { words, until: performance.now() + 1500, at: st.toast && st.toast.at }; // keeps its place while presses follow
+    st.toast = { words, until: performance.now() + ms, at: st.toast && st.toast.at }; // keeps its place while presses follow
   };
   // Next on a site without an "up next" list: press the site's own Next button, if it has one.
 
@@ -761,6 +761,7 @@ async function enterVROnce(video, modeId, onAsk = () => {}) {
   };
   // For tests (tests/vr-buttons.browser.test.js): press a button by its id, and read what it changed.
   active.press = doAction;
+  active.say = say; // page/ads.js: what happens with an ad
   active.peek = () => ({
     notice: ui.notice && ui.notice.join(' '),
     mode: mode.id,

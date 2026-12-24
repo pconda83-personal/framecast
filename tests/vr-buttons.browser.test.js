@@ -658,6 +658,27 @@ test(
 );
 
 test(
+  'ads: VR says an ad is skipped for you; when Skip cannot be pressed, that your video comes after it',
+  { skip },
+  async () => {
+    const page = await startVR({ castHere: true });
+    await page.evaluate(() => {
+      document.body.insertAdjacentHTML('beforeend', '<div class="ad-showing"></div>');
+    });
+    const said = words =>
+      page.waitForFunction(w => window.__xrvp.vrActive().peek().flash === w, { timeout: 20000 }, words);
+    await said('Ad: skipped for you when it can be');
+    // Nothing presses it: every try is answered with null.
+    await page.evaluate(() => {
+      document.body.insertAdjacentHTML('beforeend', '<button class="ytp-skip-ad-button">Skip</button>');
+    });
+    await said('Ad: your video starts after it');
+    assert.equal((await calls(page, 'skipadhere')).length, 3, 'three tries, then it leaves the ad alone');
+    await page.close();
+  },
+);
+
+test(
   'Cast here: the ad plays in VR, and Skip is pressed through the app once YouTube offers it; never outside VR',
   { skip },
   async () => {

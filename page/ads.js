@@ -6,7 +6,8 @@
 // still play. YouTube ignores clicks made by page code, so the app presses it with a real mouse
 // click (app/actions.js 'skipad'), finding the button itself. The ad is cast like any video until then.
 // Casting from your own Chrome: Windows presses it ('skipadhere'), and only while you're in VR. When
-// that fails 3 times on one ad, it stops trying: the ad plays on.
+// that fails 3 times on one ad, it stops trying: the ad plays on. Framecast Go presses it with Chromium's own
+// tools (its extension/skip-ad.js). In VR a line says what happens, so nobody hunts for a button.
 // These names must match SKIP_AD in app/actions.js (tests/page.browser.test.js checks it).
 const SKIP_AD = '.ytp-skip-ad-button, .ytp-ad-skip-button, .ytp-ad-skip-button-modern';
 
@@ -14,8 +15,16 @@ const SKIP_AD = '.ytp-skip-ad-button, .ytp-ad-skip-button, .ytp-ad-skip-button-m
 // pressed once. Outside the app (no app to ask) it clicks the button itself.
 function skipAds() {
   let waiting = false,
-    failed = 0;
+    failed = 0,
+    told = '';
+  const tell = words => {
+    if (!active || told === words) return;
+    told = words;
+    active.say(words, 5000);
+  };
   setInterval(async () => {
+    if (!active || !document.querySelector('.ad-showing')) told = '';
+    else if (failed < 3) tell('Ad: skipped for you when it can be');
     const button = document.querySelector(SKIP_AD);
     if (!button || !button.offsetParent) {
       failed = 0;
@@ -29,6 +38,7 @@ function skipAds() {
       : (button.click(), 'clicked here');
     if (here) failed = result === 'pressed' && !button.offsetParent ? 0 : failed + 1;
     vlog('ad: Skip offered:', result);
+    if (failed >= 3) tell('Ad: your video starts after it');
     setTimeout(() => {
       waiting = false;
     }, 1500);

@@ -93,6 +93,7 @@ const IMPROVEMENTS = [
       'the ad plays in VR, and Skip is pressed',
       'Skip ad in your own Chrome is a real press',
       'the app presses YouTube',
+      'ads: VR says an ad is skipped',
     ],
   ],
   [
