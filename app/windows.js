@@ -30,15 +30,36 @@ function focusOwnChrome() {
     { windowsHide: true, timeout: 8000 }, err => resolve(err ? (err.code ?? 1) : 0)));
 }
 
+// Every Chrome process, with its command line, which says whose it is. While Chrome starts and stops processes,
+// Windows lists some with a blank command line for a moment (seen on a busy PC, 2026-12-24): a window was missed,
+// and a blank one looks like your normal Chrome. So: look again until none is blank (about a second at most),
+// and never hand out a blank one. PowerShell, put before each script below.
+const BROWSERS = `function Browsers($filter = "Name='chrome.exe'") {
+  for ($n = 0; $n -lt 8; $n++) {
+    $p = @(Get-CimInstance Win32_Process -Filter $filter)
+    if (-not @($p | Where-Object { -not $_.CommandLine }).Count) { break }
+    Start-Sleep -Milliseconds 150
+  }
+  $p | Where-Object { $_.CommandLine }
+}
+`;
+
 // Close the app's own Chrome window left open by an app that stopped (it crashed or was ended), so a
 // new start can use the profile again. Only Chrome/Edge started with our profile folder is closed;
 // your normal Chrome is never touched. The folder goes in through an environment variable, not the command.
 // Quotes are ignored: Chrome writes the folder in quotes when it restarts itself (after an update).
-// Resolves '' when done, or what went wrong (after ms: 'timed out').
-function closeLeftoverWindow(ms = 30000) {
-  const ps = "Get-CimInstance Win32_Process -Filter \"Name='chrome.exe' OR Name='msedge.exe'\" | " +
-    "Where-Object { ($_.CommandLine -replace '\"', '') -like ('*--user-data-dir=' + $env:XRVP_PROFILE + '*') } | " +
-    'ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }';
+// Windows can take a while to finish closing it (almost a minute on a very busy PC, 2026-12-24), and the profile
+// stays in use until then: so it waits, and looks again, until the window is really gone.
+// Resolves '' when done, or what went wrong (after ms: 'timed out'). before: PowerShell run first, for tests.
+function closeLeftoverWindow(ms = 60000, { before = '' } = {}) {
+  const ps = before + BROWSERS + [
+    'while ($true) {',   // ended by the time limit below
+    "  $mine = @(Browsers \"Name='chrome.exe' OR Name='msedge.exe'\" | Where-Object { ($_.CommandLine -replace '\"', '') -like ('*--user-data-dir=' + $env:XRVP_PROFILE + '*') })",
+    '  if (-not $mine.Count) { exit 0 }',
+    '  $mine | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }',
+    '  for ($i = 0; $i -lt 25 -and (Get-Process -Id $mine.ProcessId -ErrorAction SilentlyContinue); $i++) { Start-Sleep -Milliseconds 200 }',
+    '}',
+  ].join('\n');
   return new Promise(resolve => execFile('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', ps],
     { windowsHide: true, timeout: ms, env: { ...process.env, XRVP_PROFILE: PROFILE } }, err => resolve(err ? (err.killed ? 'timed out' : err.message) : '')));
 }
@@ -51,8 +72,8 @@ function closeLeftoverWindow(ms = 30000) {
 // window or a Chrome other tools started. dataDir/extra: tests use their own Chrome instead.
 // Resolves 'ok', 'notfound' (no such Chrome running) or what went wrong.
 function restartOwnChrome({ dataDir = '', extra = '', ms = 30000 } = {}) {
-  const ps = [
-    "$all = Get-CimInstance Win32_Process -Filter \"Name='chrome.exe'\"",
+  const ps = BROWSERS + [
+    '$all = Browsers',
     // The browser process itself (its helpers have --type=), on the profile asked for.
     "$main = $all | Where-Object { $c = $_.CommandLine -replace '\"', ''; $c -notmatch '--type=' -and $(if ($env:XRVP_DIR) { $c -like ('*--user-data-dir=' + $env:XRVP_DIR + '*') } else { $c -notmatch '--user-data-dir' }) }",
     'if (-not $main) { exit 2 }',
@@ -77,8 +98,8 @@ function restartOwnChrome({ dataDir = '', extra = '', ms = 30000 } = {}) {
 // onlyOlder: only a helper older than the running SteamVR (a newer one sees it already): else 'fresh'.
 // Resolves 'ok', 'fresh', 'notfound' (no such Chrome, or it has no VR helper) or what went wrong.
 function reconnectOwnChromeVR({ dataDir = '', onlyOlder = false, ms = 15000 } = {}) {
-  const ps = [
-    "$all = Get-CimInstance Win32_Process -Filter \"Name='chrome.exe'\"",
+  const ps = BROWSERS + [
+    '$all = Browsers',
     "$main = $all | Where-Object { $c = $_.CommandLine -replace '\"', ''; $c -notmatch '--type=' -and $(if ($env:XRVP_DIR) { $c -like ('*--user-data-dir=' + $env:XRVP_DIR + '*') } else { $c -notmatch '--user-data-dir' }) }",
     "$vr = $all | Where-Object { $main -and @($main.ProcessId) -contains $_.ParentProcessId -and $_.CommandLine -match '--utility-sub-type=device\\.mojom\\.XRDeviceService' }",
     'if (-not $vr) { exit 2 }',
@@ -92,8 +113,8 @@ function reconnectOwnChromeVR({ dataDir = '', onlyOlder = false, ms = 15000 } = 
 }
 
 // When your normal Chrome (the one restartOwnChrome restarts) started, in ms; null if it isn't running.
-function ownChromeStart() {
-  const ps = "$m = Get-CimInstance Win32_Process -Filter \"Name='chrome.exe'\" | Where-Object { $_.CommandLine -notmatch '--type=' -and $_.CommandLine -notmatch '--user-data-dir' } | " +
+function ownChromeStart({ before = '' } = {}) {
+  const ps = before + BROWSERS + "$m = Browsers | Where-Object { $_.CommandLine -notmatch '--type=' -and $_.CommandLine -notmatch '--user-data-dir' } | " +
     "Sort-Object CreationDate | Select-Object -First 1; if ($m) { [DateTimeOffset]::new($m.CreationDate).ToUnixTimeMilliseconds() }";
   return new Promise(resolve => execFile('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', ps],
     { windowsHide: true, timeout: 10000, encoding: 'utf8' }, (err, out) => resolve(!err && Number(out.trim()) || null)));
@@ -107,9 +128,9 @@ function ownChromeStart() {
 function pressSkipAd(className, { dataDir = '', ms = 10000 } = {}) {
   const name = String(className || '').trim();
   if (!/^[\w -]{1,150}$/.test(name) || !/(^| )(ytp-skip-ad-button|ytp-ad-skip-button|ytp-ad-skip-button-modern)( |$)/.test(name)) return Promise.resolve('not a Skip button');
-  const ps = [
+  const ps = BROWSERS + [
     'Add-Type -AssemblyName UIAutomationClient,UIAutomationTypes',
-    "$ids = Get-CimInstance Win32_Process -Filter \"Name='chrome.exe'\" | Where-Object { $c = $_.CommandLine -replace '\"', ''; $c -notmatch '--type=' -and $(if ($env:XRVP_DIR) { $c -like ('*--user-data-dir=' + $env:XRVP_DIR + '*') } else { $c -notmatch '--user-data-dir' }) } | ForEach-Object { $_.ProcessId }",
+    "$ids = Browsers | Where-Object { $c = $_.CommandLine -replace '\"', ''; $c -notmatch '--type=' -and $(if ($env:XRVP_DIR) { $c -like ('*--user-data-dir=' + $env:XRVP_DIR + '*') } else { $c -notmatch '--user-data-dir' }) } | ForEach-Object { $_.ProcessId }",
     '$A = [System.Windows.Automation.AutomationElement]; $T = [System.Windows.Automation.TreeScope]',
     '$is = New-Object System.Windows.Automation.PropertyCondition($A::ClassNameProperty, $env:XRVP_CLASS)',
     // Chrome builds its accessibility tree when first asked, so the first look can come back empty.
