@@ -7,3 +7,4 @@ Only someone who wore the headset adds a line, never an AI assistant or a script
 
 | Beta | Date | Result | What was tried, what went wrong |
 |---|---|---|---|
+| 1.3.0-beta.8 | 2026-12-24 | worked | YouTube picked in Framecast started VR with no second click; stayed at 4K for about 2 minutes. Videos cast from Chrome also played, up to about 3 minutes. Passthrough worked. Not tried: a video of 10 minutes or more. |
