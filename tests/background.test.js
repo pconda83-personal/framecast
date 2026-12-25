@@ -33,6 +33,10 @@ const until = async (check, what) => {
   throw new Error('timed out waiting for ' + what + '; the log:\n' + log());
 };
 const origin = 'chrome-extension://' + require('../app/setup').extensionId();
+const saveSettings = settings => {
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs.writeFileSync(path.join(path.dirname(file), 'library.json'), JSON.stringify({ settings }));
+};
 const ask = (where, body) =>
   fetch(`http://127.0.0.1:${PORT}${where}`, {
     method: 'POST',
@@ -57,6 +61,7 @@ test(
   'BACKGROUND: with no window it answers your Chrome at once and takes its casts; one is enough; opening Framecast replaces it',
   { skip },
   async () => {
+    saveSettings({ background: true });
     const quiet = node(['launcher.js', '--quiet']);
     await until(() => /background: ready/.test(log()) && fs.existsSync(file), 'the background app');
     assert.equal((await (await ask('/ping')).json()).app, 'framecast', 'the extension sees Framecast is open');
@@ -155,8 +160,16 @@ test("BACKGROUND: the switch adds Framecast to Windows' startup apps and takes i
 });
 
 test('ONLY WHEN YOU ASK: for a new user nothing starts with Windows or stays after closing', async () => {
+  fs.rmSync(path.join(path.dirname(file), 'library.json'), { force: true });
   const code = "console.log(require('./app/library').settings().background)";
-  assert.equal((await node(['-e', code]).done).out, 'false'); // its own data folder: no settings saved yet
+  assert.equal((await node(['-e', code]).done).out, 'false'); // a data folder without settings
+});
+
+test('ONLY WHEN YOU ASK: started by Windows from before, with that off now: it ends at once', { skip }, async () => {
+  fs.rmSync(process.env.XRVP_LOG, { force: true });
+  saveSettings({ background: false });
+  assert.equal((await node(['launcher.js', '--quiet']).done).code, 0);
+  assert.doesNotMatch(log(), /background: ready/);
 });
 
 test('ONLY WHEN YOU ASK: opening Framecast starts SteamVR at once, headset or not, and once', async () => {

@@ -94,10 +94,13 @@ async function main() {
 
   const exe = findBrowser();
   if (!exe) throw new Error('Chrome or Edge not found.');
+  const { background: stayReady } = require('./app/library').settings();
   if (!process.env.XRVP_TEST)
-    require('./app/autostart')
-      .sync(require('./app/library').settings().background)
+    await require('./app/autostart')
+      .sync(stayReady)
       .catch(e => log('starting with Windows:', e.message));
+  // Started by Windows, left over from when that was on: nobody asked, so it goes.
+  if (quiet && !stayReady) return process.exit(0);
   // A cast from your own Chrome needs no window of ours either: it's ready sooner, and nothing covers your video.
   if (quiet || (wanted && wanted.kind === 'casthere')) return background.run(wanted, exe);
   const browser = await launch(exe, wanted);
