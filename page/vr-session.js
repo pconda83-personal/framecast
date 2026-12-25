@@ -207,6 +207,10 @@ async function enterVROnce(video, modeId, onAsk = () => {}) {
   });
   const canSee = session.environmentBlendMode === 'alpha-blend' || session.environmentBlendMode === 'additive';
   const canSwitch = !canSee && arSupported && !arBlocked; // plain VR now, but Room / Passthrough can restart it see-through
+  // Plain VR, but SteamVR is set to put your room wherever the picture is pure magenta (its Chroma Key setting for
+  // Chrome, "Key Content"). Then passthrough needs no restart, which switched the headset's camera off and on and
+  // flickered for seconds (headset tests, 2026-12-24). The app reads it from SteamVR's log, once VR is steady.
+  let keyed = false;
   // This session's log (page/vr-log.js). If SteamVR took the view away from Chrome, a notice in VR
   // can't be seen: end VR, say what to do on the page, and show the PC desktop in the headset.
   let quality = null; // set below (keepBestQuality); the log tells it each second how VR is keeping up
@@ -533,6 +537,12 @@ async function enterVROnce(video, modeId, onAsk = () => {}) {
   const steady = makeSteadyStart(
     () => session.visibilityState === 'visible',
     ms => {
+      if (!canSee)
+        askApp('roomcolour').then(on => {
+          keyed = on === true;
+          vlog('passthrough without a restart:', keyed ? 'yes' : 'no');
+          st.menuDirty = true;
+        });
       if (reloaded) flash('Reloaded: back where you were', 3000);
       if (resume && wasPlaying) {
         vlog('VR steady after', Math.round(ms), 'ms: playing on');
@@ -774,7 +784,7 @@ async function enterVROnce(video, modeId, onAsk = () => {}) {
       if (want === now) return;
       if (want === 'partial' && mode.fov === 360)
         return say('Partial passthrough: not with 360° video, it fills the view');
-      if (canSee) {
+      if (canSee || keyed) {
         view.room = want === 'partial';
         view.see = want === 'full';
         if (quiet)
@@ -1262,7 +1272,7 @@ async function enterVROnce(video, modeId, onAsk = () => {}) {
         yaw: view.yaw,
         rot: view.rot,
         kind: mode.kind,
-        canSee: canSee || canSwitch || arBlocked,
+        canSee: canSee || keyed || canSwitch || arBlocked,
         fills: mode.fov === 360,
         pass: view.see ? 'full' : view.room ? 'partial' : 'none',
         subs: captions.on(),
@@ -1298,7 +1308,10 @@ async function enterVROnce(video, modeId, onAsk = () => {}) {
     const layer = session.renderState.baseLayer;
     gl.bindFramebuffer(gl.FRAMEBUFFER, layer.framebuffer);
     if (mode.fov === 360) view.room = false; // changed to a 360° format: no room around it any more
-    gl.clearColor(0, 0, 0, canSee && (view.room || view.see) ? 0 : 1); // alpha 0 = your room shows through
+    const roomOn = view.room || view.see;
+    // Your room shows through where nothing is drawn: alpha 0 in a see-through session, magenta in a keyed one.
+    if (keyed && roomOn) gl.clearColor(1, 0, 1, 1);
+    else gl.clearColor(0, 0, 0, canSee && roomOn ? 0 : 1);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     const p = pose.transform.position;
     const labels = labelsOn ? calloutQuads(frame, p) : { quads: [], lines: [] };

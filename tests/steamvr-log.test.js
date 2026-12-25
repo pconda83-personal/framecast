@@ -9,7 +9,15 @@ const path = require('path');
 
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'xrvp-steamvr-'));
 process.env.XRVP_LOG = path.join(dir, 'launcher.log'); // the app's log goes here, not the app folder
-const { summarize, diagnose, makeWatcher, findServerLog, headsetState, staleChrome } = require('../app/steamvr-log');
+const {
+  summarize,
+  diagnose,
+  makeWatcher,
+  findServerLog,
+  headsetState,
+  roomColour,
+  staleChrome,
+} = require('../app/steamvr-log');
 
 const T = 'Fri Dec 04 2026 22:42:';
 const CHROME = 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
@@ -34,6 +42,20 @@ test('each kept SteamVR line becomes a short sentence with its time', () => {
   assert.equal(summarize(LINES.menu), '22:42:22.100 SteamVR menu opened');
   assert.equal(summarize(LINES.asked), '22:42:22.090 SteamVR menu asked for by vrcmd');
   assert.equal(summarize(LINES.gone), '22:42:50.882 VR app ended after 57 s');
+});
+
+test('ROOM COLOUR: your room shows where the picture is magenta only while SteamVR last said so', () => {
+  const file = path.join(dir, 'colour.txt');
+  const says = (...lines) => {
+    fs.writeFileSync(file, lines.map(l => `${T}21.000 [Info] - vrlink: ${l}\n`).join(''));
+    return roomColour(file);
+  };
+  const on = 'Host chroma key settings: mode 2, color 5, noise floor 77';
+  assert.equal(says(on, 'something else'), true);
+  assert.equal(says(on, 'Host chroma key settings: mode 0, color 2, noise floor 77'), false, 'VR ended: off again');
+  assert.equal(says('Host chroma key settings: mode 2, color 2, noise floor 77'), false, 'another colour');
+  assert.equal(says('something else'), false);
+  assert.equal(roomColour(path.join(dir, 'missing.txt')), false);
 });
 
 test('everything else is skipped, and no folder or command line is ever kept', () => {

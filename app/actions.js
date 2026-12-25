@@ -89,6 +89,7 @@ function makeAppAction({ browser, exe, goHome, openPage, fromChrome = () => fals
       return 'ok';
     }
     if (action === 'buttonpresses') return buttons.take();
+    if (action === 'roomcolour') return steamvrLog.roomColour(); // passthrough without restarting VR
     // Tile pictures (app/thumbs.js): a page asks for its picture to be taken; the home screen reads them.
     if (action === 'thumb') {
       const url = webUrl(arg && arg.url);

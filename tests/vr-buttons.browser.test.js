@@ -1511,6 +1511,45 @@ test(
   },
 );
 
+test(
+  'ROOM COLOUR: passthrough switches with no VR restart when SteamVR shows your room for magenta, from the bumper too',
+  { skip },
+  async () => {
+    const page = await browser.newPage();
+    await page.evaluateOnNewDocument(fakeXR);
+    await page.evaluateOnNewDocument(() => {
+      window.__xrvpCastHere = true;
+      window.__answers = { roomcolour: true };
+      Object.defineProperty(navigator, 'userActivation', { configurable: true, value: { isActive: false } });
+      const gl = WebGL2RenderingContext.prototype,
+        real = gl.clearColor;
+      gl.clearColor = function (...c) {
+        window.__background = c.join();
+        return real.apply(this, c);
+      };
+    });
+    await page.evaluateOnNewDocument(pageScript);
+    await page.goto(base + '/watch');
+    await page.waitForFunction(() => document.querySelector('video').readyState >= 2);
+    await page.evaluate(() => void window.__xrvp.enterVR(document.querySelector('video'), 'flat'));
+    await page.waitForFunction(() => window.__logs.some(l => /passthrough without a restart: yes/.test(l)), {
+      timeout: 30000,
+    });
+    const next = async () => {
+      await page.evaluate(() => window.__xrvp.onButton('fullpassthrough', true));
+      await settle(150);
+      return [(await peek(page)).pass, await page.evaluate(() => window.__background)];
+    };
+    await settle(100);
+    assert.equal(await page.evaluate(() => window.__background), '0,0,0,1', 'black around the video at first');
+    assert.deepEqual(await next(), ['partial', '1,0,1,1']);
+    assert.deepEqual(await next(), ['full', '1,0,1,1']);
+    assert.deepEqual(await next(), ['none', '0,0,0,1']);
+    assert.equal(await page.evaluate(() => window.__sessions.join()), 'immersive-vr', 'VR never restarted');
+    await page.close();
+  },
+);
+
 test('Cast here, before VR: the app closed or an old extension stops VR, saying what to do', { skip }, async () => {
   const page = await browser.newPage();
   await page.evaluateOnNewDocument(fakeXR);

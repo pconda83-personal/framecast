@@ -131,8 +131,15 @@ function headsetState(file = findServerLog(require('./steamvr').findVrcmd())) {
   // more, so then all of it (up to 32 MB).
   return headsetIn(file, 256 * 1024) || headsetIn(file, 32 * 1024 * 1024);
 }
-function headsetIn(file, most) {
-  let text = '';
+// Does SteamVR put your room wherever the picture is magenta right now? That is its Chroma Key setting for the
+// app in view: mode 2 (Key Content) and colour 5 (magenta). The last such line in its log says.
+function roomColour(file = findServerLog(require('./steamvr').findVrcmd())) {
+  const all = [...endOf(file, 1024 * 1024).matchAll(/Host chroma key settings: mode (\d+), color (\d+)/g)];
+  const last = all.at(-1);
+  return !!last && last[1] === '2' && last[2] === '5';
+}
+// The last `most` bytes of a file, or '' when it can't be read.
+function endOf(file, most) {
   try {
     const size = fs.statSync(file).size,
       length = Math.min(size, most);
@@ -140,12 +147,15 @@ function headsetIn(file, most) {
       buf = Buffer.alloc(length);
     fs.readSync(fd, buf, 0, length, size - length);
     fs.closeSync(fd);
-    text = buf.toString('utf8');
+    return buf.toString('utf8');
   } catch {
     return '';
   }
+}
+function headsetIn(file, most) {
   let state = '';
-  for (const line of text.split(/\r?\n/)) for (const [re, s] of HEADSET_LINES) if (re.test(line)) state = s;
+  for (const line of endOf(file, most).split(/\r?\n/))
+    for (const [re, s] of HEADSET_LINES) if (re.test(line)) state = s;
   return state;
 }
 
@@ -191,4 +201,13 @@ function makeLinkCheck({ running = require('./steamvr').steamVRRunning, state = 
   };
 }
 
-module.exports = { makeWatcher, summarize, diagnose, findServerLog, headsetState, staleChrome, makeLinkCheck };
+module.exports = {
+  makeWatcher,
+  summarize,
+  diagnose,
+  findServerLog,
+  headsetState,
+  roomColour,
+  staleChrome,
+  makeLinkCheck,
+};

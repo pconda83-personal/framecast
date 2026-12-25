@@ -238,6 +238,7 @@ const CAST_HERE_ACTIONS = new Set([
   'vrstatus',
   'stalechrome', // the panel's switches; the extension fixes their page to the tab's own
   'buttons',
+  'roomcolour', // does SteamVR show your room where the picture is magenta? (app/steamvr-log.js)
   'buttonpresses', // the Frame's X, Y, D-pad and bumpers (app/buttons.js), read only while VR is on
   'skipadhere', // YouTube's own Skip button, and only that one (app/windows.js pressSkipAd)
   'backtotab',

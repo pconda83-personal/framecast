@@ -269,12 +269,12 @@ test('Cast here: the app answers its short list only (controller models and the 
     200,
     'the video can go to the Framecast Browser',
   );
-  for (const action of ['buttons', 'buttonpresses', 'backtotab'])
+  for (const action of ['buttons', 'buttonpresses', 'roomcolour', 'backtotab'])
     // the Frame's extra buttons; Leave VR → Computer Browser
     assert.equal((await askAction({ action, arg: 'on' }, onAction)).code, 200, action + ' is answered');
   assert.deepEqual(
     asked,
-    ['controllermodel', 'settings', 'framecast', 'buttons', 'buttonpresses', 'backtotab'],
+    ['controllermodel', 'settings', 'framecast', 'buttons', 'buttonpresses', 'roomcolour', 'backtotab'],
     'refused actions never reach the app',
   );
 });

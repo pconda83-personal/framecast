@@ -202,6 +202,8 @@ const IMPROVEMENTS = [
       'PASSTHROUGH: partial shows your room',
       'PASSTHROUGH: every video starts with none',
       'PASSTHROUGH: the first press fades',
+      'ROOM COLOUR: your room shows',
+      'ROOM COLOUR: passthrough switches',
     ],
   ],
   [
