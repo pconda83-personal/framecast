@@ -22,18 +22,7 @@ const STUCK_MS = 20000;
 // "connected" as the last word; then SteamVR starts, after Steam (startSteamVR), and waits for the headset.
 const headsetLink = file => (linkIn(file, 256 * 1024) || linkIn(file, 32 * 1024 * 1024)) === 'Connect';
 function linkIn(file, most) {
-  let text = '';
-  try {
-    const size = fs.statSync(file).size,
-      length = Math.min(size, most);
-    const fd = fs.openSync(file, 'r'),
-      buf = Buffer.alloc(length);
-    fs.readSync(fd, buf, 0, length, size - length);
-    fs.closeSync(fd);
-    text = buf.toString('utf8');
-  } catch {
-    return '';
-  }
+  const text = steamvrLog.endOf(file, most);
   const last = [...text.matchAll(/^\[[^\]]+\] (Connect|Disconnect) event: frame_/gm)].at(-1);
   return last ? last[1] : '';
 }

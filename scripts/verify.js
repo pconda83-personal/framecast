@@ -232,7 +232,11 @@ const IMPROVEMENTS = [
     ],
   ],
   [
-    'Shared with Framecast Go: smooth video on the headset, one VR start per press, and broken videos reported',
+    'Every button a page can press exists in the app, and a program that fails says so',
+    ['ACTIONS: every button', 'ACTIONS: everything', 'ACTIONS: an unknown', 'RUN: says'],
+  ],
+  [
+    'Shared with Framecast Go: smooth, sharp video on the headset, one VR start per press, and broken videos reported',
     [
       'SHARED: on the headset itself',
       'SHARED: on Windows',

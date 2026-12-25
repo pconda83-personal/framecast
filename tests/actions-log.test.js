@@ -92,13 +92,8 @@ test('YOUTUBE: a video that must stay in the Framecast Browser says so (your Chr
     openPage: async (url, extra) => opened.push(extra.stay),
   });
   await here('reopen', { url: 'https://example.com/v', t: 5 });
-  assert.deepEqual(opened, [true]);
-  const source = fs.readFileSync(path.join(__dirname, '..', 'app', 'actions.js'), 'utf8');
-  assert.match(
-    source,
-    /action === 'framecast'[\s\S]{0,400}stay: true/,
-    'also when your Chrome could not read the video',
-  );
+  await here('framecast', { url: 'https://example.com/v', t: 5 });
+  assert.deepEqual(opened, [true, true]);
 });
 
 test('VR ended by SteamVR: the app presses Cast in VR on that page again, a moment later', async () => {
@@ -146,8 +141,8 @@ test('after leaving VR: a frozen window is noticed, a working one left alone', a
 });
 
 test('restart the window: the new copy gets the page, --trusted, and waits for this one', () => {
-  const { restartArgs } = require('../app/actions');
-  const args = restartArgs('framecast-beta:open?url=x');
+  const { copyArgs } = require('../app/new-copy');
+  const args = copyArgs(['framecast-beta:open?url=x', '--trusted', '--after=' + process.pid]);
   assert.match(args[0], /launcher\.js$/, 'from source, Node runs launcher.js');
   assert.deepEqual(args.slice(1), ['framecast-beta:open?url=x', '--trusted', '--after=' + process.pid]);
 });

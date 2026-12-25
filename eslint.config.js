@@ -26,6 +26,7 @@ module.exports = [
   {
     files: [
       'app/browser.js',
+      'app/auto-vr.js',
       'app/actions.js',
       'app/buttons.js',
       'scripts/make-store-images.js',

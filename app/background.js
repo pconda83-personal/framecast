@@ -4,31 +4,19 @@
 // near SteamVR, so the two can't take each other's picture (app/one-browser.js).
 // Started with Windows (app/autostart.js), when Framecast's window closes, or by the extension's button.
 // Opening Framecast replaces it: there is only ever one Framecast.
-const { spawn } = require('child_process');
-const path = require('path');
 const { log, forRequest } = require('./log');
 const { CHANNEL } = require('./channel');
 const { linkFromMessage } = require('./requests');
+const { startCopy } = require('./new-copy');
 
 const IDLE_MS = 15 * 60 * 1000; // with the setting off: how long it stays after the last cast
-
-// Starts this same app again with these arguments, on its own.
-function startApp(args) {
-  const all = require('node:sea').isSea() ? args : [path.join(__dirname, '..', 'launcher.js'), ...args];
-  spawn(process.execPath, all, {
-    detached: true,
-    stdio: 'ignore',
-    windowsHide: true,
-    cwd: path.join(__dirname, '..'),
-  }).unref();
-}
 
 // The window closed: stay ready without it, unless you turned that off, or another copy takes over.
 let replaced = false;
 const willBeReplaced = () => {
   replaced = true;
 };
-function afterClose({ start = startApp, on = require('./library').settings().background } = {}) {
+function afterClose({ start = startCopy, on = require('./library').settings().background } = {}) {
   if (replaced || !on || process.env.XRVP_TEST) return false;
   start(['--quiet', '--after=' + process.pid]);
   return true;
@@ -46,7 +34,7 @@ function run(wanted, exe) {
   // Anything that needs Framecast's window opens it; it then replaces this one.
   const openWindow = req => {
     log('opening the Framecast window:', req.kind);
-    startApp(['--trusted', linkFromMessage(req, CHANNEL.scheme)]);
+    startCopy(['--trusted', linkFromMessage(req, CHANNEL.scheme)]);
   };
   const appAction = makeAppAction({
     browser: { pages: async () => [], close: async () => {} },
@@ -94,4 +82,4 @@ function run(wanted, exe) {
   log('background: ready, without a window');
 }
 
-module.exports = { run, startApp, afterClose, willBeReplaced };
+module.exports = { run, afterClose, willBeReplaced };

@@ -131,7 +131,7 @@ test('BACKGROUND: Framecast closed: stays ready without its window, unless you t
 test("BACKGROUND: the switch adds Framecast to Windows' startup apps and takes it off again, and touches nothing when it's right", async () => {
   let value = null;
   const did = [];
-  const run = async ([what, , , , ...rest]) => {
+  const ask = async ([what, , , , ...rest]) => {
     if (what === 'query') return value;
     did.push(what);
     if (what === 'add') value = '    Framecast    REG_SZ    ' + rest[rest.indexOf('/d') + 1];
@@ -139,14 +139,14 @@ test("BACKGROUND: the switch adds Framecast to Windows' startup apps and takes i
     return '';
   };
   const exe = 'D:\\Apps\\Framecast\\Framecast.exe';
-  assert.equal(await sync(true, { run, exe }), 'on');
+  assert.equal(await sync(true, { ask, exe }), 'on');
   assert.match(value, /"D:\\Apps\\Framecast\\Framecast\.exe" --quiet$/);
-  assert.equal(await sync(true, { run, exe }), 'same');
-  assert.equal(await sync(true, { run, exe: 'E:\\New\\Framecast.exe' }), 'on', 'the folder moved');
-  assert.equal(await sync(false, { run, exe }), 'off');
-  assert.equal(await sync(false, { run, exe }), 'same');
+  assert.equal(await sync(true, { ask, exe }), 'same');
+  assert.equal(await sync(true, { ask, exe: 'E:\\New\\Framecast.exe' }), 'on', 'the folder moved');
+  assert.equal(await sync(false, { ask, exe }), 'off');
+  assert.equal(await sync(false, { ask, exe }), 'same');
   assert.deepEqual(did, ['add', 'add', 'delete']);
-  assert.equal(await sync(true, { run, exe: null }), 'source', 'run from source: left alone');
+  assert.equal(await sync(true, { ask, exe: null }), 'source', 'run from source: left alone');
   const uninstall = fs.readFileSync(path.join(ROOT, 'app', 'uninstall.ps1'), 'utf8');
   assert.match(
     uninstall,

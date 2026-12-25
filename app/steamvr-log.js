@@ -213,6 +213,7 @@ function makeLinkCheck({ running = require('./steamvr').steamVRRunning, state = 
 }
 
 module.exports = {
+  endOf,
   makeWatcher,
   summarize,
   diagnose,
