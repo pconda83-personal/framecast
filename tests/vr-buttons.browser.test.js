@@ -885,7 +885,7 @@ test("the controllers that come with Framecast (Valve's CAD) are drawn in VR, bo
   await page.close();
 });
 
-// During VR the headset doesn't draw the page, and Chrome then never finishes an <img>'s decode() (headset, 2026-12-25).
+// During VR the headset doesn't draw the page, so nothing here may wait for that, as an <img>'s decode() can.
 test('SHARED: the real controllers come even when the page is not drawn, the right way up', { skip }, async () => {
   const page = waitOnTimer(await browser.newPage());
   await page.evaluateOnNewDocument(pageScript);
