@@ -162,7 +162,7 @@ const IMPROVEMENTS = [
   ],
   [
     'The video plays by itself in VR, once loaded',
-    ['once VR is steady the video plays by itself', 'video still loading: it waits'],
+    ['once VR is steady the video plays by itself', 'video still loading: it waits', 'calm start: '],
   ],
   ['ONE CLICK: with VR ready, the Framecast button alone starts VR', ['one press of the Framecast button starts VR']],
   [

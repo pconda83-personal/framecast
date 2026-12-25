@@ -185,6 +185,7 @@ async function startVR({
   loading = false,
   roomSaved = false,
   linux = false,
+  watch = false,
 } = {}) {
   const page = waitOnTimer(await browser.newPage());
   if (linux)
@@ -225,6 +226,14 @@ async function startVR({
     room,
     roomSaved,
   );
+  if (watch)
+    await page.evaluateOnNewDocument(() => {
+      window.__seen = []; // what was in front of you, from the first moment in VR
+      setInterval(() => {
+        const vr = window.__xrvp && window.__xrvp.vrActive();
+        if (vr && vr.peek) window.__seen.push(vr.peek());
+      }, 5);
+    });
   await page.evaluateOnNewDocument(pageScript);
   await page.goto(base + '/watch');
   await page.waitForFunction(() => document.querySelector('video').readyState >= 2);
@@ -551,6 +560,33 @@ test(
     await page.close();
   },
 );
+
+test('calm start: a quiet line instead of the menu, and the video comes up from black', { skip }, async () => {
+  await (await startVR()).close(); // the first video ever shows the menu, with what the buttons do
+  const page = await startVR({ room: false, play: false, loading: true, watch: true });
+  await page.waitForFunction(() => window.__seen.some(s => s.toast === 'Loading your video…'), { timeout: 10000 });
+  await page.evaluate(() => {
+    const v = document.querySelector('video');
+    delete v.readyState;
+    v.dispatchEvent(new Event('canplaythrough'));
+  });
+  await page.waitForFunction(() => !document.querySelector('video').paused, { timeout: 20000 });
+  const seen = await page.evaluate(() => window.__seen);
+  assert.ok(!seen.some(s => s.menu), 'the menu never came up');
+  assert.ok(
+    seen.some(s => s.toast === 'Starting your video…'),
+    'it says what is happening',
+  );
+  assert.ok(
+    seen.some(s => s.dark > 0 && s.dark < 1),
+    'the picture faded in',
+  );
+  // Nothing is left over the video.
+  await page.waitForFunction(() => window.__seen.at(-1).toast === null && window.__seen.at(-1).dark === 0, {
+    timeout: 10000,
+  });
+  await page.close();
+});
 
 test('VR started again on its own (SteamVR took it, Room / Passthrough): the video plays on', { skip }, async () => {
   const page = await startVR();

@@ -36,6 +36,7 @@ const roomColour = async want => {
 
 const ROOM_WAIT_MS = 1000; // from SteamVR's yes until the video makes way for your room
 const FADE_MS = 250; // to black, before passthrough restarts VR
+const FADE_IN_MS = 600; // from black, as the video starts
 
 // VR ended without you leaving: SteamVR took it. On the Steam Frame every ⧉ press does (its own
 // passthrough, going on and going off), so VR starts again each time, and the second ⧉ brings the
@@ -548,6 +549,7 @@ async function enterVROnce(video, modeId, onAsk = () => {}) {
   const steady = makeSteadyStart(
     () => session.visibilityState === 'visible',
     ms => {
+      st.toast = null; // "Starting your video…"
       if (reloaded) flash('Reloaded: back where you were', 3000);
       if (resume && wasPlaying) {
         vlog('VR steady after', Math.round(ms), 'ms: playing on');
@@ -565,6 +567,7 @@ async function enterVROnce(video, modeId, onAsk = () => {}) {
       const start = () => {
         clearTimeout(late);
         waited.removeEventListener('canplaythrough', start);
+        st.toast = null;
         if (!active || waited !== video || active.video !== video || !video.paused) return;
         video.play().then(
           () => {
@@ -581,8 +584,10 @@ async function enterVROnce(video, modeId, onAsk = () => {}) {
         );
       };
       const late = loading ? setTimeout(start, 5000) : 0;
-      if (loading) video.addEventListener('canplaythrough', start, { once: true });
-      else start();
+      if (loading) {
+        message('Loading your video…', 5000);
+        video.addEventListener('canplaythrough', start, { once: true });
+      } else start();
     },
   );
 
@@ -653,6 +658,10 @@ async function enterVROnce(video, modeId, onAsk = () => {}) {
   const say = (words, ms = 1500) => {
     flash(words, ms);
     vlog('control:', words);
+    message(words, ms);
+  };
+  // The message in front of you, on its own.
+  const message = (words, ms) => {
     if (st.toast && st.toast.words === words) {
       st.toast.until = performance.now() + ms;
       return;
@@ -862,6 +871,7 @@ async function enterVROnce(video, modeId, onAsk = () => {}) {
     subs: captions.on(),
     toast: st.toast && st.toast.words,
     flash: st.flash,
+    dark: st.dark,
   });
 
   // The first passthrough restarts VR, about half a second in which SteamVR shows its own space. Cutting to that from
@@ -1212,7 +1222,9 @@ async function enterVROnce(video, modeId, onAsk = () => {}) {
       st.started = true;
       st.startedAt = performance.now();
       place(pose.transform);
-      showMenu(pose.transform);
+      // The first time ever, the menu, with what the buttons do. After that only a quiet line until the video starts.
+      if (localStorage.getItem('xrvpControlsTip') !== '1') showMenu(pose.transform);
+      else if (!resume) message('Starting your video…', 15000);
     }
     // Screen: Locked follows your head every frame; Lying down once you've settled somewhere new.
     if (screenMode === 'locked') view.anchor = new Float32Array(pose.transform.matrix);
@@ -1235,6 +1247,7 @@ async function enterVROnce(video, modeId, onAsk = () => {}) {
         r.upload(r.videoTex, video);
         vrlog.copied(performance.now() - began);
         st.uploaded = true;
+        if (!resume) st.shownAt ||= began;
         st.lastTime = video.currentTime;
         frames.fresh = false;
       } catch (e) {
@@ -1362,7 +1375,10 @@ async function enterVROnce(video, modeId, onAsk = () => {}) {
     const wordsAt =
       words &&
       captionMatrix(mode, screen, view, [p.x, p.y, p.z], r.screenAspect(mode, video.videoWidth, video.videoHeight));
-    const dark = st.restart ? Math.min(1, (now - st.fadeAt) / FADE_MS) : 0; // fadeOut
+    // Over everything: to black before a restart (fadeOut), and from black as a video first shows.
+    st.dark = st.restart
+      ? Math.min(1, (now - st.fadeAt) / FADE_MS)
+      : Math.max(0, 1 - (now - (st.shownAt || -Infinity)) / FADE_IN_MS);
     r.begin();
     for (const v of pose.views) {
       const vp = layer.getViewport(v);
@@ -1400,10 +1416,10 @@ async function enterVROnce(video, modeId, onAsk = () => {}) {
       for (const q of labels.lines) r.drawQuad(pv, q.m, null, LINE_COLOR);
       for (const q of labels.quads) r.drawQuad(pv, q.m, q.tex);
       if (st.toast) r.drawQuad(pv, st.toast.at, toastTex);
-      if (dark) r.drawQuad(pv, panelMatrix(inFront(pose.transform, 0.2, 0, true), 4, 4), null, [0, 0, 0, dark]); // last: over everything
+      if (st.dark) r.drawQuad(pv, panelMatrix(inFront(pose.transform, 0.2, 0, true), 4, 4), null, [0, 0, 0, st.dark]); // last: over everything
     }
     r.end();
-    if (dark >= 1) endFade();
+    if (st.restart && st.dark >= 1) endFade();
   }
 
   const wakePage = quietPage();
