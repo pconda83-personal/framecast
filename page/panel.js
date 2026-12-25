@@ -971,13 +971,13 @@ function buildPanel() {
   }
   // A video you picked in Framecast and that opened here (app/youtube.js): the app presses Cast in VR for you,
   // through Windows, as Chrome wants a click on this page. The app knows whether you did pick one, and does it
-  // once. The button gets a random name first, so nothing else on the page can be pressed. false: click it yourself.
+  // once. The button gets a random id first, so nothing else on the page can be pressed. false: click it yourself.
   async function castPicked() {
     if (!window.__xrvpCastHere || !chosen || chosen.mediaKeys) return false;
     const id = [...crypto.getRandomValues(new Uint8Array(8))].map(b => b.toString(16).padStart(2, '0')).join('');
-    go.className = 'go xrvp-cast-' + id;
-    const r = await window.__xrvpApp('presscast', go.className).catch(() => null);
-    go.className = 'go';
+    go.id = 'xrvp-cast-' + id;
+    const r = await window.__xrvpApp('presscast', go.id).catch(() => null);
+    go.removeAttribute('id');
     if (r === 'pressed') vlog('picked in Framecast: starting VR by itself');
     return r === 'pressed';
   }

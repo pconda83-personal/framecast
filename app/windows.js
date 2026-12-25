@@ -175,22 +175,27 @@ function ownChromeStart({ before = '' } = {}) {
 // Two buttons Framecast presses in your own Chrome, and no others: a page can't use this to press anything else.
 //   - YouTube's Skip, while you cast (page/ads.js).
 //   - Framecast's own Cast in VR, once for a video you just picked in Framecast (app/actions.js 'presscast').
-// className: the button's class, as the page read it.
 const SKIP_BUTTON = /(^| )(ytp-skip-ad-button|ytp-ad-skip-button|ytp-ad-skip-button-modern)( |$)/;
-const CAST_BUTTON = /^go xrvp(beta)?-cast-[0-9a-f]{16}$/; // named at random just before, so it can only be that one
+const CAST_BUTTON = /^xrvp(beta)?-cast-[0-9a-f]{16}$/; // its id, made at random just before, so it can only be that one
+// className: the button's class, as the page read it.
 async function pressSkipAd(className, options) {
   const name = String(className || '').trim();
   return SKIP_BUTTON.test(name) ? pressInChrome(name, options) : 'not a Skip button';
 }
-async function pressCast(className, options) {
-  const name = String(className || '');
-  return CAST_BUTTON.test(name) ? pressInChrome(name, options) : 'not the Cast button';
+// id: by its id, not its class, which the panel changes as the video gets ready.
+async function pressCast(id, options) {
+  const name = String(id || '');
+  // Looks for longer than for Skip: the page has just loaded, and on a busy PC Chrome took over 1.5 s to list its
+  // buttons (2026-12-24). Within the 15 s the player waits for an answer (page/index.js).
+  return CAST_BUTTON.test(name)
+    ? pressInChrome(name, { by: 'AutomationId', ms: 14000, lookMs: 9000, ...options })
+    : 'not the Cast button';
 }
 
 // The press goes through Windows' accessibility tools: Chrome counts it as a real one (it ignores clicks made
 // by page code for skipping ads and starting VR), and your mouse isn't moved. The name goes in through an
 // environment variable. Resolves 'pressed', 'no button' or what went wrong. dataDir: tests use their own Chrome.
-function pressInChrome(name, { dataDir = '', ms = 10000 } = {}) {
+function pressInChrome(name, { dataDir = '', ms = 10000, lookMs = 3000, by = 'ClassName' } = {}) {
   if (!/^[\w -]{1,150}$/.test(name)) return Promise.resolve('not a button name');
   const ps =
     BROWSERS +
@@ -198,22 +203,23 @@ function pressInChrome(name, { dataDir = '', ms = 10000 } = {}) {
       'Add-Type -AssemblyName UIAutomationClient,UIAutomationTypes',
       "$ids = Browsers | Where-Object { $c = $_.CommandLine -replace '\"', ''; $c -notmatch '--type=' -and $(if ($env:XRVP_DIR) { $c -like ('*--user-data-dir=' + $env:XRVP_DIR + '*') } else { $c -notmatch '--user-data-dir' }) } | ForEach-Object { $_.ProcessId }",
       '$A = [System.Windows.Automation.AutomationElement]; $T = [System.Windows.Automation.TreeScope]',
-      '$is = New-Object System.Windows.Automation.PropertyCondition($A::ClassNameProperty, $env:XRVP_CLASS)',
+      `$is = New-Object System.Windows.Automation.PropertyCondition($A::${by}Property, $env:XRVP_NAME)`,
       // Chrome builds its accessibility tree when first asked, so the first look can come back empty.
-      'for ($i = 0; $i -lt 6; $i++) {',
+      '$clock = [Diagnostics.Stopwatch]::StartNew()',
+      'do {',
       '  foreach ($id in $ids) { foreach ($w in $A::RootElement.FindAll($T::Children, (New-Object System.Windows.Automation.PropertyCondition($A::ProcessIdProperty, [int]$id)))) {',
       '    $b = $w.FindFirst($T::Descendants, $is)',
       '    if ($b) { $b.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke(); exit 0 }',
       '  } }',
       '  Start-Sleep -Milliseconds 250',
-      '}',
+      `} while ($clock.ElapsedMilliseconds -lt ${Number(lookMs)})`,
       'exit 2',
     ].join('\n');
   return new Promise(resolve =>
     execFile(
       'powershell.exe',
       ['-NoProfile', '-NonInteractive', '-Command', ps],
-      { windowsHide: true, timeout: ms, env: { ...process.env, XRVP_DIR: dataDir, XRVP_CLASS: name } },
+      { windowsHide: true, timeout: ms, env: { ...process.env, XRVP_DIR: dataDir, XRVP_NAME: name } },
       err => resolve(!err ? 'pressed' : err.killed ? 'timed out' : err.code === 2 ? 'no button' : 'failed'),
     ),
   );

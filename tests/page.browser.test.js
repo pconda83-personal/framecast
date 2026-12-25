@@ -1057,7 +1057,9 @@ test(
         ([a]) => !['vrstatus', 'font', 'settings', 'saved', 'isadult', 'thumb', 'fromchrome', 'log'].includes(a),
       );
       const names = asked.map(([a, g]) => (a === 'problem' ? 'problem:' + g.kind : g ? a + ':' + g : a));
-      if (!stale) assert.deepEqual(names, ['stalechrome', 'startsteamvr:early']);
+      // presscast: was this video picked in Framecast? Then the app presses Cast in VR (app/youtube.js).
+      if (names.at(-1).startsWith('presscast:xrvp-cast-')) names[names.length - 1] = 'presscast';
+      if (!stale) assert.deepEqual(names, ['stalechrome', 'startsteamvr:early', 'presscast']);
       else if (yes) {
         assert.deepEqual(
           names,
@@ -1070,7 +1072,13 @@ test(
           'the panel shows again once your tabs are back',
         );
       } else {
-        assert.deepEqual(names, ['stalechrome', 'problem:stalelink', 'restartbrowser:stalelink', 'startsteamvr:early']);
+        assert.deepEqual(names, [
+          'stalechrome',
+          'problem:stalelink',
+          'restartbrowser:stalelink',
+          'startsteamvr:early',
+          'presscast',
+        ]);
         assert.equal(await page.evaluate(() => sessionStorage.getItem('xrvpShowFor')), null);
       }
       await page.close();

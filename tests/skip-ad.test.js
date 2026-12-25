@@ -1,4 +1,4 @@
-/* global window */
+/* global window, document */
 // Pressing YouTube's Skip while you cast from your own Chrome (app/windows.js pressSkipAd). YouTube ignores
 // clicks made by page code, and the app can't click inside your Chrome the way it does in its own window, so
 // the press goes through Windows' accessibility tools: a real press, without moving your mouse.
@@ -62,9 +62,9 @@ test('Skip ad in your own Chrome is a real press, and nothing else on the page c
 // The whole step after you pick a YouTube video in Framecast: it's open in your Chrome, and nobody clicks there.
 test('YOUTUBE: picked in Framecast, VR starts in your own Chrome with no click there', { skip }, async () => {
   for (const [name, why] of [
-    ['go', 'the button without its random name'],
-    ['buy xrvp-cast-0123456789abcdef', 'another button'],
-    ["go xrvp-cast-0123456789abcdef'; exit", 'code'],
+    ['go', 'no random id'],
+    ['buy', 'another button'],
+    ["xrvp-cast-0123456789abcdef'; exit", 'code'],
   ])
     assert.equal(await pressCast(name), 'not the Cast button', why);
   const server = http.createServer((q, s) => {
@@ -75,6 +75,7 @@ test('YOUTUBE: picked in Framecast, VR starts in your own Chrome with no click t
   });
   await new Promise(r => server.listen(0, '127.0.0.1', r));
   const dataDir = path.join(tmp, 'picked');
+  const LATE_MS = 4000; // the button shows up this late: a heavy page, or a busy PC
   const browser = await puppeteer.launch({
     executablePath: exe,
     headless: false,
@@ -83,14 +84,20 @@ test('YOUTUBE: picked in Framecast, VR starts in your own Chrome with no click t
   });
   try {
     const [page] = await browser.pages();
-    await page.exposeFunction('__press', button => pressCast(button, { dataDir, ms: 14000 }));
-    await page.evaluateOnNewDocument(() => {
+    await page.exposeFunction('__press', button => pressCast(button, { dataDir }));
+    await page.evaluateOnNewDocument(late => {
       window.__xrvpCastHere = true;
       window.__xrvpShown = true; // the extension shows the panel (extension/background.js showWhenLoaded)
       window.__vr = [];
       window.__xrvpApp = async (action, arg) => {
         if (action === 'ready') return 'ok';
-        if (action === 'presscast') return window.__press(arg);
+        if (action === 'presscast') {
+          const go = document.querySelector('[data-xrvp]').shadowRoot.querySelector('.go');
+          go.classList.toggle('ready'); // the panel does this whenever the video gets ready: it must still be found
+          go.id = '';
+          setTimeout(() => (go.id = arg), late);
+          return window.__press(arg);
+        }
         return action === 'settings' ? { straight: false, minclip: 0 } : null;
       };
       Object.defineProperty(navigator, 'xr', {
@@ -102,7 +109,7 @@ test('YOUTUBE: picked in Framecast, VR starts in your own Chrome with no click t
           },
         },
       });
-    });
+    }, LATE_MS);
     await page.evaluateOnNewDocument(pageScript());
     await page.goto('http://127.0.0.1:' + server.address().port);
     const cdp = await page.createCDPSession(); // reading with userGesture: false never counts as a click
