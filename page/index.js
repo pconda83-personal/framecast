@@ -31,6 +31,8 @@ const FILES = [
   'vr-session.js', // VR session, controllers, frame loop
   'bar.js', // the browser bar: back, forward, reload, address, how far the page has got
   'steps.js', // what to do when a page can't be cast
+  'needs.js', // what a page needs that only your own Chrome can do
+  'no-vr.js', // why VR didn't start, in words
   'panel.js', // the page panel and site helpers
   'end.js', // exports for tests; closes the function
 ];

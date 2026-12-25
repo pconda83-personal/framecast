@@ -26,7 +26,7 @@ To try changes without a headset you only need Chrome; the VR part needs SteamVR
 
 If you review the code, start here. These are known, and help with any of them is welcome.
 
-- **`page/vr-session.js` (about 1,300 lines) and `page/panel.js` (about 1,000) do too much.** Splitting them is the most useful cleanup.
+- **`page/vr-session.js` (about 1,400 lines) and `page/panel.js` (about 950) do too much.** Splitting them is the most useful cleanup. Most in need: `enterVROnce` and the button handling inside it, one long function.
 - **The page script's parts share one scope.** They are joined in order, not JavaScript modules, because the result is put into other sites' pages as one script. The cost: a part's needs aren't listed at its top.
 - **The extension can ask for any website.** It asks for one site at a time, when you first cast there, because nobody can list every video site in advance.
 - **It isn't code signed**, so Windows shows a warning the first time. A certificate costs money every year.

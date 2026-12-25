@@ -159,7 +159,9 @@ flowchart LR
 | `page/vr-session.js` | Starting VR, controllers, the frame loop |
 | `page/bar.js` | The browser bar on every page in the Framecast Browser: Back, Forward, Reload, the address, App home, how far the page has got, and the two-browsers tip |
 | `page/steps.js` | What to do when a page can't be cast: the next fix, what was tried, other ways, and where each happens |
-| `page/panel.js` | The Cast in VR panel on the page, and site helpers (robot checks, embedded players) |
+| `page/needs.js` | What a page needs that only your own Chrome can do: a robot check, signing in, your age, a protected video |
+| `page/no-vr.js` | Why VR didn't start, in words for the panel |
+| `page/panel.js` | The Cast in VR panel on the page, and site helpers (embedded players) |
 | `extension/` | The Chrome extension (Manifest V3): `background.js` sends the page you're on to the app (see `extension/README.md`), `launch.html` is the fallback tab, `back.html` brings a page back from the app when it needs your own Chrome, `channel.js` says which app to talk to |
 | `cloud/likes/` | The anonymous like counter (a Cloudflare Worker); not part of the app download |
 | `design/brand/` | The logo; `scripts/make-icons.js` makes every icon from it |

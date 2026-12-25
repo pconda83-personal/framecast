@@ -14,78 +14,6 @@ if (window.__xrvpApp)
       fromChrome = v === true;
     })
     .catch(() => {});
-// Words on a page that needs your own Chrome (lower case), in English, Spanish, French, German,
-// Portuguese, Italian, Japanese, Chinese and Russian. Only phrases that ask you to do something, so
-// an ordinary page that mentions "sign in" in its menu isn't caught.
-const NEEDS_WORDS = {
-  robot: new RegExp(
-    [
-      'just a moment',
-      'security verification',
-      'verify you are human',
-      'verifying you are human',
-      'checking your browser',
-      'checking if the site connection is secure',
-      'are you a robot',
-      'not a robot',
-      'human verification',
-      'unusual traffic',
-      'attention required',
-      'captcha',
-      'press (and|&) hold',
-      'no soy un robot',
-      'eres humano',
-      'je ne suis pas un robot',
-      'êtes humain',
-      'ich bin kein roboter',
-      'ein mensch sind',
-      'não sou um robô',
-      'você é humano',
-      'non sono un robot',
-      'ロボットではありません',
-      '人間であることを確認',
-      '人机验证',
-      '我不是机器人',
-      'я не робот',
-      'что вы человек',
-    ].join('|'),
-  ),
-  signin: new RegExp(
-    [
-      'sign in to (confirm|watch|continue|view)',
-      'log ?in to (watch|continue|view)',
-      'you must (be )?(signed|logged) in',
-      'members only',
-      'inicia sesión para',
-      'connectez-vous pour',
-      'melde dich an, um',
-      'faça login para',
-      'accedi per',
-      'ログインして',
-      '登录后',
-      'войдите, чтобы',
-    ].join('|'),
-  ),
-  age: new RegExp(
-    [
-      'confirm your age',
-      'age.?restricted',
-      'are you (over )?18',
-      'age verification',
-      'verify your age',
-      'mayor de 18',
-      'mayor de edad',
-      'avez-vous 18 ans',
-      'plus de 18 ans',
-      'über 18',
-      'maior de 18',
-      'maggiorenne',
-      '18歳以上',
-      '已满18',
-      'старше 18',
-    ].join('|'),
-  ),
-};
 
 // A page with no video this long after it loaded says "No video found" (sites may add theirs late).
 const NO_VIDEO_MS = 10000;
@@ -449,202 +377,194 @@ function buildPanel() {
     else bar.status(3, ready ? 'Video ready' : 'Video in a frame', 'ok');
   }
 
-  function refresh() {
+  // Your own choice wins; a video you just pressed play on replaces an automatic pick.
+  function chooseVideo() {
     videos = listVideos();
     if (chosen && !videos.includes(chosen)) {
       chosen = null;
       chosenByUser = false;
     }
-    // Your own choice wins; a video you just pressed play on replaces an automatic pick.
-    if (
-      !chosenByUser ||
-      (userPlayed && userPlayed !== chosen && Date.now() - userPlayedAt < 3000 && videos.includes(userPlayed))
-    ) {
-      const auto = pickVideo(videos);
-      if (auto !== chosen && chosenByUser) chosenByUser = false;
-      chosen = auto;
-    }
-    const v = chosen;
-    vsel.style.display = $('.vidlabel').style.display = videos.length > 1 ? '' : 'none';
-    if (vsel !== root.activeElement) {
-      vsel.innerHTML = html(videos.map((x, i) => `<option value="${i}">${describe(x, i)}</option>`).join(''));
-      if (v) vsel.value = String(videos.indexOf(v));
-    }
-    // A player embedded from another site (a YouTube player in a blog, say): with browser security
-    // on, the app can't reach inside it, but it can open that player on its own page.
-    embed = v || active ? null : findEmbeddedPlayer();
-    // A site whose player Framecast takes over (page/videos.js): start its player so its video can be
-    // caught, or open its YouTube player on YouTube. Once per page.
-    const site = takeOver();
-    if (site && !v && !active && tookOver !== location.href) {
-      const play = site.play && document.querySelector(site.play);
-      const yt = site.embedded && embed && youTubeWatch(embed);
-      if (play || yt) {
-        tookOver = location.href;
-        vlog('taking over the site’s player:', play ? 'pressing its play' : 'opening its YouTube video');
-      }
-      if (play) play.click();
-      if (yt) {
-        location.href = yt;
-        return;
-      }
-    }
-    go.disabled = !(v || embed) || !!active;
-    go.textContent = active
-      ? 'In VR…'
-      : v
-        ? '▶ Cast in VR'
-        : embed
-          ? '▶ Open the embedded video'
-          : 'Pick a video to cast in VR';
-    // Sent from the Chrome extension with a time: jump there once the video can seek.
-    const seekEnd = v
-      ? isFinite(v.duration)
-        ? v.duration
-        : v.seekable.length
-          ? v.seekable.end(v.seekable.length - 1)
-          : 0
-      : 0;
-    if (window.__xrvpResumeAt && v && v.readyState >= 1 && seekEnd > window.__xrvpResumeAt) {
-      v.currentTime = window.__xrvpResumeAt;
-      vlog('resumed at', window.__xrvpResumeAt.toFixed(1));
-      window.__xrvpResumeAt = 0;
-    }
+    const justPlayed =
+      userPlayed && userPlayed !== chosen && Date.now() - userPlayedAt < 3000 && videos.includes(userPlayed);
+    if (chosenByUser && !justPlayed) return;
+    const auto = pickVideo(videos);
+    if (auto !== chosen) chosenByUser = false;
+    chosen = auto;
+  }
 
-    // Things only your own Chrome can sort out, where you're signed in (the extension says what to do):
-    //   robot: a "checking you're human" page or check box   signin: the site wants you signed in
-    //   age: it wants to confirm your age   drm: the video is protected, so VR can't show its picture
-    // Spotted first by things that look the same in every language (the check box's frame, a password
-    // box), then by the page's words (English, plus the most common other languages: NEEDS_WORDS).
-    const head = (document.title + ' ' + (document.body ? document.body.innerText.slice(0, 1500) : '')).toLowerCase();
-    // Only a check you can see on the first screen counts: many ordinary pages load Google's invisible
-    // reCAPTCHA (a hidden frame) or have one in a comment form further down (DeoVR, AirPano: 2026-12-05).
-    const onScreen = el => {
-      const r = el.getBoundingClientRect();
-      return (
-        r.width >= 60 &&
-        r.height >= 40 &&
-        r.top < innerHeight &&
-        r.bottom > 0 &&
-        getComputedStyle(el).visibility !== 'hidden'
-      );
-    };
-    const checkBox = [
-      ...document.querySelectorAll(
-        'iframe[src*="challenges.cloudflare.com"], iframe[src*="/recaptcha/"], iframe[src*="hcaptcha.com"], iframe[src*="captcha-delivery.com"], iframe[src*="arkoselabs.com"], #challenge-form, .cf-turnstile, .g-recaptcha, .h-captcha, #px-captcha',
-      ),
-    ].some(onScreen);
-    const passwordBox = [...document.querySelectorAll('input[type=password]')].some(i => i.offsetWidth > 0);
-    const need = active
-      ? null
-      : checkBox || NEEDS_WORDS.robot.test(head)
-        ? 'robot'
-        : v && v.mediaKeys
-          ? 'drm'
-          : v
-            ? null
-            : passwordBox || NEEDS_WORDS.signin.test(head)
-              ? 'signin'
-              : NEEDS_WORDS.age.test(head)
-                ? 'age'
-                : null;
-    // Wait 5 seconds first (not for a protected video or a robot check): sign-in and age pages settle.
-    // A robot check never passes in Framecast's window, so it shows at once.
-    if (!need) window.__xrvpNeedSince = 0;
-    const since = need
-      ? window.__xrvpNeedSince ||
-        (window.__xrvpNeedSince = Date.now() - (need === 'drm' || need === 'robot' ? 5000 : 0))
-      : 0;
-    const needNow = need && Date.now() - since > 5000 ? need : null;
-    if (need && !window.__xrvpNeedLogged) {
+  function listChoices(v) {
+    vsel.style.display = $('.vidlabel').style.display = videos.length > 1 ? '' : 'none';
+    if (vsel === root.activeElement) return; // you're choosing from it now
+    vsel.innerHTML = html(videos.map((x, i) => `<option value="${i}">${describe(x, i)}</option>`).join(''));
+    if (v) vsel.value = String(videos.indexOf(v));
+  }
+
+  // A site whose player Framecast takes over (page/videos.js): start its player so its video can be
+  // caught, or open its YouTube player on YouTube. Once per page. True: another page is opening.
+  function useSitePlayer() {
+    const site = takeOver();
+    if (!site || tookOver === location.href) return false;
+    const play = site.play && document.querySelector(site.play),
+      yt = site.embedded && embed && youTubeWatch(embed);
+    if (!play && !yt) return false;
+    tookOver = location.href;
+    vlog('taking over the site’s player:', play ? 'pressing its play' : 'opening its YouTube video');
+    if (play) play.click();
+    if (yt) location.href = yt;
+    return !!yt;
+  }
+
+  function castLabel(v) {
+    if (active) return 'In VR…';
+    if (v) return '▶ Cast in VR';
+    return embed ? '▶ Open the embedded video' : 'Pick a video to cast in VR';
+  }
+
+  // Sent from the Chrome extension with a time: jump there once the video can seek.
+  function resumeWhereYouWere(v) {
+    const to = window.__xrvpResumeAt;
+    if (!to || !v || v.readyState < 1) return;
+    const { duration, seekable } = v,
+      end = isFinite(duration) ? duration : seekable.length ? seekable.end(seekable.length - 1) : 0;
+    if (!(end > to)) return;
+    v.currentTime = to;
+    vlog('resumed at', to.toFixed(1));
+    window.__xrvpResumeAt = 0;
+  }
+
+  // What only your own Chrome can sort out (page/needs.js), once it has lasted 5 seconds: sign-in and age pages
+  // settle first. A protected video or a robot check never passes in Framecast's window, so those show at once.
+  function lastingNeed(need) {
+    if (!need) {
+      window.__xrvpNeedSince = 0;
+      return null;
+    }
+    const atOnce = need === 'drm' || need === 'robot';
+    window.__xrvpNeedSince ||= Date.now() - (atOnce ? 5000 : 0);
+    if (!window.__xrvpNeedLogged) {
       window.__xrvpNeedLogged = true;
       vlog('needs your own Chrome (' + need + '):', location.hostname);
     }
-    // A robot check: the app remembers the site (next time you send it from your Chrome, it plays the
-    // video file straight away), and plays the file now if this page came with one. Else the step shows.
-    if (needNow === 'robot' && window.__xrvpApp && !window.__xrvpFileAsked) {
+    return atOnce || Date.now() - window.__xrvpNeedSince > 5000 ? need : null;
+  }
+
+  // Tells the app about it, once per page.
+  function tellAppOfNeed(need) {
+    if (!need || !window.__xrvpApp) return;
+    if (need === 'robot') {
+      // The app remembers the site (next time you send it from your Chrome, it plays the video file straight
+      // away), and plays the file now if this page came with one. Else the step shows, and waits for you to
+      // press Open in Computer Browser (page/steps.js).
+      if (window.__xrvpFileAsked) return;
       window.__xrvpFileAsked = true;
       window.__xrvpApp('robotfile', location.href).catch(() => {});
-    }
-    // Sent from your own Chrome (the extension): the page goes back there for you to do it. Not a
-    // robot check: that waits for you to press Open in Computer Browser (page/steps.js).
-    if (needNow && need !== 'robot' && window.__xrvpApp && fromChrome && !window.__xrvpNeedSent) {
+    } else if (fromChrome && !window.__xrvpNeedSent) {
+      // Sent from your own Chrome (the extension): the page goes back there for you to do it.
       window.__xrvpNeedSent = true;
       window.__xrvpApp('backtochrome', { url: location.href, why: need }).catch(() => {});
     }
-    // The site's player broke (YouTube: "Something went wrong"): reload once by ourselves first.
-    const broken = !active && !!siteError();
-    if (broken && steps.reloadOnce()) return;
-    // Still broken after that reload: some sites stop playing in a browser a program runs (YouTube did).
-    // The app goes to App home and opens the page in your Computer Browser, and the extension remembers
-    // the site, so from then on its button casts it from there (Cast here).
-    if (broken && window.__xrvpApp && !window.__xrvpCastHere && !window.__xrvpStopsSent) {
-      window.__xrvpStopsSent = true;
-      vlog('the site keeps stopping its video here: opening it in the Computer Browser');
-      window.__xrvpApp('backtomine', { url: location.href, why: 'stops' }).catch(() => {});
-    }
-    // No video at all a while after the page loaded, and nothing else to use (a player in a frame,
-    // the site's own VR button).
+  }
+
+  // Still broken after a reload: some sites stop playing in a browser a program runs (YouTube did).
+  // The app goes to App home and opens the page in your Computer Browser, and the extension remembers
+  // the site, so from then on its button casts it from there (Cast here).
+  function moveToYourChrome() {
+    if (!window.__xrvpApp || window.__xrvpCastHere || window.__xrvpStopsSent) return;
+    window.__xrvpStopsSent = true;
+    vlog('the site keeps stopping its video here: opening it in the Computer Browser');
+    window.__xrvpApp('backtomine', { url: location.href, why: 'stops' }).catch(() => {});
+  }
+
+  // No video at all a while after the page loaded, and nothing else to use (a player in a frame,
+  // the site's own VR button).
+  function noVideoHere(v) {
     if (location.href !== loadedUrl) {
       loadedUrl = location.href;
       loadedAt = Date.now();
     }
-    const novideo =
-      !active &&
-      !v &&
-      !embed &&
-      document.readyState === 'complete' &&
-      Date.now() - loadedAt > NO_VIDEO_MS &&
-      !findSiteVRButton();
-    showState(broken ? 'broken' : needNow || (novideo ? 'novideo' : null), v);
-    if (need && need !== 'drm') return;
+    if (active || v || embed || document.readyState !== 'complete') return false;
+    return Date.now() - loadedAt > NO_VIDEO_MS && !findSiteVRButton();
+  }
 
-    takeThumb(v);
-
-    // The site's own VR button: point it out (once per page) and say to click it before playing.
-    const vrBtn = active ? null : findSiteVRButton();
-    if (vrBtn && vrBtn !== lastVrBtn) {
-      lastVrBtn = vrBtn;
-      const old = vrBtn.style.outline;
-      vrBtn.style.outline = '3px solid #ffb74d';
+  // The site's own VR button: outlined for a moment, once per page.
+  function pointOutSiteVR() {
+    const button = active ? null : findSiteVRButton();
+    if (button && button !== lastVrBtn) {
+      const old = button.style.outline;
+      button.style.outline = '3px solid #ffb74d';
       setTimeout(() => {
-        vrBtn.style.outline = old;
+        button.style.outline = old;
       }, 6000);
       vlog('site VR button found'); // (not its label: that can name the video)
     }
-    if (!vrBtn) lastVrBtn = null;
+    lastVrBtn = button || null;
+    return button;
+  }
 
-    const low = v && v.videoHeight && v.videoHeight < 720;
+  // The panel's hint, unless it is saying something more important.
+  function showHint(v, siteVR) {
     go.title = v && v.videoWidth ? `Video found: ${v.videoWidth}×${v.videoHeight}` : '';
-    if (!active && !msg.dataset.err && !armed && !asking && !waiting && vrBtn) {
-      say(
+    if (active || msg.dataset.err || armed || asking || waiting) return;
+    if (siteVR)
+      return say(
         "⚠ This player has its own VR button (outlined in orange). Click it before playing: it starts the site's own VR mode in SteamVR. " +
           "If that doesn't work, use ▶ Cast in VR instead, but not both at once.",
       );
-    } else if (!active && !msg.dataset.err && !armed && !asking && !waiting)
-      say(
-        low
-          ? videos.length > 1
-            ? `The selected video is only ${v.videoWidth}×${v.videoHeight}. Press play on the main video, or pick it in the first list.`
-            : `Only a small ${v.videoWidth}×${v.videoHeight} video is on this page (probably a preview or ad). Start the main video first.`
-          : '',
-      );
+    if (!v || !v.videoHeight || v.videoHeight >= 720) return say('');
+    const size = `${v.videoWidth}×${v.videoHeight}`;
+    say(
+      videos.length > 1
+        ? `The selected video is only ${size}. Press play on the main video, or pick it in the first list.`
+        : `Only a small ${size} video is on this page (probably a preview or ad). Start the main video first.`,
+    );
+  }
+
+  function keepFormatRight(v) {
     if (v && v !== lastVideo) {
       lastVideo = v;
       userPicked = false;
     }
     sampleLooks(v);
-    if (v && !userPicked && !active) sel.value = guessMode(v);
+    if (!v || userPicked) return;
+    if (!active) sel.value = guessMode(v);
     // VR started before the picture could be checked: switch to the right format once, as soon as it's clear.
-    if (active && active.auto && active.video === v && !userPicked && pictureLayout(v).sure) {
+    else if (active.auto && active.video === v && pictureLayout(v).sure) {
       active.auto = false;
-      const g = guessMode(v);
-      if (g !== active.modeId()) {
-        vlog('format corrected to', g);
-        active.setMode(g);
-        sel.value = g;
-      }
+      const format = guessMode(v);
+      if (format === active.modeId()) return;
+      vlog('format corrected to', format);
+      active.setMode(format);
+      sel.value = format;
     }
+  }
+
+  // Once a second: what is on the page now, and what the panel says about it.
+  function refresh() {
+    chooseVideo();
+    const v = chosen;
+    listChoices(v);
+    // A player embedded from another site (a YouTube player in a blog, say): with browser security
+    // on, the app can't reach inside it, but it can open that player on its own page.
+    embed = v || active ? null : findEmbeddedPlayer();
+    if (!v && !active && useSitePlayer()) return;
+    go.disabled = !(v || embed) || !!active;
+    go.textContent = castLabel(v);
+    resumeWhereYouWere(v);
+
+    const need = active ? null : pageNeeds(v),
+      lasting = lastingNeed(need);
+    tellAppOfNeed(lasting);
+    // The site's player broke (YouTube: "Something went wrong"): reload once by ourselves first.
+    const broken = !active && !!siteError();
+    if (broken && steps.reloadOnce()) return;
+    if (broken) moveToYourChrome();
+    const novideo = noVideoHere(v);
+    showState(broken ? 'broken' : lasting || (novideo ? 'novideo' : null), v);
+    if (need && need !== 'drm') return;
+
+    takeThumb(v);
+    showHint(v, pointOutSiteVR());
+    keepFormatRight(v);
   }
   setInterval(refresh, 1000);
 
@@ -678,6 +598,78 @@ function buildPanel() {
 
   refresh();
 
+  // The words under the button. restart: also offers to restart the browser.
+  const sayErr = (words, restart = false) => {
+    msg.dataset.err = words ? '1' : '';
+    say(words);
+    $('.restart').style.display = restart ? '' : 'none';
+  };
+
+  function logChoice(v) {
+    vlog('chosen video', describe(v, videos.indexOf(v)), 'score', score(v).toFixed(1), 'of', videos.length);
+    const { layout, sbs, tb, wrap = {} } = pictureLayout(v),
+      alike = n => n && n.toFixed(2);
+    vlog('format', sel.value, 'picture', layout, 'sbs', alike(sbs), 'tb', alike(tb), 'wrap', JSON.stringify(wrap));
+  }
+
+  // A protected video in your Computer Browser: Framecast's player can't draw it, so the big screen.
+  function castToBigScreen(v) {
+    countProblem('drm');
+    countProblem('drm', 'bigscreen');
+    say('Put on your headset: the video is on SteamVR’s desktop view. Esc leaves full screen.');
+    watchBigScreen(v).then(r => r === 'missing' && say('SteamVR isn’t installed. Install it from Steam (it’s free).'));
+  }
+
+  // VR started, then stopped with an error.
+  async function vrStopped(err, v) {
+    if (err.wantChrome) window.__xrvpWantChrome = true; // shows Open in my Chrome
+    const blocked = err.name === 'SecurityError';
+    // Cast here (your Computer Browser) and the site won't let the browser read its video: the
+    // Framecast Browser can, so the page opens there at this moment and casts from there.
+    if (
+      blocked &&
+      window.__xrvpCastHere &&
+      (await window.__xrvpApp('framecast', { url: location.href, t: v.currentTime || 0 })) === 'ok'
+    ) {
+      countProblem('blocked');
+      countProblem('blocked', 'framecast');
+      return sayErr('This site won’t let your browser show its video in VR. Opening it in the Framecast Browser…');
+    }
+    countProblem(blocked ? 'blocked' : 'other');
+    sayErr(
+      blocked
+        ? 'This site blocks other code from reading its video (or it is DRM-protected), so it cannot be shown in VR.'
+        : 'VR stopped: ' + err.message,
+    );
+  }
+
+  // The Framecast Browser lost its link to SteamVR: the app restarts its own window and reopens this page,
+  // at this moment, once in a while. True: it is doing that now.
+  async function restartWindow(v) {
+    const r = await window.__xrvpApp('restartwindow', { url: location.href, t: v.currentTime || 0 }).catch(() => null);
+    countProblem('lostlinkapp');
+    if (r !== 'restarting') return false;
+    countProblem('lostlinkapp', 'restart');
+    sayErr('Framecast’s window lost its link to SteamVR. Restarting it, then back to this video…');
+    return true;
+  }
+
+  // VR didn't start at all.
+  async function vrDidNotStart(e, v) {
+    asking = false; // Chrome's question (if any) is over
+    vlog('enter VR failed:', e.name, e.message);
+    vfail(e); // every failed start is logged (page/vr-session.js)
+    const castHere = !!window.__xrvpCastHere,
+      { problem, lostLink, words } = whyNoVR(e, castHere, !!localStorage.getItem('xrvpPlainAllowed')),
+      ownWindow = lostLink && !castHere && !!window.__xrvpApp; // one the app can restart
+    if (ownWindow && (await restartWindow(v))) return;
+    // SteamVR off or missing, or the headset off: already counted by the app (app/actions.js, startsteamvr).
+    if (!e.counted && !ownWindow) countProblem(problem);
+    sayErr(words, lostLink && castHere);
+    const click = castHere && wordsForNextClick(e);
+    if (click) armClick(false, click);
+  }
+
   go.addEventListener('click', async () => {
     // Still waiting for the headset: VR can't start, and a try would end the wait. Its words stay on the panel.
     if (waiting && !(await navigator.xr.isSessionSupported('immersive-vr').catch(() => false)))
@@ -692,121 +684,21 @@ function buildPanel() {
     if (!v && embed) {
       vlog('opening embedded player from', new URL(embed).hostname);
       location.href = youTubeWatch(embed) || embed;
-      return;
     }
     if (!v) return;
-    // A protected video in your Computer Browser: Framecast's player can't draw it, so the big screen.
-    if (v.mediaKeys && window.__xrvpCastHere) {
-      countProblem('drm');
-      countProblem('drm', 'bigscreen');
-      say('Put on your headset: the video is on SteamVR’s desktop view. Esc leaves full screen.');
-      watchBigScreen(v).then(
-        r => r === 'missing' && say('SteamVR isn’t installed. Install it from Steam (it’s free).'),
-      );
-      return;
-    }
-    vlog('chosen video', describe(v, videos.indexOf(v)), 'score', score(v).toFixed(1), 'of', videos.length);
-    {
-      const P = pictureLayout(v);
-      vlog(
-        'format',
-        sel.value,
-        'picture',
-        P.layout,
-        'sbs',
-        P.sbs && P.sbs.toFixed(2),
-        'tb',
-        P.tb && P.tb.toFixed(2),
-        'wrap',
-        JSON.stringify(P.wrap || {}),
-      );
-    }
-    const sayErr = (t, restart = false) => {
-      msg.dataset.err = t ? '1' : '';
-      say(t);
-      $('.restart').style.display = restart ? '' : 'none';
-    };
+    if (v.mediaKeys && window.__xrvpCastHere) return castToBigScreen(v);
+    logChoice(v);
     sayErr('');
+    go.disabled = true;
+    go.textContent = 'Starting VR…';
     try {
-      go.disabled = true;
-      go.textContent = 'Starting VR…';
-      const err = await enterVR(v, sel.value, t => {
-        asking = !!t;
-        say(t);
+      const err = await enterVR(v, sel.value, words => {
+        asking = !!words;
+        say(words);
       });
-      if (err && err.wantChrome) window.__xrvpWantChrome = true; // shows Open in my Chrome
-      // Cast here (your Computer Browser) and the site won't let the browser read its video: the
-      // Framecast Browser can, so the page opens there at this moment and casts from there.
-      if (
-        err &&
-        err.name === 'SecurityError' &&
-        window.__xrvpCastHere &&
-        (await window.__xrvpApp('framecast', { url: location.href, t: v.currentTime || 0 })) === 'ok'
-      ) {
-        countProblem('blocked');
-        countProblem('blocked', 'framecast');
-        sayErr('This site won’t let your browser show its video in VR. Opening it in the Framecast Browser…');
-        return;
-      }
-      if (err) countProblem(err.name === 'SecurityError' ? 'blocked' : 'other');
-      if (err)
-        sayErr(
-          err.name === 'SecurityError'
-            ? 'This site blocks other code from reading its video (or it is DRM-protected), so it cannot be shown in VR.'
-            : 'VR stopped: ' + err.message,
-        );
+      if (err) await vrStopped(err, v);
     } catch (e) {
-      asking = false; // Chrome's question (if any) is over
-      vlog('enter VR failed:', e.name, e.message);
-      const siteVR = e.name === 'InvalidStateError' && /already an active/i.test(e.message);
-      // NotSupportedError: Chrome found no VR to start, after SteamVR cut it off (restarting SteamVR
-      // doesn't mend it; restarting the browser does).
-      const noVR = e.name === 'NotSupportedError';
-      vfail(e); // every failed start is logged (page/vr-session.js)
-      // This Chrome lost its link to SteamVR (only a browser restart mends it). In the Framecast Browser
-      // the app restarts its own window and reopens this page, at this moment, once in a while.
-      if ((noVR || e.lostSteamVR) && !window.__xrvpCastHere && window.__xrvpApp) {
-        const r = await window
-          .__xrvpApp('restartwindow', { url: location.href, t: v.currentTime || 0 })
-          .catch(() => null);
-        countProblem('lostlinkapp');
-        if (r === 'restarting') {
-          countProblem('lostlinkapp', 'restart');
-          sayErr('Framecast’s window lost its link to SteamVR. Restarting it, then back to this video…');
-          return;
-        }
-      }
-      // SteamVR off or missing, or the headset off: already counted by the app (app/actions.js, startsteamvr).
-      if (!e.counted && (!(noVR || e.lostSteamVR) || window.__xrvpCastHere || !window.__xrvpApp))
-        countProblem(
-          siteVR ? 'sitevr' : noVR || e.lostSteamVR ? (window.__xrvpCastHere ? 'lostlink' : 'lostlinkapp') : 'other',
-        );
-      sayErr(
-        siteVR
-          ? "The site's own VR mode is already running. Leave it first (or keep watching in it)."
-          : // Cast here (your Computer Browser): Chrome sees the headset but SteamVR won't start a session for
-            // it. Chrome connects to SteamVR when it starts, so a browser left open across a SteamVR restart
-            // keeps a broken link; restarting the browser fixed it (headset test, 2026-12-06). A headset
-            // that's off or asleep looks the same to the page, so that comes first.
-            // VR never started on this site, and Chrome says "not supported": maybe Block was chosen on its
-            // question (Chrome gives a block the same error, and doesn't ask again), so how to undo that first.
-            noVR && window.__xrvpCastHere && !localStorage.getItem('xrvpPlainAllowed')
-            ? 'Chrome didn’t start VR. If you chose Block on its question: click the icon left of the address, set Virtual reality and Augmented reality to Allow, then press Cast in VR. Otherwise turn on your headset, or restart your browser (keep SteamVR running).'
-            : (noVR || e.lostSteamVR) && window.__xrvpCastHere
-              ? 'Your browser doesn’t see the headset. Turn it on (it may be asleep), then press Cast in VR. Still not working? Restart your browser (keep SteamVR running).'
-              : noVR || e.lostSteamVR
-                ? 'Framecast’s window lost its link to SteamVR. Close Framecast and open it again, then press Cast in VR.'
-                : e.message || String(e),
-        (noVR || !!e.lostSteamVR) && !!window.__xrvpCastHere,
-      );
-      if (window.__xrvpCastHere && /^Starting SteamVR/.test(e.message))
-        armClick(false, 'SteamVR is starting. Once it shows in your headset, click the video to watch it in VR.');
-      if (window.__xrvpCastHere && e.needsClick) armClick(false, e.message);
-      if (window.__xrvpCastHere && e.noHeadset)
-        armClick(
-          false,
-          'Turn on your headset (it may be asleep). Once SteamVR shows it, click the video to watch it in VR.',
-        );
+      await vrDidNotStart(e, v);
     }
     refresh();
   });
