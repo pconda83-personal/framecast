@@ -132,7 +132,7 @@ flowchart LR
 | `app/migrate.js` | Moves an old XR Video Player install's data over once (see `docs/history/RENAME.md`) |
 | `app/steamvr.js` | Show the SteamVR desktop view in the headset, or close the SteamVR menu (with SteamVR's own `vrcmd.exe`) |
 | `app/steamvr-log.js` | Copies SteamVR's own log lines about a VR start into `launcher.log` (`[steamvr]`) and names the problem when SteamVR takes the view away. See `docs/VR-LOG.md` |
-| `app/room-colour.js` | Passthrough without restarting VR: sets SteamVR's Chroma Key for Chrome before VR (your room shows where the player draws magenta), and puts it back after |
+| `app/room-colour.js` | Passthrough without restarting VR: while your room shows, sets SteamVR's Chroma Key for Chrome (your room shows where the player draws green), and puts it back after |
 | `app/one-browser.js` | Two browsers can cast, and SteamVR drops the picture of the one that connected last: just before VR starts, moves the other one behind |
 | `app/background.js` | Framecast without a window (`--quiet`): casting from your own Chrome while Framecast is closed. The same app minus its browser; opening Framecast replaces it |
 | `app/autostart.js` | Starts that with Windows (Settings → Ready in the background) |

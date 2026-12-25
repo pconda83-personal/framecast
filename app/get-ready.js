@@ -3,6 +3,8 @@
 // press, and starting SteamVR takes longer than that.)
 //  - The headset connects to this PC (Steam's log says so): SteamVR is started, once per connection. If you
 //    close SteamVR it stays closed until the headset connects again.
+//  - The headset is connected to this PC and SteamVR is on, but doesn't find it: SteamVR is started again, once per
+//    connection. It normally finds it within 2 seconds; on 2026-12-24 it still hadn't after 48, until a restart.
 //  - SteamVR sees the headset: your Chrome, if it was open before SteamVR, is reconnected to it
 //    (app/windows.js reconnectOwnChromeVR), once each time SteamVR starts.
 const fs = require('fs');
@@ -13,6 +15,7 @@ const steamvrLog = require('./steamvr-log');
 const windows = require('./windows');
 
 const EVERY_MS = 3000;
+const STUCK_MS = 20000;
 
 // Is the headset connected to this PC, by Steam's own log? Its wireless adapter writes a line each time a
 // Steam Frame connects or leaves. The end is read first, then all of it. A crash can leave
@@ -37,13 +40,26 @@ function linkIn(file, most) {
 
 // One look, called every few seconds. The parts are options so tests can use a pretend PC.
 // onlyLinked: with no headset connected it doesn't even look for SteamVR (all day in the background).
-function makeGetReady({ link, running, state, start, reconnect, onlyLinked = false }) {
+function makeGetReady({
+  link,
+  running,
+  state,
+  start,
+  reconnect,
+  onlyLinked = false,
+  neverConnected = () => false,
+  restart = async () => {},
+  now = Date.now,
+}) {
   let wasLinked = false,
-    reconnected = false;
+    reconnected = false,
+    first = true;
+  let waitingSince = 0; // the headset just connected and SteamVR is on: since when it hasn't found it (0: not waiting)
   return async () => {
     const linked = link();
     if (onlyLinked && !linked) {
-      wasLinked = reconnected = false;
+      wasLinked = reconnected = first = false;
+      waitingSince = 0;
       return;
     }
     const up = await running();
@@ -51,12 +67,27 @@ function makeGetReady({ link, running, state, start, reconnect, onlyLinked = fal
       log('the headset connected: starting SteamVR');
       await start();
     }
+    // Only a connection seen to happen counts: after a crash, or asleep, Steam's log can say "connected" for hours.
+    if (linked && !wasLinked && !first) waitingSince = now();
+    if (!linked) waitingSince = 0;
+    first = false;
     wasLinked = linked;
     if (!up) {
+      if (waitingSince) waitingSince = now(); // SteamVR is starting (or you closed it): count from when it's on
       reconnected = false;
       return;
     }
-    if (reconnected || state() !== 'on') return;
+    const seen = state();
+    if (seen === 'on') waitingSince = 0;
+    if (waitingSince && seen === 'off' && now() - waitingSince >= STUCK_MS) {
+      waitingSince = 0; // once per connection
+      if (neverConnected()) {
+        log('the headset is connected, but SteamVR does not find it: starting SteamVR again');
+        log('SteamVR started again:', await restart());
+        return;
+      }
+    }
+    if (reconnected || seen !== 'on') return;
     reconnected = true;
     log('SteamVR sees the headset; your Chrome:', await reconnect());
   };
@@ -91,6 +122,8 @@ function watch({ quiet = false } = {}) {
     running: steamvr.steamVRRunning,
     state: () => steamvrLog.headsetState(server),
     start: () => steamvr.startSteamVR(),
+    neverConnected: () => steamvrLog.neverConnected(server),
+    restart: () => steamvr.restartSteamVR(),
     reconnect: () => windows.reconnectOwnChromeVR({ onlyOlder: true }),
   });
   let busy = false;

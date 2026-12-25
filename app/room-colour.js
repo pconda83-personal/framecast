@@ -1,22 +1,26 @@
 // Passthrough without restarting VR. SteamVR can put your room wherever a program's picture is one colour: its
-// Chroma Key setting, one for each program. Framecast uses pure magenta (page/vr-session.js draws it).
+// Chroma Key setting, one for each program.
 //
 // Restarting VR see-through, the only way a web page has, switched the headset's camera off and on and flickered
-// for seconds (headset tests, 2026-12-24). With this set before VR starts, it stays on and nothing restarts.
+// for seconds (headset tests, 2026-12-24). With this, nothing restarts.
 //
-//   ready   just before VR: on, but only exact magenta counts, so pink in a video stays solid
-//   room    passthrough chosen: near-magenta counts too (streaming to the headset changes colours a little)
-//   off     VR ended: as it was before, so other VR websites aren't affected
+//   room    passthrough chosen: your room shows where the picture is green (page/vr-session.js draws it)
+//   off     None again, or VR ended: as it was before, so nothing touches the video or other VR websites
+//
+// Only while your room shows: set to magenta and on from the start, even at its strictest, it changed people's
+// skin in the video (headset test of 1.3.0-beta.6). Green is SteamVR's own default, far from skin.
 //
 // SteamVR's own vrcmd.exe makes the change, live, in about 0.2 s. SteamVR's log says when it counts.
 const { execFile } = require('child_process');
 const { log } = require('./log');
 
 const KEY_CONTENT = 2; // SteamVR's name for "show the room in this colour"
-const MAGENTA = 5;
-const SPREAD = 0.3; // how far from magenta still counts: SteamVR's own default
-const SPREAD_OFF = 0;
-const STANDARD = { chromaKeyMode: 0, chromaKeyColor: 2, chromaKeyNoiseFloor: SPREAD }; // SteamVR's defaults
+const GREEN = 2;
+// How far from green still counts: streaming to the headset changes colours a little. SteamVR's own is 0.3; this
+// hair more marks the setting as ours.
+const SPREAD = 0.31;
+const OURS = { chromaKeyMode: KEY_CONTENT, chromaKeyColor: GREEN, chromaKeyNoiseFloor: SPREAD };
+const STANDARD = { chromaKeyMode: 0, chromaKeyColor: GREEN, chromaKeyNoiseFloor: 0.3 }; // SteamVR's defaults
 
 // SteamVR's name for Chrome, by its version (the same for your Chrome and the Framecast Browser's).
 const chromeKey = version => `system.generated.openxr.google chrome ${version}.chrome.exe`;
@@ -30,8 +34,7 @@ const toSet = (key, values) =>
 function valuesIn(out) {
   const values = { ...STANDARD };
   for (const [, name, v] of String(out).matchAll(/\.(chromaKey\w+)=(-?[\d.]+)/g)) if (name in values) values[name] = +v;
-  const ours = values.chromaKeyMode === KEY_CONTENT && values.chromaKeyColor === MAGENTA;
-  return ours ? { ...STANDARD } : values;
+  return Object.keys(OURS).every(n => values[n] === OURS[n]) ? { ...STANDARD } : values;
 }
 
 // The options are for tests. state(): what SteamVR's log says now (app/steamvr-log.js chromaKey).
@@ -44,11 +47,12 @@ function makeRoomColour({
     ),
   waitMs = 800,
 } = {}) {
-  let using = null; // { key, who, before } while a browser's VR uses it
+  let using = null; // { key, who, before } while your room shows in a browser's VR
   let last = Promise.resolve(); // one change at a time, in the order asked
 
   const actions = {
-    async ready(who, version) {
+    // True once SteamVR says it counts. Otherwise the player restarts VR see-through, as it did before.
+    async room(who, version) {
       const key = chromeKey(version);
       if (!using || using.key !== key) {
         const out = await run(toRead(key));
@@ -56,21 +60,16 @@ function makeRoomColour({
         using = { key, before: valuesIn(out) };
       }
       using.who = who;
-      const values = { chromaKeyMode: KEY_CONTENT, chromaKeyColor: MAGENTA, chromaKeyNoiseFloor: SPREAD_OFF };
-      return (await run(toSet(key, values))) !== null;
-    },
-    // True once SteamVR says it counts. Otherwise the player restarts VR see-through, as it did before.
-    async room() {
-      if (!using || (await run(toSet(using.key, { chromaKeyNoiseFloor: SPREAD }))) === null) return false;
+      if ((await run(toSet(key, OURS))) === null) return false;
       for (const end = Date.now() + waitMs; ;) {
         const s = state();
-        if (s && s.mode === KEY_CONTENT && s.color === MAGENTA && s.spread > 0) return true;
-        if (Date.now() >= end) return false;
+        if (s && s.mode === KEY_CONTENT && s.color === GREEN && s.spread > 0) return true;
+        if (Date.now() >= end) return void (await actions.off(who));
         await new Promise(r => setTimeout(r, 40));
       }
     },
     async off(who) {
-      if (!using || using.who !== who) return true; // the other browser has started VR since
+      if (!using || using.who !== who) return true; // the other browser shows your room now
       const { key, before } = using;
       using = null;
       return (await run(toSet(key, before))) !== null;
@@ -80,10 +79,10 @@ function makeRoomColour({
   // who: 'framecast' or 'own', the browser that casts. version: its Chrome version, from the page, so only a number.
   return (want, who, version) => {
     if (!vrcmd || !Object.hasOwn(actions, want)) return Promise.resolve(false);
-    if (want === 'ready' && !(Number.isInteger(version) && version > 0 && version < 10000))
+    if (want === 'room' && !(Number.isInteger(version) && version > 0 && version < 10000))
       return Promise.resolve(false);
     last = last.then(async () => {
-      const ok = await actions[want](who, version);
+      const ok = !!(await actions[want](who, version));
       log('room colour:', want, ok ? 'ok' : 'failed');
       return ok;
     });

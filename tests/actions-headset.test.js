@@ -38,12 +38,38 @@ steamvr.startSteamVR = async () => steam; // before actions.js takes it
 steamvrLog.headsetState = () => headset;
 const counted = [];
 usage.problem = (kind, fix) => counted.push(fix ? kind + '.' + fix : kind);
+const coloured = []; // what SteamVR's room colour is asked, and for which browser
+require('../app/room-colour').makeRoomColour =
+  () =>
+  async (...asked) => {
+    coloured.push(asked);
+    return true;
+  };
 const { makeAppAction } = require('../app/actions');
 const act = makeAppAction({
   browser: { pages: async () => [] },
   exe: 'not-started',
   goHome: async () => {},
   openPage: async () => {},
+});
+
+test('ROOM COLOUR: both browsers get it, each under its own name, and it is off before VR starts and after it ends', async () => {
+  for (const [page, who] of [
+    [{}, 'framecast'], // the Framecast Browser's calls come with its page
+    [undefined, 'own'], // your Computer Browser's come through the extension
+  ]) {
+    await act('vrstarting', undefined, page);
+    assert.equal(await act('roomcolour', { want: 'room', chrome: 159 }, page), true);
+    await act('vrended', undefined, page);
+    assert.deepEqual(
+      coloured.splice(0).map(a => a.slice(0, 3)),
+      [
+        ['off', who],
+        ['room', who, 159],
+        ['off', who],
+      ],
+    );
+  }
 });
 
 test('SteamVR running and its log says the headset is off: noheadset, counted once', async () => {

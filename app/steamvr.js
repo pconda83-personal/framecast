@@ -177,10 +177,32 @@ async function startSteamVR({
   return 'started';
 }
 
+// Closes SteamVR and starts it again. Ending its small window (vrmonitor.exe) makes the rest close by itself, in
+// order; asking that window to close doesn't. The options are for tests.
+async function restartSteamVR({
+  isRunning = steamVRRunning,
+  end = () => output('taskkill', ['/IM', 'vrmonitor.exe', '/F']),
+  start = () => {
+    startedAt = -Infinity; // closed on purpose: no waiting a minute
+    return startSteamVR();
+  },
+  every = 500,
+  waitMs = 15000,
+} = {}) {
+  if (process.env.XRVP_TEST) return 'running'; // tests never close the real SteamVR
+  await end();
+  for (const stop = Date.now() + waitMs; await isRunning();) {
+    if (Date.now() >= stop) return 'still running';
+    await new Promise(r => setTimeout(r, every));
+  }
+  return start();
+}
+
 module.exports = {
   openSteamVRDesktop,
   hideSteamVRMenu,
   startSteamVR,
+  restartSteamVR,
   steamVRRunning,
   steamState,
   steamStateFrom,

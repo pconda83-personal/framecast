@@ -28,12 +28,13 @@ async function waitForHeadset(ms) {
   }
 }
 
-// Asks the app for SteamVR's room colour (app/room-colour.js): 'ready', 'room' or 'off'. True when it's done.
+// Asks the app for SteamVR's room colour (app/room-colour.js): 'room' or 'off'. True when it's done.
 const roomColour = async want => {
   const m = /Chrome\/(\d+)/.exec(navigator.userAgent);
   return (await askApp('roomcolour', { want, chrome: m ? +m[1] : 0 })) === true;
 };
 
+const ROOM_WAIT_MS = 1000; // from SteamVR's yes until the video makes way for your room
 const FADE_MS = 250; // to black, before passthrough restarts VR
 
 // VR ended without you leaving: SteamVR took it. On the Steam Frame every ⧉ press does (its own
@@ -59,9 +60,6 @@ async function enterVR(...how) {
   startingVR = true;
   try {
     return await enterVROnce(...how);
-  } catch (e) {
-    if (!active) roomColour('off'); // VR didn't start: SteamVR's setting goes back
-    throw e;
   } finally {
     startingVR = false;
   }
@@ -134,14 +132,9 @@ async function enterVROnce(video, modeId, onAsk = () => {}) {
   // At most 0.7 s: Chrome only starts VR within a few seconds of your click, and a busy SteamVR can
   // keep vrcmd waiting much longer. VR starts anyway; the menu just may stay open.
   // Meanwhile the app makes sure this browser comes first in SteamVR, before the other one (app/one-browser.js).
-  let colourReady = false;
   await Promise.all([
     Promise.race([askApp('hidedash'), new Promise(r => setTimeout(r, 700))]),
     Promise.race([askApp('vrfirst'), new Promise(r => setTimeout(r, 1500))]),
-    // So passthrough needs no restart later (`keyed`, below). Not when this start is that restart.
-    sessionStorage.getItem('xrvpSeeNow') || sessionStorage.getItem('xrvpRoomNow')
-      ? null
-      : Promise.race([roomColour('ready').then(ok => (colourReady = ok)), new Promise(r => setTimeout(r, 1200))]),
   ]);
   // Plain VR, unless your room is wanted. A see-through (AR) session puts your real room behind the
   // player, and in the headset test (2026-12-05) it showed through while SteamVR switched over: the
@@ -221,10 +214,10 @@ async function enterVROnce(video, modeId, onAsk = () => {}) {
   });
   const canSee = session.environmentBlendMode === 'alpha-blend' || session.environmentBlendMode === 'additive';
   const canSwitch = !canSee && arSupported && !arBlocked; // plain VR now, but Room / Passthrough can restart it see-through
-  // Plain VR, but SteamVR puts your room wherever the picture is pure magenta (app/room-colour.js). Then passthrough
-  // needs no restart, which flickered for seconds (headset tests, 2026-12-24).
-  let keyed = !canSee && arSupported && colourReady;
-  let roomOpen = false; // near-magenta counts too: only while your room shows, or pink in a video would let it through
+  // Plain VR, but SteamVR can put your room wherever the picture is green (app/room-colour.js). Then passthrough needs
+  // no restart, which flickered for seconds (headset tests, 2026-12-24). False once SteamVR has said no.
+  let keyed = !canSee && arSupported;
+  let roomOpen = false; // SteamVR does it now: only while your room shows, as it can change colours in the video too
   // This session's log (page/vr-log.js). If SteamVR took the view away from Chrome, a notice in VR
   // can't be seen: end VR, say what to do on the page, and show the PC desktop in the headset.
   let quality = null; // set below (keepBestQuality); the log tells it each second how VR is keeping up
@@ -792,13 +785,18 @@ async function enterVROnce(video, modeId, onAsk = () => {}) {
       if (want === now) return;
       if (want === 'partial' && mode.fov === 360)
         return say('Partial passthrough: not with 360° video, it fills the view');
-      if (st.opening) return; // pressed again within the moment SteamVR takes
+      if (st.opening) return; // pressed again before your room is there
       if (keyed && !roomOpen) {
         st.opening = true;
-        roomColour('room').then(ok => {
-          if (window.__xrvp.session !== session) return; // VR ended meanwhile
-          st.opening = false;
+        say('Opening your room…');
+        const over = () => window.__xrvp.session !== session; // VR ended meanwhile
+        roomColour('room').then(async ok => {
+          if (over()) return roomColour('off');
           vlog('passthrough without a restart:', ok ? 'yes' : 'no');
+          // The headset's camera starts now; the video stays in front of it for a moment.
+          if (ok) await new Promise(r => setTimeout(r, ROOM_WAIT_MS));
+          if (over()) return;
+          st.opening = false;
           keyed = roomOpen = ok; // not ok: VR restarts see-through instead
           doAction('pass:' + want, undefined, quiet);
         });
@@ -1292,7 +1290,7 @@ async function enterVROnce(video, modeId, onAsk = () => {}) {
         yaw: view.yaw,
         rot: view.rot,
         kind: mode.kind,
-        canSee: canSee || keyed || canSwitch || arBlocked,
+        canSee: canSee || canSwitch || arBlocked,
         fills: mode.fov === 360,
         pass: view.see ? 'full' : view.room ? 'partial' : 'none',
         subs: captions.on(),
@@ -1329,12 +1327,12 @@ async function enterVROnce(video, modeId, onAsk = () => {}) {
     gl.bindFramebuffer(gl.FRAMEBUFFER, layer.framebuffer);
     if (mode.fov === 360) view.room = false; // changed to a 360° format: no room around it any more
     const roomOn = view.room || view.see;
-    // Your room shows through where nothing is drawn: alpha 0 in a see-through session, magenta in a keyed one.
+    // Your room shows through where nothing is drawn: alpha 0 in a see-through session, green in a keyed one.
     if (roomOpen && !roomOn && !st.opening) {
       roomOpen = false; // None chosen, the next video, or a 360° format
-      roomColour('ready');
+      roomColour('off');
     }
-    if (keyed && roomOn) gl.clearColor(1, 0, 1, 1);
+    if (keyed && roomOn) gl.clearColor(0, 1, 0, 1);
     else gl.clearColor(0, 0, 0, canSee && roomOn ? 0 : 1);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     const p = pose.transform.position;

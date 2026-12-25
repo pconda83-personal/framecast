@@ -138,6 +138,7 @@ function makeAppAction({ browser, exe, goHome, openPage, fromChrome = () => fals
     // into the log, so a VR that shows nothing can be explained afterwards (app/steamvr-log.js).
     if (action === 'vrstarting') {
       watcher().mark();
+      roomColour('off', page ? 'framecast' : 'own'); // left on when the last VR's tab was closed
       return 'ok';
     } // just before asking for VR
     if (action === 'vrstarted') {

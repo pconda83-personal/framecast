@@ -16,6 +16,7 @@ const {
   findServerLog,
   headsetState,
   chromaKey,
+  neverConnected,
   staleChrome,
 } = require('../app/steamvr-log');
 
@@ -228,4 +229,17 @@ test('the headset connected hours ago: still known, however much SteamVR wrote s
   );
   assert.ok(fs.statSync(file).size > 512 * 1024);
   assert.equal(headsetState(file), 'on');
+});
+
+test('STUCK: whether a headset has connected at all since SteamVR started', () => {
+  const file = path.join(dir, 'never.txt');
+  const off = `${T}21.000 [Info] - No connected devices found. Returning best error VRInitError_Driver_WirelessHmdNotConnected\n`;
+  fs.writeFileSync(file, off);
+  assert.equal(neverConnected(file), true);
+  fs.writeFileSync(
+    file,
+    off + `${T}22.000 [Info] - vrlink: Connection active at 1.404187\n${T}30.000 [Info] - other\n`,
+  );
+  assert.equal(neverConnected(file), false);
+  assert.equal(neverConnected(path.join(dir, 'gone.txt')), false, 'no log: never restart on a guess');
 });

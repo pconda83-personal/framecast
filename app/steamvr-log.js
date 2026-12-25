@@ -161,6 +161,15 @@ function headsetIn(file, most) {
   return state;
 }
 
+// Has no wireless headset connected at all since SteamVR started? (Its log starts over each time.)
+function neverConnected(file) {
+  try {
+    return !fs.readFileSync(file, 'utf8').includes('vrlink: Connection active at');
+  } catch {
+    return false;
+  }
+}
+
 // Your Chrome kept open across a SteamVR restart, after it had used VR, keeps a broken link to SteamVR
 // that only a browser restart mends (headset test, 2026-12-06). SteamVR keeps its last two logs:
 // vrserver.txt (now, or the last one if it's off) and vrserver.previous.txt. Your Chrome connects as
@@ -210,6 +219,7 @@ module.exports = {
   findServerLog,
   headsetState,
   chromaKey,
+  neverConnected,
   staleChrome,
   makeLinkCheck,
 };
