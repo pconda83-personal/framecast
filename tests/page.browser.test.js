@@ -2635,6 +2635,37 @@ test(
   },
 );
 
+test(
+  'best quality: 10 frames a second on your head steps it down (8K on the Steam Frame); on a table it stays',
+  { skip },
+  async () => {
+    const page = await open('/blank');
+    const out = await page.evaluate(
+      fakeYouTube8K.toString() +
+        `; (() => {
+    // Ten seconds at 10 frames a second, through the real VR log. sway: how far the head moves, in metres.
+    const run = sway => {
+      sessionStorage.clear(); document.getElementById('movie_player')?.remove();
+      const asked = fakeYouTube8K(), video = document.createElement('video'), done = new AbortController();
+      Object.defineProperty(video, 'paused', { value: false });
+      Object.defineProperty(video, 'readyState', { value: 4 });
+      const session = Object.assign(new EventTarget(), { visibilityState: 'visible', environmentBlendMode: 'opaque' });
+      const quality = window.__xrvp.keepBestQuality(video, done.signal);
+      let t = 0;
+      const vrlog = window.__xrvp.makeVRLog(session, video, { onSecond: s => quality.second(s, t) });
+      for (; t <= 5000; t += 100) vrlog.frame(t, { x: Math.sin(t / 300) * sway, y: 1.6, z: 0 });
+      vrlog.end(); done.abort();
+      return asked;
+    };
+    return { worn: run(0.004), table: run(0.0001) };
+  })()`,
+    );
+    assert.deepEqual(out.worn, ['highres', 'hd2160']);
+    assert.deepEqual(out.table, ['highres']);
+    await page.close();
+  },
+);
+
 // A pretend video for the step-down checks: playing, with Chrome's frame counts and readyState set by the test.
 function fakePlayingVideo() {
   const video = document.createElement('video'),

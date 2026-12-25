@@ -68,8 +68,8 @@ function bestQuality(cap = QUALITY_CAP) {
 
 // For one VR session: asks now, and again each time the video starts playing (after an ad, or
 // the next video), since YouTube chooses again for each one. Stops when signal aborts.
-// Returns second({frames, late}): the VR log calls it once a second with that second's headset
-// frames; it steps the quality down when the video keeps not playing smoothly, and tells
+// Returns second({frames, late, worn}): the VR log calls it once a second with that second's headset
+// frames, and whether the headset is on your head; it steps the quality down when the video keeps not playing smoothly, and tells
 // onStepDown(text) why, for a short message in VR.
 function keepBestQuality(video, signal, { onStepDown = () => {} } = {}) {
   const saved = sessionStorage.getItem(SAVED_CAP);
@@ -85,6 +85,16 @@ function keepBestQuality(video, signal, { onStepDown = () => {} } = {}) {
   ask();
   video.addEventListener('playing', ask, { signal });
   video.addEventListener('loadeddata', ask, { signal });
+
+  // For the log: the quality YouTube really plays and its video format, each time that changes.
+  let logged = '';
+  const logPlaying = () => {
+    const p = ytPlayer();
+    if (!p || !p.getPlaybackQuality) return;
+    const { codecs = 'unknown format' } = (p.getStatsForNerds && p.getStatsForNerds()) || {},
+      now = `${p.getPlaybackQuality()}, ${codecs}`;
+    if (now !== logged) vlog('quality: playing', (logged = now));
+  };
 
   // One step down from what is playing now (at time now), for this reason ('headset', 'video' or 'internet').
   function stepDown(reason, now) {
@@ -103,15 +113,17 @@ function keepBestQuality(video, signal, { onStepDown = () => {} } = {}) {
   }
 
   return {
-    second({ frames, late }, now = performance.now()) {
+    second({ frames, late, worn = false }, now = performance.now()) {
       const v = videoFrames(video),
         shown = v.total - last.total,
         dropped = v.dropped - last.dropped;
       last = v;
+      logPlaying();
       if (signal.aborted || video.paused || now < waitUntil) return;
-      // Under 30 frames a second isn't the video being too heavy: SteamVR draws a few a second while
-      // the headset is asleep or off your head (seen in a headset test, 2026-12-05). Leave quality alone.
-      if (frames < 30) {
+      // SteamVR draws a few frames a second while the headset is asleep or off your head (headset test,
+      // 2026-12-05): not the video's fault, so leave the quality alone. On your head it is: 8K ran at 10 to 15
+      // frames a second on the Steam Frame, and stayed there (headset test, 2026-12-25).
+      if (frames < 30 && !worn) {
         slowSeconds = bufferingSeconds = 0;
         return;
       }

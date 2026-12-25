@@ -1195,8 +1195,8 @@ async function enterVROnce(video, modeId, onAsk = () => {}) {
   function onFrame(t, frame) {
     if (!active) return;
     session.requestAnimationFrame(onFrame);
-    vrlog.frame(t);
     const pose = frame.getViewerPose(ref);
+    vrlog.frame(t, pose && pose.transform.position);
     if (!pose) return;
     lastHead = pose.transform;
     if (!st.started) {
@@ -1222,7 +1222,9 @@ async function enterVROnce(video, modeId, onAsk = () => {}) {
     const newFrame = frames.fresh || (performance.now() - frames.seen > 250 && video.currentTime !== st.lastTime);
     if (showVideo && !st.makingReadable && video.readyState >= 2 && (newFrame || !st.uploaded)) {
       try {
+        const began = performance.now();
         r.upload(r.videoTex, video);
+        vrlog.copied(performance.now() - began);
         st.uploaded = true;
         st.lastTime = video.currentTime;
         frames.fresh = false;

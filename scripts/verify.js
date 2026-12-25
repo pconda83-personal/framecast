@@ -132,6 +132,10 @@ const IMPROVEMENTS = [
     ['best quality: steps down when the PC drops video frames'],
   ],
   [
+    'A video far too heavy for the headset steps down too, and never because the headset is off your head',
+    ['best quality: 10 frames a second on your head'],
+  ],
+  [
     'Ads are cast, and Skip is pressed for you as soon as YouTube offers it, also from your own Chrome',
     [
       'the ad plays in VR, and Skip is pressed',
