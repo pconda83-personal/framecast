@@ -31,6 +31,8 @@ If you review the code, start here. These are known, and help with any of them i
 - **The extension can ask for any website.** It asks for one site at a time, when you first cast there, because nobody can list every video site in advance.
 - **It isn't code signed**, so Windows shows a warning the first time. A certificate costs money every year.
 - **It depends on how sites are built.** YouTube's quality, ads and subtitles are found through its page, so a YouTube change can break them.
+- **Passthrough leans on a SteamVR setting.** Web pages can't show your room without restarting VR, so the app switches SteamVR's Chroma Key for Chrome while your room shows (`app/room-colour.js`). Green things in the video can turn see-through meanwhile.
+- **Starting VR for a YouTube video picked in the app** presses our own button in your Chrome through Windows' accessibility tools (`app/windows.js`): once per pick, only on YouTube. A Chrome change could stop it; then you click the video.
 - **Tested on one headset, by one person.** Steam Frame only.
 - **The browser tests are slow** (about five minutes), and a busy PC can make one time out. Run it again alone before believing it.
 - **Moderation is a word and site list, plus people's reports.** It misses new sites and words in other languages, and someone with several internet addresses could report a fine video off the lists. The owner can undo that.

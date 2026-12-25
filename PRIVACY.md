@@ -6,7 +6,7 @@
 
 ## The Chrome extension
 
-The extension does something only when you click its button or one of its right-click menu items. Then it reads, from the tab you clicked in:
+The extension does something only when you click its button or one of its right-click menu items, or pick a YouTube video in the Framecast app (see Cast here). When you click, it reads, from the tab you clicked in:
 
 - the page's web address and title
 - the web address of the video playing on that page (if there is one), its size, and the time point you are at
@@ -15,7 +15,7 @@ It passes these to the Framecast app **on your own PC**: either to the open app 
 
 The extension does not store this information, does not track your browsing, has no analytics or ads, and does not run on pages you don't click it on, with one exception you choose:
 
-**Cast here.** The Framecast button plays videos from your own Chrome. The first time you press it on a site, it asks Chrome for your permission for that one site, unless you allowed Framecast on all sites (on the welcome page, or the button's right-click menu: Allow on all sites). Either way, the player loads on a site only after you press the button there. If you allow it, Framecast's player loads on that site's pages in your Chrome so the video can play in VR from there. It reads the video on the page to show it in your headset. The player asks the Framecast app on your PC only for what VR needs (your controllers' 3D models, starting SteamVR, its log) and for the buttons you press on it, such as Favourite, Like and Private, and if your Chrome can't show that page's video in VR, it asks the app to open that page in Framecast's own window. The extension then remembers that site's name, on your PC only, so the button sends it there next time. The extension itself sends nothing anywhere else; if you press **Like**, the app shares that like as described under [Likes](#likes). You can take the permission back on Chrome's extensions page (Framecast → Site access).
+**Cast here.** The Framecast button plays videos from your own Chrome. The first time you press it on a site, it asks Chrome for your permission for that one site, unless you allowed Framecast on all sites (on the welcome page, or the button's right-click menu: Allow on all sites). Either way, the player loads on a site only after you press the button there, with one exception: a YouTube video you pick in the Framecast app opens in your own Chrome, and if you already allowed Framecast on YouTube, the player loads there and starts VR without another press. If you allow it, Framecast's player loads on that site's pages in your Chrome so the video can play in VR from there. It reads the video on the page to show it in your headset. The player asks the Framecast app on your PC only for what VR needs (your controllers' 3D models, starting SteamVR, its log) and for the buttons you press on it, such as Favourite, Like and Private, and if your Chrome can't show that page's video in VR, it asks the app to open that page in Framecast's own window. The extension then remembers that site's name, on your PC only, so the button sends it there next time. The extension itself sends nothing anywhere else; if you press **Like**, the app shares that like as described under [Likes](#likes). You can take the permission back on Chrome's extensions page (Framecast → Site access).
 
 ## The Framecast app
 
@@ -23,7 +23,7 @@ The app opens the pages you choose in its own browser window on your PC, like an
 
 ### Ready in the background
 
-Framecast starts with Windows, without a window, so the button in your own Chrome works while Framecast is closed. It waits for that button and for your headset to connect (it reads Steam's and SteamVR's own logs on your PC), and then starts SteamVR. It sends nothing until you cast. Turn it off in **Settings → Ready in the background**, or in Windows under Settings → Apps → Startup.
+Framecast starts with Windows, without a window, so the button in your own Chrome works while Framecast is closed. It waits for that button and for your headset to connect (it reads Steam's and SteamVR's own logs on your PC), and then starts SteamVR. While you show your room around a video, it changes SteamVR's colour setting for Chrome, and puts it back afterwards. It sends nothing until you cast. Turn it off in **Settings → Ready in the background**, or in Windows under Settings → Apps → Startup.
 
 ### Update check
 
