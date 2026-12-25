@@ -115,7 +115,8 @@ function fakeXR() {
     }
   }
   window.XRWebGLLayer = class {
-    constructor() {
+    constructor(session, gl, options) {
+      window.__layerOptions = options;
       Object.assign(this, { framebuffer: null, framebufferWidth: 64, framebufferHeight: 64 });
     }
     getViewport() {
@@ -954,6 +955,14 @@ for (const linux of [true, false])
       await page.close();
     },
   );
+
+test('SHARED: on the headset itself edges are smoothed; a PC draws bigger and shrinks instead', { skip }, async () => {
+  for (const linux of [true, false]) {
+    const page = await startVR({ linux });
+    assert.equal(await page.evaluate(() => window.__layerOptions.antialias), linux);
+    await page.close();
+  }
+});
 
 test('SHARED: two quick presses ask for VR once', { skip }, async () => {
   const page = await startVR({ room: false });

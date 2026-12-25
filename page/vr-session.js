@@ -259,7 +259,10 @@ async function enterVROnce(video, modeId, onAsk = () => {}) {
       ? XRWebGLLayer.getNativeFramebufferScaleFactor(session)
       : 1;
     const scale = Math.min(2, Math.max(1, native));
-    const baseLayer = new XRWebGLLayer(session, gl, { framebufferScaleFactor: scale, antialias: false });
+    // antialias: smooth edges. SteamVR on a PC asks for about 3000 pixels an eye and shrinks them, which smooths the
+    // controllers' edges by itself; at the headset's 1728 they were jagged (founder, 2026-12-25). For the same reason
+    // the menu and labels get smaller copies of their pictures there (makeTex).
+    const baseLayer = new XRWebGLLayer(session, gl, { framebufferScaleFactor: scale, antialias: ON_HEADSET });
     session.updateRenderState({ baseLayer });
     ref = await session.requestReferenceSpace('local');
     vlog('render scale', scale, 'framebuffer', baseLayer.framebufferWidth + 'x' + baseLayer.framebufferHeight);
@@ -273,7 +276,7 @@ async function enterVROnce(video, modeId, onAsk = () => {}) {
   menuCanvas.width = MENU_W;
   menuCanvas.height = MENU_H;
   const mctx = menuCanvas.getContext('2d');
-  const menuTex = r.makeTex(false);
+  const menuTex = r.makeTex(ON_HEADSET);
   // Subtitles under the picture (page/captions.js), and YouTube's best quality while in VR
   // (page/quality.js). Both stop when the session ends.
   let captions = makeCaptions(video, r);
@@ -470,12 +473,12 @@ async function enterVROnce(video, modeId, onAsk = () => {}) {
   }); // redraw in Inter once it's here
   // The sheet open above the bar (More, Leave or Formats), or none; drawn with the bar.
   const sheetCanvas = document.createElement('canvas');
-  const sheetTex = r.makeTex(false);
+  const sheetTex = r.makeTex(ON_HEADSET);
   const callouts = new Map(); // 'right A' -> texture: the label beside that button (page/controls.js)
   const toastCanvas = document.createElement('canvas');
   toastCanvas.width = TOAST_W;
   toastCanvas.height = TOAST_H;
-  const toastTex = r.makeTex(false);
+  const toastTex = r.makeTex(ON_HEADSET);
 
   let mode = modeById(modeId);
   // Passthrough, one of three (the founder's choice, 2026-12-24): none, which every video starts with; partial, your
@@ -1003,7 +1006,7 @@ async function enterVROnce(video, modeId, onAsk = () => {}) {
           cv.width = CALLOUT_W;
           cv.height = CALLOUT_H;
           drawCallout(cv.getContext('2d'), c.key, c.does, side < 0, c.icon);
-          tex = r.makeTex(false);
+          tex = r.makeTex(ON_HEADSET);
           r.upload(tex, cv);
           callouts.set(key, tex);
         }
