@@ -253,12 +253,12 @@ async function enterVROnce(video, modeId, onAsk = () => {}) {
     vrlog.watchGL(canvas);
     gl = canvas.getContext('webgl2', { xrCompatible: true, antialias: false, alpha: false });
     await gl.makeXRCompatible();
-    // Render at the headset's full resolution (Chrome's default is lower). The Frame's own Chromium calls 1728
-    // pixels an eye full (headset, 2026-12-24), but each of its screens has 2160.
+    // Render at the headset's full resolution (Chrome's default is lower). Chrome allows no more than SteamVR
+    // recommends: on the Frame itself that is 1728 pixels an eye, unless the app's vrpreferences.json asks for more.
     const native = XRWebGLLayer.getNativeFramebufferScaleFactor
       ? XRWebGLLayer.getNativeFramebufferScaleFactor(session)
       : 1;
-    const scale = Math.min(2, Math.max(ON_FRAME ? 2160 / 1728 : 1, native));
+    const scale = Math.min(2, Math.max(1, native));
     const baseLayer = new XRWebGLLayer(session, gl, { framebufferScaleFactor: scale, antialias: false });
     session.updateRenderState({ baseLayer });
     ref = await session.requestReferenceSpace('local');

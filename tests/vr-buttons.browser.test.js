@@ -115,8 +115,7 @@ function fakeXR() {
     }
   }
   window.XRWebGLLayer = class {
-    constructor(session, gl, options) {
-      window.__layerOptions = options;
+    constructor() {
       Object.assign(this, { framebuffer: null, framebufferWidth: 64, framebufferHeight: 64 });
     }
     getViewport() {
@@ -903,17 +902,6 @@ for (const linux of [true, false])
       );
       assert.ok(copies[linux ? 'texImage2D' : 'texSubImage2D'] > 3, JSON.stringify(copies));
       assert.equal(copies[linux ? 'texSubImage2D' : 'texImage2D'], 0, JSON.stringify(copies));
-      await page.close();
-    },
-  );
-
-for (const linux of [true, false])
-  test(
-    `SHARED: ${linux ? 'on the headset itself VR is drawn at its screens’ own 2160 pixels' : 'on Windows VR is drawn at the size SteamVR asks for'}`,
-    { skip },
-    async () => {
-      const page = await startVR({ linux });
-      assert.equal(await page.evaluate(() => window.__layerOptions.framebufferScaleFactor), linux ? 1.25 : 1);
       await page.close();
     },
   );
