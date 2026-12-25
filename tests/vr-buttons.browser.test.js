@@ -885,6 +885,38 @@ test("the controllers that come with Framecast (Valve's CAD) are drawn in VR, bo
   await page.close();
 });
 
+// During VR the headset doesn't draw the page, and Chrome then never finishes an <img>'s decode() (headset, 2026-12-25).
+test('SHARED: the real controllers come even when the page is not drawn, the right way up', { skip }, async () => {
+  const page = waitOnTimer(await browser.newPage());
+  await page.evaluateOnNewDocument(pageScript);
+  await page.goto(base + '/watch');
+  const model = JSON.parse(
+    fs.readFileSync(path.join(__dirname, '..', 'extension', 'controllers', 'left.json'), 'utf8'),
+  );
+  const { wrong, size } = await page.evaluate(async m => {
+    HTMLImageElement.prototype.decode = () => new Promise(() => {});
+    const pixels = (img, turn) => {
+      const c = new OffscreenCanvas(img.width, img.height),
+        x = c.getContext('2d');
+      if (turn) x.setTransform(1, 0, 0, -1, 0, img.height);
+      x.drawImage(img, 0, 0);
+      return x.getImageData(0, 0, img.width, img.height).data;
+    };
+    const uploaded = [],
+      renderer = { makeTex: () => ({}), upload: (tex, img) => uploaded.push(img), modelMesh: () => ({}) },
+      late = new Promise((_, no) => setTimeout(() => no(new Error('the model never came')), 3000));
+    await Promise.race([window.__xrvp.loadController(async () => m, renderer, 'left'), late]);
+    const original = new Image();
+    await new Promise(done => Object.assign(original, { onload: done, src: m.tex }));
+    const got = pixels(uploaded[0]),
+      want = pixels(original, true);
+    return { wrong: got.filter((v, i) => Math.abs(v - want[i]) > 2).length, size: got.length };
+  }, model);
+  assert.ok(size > 0);
+  assert.equal(wrong, 0, 'WebGL reads pictures from the bottom up');
+  await page.close();
+});
+
 // The fixes found on the headset with Framecast Go, which uses this same player.
 for (const linux of [true, false])
   test(

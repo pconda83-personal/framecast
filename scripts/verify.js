@@ -244,6 +244,7 @@ const IMPROVEMENTS = [
     [
       'SHARED: on the headset itself',
       'SHARED: on Windows',
+      'SHARED: best quality on the headset',
       'SHARED: two quick presses',
       'SHARED: a video that breaks',
       'SHARED: a video the browser fails',
@@ -254,6 +255,7 @@ const IMPROVEMENTS = [
     "Valve's real controllers, in VR and on the homepage, with Valve credited",
     [
       'the controllers that come with Framecast',
+      'SHARED: the real controllers come',
       'the left controller from Valve',
       'the right controller from Valve',
       "carry Valve's own licence",

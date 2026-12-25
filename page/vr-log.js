@@ -38,7 +38,7 @@ function makeVRLog(
 ) {
   const t0 = performance.now();
   const at = () => ((performance.now() - t0) / 1000).toFixed(1) + ' s';
-  const total = { frames: 0, video: 0, covered: 0, coveredSince: 0, problem: '' };
+  const total = { frames: 0, video: 0, covered: 0, coveredSince: 0, lost: false, problem: '' };
   const sec = {
     start: 0,
     last: 0,
@@ -160,6 +160,10 @@ function makeVRLog(
     },
     // Every headset frame, with where your head is. A gap over 20 ms means at least one frame was missed (90 Hz is 11 ms).
     frame(t, head) {
+      if (!head !== total.lost) {
+        total.lost = !head;
+        vlog(head ? 'head position back at' : 'head position lost at', at());
+      }
       if (head) {
         sec.head ||= head;
         // A head is never quite still; a headset on a table is.

@@ -627,6 +627,7 @@ async function enterVROnce(video, modeId, onAsk = () => {}) {
     for (const hand of ['left', 'right']) {
       loadController(app, r, hand)
         .then(c => {
+          vlog('controller model', hand, c ? 'ready' : 'missing: simple shapes instead');
           if (c) controllers[hand] = c;
         })
         .catch(e => vlog('controller model failed', hand, e.message));

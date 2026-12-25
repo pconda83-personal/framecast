@@ -2596,6 +2596,18 @@ test('best quality: the highest the video has, 8K included (a slow PC steps it d
   await page.close();
 });
 
+test('SHARED: best quality on the headset itself starts at 4K, not 8K', { skip }, async () => {
+  const page = await browser.newPage();
+  await page.setUserAgent('Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0');
+  await page.evaluateOnNewDocument(pageScript);
+  await page.goto(base + '/blank');
+  const asked = await page.evaluate(
+    fakeYouTube8K.toString() + '; const a = fakeYouTube8K(); window.__xrvp.bestQuality(); a',
+  );
+  assert.deepEqual(asked, ['hd2160']);
+  await page.close();
+});
+
 test(
   'best quality: when the headset falls behind for 3 s it steps down one quality at a time, never below 720p',
   { skip },

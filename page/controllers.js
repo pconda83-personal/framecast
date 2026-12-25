@@ -108,9 +108,11 @@ async function controllerDataFor(app, hand) {
   if (controllerData[hand]) return controllerData[hand];
   const m = await app('controllermodel', hand);
   if (!m) return null;
-  const img = new Image();
-  img.src = m.tex;
-  await img.decode();
+  // Not an <img> and its decode(): Chrome finishes that when the page next draws, and on the headset the page doesn't
+  // draw during VR, so the real controllers never came (headset test, 2026-12-25). WebGL can't turn this kind of picture
+  // over by itself (UNPACK_FLIP_Y), so it is turned over here.
+  const png = new Blob([base64Bytes(m.tex.split(',')[1])], { type: 'image/png' }),
+    img = await createImageBitmap(png, { imageOrientation: 'flipY' });
   return (controllerData[hand] = {
     verts: new Float32Array(base64Bytes(m.verts)),
     idx: new Uint16Array(base64Bytes(m.idx)),

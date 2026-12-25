@@ -9,7 +9,8 @@
 //
 // The very highest the video has, 8K included: whether a PC keeps up with 8K depends on the PC.
 // (In one headset test, 2026-12-05, 8K 360° dropped VR from 90 to about 57 frames a second.) So:
-//   - it asks for the highest there is (QUALITY_CAP is 8K, YouTube's 'highres'),
+//   - it asks for the highest there is (QUALITY_CAP is 8K, YouTube's 'highres'). Not on the headset itself: its browser
+//     has no help from the video chip, and showed 12 of 25 pictures a second at 8K, all 25 at 4K (headset, 2026-12-25),
 //   - and if the video doesn't play smoothly it steps down one quality, as often as needed, never
 //     below 720p (QUALITY_FLOOR). Smooth beats sharp in VR. Three things count: the headset falling
 //     behind, the PC dropping video frames (can't decode 8K fast enough), and waiting for the internet
@@ -18,7 +19,7 @@
 
 // YouTube's names, highest first.
 const QUALITIES = ['highres', 'hd2880', 'hd2160', 'hd1440', 'hd1080', 'hd720', 'large', 'medium', 'small', 'tiny'];
-const QUALITY_CAP = 'highres';
+const QUALITY_CAP = ON_HEADSET ? 'hd2160' : 'highres';
 const QUALITY_FLOOR = 'hd720';
 const SLOW_SECONDS = 3; // this many slow seconds in a row: one step down
 const BUFFERING_SECONDS = 5; // this many seconds in a row waiting for the internet: one step down
