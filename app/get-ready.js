@@ -1,6 +1,7 @@
 // Gets VR ready before you press anything, while the app is open: you turn on the headset, and by the time
 // you press the Framecast button one press is enough. (Chrome starts VR only within about 5 seconds of your
 // press, and starting SteamVR takes longer than that.)
+//  - You open Framecast: SteamVR is started right away.
 //  - The headset connects to this PC (Steam's log says so): SteamVR is started, once per connection. If you
 //    close SteamVR it stays closed until the headset connects again.
 //  - The headset is connected to this PC and SteamVR is on, but doesn't find it: SteamVR is started again, once per
@@ -28,6 +29,7 @@ function linkIn(file, most) {
 }
 
 // One look, called every few seconds. The parts are options so tests can use a pretend PC.
+// opened: you opened Framecast, so SteamVR starts at the first look, headset or not.
 // onlyLinked: with no headset connected it doesn't even look for SteamVR (all day in the background).
 function makeGetReady({
   link,
@@ -36,6 +38,7 @@ function makeGetReady({
   start,
   reconnect,
   onlyLinked = false,
+  opened = false,
   neverConnected = () => false,
   restart = async () => {},
   now = Date.now,
@@ -52,8 +55,8 @@ function makeGetReady({
       return;
     }
     const up = await running();
-    if (linked && !wasLinked && !up) {
-      log('the headset connected: starting SteamVR');
+    if (!up && ((first && opened) || (linked && !wasLinked))) {
+      log(first && opened ? 'Framecast was opened: starting SteamVR' : 'the headset connected: starting SteamVR');
       await start();
     }
     // Only a connection seen to happen counts: after a crash, or asleep, Steam's log can say "connected" for hours.
@@ -103,10 +106,15 @@ function whenChanged(file, read) {
 // Runs it until the app closes. Never two looks at once. quiet: from app/background.js.
 function watch({ quiet = false } = {}) {
   const server = steamvrLog.findServerLog(steamvr.findVrcmd());
-  if (!server) return log('getting VR ready by itself: off (no SteamVR log found)');
+  if (!server) {
+    log('getting VR ready by itself: off (no SteamVR log found)');
+    if (!quiet) steamvr.startSteamVR().catch(e => log('SteamVR start failed:', e.message));
+    return;
+  }
   const steamFile = path.join(path.dirname(server), 'remote_connections.txt');
   const tick = makeGetReady({
     onlyLinked: quiet,
+    opened: !quiet,
     link: whenChanged(steamFile, headsetLink),
     running: steamvr.steamVRRunning,
     state: () => steamvrLog.headsetState(server),
@@ -116,7 +124,7 @@ function watch({ quiet = false } = {}) {
     reconnect: () => windows.reconnectOwnChromeVR({ onlyOlder: true }),
   });
   let busy = false;
-  const timer = setInterval(async () => {
+  const look = async () => {
     if (busy) return;
     busy = true;
     try {
@@ -125,8 +133,9 @@ function watch({ quiet = false } = {}) {
       log('getting VR ready failed:', e.message);
     }
     busy = false;
-  }, EVERY_MS);
-  timer.unref();
+  };
+  look();
+  setInterval(look, EVERY_MS).unref();
   log('getting VR ready by itself: on (it watches for the headset)');
 }
 

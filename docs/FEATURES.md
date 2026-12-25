@@ -88,5 +88,6 @@ headset test, read `launcher.log` with [VR-LOG.md](VR-LOG.md).
 - **SteamVR can drop the picture** just after VR starts, so you see only your room and controllers. Cause found
   24 December 2026: two browsers connected to SteamVR, and the one casting connected last. The app now puts the
   one you cast from first (`app/one-browser.js`), checks that the picture held, and starts VR again once if not.
-- **Framecast closed:** it stays ready without a window (`app/background.js`), started with Windows (`app/autostart.js`) or when its window
-  closes, so the button in your own Chrome works at once. Off: Settings → Ready in the background. Tests: `BACKGROUND: …`.
+- **Only when you ask:** opening Framecast starts SteamVR; pressing the button in your own Chrome starts Framecast without a window
+  (`app/background.js`) and SteamVR, and it closes again once you're done. Settings → Ready in the background (off by default) also
+  starts it with Windows (`app/autostart.js`), for a quicker first cast. Tests: `BACKGROUND: …`.

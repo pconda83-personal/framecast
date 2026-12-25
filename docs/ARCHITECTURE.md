@@ -135,7 +135,7 @@ flowchart LR
 | `app/room-colour.js` | Passthrough without restarting VR: while your room shows, sets SteamVR's Chroma Key for Chrome (your room shows where the player draws green), and puts it back after |
 | `app/one-browser.js` | Two browsers can cast, and SteamVR drops the picture of the one that connected last: just before VR starts, moves the other one behind |
 | `app/background.js` | Framecast without a window (`--quiet`): casting from your own Chrome while Framecast is closed. The same app minus its browser; opening Framecast replaces it |
-| `app/autostart.js` | Starts that with Windows (Settings → Ready in the background) |
+| `app/autostart.js` | Starts that with Windows (Settings → Ready in the background, off by default) |
 | `app/windows.js` + `app/focus-chrome.ps1` | Clipboard and bringing windows to the front |
 | `app/video-access.js` | Lets the VR view read a video from another site (adds a permission header to video downloads only, for the page you opened) |
 | `app/setup.js` | First run, for your Windows account only: extension helper, `framecast://` link, shortcuts, the Installed apps entry. Runs again if the folder moves |

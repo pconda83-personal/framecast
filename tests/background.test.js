@@ -154,6 +154,44 @@ test("BACKGROUND: the switch adds Framecast to Windows' startup apps and takes i
   );
 });
 
+test('ONLY WHEN YOU ASK: for a new user nothing starts with Windows or stays after closing', async () => {
+  const code = "console.log(require('./app/library').settings().background)";
+  assert.equal((await node(['-e', code]).done).out, 'false'); // its own data folder: no settings saved yet
+});
+
+test('ONLY WHEN YOU ASK: opening Framecast starts SteamVR at once, headset or not, and once', async () => {
+  const did = [];
+  let up = false;
+  const look = opened =>
+    makeGetReady({
+      opened,
+      link: () => false,
+      running: async () => up,
+      state: () => '',
+      start: async () => did.push('start'),
+      reconnect: async () => 'ok',
+    });
+  const tick = look(true);
+  await tick();
+  await tick();
+  assert.deepEqual(did, ['start'], 'once: if you close SteamVR it stays closed');
+  await look(false)();
+  up = true;
+  await look(true)();
+  assert.deepEqual(did, ['start'], 'not without being opened, nor when SteamVR is already on');
+});
+
+test('ONLY WHEN YOU ASK: after a cast it closes by itself, but never during a long film', async () => {
+  const { finished } = require('../app/background');
+  const hour = 60 * 60 * 1000,
+    yes = async () => true,
+    no = async () => false;
+  assert.equal(await finished({ on: false, idle: 2 * hour, running: yes }), false, 'SteamVR is on: a long film');
+  assert.equal(await finished({ on: false, idle: 2 * hour, running: no }), true);
+  assert.equal(await finished({ on: false, idle: 1000, running: no }), false, 'just used');
+  assert.equal(await finished({ on: true, idle: 2 * hour, running: no }), false, 'kept ready, as you chose');
+});
+
 test('BACKGROUND: all day with no headset it does next to nothing; turning the headset on starts SteamVR', async () => {
   let link = false,
     looked = 0;

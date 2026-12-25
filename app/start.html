@@ -270,7 +270,7 @@
       <table style="margin-top:8px"><tr><td><b>Framecast Browser</b></td><td>✓ Casts to your headset · ✗ Not signed in to your sites</td></tr>
         <tr><td><b>Computer Browser</b></td><td>✓ Signed in to your sites · ✓ Has the Framecast button to cast from</td></tr></table>
       <span class="muted">If a site wants you to sign in, open the video in your Computer Browser and press the Framecast button there.</span></div>
-    <div class="card glass"><b>Good to know</b><span class="muted">SteamVR starts by itself when you press Cast in VR.
+    <div class="card glass"><b>Good to know</b><span class="muted">SteamVR starts by itself when you open Framecast or press Cast in VR.
       Protected videos (Netflix, Disney+ and similar) can't be shown in VR. On YouTube, set Quality to the highest number first (2160p = 4K, 4320p = 8K).</span></div>
     <div class="card glass"><b>Something not working?</b><span class="muted">The troubleshooting guide says what to do for each problem, including the ones Framecast can't fix. Still stuck? Report it: an email opens in your Chrome with the newest error filled in.</span>
       <div style="margin-top:10px;display:flex;gap:8px"><button type="button" id="troubleshoot">Troubleshooting guide</button><button type="button" id="reportproblem">Report a problem</button></div></div>
@@ -285,7 +285,7 @@
     <div class="card glass"><b>Go straight to VR</b><span class="muted">A video you pick, or press the Framecast button on, starts in your headset after a countdown you can stop.</span>
       <div class="seg" style="margin-top:10px"><button type="button" class="alt" id="straightoff">Off</button><button type="button" class="alt" id="straighton">On</button></div>
       <div style="margin-top:10px;display:flex;align-items:center;gap:12px"><span class="muted">Countdown</span><input type="range" id="countdown" min="3" max="30" step="1" style="flex:1"><b id="countdownval"></b></div></div>
-    <div class="card glass"><b>Ready in the background</b><span class="muted">Starts with Windows, with no window, so Cast in VR works from your own Chrome while Framecast is closed. Turning on your headset then starts SteamVR.</span>
+    <div class="card glass"><b>Ready in the background</b><span class="muted">Off: Framecast and SteamVR open only when you open Framecast or press Cast in VR. On: Framecast also starts with Windows, with no window, and turning on your headset starts SteamVR, so the first cast is quicker.</span>
       <div class="seg" style="margin-top:10px"><button type="button" class="alt" id="backgroundoff">Off</button><button type="button" class="alt" id="backgroundon">On</button></div></div>
     <div class="card glass"><b>Skip short clips</b><span class="muted">Clips shorter than this are previews or ads, so they're never cast.</span>
       <div style="margin-top:10px;display:flex;align-items:center;gap:12px"><input type="range" id="minclip" min="0" max="60" step="5" style="flex:1"><b id="minclipval"></b></div></div>

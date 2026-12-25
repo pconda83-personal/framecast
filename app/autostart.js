@@ -1,4 +1,4 @@
-// "Ready in the background" (Settings): Framecast starts with Windows, without a window (app/background.js),
+// "Ready in the background" (Settings, off unless you turn it on): Framecast starts with Windows, without a window (app/background.js),
 // so the button in your own Chrome works with Framecast closed. It's one line in Windows' list of startup
 // apps, for your account only; Windows Settings > Apps > Startup shows it too, and can turn it off.
 // Only for releases: a copy run from source has no exe to start.

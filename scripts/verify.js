@@ -260,8 +260,9 @@ const IMPROVEMENTS = [
     'Busy PC: a left-over window is really closed, and no other Chrome is ever taken for it',
     ["closes the app's leftover window", 'a busy PC: Windows leaves', 'details stay blank is never'],
   ],
+  ['Framecast and SteamVR open only when you ask: open Framecast, or press Cast in VR', ['ONLY WHEN YOU ASK: ']],
   [
-    'Framecast closed: the button in your own Chrome still works, with no window, and it can be turned off',
+    'Framecast closed: the button in your own Chrome still works, with no window',
     [
       'BACKGROUND: with no window',
       'BACKGROUND: a cast with nothing running',

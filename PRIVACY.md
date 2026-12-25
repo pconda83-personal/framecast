@@ -23,7 +23,7 @@ The app opens the pages you choose in its own browser window on your PC, like an
 
 ### Ready in the background
 
-Framecast starts with Windows, without a window, so the button in your own Chrome works while Framecast is closed. It waits for that button and for your headset to connect (it reads Steam's and SteamVR's own logs on your PC), and then starts SteamVR. While you show your room around a video, it changes SteamVR's colour setting for Chrome, and puts it back afterwards. It sends nothing until you cast. Turn it off in **Settings → Ready in the background**, or in Windows under Settings → Apps → Startup.
+Framecast runs only when you open it, or press its button in your own Chrome, which starts it without a window. It then starts SteamVR, and reads Steam's and SteamVR's own logs on your PC to see whether your headset is connected. If you turn on **Settings → Ready in the background**, it also starts with Windows, without a window, and starts SteamVR when your headset connects. While you show your room around a video, it changes SteamVR's colour setting for Chrome, and puts it back afterwards. It sends nothing until you cast. It's off unless you turn it on; turn it off there, or in Windows under Settings → Apps → Startup.
 
 ### Update check
 
