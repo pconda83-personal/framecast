@@ -209,13 +209,12 @@ function createRenderer(gl) {
   // Linux (the Steam Frame, Framecast Go): there Chromium copies a video frame on the graphics chip only for
   // texImage2D; texSubImage2D goes through the main processor (webgl_rendering_context_base.cc, crbug.com/1181562),
   // which took 25 ms a frame in the headset, 100 ms at 4K.
-  const linux = /Linux/.test(navigator.userAgent);
   function upload(tex, source) {
     const w = source.videoWidth || source.width,
       h = source.videoHeight || source.height;
     gl.bindTexture(gl.TEXTURE_2D, tex.t);
     gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
-    if (!(linux && source.videoWidth) && tex.w === w && tex.h === h)
+    if (!(ON_HEADSET && source.videoWidth) && tex.w === w && tex.h === h)
       gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, gl.RGBA, gl.UNSIGNED_BYTE, source);
     else {
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, source);

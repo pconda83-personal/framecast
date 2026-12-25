@@ -1195,6 +1195,11 @@ async function enterVROnce(video, modeId, onAsk = () => {}) {
   function onFrame(t, frame) {
     if (!active) return;
     session.requestAnimationFrame(onFrame);
+    const began = performance.now();
+    drawFrame(t, frame);
+    vrlog.drew(performance.now() - began);
+  }
+  function drawFrame(t, frame) {
     const pose = frame.getViewerPose(ref);
     vrlog.frame(t, pose && pose.transform.position);
     if (!pose) return;
@@ -1397,8 +1402,10 @@ async function enterVROnce(video, modeId, onAsk = () => {}) {
     if (dark >= 1) endFade();
   }
 
+  const wakePage = quietPage();
   return new Promise(resolve => {
     session.addEventListener('end', () => {
+      wakePage();
       vrlog.end();
       active = null;
       const lose = gl.getExtension('WEBGL_lose_context');

@@ -156,6 +156,7 @@ flowchart LR
 | `page/quality.js` | Asks YouTube for its best quality while in VR |
 | `page/recover.js` | When the site's player dies in VR (YouTube's "Something went wrong"), opens the page again at that moment and restarts VR (the `reopen` action) |
 | `page/steady.js` | The video waits, paused, until VR runs smoothly, so the start doesn't flicker |
+| `page/quiet.js` | On the headset itself, the page stops drawing while you watch in VR |
 | `page/vr-session.js` | Starting VR, controllers, the frame loop |
 | `page/bar.js` | The browser bar on every page in the Framecast Browser: Back, Forward, Reload, the address, App home, how far the page has got, and the two-browsers tip |
 | `page/steps.js` | What to do when a page can't be cast: the next fix, what was tried, other ways, and where each happens |

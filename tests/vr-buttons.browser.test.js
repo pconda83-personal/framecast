@@ -167,6 +167,12 @@ function fakeXR() {
 // castHere: the player in your own Chrome (it collects the helper's presses from the app).
 // roomSaved: Room behind video was left on.
 // arAllowed (Cast here): Allow chosen on Chrome's question at the first cast; otherwise Block.
+// Waits by checking on a timer: puppeteer's own way uses the page's drawing, which stops during VR (page/quiet.js).
+const waitOnTimer = page => {
+  const wait = page.waitForFunction.bind(page);
+  page.waitForFunction = (check, options = {}, ...args) => wait(check, { polling: 50, ...options }, ...args);
+  return page;
+};
 async function startVR({
   room = true,
   models = null,
@@ -179,7 +185,7 @@ async function startVR({
   roomSaved = false,
   linux = false,
 } = {}) {
-  const page = await browser.newPage();
+  const page = waitOnTimer(await browser.newPage());
   if (linux)
     await page.setUserAgent(
       'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36',
@@ -902,6 +908,49 @@ for (const linux of [true, false])
       );
       assert.ok(copies[linux ? 'texImage2D' : 'texSubImage2D'] > 3, JSON.stringify(copies));
       assert.equal(copies[linux ? 'texSubImage2D' : 'texImage2D'], 0, JSON.stringify(copies));
+      await page.close();
+    },
+  );
+
+for (const linux of [true, false])
+  test(
+    `SHARED: ${linux ? 'on the headset itself the page stops drawing during VR, the video goes on, and the page comes back' : 'on Windows the page keeps drawing during VR'}`,
+    { skip },
+    async () => {
+      const page = await startVR({ linux });
+      // A page that draws all the time, as YouTube's 360° player does.
+      const look = () =>
+        page.evaluate(async () => {
+          if (window.__drawn === undefined) {
+            window.__drawn = 0;
+            (function draw() {
+              window.__drawn++;
+              requestAnimationFrame(draw);
+            })();
+          }
+          const video = document.querySelector('video'),
+            from = { drawn: window.__drawn, time: video.currentTime };
+          await new Promise(r => setTimeout(r, 800));
+          const middle = document.elementFromPoint(innerWidth / 2, innerHeight / 2);
+          return {
+            drawn: window.__drawn - from.drawn,
+            plays: video.currentTime !== from.time,
+            covered: !!document.querySelector('#framecast-cover:popover-open'),
+            clicksPass: !middle || middle.id !== 'framecast-cover',
+          };
+        });
+      const during = await look();
+      assert.equal(during.plays, true, 'the video goes on');
+      assert.equal(during.covered, linux);
+      assert.equal(during.clicksPass, true, 'a click still reaches the page (Skip on an ad)');
+      assert.ok(linux ? during.drawn === 0 : during.drawn > 3, 'drawn during VR: ' + during.drawn);
+      await page.evaluate(async () => {
+        window.__xrvp.vrActive().session.end();
+        await window.__vrDone;
+      });
+      const after = await look();
+      assert.ok(after.drawn > 3, 'drawn after VR: ' + after.drawn);
+      assert.equal(after.covered, false);
       await page.close();
     },
   );

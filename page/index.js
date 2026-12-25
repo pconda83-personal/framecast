@@ -18,6 +18,7 @@ const FILES = [
   'formats.js', // MODES and working out a video's format
   'videos.js', // finding the video on the page; a site's own VR button
   'math.js', // 3D math helpers, panel hit-testing
+  'quiet.js', // on the headset itself, the page stops drawing during VR
   'renderer.js', // WebGL: the video as a screen or a 180/360 sphere
   'controllers.js', // your controllers, drawn in VR
   'controls.js', // what each controller button does (one table for all of it)
