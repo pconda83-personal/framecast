@@ -703,6 +703,13 @@ async function enterVROnce(video, modeId, onAsk = () => {}) {
       rememberMode(mode.id);
       active.auto = false;
       window.__xrvp.onModeChange && window.__xrvp.onModeChange(mode.id);
+    } else if (id === 'fmtauto') {
+      forgetMode();
+      active.auto = true;
+      mode = modeById(guessMode(video));
+      st.sheet = null;
+      window.__xrvp.onModeChange && window.__xrvp.onModeChange(mode.id);
+      say('Auto: ' + mode.short);
     } else if (id === 'mode' || id === 'modeprev') {
       // next / previous format
       // The order is worked out once, at the first press, and kept: worked out again each time, it
@@ -1321,6 +1328,7 @@ async function enterVROnce(video, modeId, onAsk = () => {}) {
         subs: captions.on(),
         subsOff: !captions.available(),
         modeId: mode.id,
+        autoFormat: active.auto,
         saved: st.saved,
         flash: st.flash,
         title: pageTitle,
@@ -1387,7 +1395,7 @@ async function enterVROnce(video, modeId, onAsk = () => {}) {
       if (!view.see && showVideo)
         r.drawVideo(
           pv,
-          v.eye === 'right' ? 1 : 0,
+          v.eye === 'right' && st.sheet !== 'formats' ? 1 : 0, // while you pick, both eyes see the same: a wrong format can't hurt
           mode,
           video.videoWidth,
           video.videoHeight,

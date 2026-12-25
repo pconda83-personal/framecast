@@ -123,7 +123,8 @@ function buildPanel() {
     go = $('.go'),
     vsel = $('.vid');
   let userPicked = false,
-    lastVideo = null;
+    lastPlaying = '', // page/formats.js playingNow
+    settled = false; // the format was put right once for this one
   let chosen = null,
     chosenByUser = false,
     videos = [],
@@ -520,22 +521,27 @@ function buildPanel() {
   }
 
   function keepFormatRight(v) {
-    if (v && v !== lastVideo) {
-      lastVideo = v;
-      userPicked = false;
+    if (v && playingNow(v) !== lastPlaying) {
+      lastPlaying = playingNow(v);
+      userPicked = settled = false;
+      // In VR the ad ended, or the next video began: that one has its own format.
+      if (active && active.video === v) switchFormat(v);
     }
     sampleLooks(v);
     if (!v || userPicked) return;
     if (!active) sel.value = guessMode(v);
     // VR started before the picture could be checked: switch to the right format once, as soon as it's clear.
-    else if (active.auto && active.video === v && pictureLayout(v).sure) {
-      active.auto = false;
-      const format = guessMode(v);
-      if (format === active.modeId()) return;
-      vlog('format corrected to', format);
-      active.setMode(format);
-      sel.value = format;
+    else if (active.auto && !settled && active.video === v && pictureLayout(v).sure) {
+      settled = true;
+      switchFormat(v);
     }
+  }
+  function switchFormat(v) {
+    const format = guessMode(v);
+    if (format === active.modeId()) return;
+    vlog('format corrected to', format);
+    active.setMode(format);
+    sel.value = format;
   }
 
   // Once a second: what is on the page now, and what the panel says about it.

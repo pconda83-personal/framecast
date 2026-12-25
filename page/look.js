@@ -68,6 +68,66 @@ function wraps(f, x0, y0, w, h) {
   return edge > 0.8 && edge - (ctrl ?? 0) > 0.15 ? 1 : 0;
 }
 
+// An area with its broad light and shade taken away, leaving the detail: two halves of one sky, or one seabed, look
+// alike without being the same picture (a VR180 video of one eye was shown as 3D, 2026-12-25).
+function detailOf(f, x0, y0, w, h, reach = 6) {
+  const sums = new Float64Array((w + 1) * (h + 1)); // of everything above and to the left, so a box is 4 reads
+  for (let y = 0; y < h; y++)
+    for (let x = 0, row = 0; x < w; x++) {
+      row += f.lum[(y0 + y) * f.w + x0 + x];
+      sums[(y + 1) * (w + 1) + x + 1] = sums[y * (w + 1) + x + 1] + row;
+    }
+  const lum = new Float32Array(w * h);
+  for (let y = 0; y < h; y++)
+    for (let x = 0; x < w; x++) {
+      const l = Math.max(0, x - reach),
+        r = Math.min(w, x + reach + 1),
+        t = Math.max(0, y - reach) * (w + 1),
+        b = Math.min(h, y + reach + 1) * (w + 1);
+      const mean = (sums[b + r] - sums[t + r] - sums[b + l] + sums[t + l]) / ((r - l) * ((b - t) / (w + 1)));
+      lum[y * w + x] = f.lum[(y0 + y) * f.w + x0 + x] - mean;
+    }
+  return lum;
+}
+// How alike the detail of two halves is, moved a little against each other as two eyes' pictures are.
+function sameDetail(f, bx, by, w, h) {
+  const a = detailOf(f, 0, 0, w, h),
+    b = detailOf(f, bx, by, w, h),
+    m = 6;
+  let best = 0;
+  for (let up = -1; up <= 1; up++)
+    for (let s = -m; s <= m; s++) {
+      let ab = 0,
+        aa = 0,
+        bb = 0;
+      for (let y = 1; y < h - 1; y++)
+        for (let x = m; x < w - m; x++) {
+          const p = a[y * w + x],
+            q = b[(y + up) * w + x + s];
+          ab += p * q;
+          aa += p * p;
+          bb += q * q;
+        }
+      if (aa && bb) best = Math.max(best, ab / Math.sqrt(aa * bb));
+    }
+  return best;
+}
+// Two pictures have a break where they meet; one picture runs on through its middle.
+function runsThrough(f, sideBySide) {
+  const { w, h } = f;
+  const across = sideBySide ? alike(f, (w >> 1) - 1, 0, w >> 1, 0, 1, h) : alike(f, 0, (h >> 1) - 1, 0, h >> 1, w, 1);
+  return across !== null && across > 0.97;
+}
+// Halves that look alike are two eyes' pictures only if their detail is too: 0.5 (not 3D) at most if it isn't.
+function twoEyes(f, score, sideBySide) {
+  if (score === null || score <= 0.5) return score;
+  const { w, h } = f,
+    hw = w >> 1,
+    hh = h >> 1;
+  const detail = sideBySide ? sameDetail(f, hw, 0, hw, h) : sameDetail(f, 0, hh, w, hh);
+  return detail < (runsThrough(f, sideBySide) ? 0.8 : 0.35) ? 0.5 : score;
+}
+
 // One frame: how alike its halves are (3D: two eyes, slightly shifted) and whether it wraps around.
 function lookAtFrame(video) {
   const f = grabFrame(video),
@@ -81,8 +141,8 @@ function lookAtFrame(video) {
   for (let s = -m; s <= m; s += 2)
     for (let u = -2; u <= 2; u++) tb.push(alike(f, m, 2, m + s, hh + 2 + u, w - 2 * m, hh - 4));
   return {
-    sbs: bestOf(sbs),
-    tb: bestOf(tb),
+    sbs: twoEyes(f, bestOf(sbs), true),
+    tb: twoEyes(f, bestOf(tb), false),
     wrapMono: wraps(f, 0, 0, w, h),
     wrapSbs: wraps(f, 0, 0, hw, h),
     wrapTb: wraps(f, 0, 0, w, hh),
@@ -108,12 +168,13 @@ function modeFrom({ layout, wrap = {}, ar = 0, text = '' }) {
   const sbsT = /(_|-|\b)(sbs|lr|3dh)(_|-|\b)|side.?by.?side/.test(text);
   const t360 = /(^|[^0-9])360([^0-9p]|$)/.test(text);
   const t180 = /(^|[^0-9])180([^0-9p]|$)|vr180/.test(text);
-  const vrish = /vr\b|\bvr|oculus|3d|stereo/.test(text); // also matches site names ending in 'vr'
+  const vr = /vr\b|\bvr|oculus/.test(text), // also matches site names ending in 'vr'
+    vrish = vr || /3d|stereo/.test(text);
   layout = layout || (tbT ? 'tb' : sbsT ? 'sbs' : null);
 
   if (layout === 'sbs') {
     if (wrap.sbs || (t360 && !t180)) return '360sbs';
-    if (near(ar, 2, 0.15) || t180 || vrish) return '180sbs'; // each eye square: a VR180 video
+    if (near(ar, 2, 0.15) || t180 || vr) return '180sbs'; // each eye square: a VR180 video ("3D" alone: a movie too)
     return 'sbs3d'; // a 3D movie
   }
   if (layout === 'tb') {
@@ -126,8 +187,9 @@ function modeFrom({ layout, wrap = {}, ar = 0, text = '' }) {
     return 'flat';
   }
   // Picture not readable: words and shape only.
-  if (t360) return '360mono';
-  if (t180) return '180sbs';
+  const wide = near(ar, 2, 0.2) || !ar; // the shape of a video around you ("Xbox 360 review" isn't one)
+  if (t360 && (wide || vr)) return '360mono';
+  if (t180 && (wide || vr)) return '180sbs';
   if (vrish && near(ar, 2, 0.2)) return '180sbs'; // e.g. 5400x2700 VR video
   return null;
 }

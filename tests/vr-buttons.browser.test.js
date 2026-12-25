@@ -82,7 +82,14 @@ function fakeXR() {
     matrix: new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0.2, 1.3, -0.4, 1]),
   };
   const frame = {
-    getViewerPose: () => ({ transform: head, views: [{ eye: 'left', projectionMatrix: I, transform: head }] }),
+    getViewerPose: () => ({
+      transform: head,
+      views: ['left', ...(window.__bothEyes ? ['right'] : [])].map(eye => ({
+        eye,
+        projectionMatrix: I,
+        transform: head,
+      })),
+    }),
     getPose: space => (space && space.hand ? { transform: hand } : null),
   };
   class Session extends EventTarget {
@@ -385,6 +392,15 @@ const CHECKS = {
     await press(page, 'formats');
     assert.equal((await peek(page)).sheet, 'formats');
     await press(page, 'formats');
+  },
+  async fmtauto(page) {
+    await press(page, 'fmt:360tb');
+    const kept = () => page.evaluate(() => Object.keys(localStorage).filter(k => k.startsWith('xrvpPick:')).length);
+    assert.equal(await kept(), 1);
+    await press(page, 'fmtauto');
+    assert.equal(await kept(), 0, 'the pick is forgotten');
+    assert.notEqual((await peek(page)).mode, '360tb', 'and the format worked out again');
+    await press(page, 'fmt:flat');
   },
   async small(page) {
     const w = (await peek(page)).width;
@@ -1152,6 +1168,37 @@ test('a model that fails to load leaves the simple shapes (VR keeps working)', {
   );
   await page.close();
 });
+
+test(
+  'while you pick a format both eyes see the same picture, so a wrong one is easy to look at',
+  { skip },
+  async () => {
+    const page = await startVR({ room: false });
+    await page.evaluate(() => (window.__bothEyes = true));
+    await press(page, 'fmt:180sbs');
+    const rightEye = () =>
+      page.evaluate(
+        () =>
+          new Promise(done => {
+            const gl2 = WebGL2RenderingContext.prototype,
+              original = gl2.uniform4fv;
+            let seen = false;
+            gl2.uniform4fv = function (where, value) {
+              if (value[0] === 0.5 && value[2] === 0.5) seen = true; // the right half of the picture
+              return original.apply(this, arguments);
+            };
+            setTimeout(() => {
+              gl2.uniform4fv = original;
+              done(seen);
+            }, 300);
+          }),
+      );
+    assert.equal(await rightEye(), true, 'watching: each eye its own half');
+    await press(page, 'formats');
+    assert.equal(await rightEye(), false, 'picking: the same for both');
+    await page.close();
+  },
+);
 
 test('a YouTube cube-map 360° video is drawn on a cube (and says so in the log)', { skip }, async () => {
   const page = await startVR({ mode: '360mono', cubeMap: true });

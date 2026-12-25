@@ -216,6 +216,148 @@ test('format guess from the picture: two matching halves mean 3D', { skip }, asy
   await page.close();
 });
 
+test(
+  'format from the picture: halves that only look alike are not 3D, and 3D with depth still is',
+  { skip },
+  async () => {
+    const page = await open('/blank');
+    const got = await page.evaluate(() => {
+      const { lookAtFrame, guessMode } = window.__xrvp;
+      const canvas = (w, h, paint) => {
+        const c = Object.assign(document.createElement('canvas'), {
+          width: w,
+          height: h,
+          videoWidth: w,
+          videoHeight: h,
+        });
+        paint(c.getContext('2d'), c);
+        return c;
+      };
+      // One eye's picture, as YouTube sends for many VR180 videos: bright water above, dark below, the same on both sides.
+      const seabed = canvas(1280, 720, g => {
+        const light = g.createLinearGradient(0, 0, 0, 720);
+        light.addColorStop(0, '#fff');
+        light.addColorStop(0.4, '#2a8');
+        light.addColorStop(1, '#010');
+        g.fillStyle = light;
+        g.fillRect(0, 0, 1280, 720);
+        g.fillStyle = '#021';
+        g.fillRect(780, 200, 120, 50); // a seal
+        g.fillRect(200, 520, 200, 40); // a rock
+      });
+      // Two eyes: near things (low in the picture) sit further apart than far ones.
+      const deep = canvas(1920, 960, g => {
+        let seed = 7;
+        const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+        for (let i = 0; i < 260; i++) {
+          const [x, y, s] = [random() * 900, random() * 900, 25 + random() * 60],
+            apart = (y / 900) * 30;
+          g.fillStyle = `hsl(${random() * 360} 60% ${random() * 90}%)`;
+          for (const eye of [0, 1]) {
+            g.save();
+            g.beginPath();
+            g.rect(eye * 960, 0, 960, 960);
+            g.clip();
+            g.fillRect(eye * 960 + x + eye * apart, y, s, s);
+            g.restore();
+          }
+        }
+      });
+      const named = (title, w, h) => guessMode({ dataset: { title }, currentSrc: '', videoWidth: w, videoHeight: h });
+      localStorage.clear();
+      return {
+        seabed: lookAtFrame(seabed).sbs < 0.6,
+        deep: lookAtFrame(deep).sbs > 0.8,
+        console360: named('Xbox 360 review', 1920, 1080),
+        tour: named('City 360 tour', 3840, 1920),
+      };
+    });
+    assert.deepEqual(got, { seabed: true, deep: true, console360: 'flat', tour: '360mono' });
+    await page.close();
+  },
+);
+
+test('a YouTube ad is flat, and nothing seen or picked during it counts for the video after it', { skip }, async () => {
+  const page = await open('/blank');
+  const got = await page.evaluate(async () => {
+    localStorage.clear();
+    await new Promise(r => setTimeout(r, Math.max(0, 1600 - performance.now()))); // it looks once every 1.5 s
+    const { guessMode, sampleLooks, pictureLayout } = window.__xrvp;
+    const player = Object.assign(document.createElement('div'), { id: 'movie_player', className: 'ad-showing' });
+    player.getPlayerResponse = () => ({ streamingData: { adaptiveFormats: [{ projectionType: 'EQUIRECTANGULAR' }] } });
+    document.body.append(player);
+    const v = Object.assign(document.createElement('canvas'), {
+      width: 640,
+      height: 360,
+      videoWidth: 640,
+      videoHeight: 360,
+    });
+    Object.assign(v, { readyState: 4, seeking: false, currentTime: 1 });
+    const g = v.getContext('2d');
+    for (let i = 0; i < 40; i++) {
+      g.fillStyle = `hsl(0 0% ${(i * 37) % 100}%)`;
+      g.fillRect((i * 97) % 640, (i * 53) % 360, 90, 60);
+    }
+    sampleLooks(v);
+    const ad = { format: guessMode(v), seen: pictureLayout(v).layout };
+    player.className = '';
+    return { ad, video: { format: guessMode(v), seen: pictureLayout(v).layout } };
+  });
+  assert.deepEqual(got, { ad: { format: 'flat', seen: 'mono' }, video: { format: '360mono', seen: null } });
+  await page.close();
+});
+
+test("YouTube's 3D 360° video: each eye gets its own half, the right way round", { skip }, async () => {
+  const page = await open('/blank');
+  const got = await page.evaluate(() => {
+    const { createRenderer, MODES } = window.__xrvp;
+    const gl = Object.assign(document.createElement('canvas'), { width: 100, height: 100 }).getContext('webgl2', {
+      preserveDrawingBuffer: true,
+    });
+    if (!gl) return null;
+    // As YouTube sends it (seen 2026-12-25). Each half: left, front, right up the first column, lying on their left
+    // side; down, back, up in the second. Front: its sky half (to the left) and its ground half differ, and so do the eyes.
+    const picture = Object.assign(document.createElement('canvas'), { width: 400, height: 300 }),
+      g = picture.getContext('2d');
+    g.fillStyle = '#000';
+    g.fillRect(0, 0, 400, 300);
+    for (const [eye, sky, ground] of [
+      [0, '#f00', '#0f0'],
+      [1, '#00f', '#ff0'],
+    ]) {
+      g.fillStyle = sky;
+      g.fillRect(eye * 200, 100, 50, 100);
+      g.fillStyle = ground;
+      g.fillRect(eye * 200 + 50, 100, 50, 100);
+    }
+    const r = createRenderer(gl);
+    r.upload(r.videoTex, picture);
+    const ahead = new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, -1, -1, 0, 0, -0.2, 0]); // looking ahead, 90° wide
+    const at = (eye, y) => {
+      gl.viewport(0, 0, 100, 100);
+      r.begin();
+      const view = { zoom: 1, depth: 0, cube: true };
+      r.drawVideo(
+        ahead,
+        eye,
+        MODES.find(m => m.id === '360sbs'),
+        400,
+        300,
+        { y: 0, dist: 1, width: 1 },
+        [0, 0, 0],
+        view,
+      );
+      r.end();
+      const px = new Uint8Array(4);
+      gl.readPixels(50, y, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
+      return [...px.slice(0, 3)].map(c => (c > 128 ? 1 : 0)).join('');
+    };
+    return { left: [at(0, 70), at(0, 30)], right: [at(1, 70), at(1, 30)] }; // above the middle, below it
+  });
+  if (got) assert.deepEqual(got, { left: ['100', '010'], right: ['001', '110'] });
+  await page.close();
+});
+
 test('pointing at the VR menu finds the right button', { skip }, async () => {
   const page = await open('/blank');
   const got = await page.evaluate(() => {
@@ -1842,6 +1984,7 @@ test('a saved Flat gives way on a page that says it is 360°; other saved format
   const result = await page.evaluate(() => {
     const v = document.createElement('video');
     document.title = '360° VR Gameplay in 360 VR Video';
+    localStorage.clear();
     const key = 'xrvpMode:' + location.origin + location.pathname + location.search;
     localStorage.setItem(key, 'flat');
     const flat = window.__xrvp.guessMode(v);
@@ -2755,7 +2898,7 @@ test(
 // YouTube's player says how a video is laid out (seen 2026-12-05): MESH for its cube-map 360° videos
 // (AirPano) and for VR180 (marked partialSpherical), EQUIRECTANGULAR_THREED_TOP_BOTTOM for 360° 3D.
 test(
-  'YouTube says the format: cube-map 360° is 360° 2D on a cube, VR180 is 180° 3D, 3D 360° is top/bottom',
+  'YouTube says the format: a cube map or VR180 is 3D only when the picture is, 3D 360° is top/bottom',
   { skip },
   async () => {
     const page = await open('/blank');
@@ -2770,8 +2913,9 @@ test(
           streamingData: { adaptiveFormats: [{ projectionType: 'RECTANGULAR' }, { projectionType }] },
           playerConfig: vrConfig ? { vrConfig } : {},
         });
-        return { ...youTubeFormat(), guess: guessMode(video) };
+        return { ...youTubeFormat(), guess: guessMode(video), in3d: youTubeFormat('sbs').mode };
       };
+      localStorage.clear();
       localStorage.setItem('xrvpModeSite', '360tb'); // a format picked before, while it looked wrong
       return {
         cube: as('MESH'),
@@ -2781,10 +2925,10 @@ test(
         normal: as('RECTANGULAR'),
       };
     });
-    assert.deepEqual(got.cube, { mode: '360mono', cube: true, guess: '360mono' });
-    assert.deepEqual(got.vr180, { mode: '180sbs', cube: false, guess: '180sbs' });
-    assert.deepEqual(got.tb, { mode: '360tb', cube: false, guess: '360tb' });
-    assert.deepEqual(got.pano, { mode: '360mono', cube: false, guess: '360mono' });
+    assert.deepEqual(got.cube, { mode: '360mono', cube: true, guess: '360mono', in3d: '360sbs' });
+    assert.deepEqual(got.vr180, { mode: '180mono', cube: false, guess: '180mono', in3d: '180sbs' });
+    assert.deepEqual(got.tb, { mode: '360tb', cube: false, guess: '360tb', in3d: '360tb' });
+    assert.deepEqual(got.pano, { mode: '360mono', cube: false, guess: '360mono', in3d: '360mono' });
     assert.equal(got.normal.mode, null, 'a normal video: YouTube says nothing, the usual guessing decides');
     await page.close();
   },

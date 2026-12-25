@@ -161,6 +161,17 @@ const IMPROVEMENTS = [
     ['the extension updated: the player is back', 'an extension update puts the player back'],
   ],
   [
+    'The right format by itself: from the picture, never from an ad, and easy to change',
+    [
+      'format guess from the picture',
+      'format from the picture: halves',
+      'YouTube says the format',
+      'a YouTube ad is flat',
+      "YouTube's 3D 360° video",
+      'while you pick a format both eyes',
+    ],
+  ],
+  [
     'The video plays by itself in VR, once loaded',
     ['once VR is steady the video plays by itself', 'video still loading: it waits', 'calm start: '],
   ],
