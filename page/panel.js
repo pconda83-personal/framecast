@@ -969,6 +969,18 @@ function buildPanel() {
     }
     return done(true);
   }
+  // A video you picked in Framecast and that opened here (app/youtube.js): the app presses Cast in VR for you,
+  // through Windows, as Chrome wants a click on this page. The app knows whether you did pick one, and does it
+  // once. The button gets a random name first, so nothing else on the page can be pressed. false: click it yourself.
+  async function castPicked() {
+    if (!window.__xrvpCastHere || !chosen || chosen.mediaKeys) return false;
+    const id = [...crypto.getRandomValues(new Uint8Array(8))].map(b => b.toString(16).padStart(2, '0')).join('');
+    go.className = 'go xrvp-cast-' + id;
+    const r = await window.__xrvpApp('presscast', go.className).catch(() => null);
+    go.className = 'go';
+    if (r === 'pressed') vlog('picked in Framecast: starting VR by itself');
+    return r === 'pressed';
+  }
   // Cast here (your Computer Browser): the panel shows only once you press the Framecast button (the
   // extension calls show(), or leaves a note for after the page reloads). SteamVR starts now if it's
   // off, so it's ready by your click; then one click on the video casts. With Go straight to VR on,
@@ -1005,6 +1017,7 @@ function buildPanel() {
     }
     // A protected video goes to the big screen instead, which needs no VR from Chrome.
     if (!chosen.mediaKeys && (!(await headsetReady()) || active)) return;
+    if (await castPicked()) return;
     if (prefs.straight) {
       vlog('Framecast button: casting after the countdown');
       if (!(await window.__xrvp.castSoon()) || active) return;

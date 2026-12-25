@@ -3,7 +3,8 @@
 const puppeteer = require('puppeteer-core');
 const { CHANNEL, PROFILE, START } = require('./paths');
 const { log, forRequest } = require('./log');
-const { handOver, listen, forgetInstance } = require('./instance');
+const { handOver, listen, forgetInstance, extensionOrigin } = require('./instance');
+const { makeHandOver } = require('./youtube');
 const { clipboard, focusAppWindow, closeLeftoverWindow } = require('./windows');
 const { makeAppAction } = require('./actions');
 const { allowVideoReading } = require('./video-access.js');
@@ -157,8 +158,18 @@ async function run(browser, wanted, exe, welcome) {
   };
   const appAction = makeAppAction({ browser, exe, goHome, openPage, fromChrome: () => fromChrome, playSentFile });
 
+  // A YouTube video you pick here plays in your Computer Browser (app/youtube.js says why).
+  const youTube = makeHandOver({
+    hasExtension: () => !!extensionOrigin(),
+    send: url => {
+      autoRun++; // this window no longer waits for its video
+      appAction('backtomine', { url, why: 'youtube' }).catch(e => log('open in your Chrome failed:', e.message));
+    },
+  });
+
   // Every page gets the page script and the app's functions it calls.
   const setup = async page => {
+    youTube.watch(page);
     try {
       await page.setBypassCSP(true);
       await page.exposeFunction('__xrvpLog', msg => log('[page]', msg)).catch(() => {});
@@ -212,6 +223,7 @@ async function run(browser, wanted, exe, welcome) {
 
   async function openRequest(page, req) {
     fromChrome = !!(req && req.fromChrome);
+    youTube.stay(fromChrome || !!(req && req.stay));
     lastFound = fromChrome ? req.found : '';
     lastProbe = fromChrome ? req.probe : '';
     sentWithFile = fromChrome && req.file ? req : null;
@@ -240,6 +252,7 @@ async function run(browser, wanted, exe, welcome) {
       log('asked before opening a link to', new URL(req.url).hostname);
       return;
     }
+    if (req.kind === 'page' && youTube.check(req.url)) return;
     if (req.kind === 'video') {
       const q = new URLSearchParams({
         video: req.url,

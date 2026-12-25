@@ -22,6 +22,10 @@ const QUALITY_CAP = 'highres';
 const QUALITY_FLOOR = 'hd720';
 const SLOW_SECONDS = 3; // this many slow seconds in a row: one step down
 const BUFFERING_SECONDS = 5; // this many seconds in a row waiting for the internet: one step down
+// Chrome also counts a frame as dropped when the PC's screen is too slow to show it: a 60-a-second video on a 50 Hz
+// screen loses 10 a second at every quality, so a lower one only looks worse (headset test, 2026-12-24: 4K went
+// down to 720p, with 50 new pictures a second all along). This many a second is smooth: leave the quality alone.
+const SMOOTH_FPS = 45;
 const SETTLE_MS = 6000; // after a step down, give YouTube this long to switch before judging again
 const SAVED_CAP = 'xrvpQualityCap'; // sessionStorage: the quality stepped down to, for this tab
 // Why it stepped down: for the log, and the short message in VR.
@@ -115,9 +119,10 @@ function keepBestQuality(video, signal, { onStepDown = () => {} } = {}) {
       bufferingSeconds = video.readyState < video.HAVE_FUTURE_DATA ? bufferingSeconds + 1 : 0;
       if (bufferingSeconds >= BUFFERING_SECONDS) return stepDown('internet', now);
       // The headset falling behind (over 15% of its frames late), or the PC dropping video frames
-      // (over 10%: it can't decode this quality fast enough, while the headset itself keeps up).
+      // (over 10%, and too few left to look smooth: it can't decode this quality fast enough, while the headset
+      // itself keeps up).
       const headsetSlow = late / frames > 0.15,
-        videoSlow = shown >= 10 && dropped / shown > 0.1;
+        videoSlow = shown >= 10 && dropped / shown > 0.1 && shown - dropped < SMOOTH_FPS;
       slowSeconds = headsetSlow || videoSlow ? slowSeconds + 1 : 0;
       if (slowSeconds >= SLOW_SECONDS) stepDown(videoSlow ? 'video' : 'headset', now);
     },

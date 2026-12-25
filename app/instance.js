@@ -241,6 +241,7 @@ const CAST_HERE_ACTIONS = new Set([
   'roomcolour', // passthrough without restarting VR: one SteamVR setting for Chrome (app/room-colour.js)
   'buttonpresses', // the Frame's X, Y, D-pad and bumpers (app/buttons.js), read only while VR is on
   'skipadhere', // YouTube's own Skip button, and only that one (app/windows.js pressSkipAd)
+  'presscast', // Framecast's own Cast in VR button, once, for a YouTube video you just picked in Framecast
   'backtotab',
 ]); // Leave VR → Computer Browser: the desktop in the headset
 function listenForExtension(onOpen, onAction = async () => null) {

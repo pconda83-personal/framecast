@@ -2664,7 +2664,10 @@ test(
     const video = run((f, at) => { for (let s = 1; s <= 3; s++) { f.counts.total += 30; f.counts.dropped += 10; at(s); } });
     const internet = run((f, at) => { f.setReady(2); for (let s = 1; s <= 5; s++) at(s); });
     const fine = run((f, at) => { f.setReady(2); for (let s = 1; s <= 4; s++) at(s); f.setReady(4); at(5); f.setReady(2); for (let s = 6; s <= 9; s++) at(s); });
-    return { video, internet, fine };
+    const perSecond = (total, dropped) => run((f, at) => {
+      for (let s = 1; s <= 30; s++) { f.counts.total += total; f.counts.dropped += dropped; at(s); }
+    }).asked;
+    return { video, internet, fine, slowScreen: perSecond(60, 11), slowPC: perSecond(60, 30) };
   })()`,
     );
     assert.deepEqual(out.video.asked, ['highres', 'hd2160'], 'the headset kept up, but the video dropped frames');
@@ -2672,6 +2675,8 @@ test(
     assert.deepEqual(out.internet.asked, ['highres', 'hd2160']);
     assert.deepEqual(out.internet.said, ['Lowered to 4K: internet too slow']);
     assert.deepEqual(out.fine.asked, ['highres'], 'a short wait now and then changes nothing');
+    assert.deepEqual(out.slowScreen, ['highres'], 'a 60-a-second video on a 50 Hz screen keeps its quality');
+    assert.equal(out.slowPC[1], 'hd2160', 'half of its frames lost: a lower quality helps');
     await page.close();
   },
 );

@@ -172,18 +172,26 @@ function ownChromeStart({ before = '' } = {}) {
   );
 }
 
-// Press YouTube's Skip button in your own Chrome, while you cast from it. The press goes through Windows'
-// accessibility tools: Chrome counts it as a real one (YouTube ignores clicks made by page code), and your
-// mouse isn't moved. className: the button's class, as the page read it. Only YouTube's Skip names are
-// accepted, so a page can't use this to press anything else. It goes in through an environment variable.
-// Resolves 'pressed', 'no button', 'not a Skip button' or what went wrong. dataDir: tests use their own Chrome.
-function pressSkipAd(className, { dataDir = '', ms = 10000 } = {}) {
+// Two buttons Framecast presses in your own Chrome, and no others: a page can't use this to press anything else.
+//   - YouTube's Skip, while you cast (page/ads.js).
+//   - Framecast's own Cast in VR, once for a video you just picked in Framecast (app/actions.js 'presscast').
+// className: the button's class, as the page read it.
+const SKIP_BUTTON = /(^| )(ytp-skip-ad-button|ytp-ad-skip-button|ytp-ad-skip-button-modern)( |$)/;
+const CAST_BUTTON = /^go xrvp(beta)?-cast-[0-9a-f]{16}$/; // named at random just before, so it can only be that one
+async function pressSkipAd(className, options) {
   const name = String(className || '').trim();
-  if (
-    !/^[\w -]{1,150}$/.test(name) ||
-    !/(^| )(ytp-skip-ad-button|ytp-ad-skip-button|ytp-ad-skip-button-modern)( |$)/.test(name)
-  )
-    return Promise.resolve('not a Skip button');
+  return SKIP_BUTTON.test(name) ? pressInChrome(name, options) : 'not a Skip button';
+}
+async function pressCast(className, options) {
+  const name = String(className || '');
+  return CAST_BUTTON.test(name) ? pressInChrome(name, options) : 'not the Cast button';
+}
+
+// The press goes through Windows' accessibility tools: Chrome counts it as a real one (it ignores clicks made
+// by page code for skipping ads and starting VR), and your mouse isn't moved. The name goes in through an
+// environment variable. Resolves 'pressed', 'no button' or what went wrong. dataDir: tests use their own Chrome.
+function pressInChrome(name, { dataDir = '', ms = 10000 } = {}) {
+  if (!/^[\w -]{1,150}$/.test(name)) return Promise.resolve('not a button name');
   const ps =
     BROWSERS +
     [
@@ -213,6 +221,7 @@ function pressSkipAd(className, { dataDir = '', ms = 10000 } = {}) {
 
 module.exports = {
   pressSkipAd,
+  pressCast,
   clipboard,
   focusAppWindow,
   focusOwnChrome,

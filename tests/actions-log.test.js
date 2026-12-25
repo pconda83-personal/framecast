@@ -57,6 +57,50 @@ test("a link that isn't a web address is refused, not opened", async () => {
   assert.equal(await act('backtomine', { url: 'file:///C:/x', why: 'stops' }), 'bad url');
 });
 
+test('YOUTUBE: the app presses Cast in VR once per video you picked, only on YouTube, only once Chrome is in front', async () => {
+  const did = [];
+  const here = makeAppAction({
+    browser,
+    exe: 'not-started',
+    goHome: async () => {},
+    openPage: async () => {},
+    open: args => did.push(args[0]),
+    focusChrome: async () => did.push('in front'),
+    press: async button => did.push('press ' + button) && 'pressed',
+  });
+  const url = 'https://www.youtube.com/watch?v=aaaaaaaaaaa';
+  assert.equal(await here('presscast', { button: 'b', url }), 'not picked', 'you picked nothing');
+  await here('backtomine', { url, why: 'youtube' });
+  assert.match(did[0], /watch/, 'it opens in your Chrome');
+  assert.equal(await here('presscast', { button: 'b', url: 'https://example.com/' }), 'not picked', 'another site');
+  assert.equal(await here('presscast', { button: 'b', url }), 'pressed');
+  assert.deepEqual(did.slice(1), ['in front', 'press b']);
+  assert.equal(await here('presscast', { button: 'b', url }), 'not picked', 'once');
+  await here('backtomine', { url, why: 'youtube' });
+  await here('vrstarting');
+  assert.equal(await here('presscast', { button: 'b', url }), 'not picked', 'you had started VR yourself');
+  await here('backtomine', { url, why: 'stops' });
+  assert.equal(await here('presscast', { button: 'b', url }), 'not picked', 'a page sent back for another reason');
+});
+
+test('YOUTUBE: a video that must stay in the Framecast Browser says so (your Chrome could not show it, or it was playing here)', async () => {
+  const opened = [];
+  const here = makeAppAction({
+    browser,
+    exe: 'not-started',
+    goHome: async () => {},
+    openPage: async (url, extra) => opened.push(extra.stay),
+  });
+  await here('reopen', { url: 'https://example.com/v', t: 5 });
+  assert.deepEqual(opened, [true]);
+  const source = fs.readFileSync(path.join(__dirname, '..', 'app', 'actions.js'), 'utf8');
+  assert.match(
+    source,
+    /action === 'framecast'[\s\S]{0,400}stay: true/,
+    'also when your Chrome could not read the video',
+  );
+});
+
 test('VR ended by SteamVR: the app presses Cast in VR on that page again, a moment later', async () => {
   let pressed = 0;
   const page = {

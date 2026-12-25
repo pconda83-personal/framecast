@@ -354,6 +354,32 @@ test('a page sent back from the app loads in that tab, and the button says what 
   assert.equal(ext.tabs.length, 1, 'only web pages');
 });
 
+test('YOUTUBE: a video picked in Framecast opens here with the panel already showing, on a site you allowed', async () => {
+  const ext = loadExtension({ playerIn: true });
+  const t = tab('https://www.youtube.com/@channel');
+  await ext.click(t); // you allowed YouTube before
+  ext.sent.length = 0;
+  const url = 'https://www.youtube.com/watch?v=aaaaaaaaaaa';
+  const back = { ...tab('chrome-extension://id/back.html'), id: 2 };
+  await ext.message({ type: 'back', url, why: 'youtube' }, back);
+  await new Promise(r => setTimeout(r, 50));
+  assert.equal(ext.tabs.at(-1).url, url, 'the video loads in that tab');
+  assert.deepEqual([ext.sent[0].kind, ext.sent[0].url], ['casthere', url], 'the app gets SteamVR ready');
+  assert.match(ext.logs.join(' '), /picked in Framecast: the player is on the page/);
+  assert.equal(ext.badge.text, '', 'nothing left to press on the toolbar');
+});
+
+test('YOUTUBE: on a site you have not allowed yet, the button says to press it', async () => {
+  const ext = loadExtension({ playerIn: true });
+  const url = 'https://www.youtube.com/watch?v=aaaaaaaaaaa';
+  await ext.message({ type: 'back', url, why: 'youtube' }, tab('chrome-extension://id/back.html'));
+  await new Promise(r => setTimeout(r, 50));
+  assert.equal(ext.tabs.at(-1).url, url);
+  assert.deepEqual(ext.registered, [], 'no player without your OK');
+  assert.equal(ext.badge.text, '!');
+  assert.match(ext.badge.title, /press this button to cast this video/);
+});
+
 test('the extension no longer carries the card or its own video finding', () => {
   const src = fs.readFileSync(path.join(__dirname, '..', 'extension', 'background.js'), 'utf8');
   assert.doesNotMatch(src, /card\.js|describeVideos|findForCard/);

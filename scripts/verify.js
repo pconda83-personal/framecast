@@ -116,6 +116,22 @@ const IMPROVEMENTS = [
     ],
   ],
   [
+    'YouTube plays past its one-minute stop: a video picked in Framecast opens in your own Chrome and starts VR by itself',
+    [
+      'YOUTUBE: only the page of one video',
+      'YOUTUBE: opened, or clicked while browsing',
+      'YOUTUBE: a video picked in Framecast opens here',
+      'YOUTUBE: on a site you have not allowed',
+      'YOUTUBE: a video that must stay',
+      'YOUTUBE: the app presses Cast in VR once',
+      'YOUTUBE: picked in Framecast, VR starts',
+    ],
+  ],
+  [
+    'Quality steps down only when that helps: a slow PC screen is not a slow PC',
+    ['best quality: steps down when the PC drops video frames'],
+  ],
+  [
     'Ads are cast, and Skip is pressed for you as soon as YouTube offers it, also from your own Chrome',
     [
       'the ad plays in VR, and Skip is pressed',

@@ -51,8 +51,9 @@ Cast in VR.
 
 ### "Something went wrong" (YouTube) or the picture freezes
 YouTube stops playing after about a minute (or when you jump ahead) in Framecast's own window, because
-a program runs it. So the Framecast button on YouTube casts from your Computer Browser instead: allow
-Framecast on YouTube once when Chrome asks, then click the video: it plays and casts.
+a program runs it. So YouTube videos cast from your Computer Browser instead. Pick one in Framecast: it opens
+there and starts in your headset by itself. The first time, press the Framecast button there and allow
+Framecast on YouTube when Chrome asks. If VR doesn't start by itself, click the video.
 
 **What Framecast does:**
 1. It reloads the video inside VR and carries on where you were. You'll see

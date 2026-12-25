@@ -382,6 +382,7 @@ async function restorePlayers() {
 const SAY = {
   robot: 'Framecast: this site’s robot check loops in Framecast. Press this button to cast from this browser',
   stops: 'Framecast: this site kept stopping its video in Framecast. Press this button to cast from this browser',
+  youtube: 'Framecast: press this button to cast this video from this browser',
   signin: 'Framecast: sign in on this page, then press this button to cast',
   age: 'Framecast: confirm your age on this page, then press this button to cast',
   drm: 'Framecast: this video is protected. Press this button to watch it full screen in your headset (SteamVR’s desktop view)',
@@ -392,10 +393,38 @@ async function backFromApp(tab, url, why) {
   log(tab, 'page came back from the app', { why, site: site(url) });
   await rememberSite(url, false); // it needs this browser: the button casts it here from now on
   await chrome.storage.session.set({ [noticeKey(tab)]: why });
+  // A YouTube video you picked in Framecast, on a site you allowed before: no need to press the button too.
+  const origin = new URL(url).origin;
+  const showPlayer = why === 'youtube' && (await chrome.permissions.contains({ origins: [origin + '/*'] }));
+  if (showPlayer) {
+    await addPlayer(origin); // before the page loads, so the player is in it from the start
+    send({ ...tab, url }, { kind: 'casthere', url }); // the app starts SteamVR
+  }
   await chrome.tabs.update(tab.id, { url });
   chrome.action.setBadgeBackgroundColor({ tabId: tab.id, color: '#D97706' });
   chrome.action.setBadgeText({ tabId: tab.id, text: '!' });
   chrome.action.setTitle({ tabId: tab.id, title: SAY[why] || SAY.robot });
+  if (showPlayer && (await showWhenLoaded(tab, origin))) await clearNotice(tab);
+}
+// The page is loading: shows Framecast's panel as soon as its player is there (up to 20 s). Then one click on
+// the video casts it. false: it never came (YouTube asked something first, say); the button still works.
+async function showWhenLoaded(tab, origin) {
+  const show = on => {
+    if (location.origin !== on || !window.__xrvp || !window.__xrvp.show) return false;
+    window.__xrvp.show();
+    return true;
+  };
+  for (const end = Date.now() + 20000; Date.now() < end; await new Promise(r => setTimeout(r, 250))) {
+    const [r] = await chrome.scripting
+      .executeScript({ target: { tabId: tab.id }, world: 'MAIN', func: show, args: [origin] })
+      .catch(() => []);
+    if (r && r.result) {
+      log(tab, 'picked in Framecast: the player is on the page');
+      return true;
+    }
+  }
+  log(tab, 'picked in Framecast: the player did not load; press the button');
+  return false;
 }
 async function clearNotice(tab) {
   if (!(await chrome.storage.session.get(noticeKey(tab)))[noticeKey(tab)]) return;
@@ -460,6 +489,7 @@ async function askApp(tab, action, arg) {
   if (action === 'saved' || action === 'isadult') arg = tab.url;
   if (action === 'fav' || action === 'like') arg = { name: tab.title, url: tab.url };
   if (action === 'markadultvideo') arg = { name: tab.title, url: tab.url, on: !!(arg && arg.on) };
+  if (action === 'presscast') arg = { button: String(arg), url: tab.url };
   if (action === 'restartbrowser') {
     arg = arg === 'stalelink' ? 'stalelink' : 'lostlink';
     log(tab, 'cast here: restarting the browser', { why: arg });

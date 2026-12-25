@@ -77,7 +77,9 @@ headset test, read `launcher.log` with [VR-LOG.md](VR-LOG.md).
 
 ## Known open problems
 
-- **YouTube's "Something went wrong" after about 40 s to a few minutes.** Seen on 2026-12-05.
+- **YouTube's "Something went wrong" after about 40 s to a few minutes.** Seen on 2026-12-05 and 2026-12-24 (at 60 s).
+  A YouTube video picked in Framecast now opens in your Computer Browser (`app/youtube.js`); without the extension
+  it still plays in Framecast's window and stops.
   It isn't caused by Framecast's own code: a plain Chrome started the way the app starts it, with no
   Framecast page script and no VR, showed the same error after 50 s. Likely causes, not yet told
   apart: the browser says it's controlled by a program (`navigator.webdriver` is true), or the

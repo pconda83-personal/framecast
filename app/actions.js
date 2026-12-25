@@ -7,6 +7,7 @@ const { log, currentRef } = require('./log');
 const { webUrl } = require('./requests');
 const {
   pressSkipAd,
+  pressCast,
   clipboard,
   focusAppWindow,
   focusOwnChrome,
@@ -26,6 +27,7 @@ const likes = require('./likes');
 const usage = require('./usage');
 const thumbs = require('./thumbs');
 const { controllerModel } = require('./controller-models');
+const { isYouTubeVideo } = require('./youtube');
 const buttons = require('./buttons');
 
 // How long a window may take to answer after VR before the app calls it frozen (tests make it short).
@@ -44,9 +46,24 @@ const interFont = () =>
     .readFileSync(path.join(ROOT, 'app', 'fonts', 'InterVariable.woff2'))
     .toString('base64'));
 
-function makeAppAction({ browser, exe, goHome, openPage, fromChrome = () => false, playSentFile = async () => false }) {
+// How long after you pick a video in Framecast it may start VR in your Chrome by itself (time to put the headset on).
+const PICK_MS = 3 * 60000;
+
+// open, focusChrome and press stand in for Windows in tests.
+function makeAppAction({
+  browser,
+  exe,
+  goHome,
+  openPage,
+  fromChrome = () => false,
+  playSentFile = async () => false,
+  open = null,
+  focusChrome = focusOwnChrome,
+  press = pressCast,
+}) {
+  let picked = null; // the YouTube video you just picked here, until VR was started for it: { at, inFront }
   let reconnectedAt = 0; // when your Chrome was last reconnected to VR
-  const startChrome = args => spawn(exe, args, { detached: true, stdio: 'ignore' }).unref();
+  const startChrome = open || (args => spawn(exe, args, { detached: true, stdio: 'ignore' }).unref());
   // SteamVR's own log, read around each VR start (app/steamvr-log.js). Made on first use.
   let vrWatch = null;
   let colour = null;
@@ -134,9 +151,22 @@ function makeAppAction({ browser, exe, goHome, openPage, fromChrome = () => fals
       log('ad: Skip in your Chrome:', r);
       return r;
     }
+    // You picked a YouTube video in Framecast and it's now ready in your Chrome: your click was here, but Chrome
+    // starts VR only from one on its own page. So Windows presses Framecast's Cast in VR there, once per pick.
+    // arg: { button, url }; the extension fills in the tab's own address.
+    if (action === 'presscast') {
+      const pick = picked;
+      if (!pick || Date.now() - pick.at > PICK_MS || !isYouTubeVideo(arg && arg.url)) return 'not picked';
+      picked = null;
+      await pick.inFront; // Chrome starts VR only from the window in front
+      const r = await press(arg.button);
+      log('picked in Framecast: Cast in VR in your Chrome:', r);
+      return r;
+    }
     // A VR start, as the page goes through it. Around it the app copies SteamVR's side of the story
     // into the log, so a VR that shows nothing can be explained afterwards (app/steamvr-log.js).
     if (action === 'vrstarting') {
+      picked = null; // you started VR yourself: nothing left to press
       watcher().mark();
       roomColour('off', page ? 'framecast' : 'own'); // left on when the last VR's tab was closed
       return 'ok';
@@ -189,7 +219,7 @@ function makeAppAction({ browser, exe, goHome, openPage, fromChrome = () => fals
       const url = webUrl(arg && arg.url);
       if (!url) return 'bad url';
       log('cast here could not read the video: opening it in the Framecast Browser:', new URL(url).hostname);
-      await openPage(url, { t: Math.max(0, Number(arg.t) || 0), visible: true });
+      await openPage(url, { t: Math.max(0, Number(arg.t) || 0), visible: true, stay: true }); // your Chrome just failed: don't send it back
       focusAppWindow();
       return 'ok';
     }
@@ -262,7 +292,7 @@ function makeAppAction({ browser, exe, goHome, openPage, fromChrome = () => fals
         mode = String((arg && arg.mode) || '');
       if (!url) return 'bad url';
       log('player stopped: opening it again at', t + 's');
-      openPage(url, { t, mode, picked: !!mode }).catch(e => log('reopen failed:', e.message));
+      openPage(url, { t, mode, picked: !!mode, stay: true }).catch(e => log('reopen failed:', e.message));
       return 'ok';
     }
 
@@ -377,11 +407,11 @@ function makeAppAction({ browser, exe, goHome, openPage, fromChrome = () => fals
     // Open in Computer Browser (a robot check, which loops here, page/steps.js): Framecast goes to App home,
     // then the page opens in your own Chrome, in front, so you don't have to find it. Press the
     // Framecast button there and the app plays the video your Chrome loaded.
-    // why: 'robot' (the step's button; arg is the address) or 'stops' (the site kept stopping its video
-    // here, page/panel.js; arg is { url, why }). Either way the extension casts that site from then on.
+    // why: 'robot' (the step's button; arg is the address), 'stops' (the site kept stopping its video
+    // here, page/panel.js; arg is { url, why }) or 'youtube' (a YouTube video you picked here, app/youtube.js). Each way the extension casts that site from then on.
     if (action === 'backtomine') {
       const url = webUrl(arg && typeof arg === 'object' ? arg.url : arg);
-      const why = arg && arg.why === 'stops' ? 'stops' : 'robot';
+      const why = arg && ['stops', 'youtube'].includes(arg.why) ? arg.why : 'robot';
       if (!url) return 'bad url';
       try {
         await goHome();
@@ -392,10 +422,11 @@ function makeAppAction({ browser, exe, goHome, openPage, fromChrome = () => fals
       // then casts it from your Computer Browser). Without the extension, the page just opens.
       const ext = require('./instance').extensionOrigin();
       startChrome([ext ? `${ext}/back.html?why=${why}&ref=${currentRef()}#${encodeURIComponent(url)}` : url]);
-      setTimeout(() => focusOwnChrome().catch(() => {}), 1500); // in front of the app's window once it has opened
+      const inFront = new Promise(r => setTimeout(r, 1500)).then(focusChrome).catch(() => {}); // in front of the app's window once it has opened
+      picked = why === 'youtube' ? { at: Date.now(), inFront } : null;
       log(
         'opened in your Computer Browser (' +
-          (why === 'robot' ? 'robot check' : 'the site kept stopping its video') +
+          { robot: 'robot check', stops: 'the site kept stopping its video', youtube: 'YouTube plays there' }[why] +
           '):',
         new URL(url).hostname,
       );
