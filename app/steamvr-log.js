@@ -131,12 +131,14 @@ function headsetState(file = findServerLog(require('./steamvr').findVrcmd())) {
   // more, so then all of it (up to 32 MB).
   return headsetIn(file, 256 * 1024) || headsetIn(file, 32 * 1024 * 1024);
 }
-// Does SteamVR put your room wherever the picture is magenta right now? That is its Chroma Key setting for the
-// app in view: mode 2 (Key Content) and colour 5 (magenta). The last such line in its log says.
-function roomColour(file = findServerLog(require('./steamvr').findVrcmd())) {
-  const all = [...endOf(file, 1024 * 1024).matchAll(/Host chroma key settings: mode (\d+), color (\d+)/g)];
+// SteamVR's Chroma Key setting for the program in view (app/room-colour.js), from the last such line in its log:
+// { mode, color, spread }, or null when the log doesn't say.
+function chromaKey(file = findServerLog(require('./steamvr').findVrcmd())) {
+  const all = [
+    ...endOf(file, 1024 * 1024).matchAll(/Host chroma key settings: mode (\d+), color (\d+), noise floor (\d+)/g),
+  ];
   const last = all.at(-1);
-  return !!last && last[1] === '2' && last[2] === '5';
+  return last ? { mode: +last[1], color: +last[2], spread: +last[3] } : null;
 }
 // The last `most` bytes of a file, or '' when it can't be read.
 function endOf(file, most) {
@@ -207,7 +209,7 @@ module.exports = {
   diagnose,
   findServerLog,
   headsetState,
-  roomColour,
+  chromaKey,
   staleChrome,
   makeLinkCheck,
 };

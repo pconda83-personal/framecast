@@ -15,7 +15,7 @@ const {
   makeWatcher,
   findServerLog,
   headsetState,
-  roomColour,
+  chromaKey,
   staleChrome,
 } = require('../app/steamvr-log');
 
@@ -44,18 +44,21 @@ test('each kept SteamVR line becomes a short sentence with its time', () => {
   assert.equal(summarize(LINES.gone), '22:42:50.882 VR app ended after 57 s');
 });
 
-test('ROOM COLOUR: your room shows where the picture is magenta only while SteamVR last said so', () => {
+test("ROOM COLOUR: SteamVR's setting is read from the last line about it in its log", () => {
   const file = path.join(dir, 'colour.txt');
   const says = (...lines) => {
     fs.writeFileSync(file, lines.map(l => `${T}21.000 [Info] - vrlink: ${l}\n`).join(''));
-    return roomColour(file);
+    return chromaKey(file);
   };
   const on = 'Host chroma key settings: mode 2, color 5, noise floor 77';
-  assert.equal(says(on, 'something else'), true);
-  assert.equal(says(on, 'Host chroma key settings: mode 0, color 2, noise floor 77'), false, 'VR ended: off again');
-  assert.equal(says('Host chroma key settings: mode 2, color 2, noise floor 77'), false, 'another colour');
-  assert.equal(says('something else'), false);
-  assert.equal(roomColour(path.join(dir, 'missing.txt')), false);
+  assert.deepEqual(says(on, 'something else'), { mode: 2, color: 5, spread: 77 });
+  assert.deepEqual(says(on, 'Host chroma key settings: mode 0, color 2, noise floor 0'), {
+    mode: 0,
+    color: 2,
+    spread: 0,
+  });
+  assert.equal(says('something else'), null);
+  assert.equal(chromaKey(path.join(dir, 'missing.txt')), null);
 });
 
 test('everything else is skipped, and no folder or command line is ever kept', () => {

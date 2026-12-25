@@ -18,6 +18,7 @@ const steamvr = require('./steamvr');
 const { openSteamVRDesktop, hideSteamVRMenu, startSteamVR } = steamvr;
 const steamvrLog = require('./steamvr-log');
 const { makeOneBrowser } = require('./one-browser');
+const { makeRoomColour } = require('./room-colour');
 const errors = require('./errors');
 const updates = require('./updates');
 const library = require('./library');
@@ -48,6 +49,8 @@ function makeAppAction({ browser, exe, goHome, openPage, fromChrome = () => fals
   const startChrome = args => spawn(exe, args, { detached: true, stdio: 'ignore' }).unref();
   // SteamVR's own log, read around each VR start (app/steamvr-log.js). Made on first use.
   let vrWatch = null;
+  let colour = null;
+  const roomColour = (...args) => (colour || (colour = makeRoomColour()))(...args);
   const watcher = () => vrWatch || (vrWatch = steamvrLog.makeWatcher());
   let oneBrowser = null;
   const putFirst = () => oneBrowser || (oneBrowser = makeOneBrowser());
@@ -89,7 +92,8 @@ function makeAppAction({ browser, exe, goHome, openPage, fromChrome = () => fals
       return 'ok';
     }
     if (action === 'buttonpresses') return buttons.take();
-    if (action === 'roomcolour') return steamvrLog.roomColour(); // passthrough without restarting VR
+    // Passthrough without restarting VR (app/room-colour.js): arg is { want, chrome: Chrome's version }.
+    if (action === 'roomcolour') return roomColour(arg && arg.want, page ? 'framecast' : 'own', arg && arg.chrome);
     // Tile pictures (app/thumbs.js): a page asks for its picture to be taken; the home screen reads them.
     if (action === 'thumb') {
       const url = webUrl(arg && arg.url);
@@ -151,6 +155,7 @@ function makeAppAction({ browser, exe, goHome, openPage, fromChrome = () => fals
     // view away from Chrome? Answers what went wrong ('' if SteamVR's log shows nothing wrong).
     if (action === 'vrcheck') return watcher().report('VR still covered').problem;
     if (action === 'vrended') {
+      roomColour('off', page ? 'framecast' : 'own');
       watcher().report('VR ended');
       return 'ok';
     }

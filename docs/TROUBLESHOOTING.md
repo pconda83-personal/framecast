@@ -118,6 +118,9 @@ copy: open `chrome://extensions`, press ↻ on Framecast, reload the page.
 
 ### The room flickers through (passthrough)
 - Your room shows when **Passthrough** is **Partial** or **Full** (in **More** in VR, or the left bumper). Choose **None** there.
+- For this, Framecast changes one SteamVR setting for Chrome (Chroma Key) while VR is on, and puts it back after. If SteamVR
+  doesn't accept it, VR restarts at the first press instead, which can flicker for a few seconds.
+- While your room shows, bright pink in the video or the menu can show it too. Choose **None**: pink is solid again.
 - A flash of your room also appears whenever VR restarts (when SteamVR takes the view, or when a
   stopped video is reloaded). Framecast now reloads stopped videos without restarting VR. If it
   still happens often, report it from **Help → Report a problem**.

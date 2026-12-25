@@ -1532,9 +1532,7 @@ test(
     await page.goto(base + '/watch');
     await page.waitForFunction(() => document.querySelector('video').readyState >= 2);
     await page.evaluate(() => void window.__xrvp.enterVR(document.querySelector('video'), 'flat'));
-    await page.waitForFunction(() => window.__logs.some(l => /passthrough without a restart: yes/.test(l)), {
-      timeout: 30000,
-    });
+    await page.waitForFunction(() => window.__logs.some(l => /VR steady after/.test(l)), { timeout: 30000 });
     const next = async () => {
       await page.evaluate(() => window.__xrvp.onButton('fullpassthrough', true));
       await settle(150);
@@ -1546,6 +1544,20 @@ test(
     assert.deepEqual(await next(), ['full', '1,0,1,1']);
     assert.deepEqual(await next(), ['none', '0,0,0,1']);
     assert.equal(await page.evaluate(() => window.__sessions.join()), 'immersive-vr', 'VR never restarted');
+    const asked = (await calls(page, 'roomcolour')).map(c => c[1]);
+    assert.deepEqual(
+      asked.map(a => a.want),
+      ['ready', 'room', 'ready'],
+      'set before VR; near-magenta only while the room shows',
+    );
+    assert.ok(asked[0].chrome > 100, "Chrome's version: " + asked[0].chrome);
+    // SteamVR doesn't confirm it: the way it was before, a restart (a click is needed for that in your Chrome).
+    await page.evaluate(() => {
+      window.__answers.roomcolour = false;
+      Object.defineProperty(navigator, 'userActivation', { configurable: true, value: { isActive: true } });
+      window.__xrvp.vrActive().press('pass:full');
+    });
+    await page.waitForFunction(() => window.__sessions.join() === 'immersive-vr,immersive-ar', { timeout: 20000 });
     await page.close();
   },
 );
