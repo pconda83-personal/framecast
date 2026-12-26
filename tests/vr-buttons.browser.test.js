@@ -331,6 +331,35 @@ test('controls: B shows and hides the menu; held, it warns, then opens Leave VR'
   await page.close();
 });
 
+test('ads: nothing in VR jumps past an ad: not the stick, the skip buttons or the time bar', { skip }, async () => {
+  const page = await startVR({ answers: { settings: { skipads: false } } });
+  await addHand(page, 'right');
+  await seekTo(page, 20);
+  const ad = on =>
+    page.evaluate(on => {
+      if (on) document.body.insertAdjacentHTML('beforeend', '<div id="movie_player" class="ad-showing"></div>');
+      else document.getElementById('movie_player').className = '';
+    }, on);
+  const moves = {
+    'right stick': () => hold(page, 'right', { x: 1 }),
+    'forward button': () => press(page, 'fwd'),
+    'time bar': () => press(page, 'bar', 0.8),
+  };
+  await ad(true);
+  for (const [name, move] of Object.entries(moves)) {
+    const before = (await peek(page)).t;
+    await move();
+    const { t, flash } = await peek(page);
+    assert.ok(Math.abs(t - before) < 5, `${name}: moved from ${before} to ${t} during an ad`);
+    assert.match(flash, /^Ad: /, name + ': says why');
+  }
+  await ad(false);
+  const before = (await peek(page)).t;
+  await press(page, 'fwd');
+  assert.ok((await peek(page)).t - before > 8, 'after the ad it moves again');
+  await page.close();
+});
+
 test('controls: right stick skips 10 s (30 s after holding 2 s) and changes the volume', { skip }, async () => {
   const page = await startVR();
   await addHand(page, 'right');

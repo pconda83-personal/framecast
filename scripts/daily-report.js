@@ -7,6 +7,9 @@ const fs = require('fs');
 // $5 plan), or when a day used this share of D1's free daily writes.
 const LIKES_ALERT = 240;
 const WRITES_ALERT = 80; // percent
+// Alert when a day brings this many likes or reports and over 5 times what a usual day of the week before did: perhaps faked.
+const JUMP = { likes: 30, reports: 5 };
+const jumped = (what, n, usual) => n >= JUMP[what] && n > 5 * usual;
 
 const row = (k, v) => `| ${k} | ${v} |`;
 const list = obj =>
@@ -53,7 +56,7 @@ function report(s) {
       ? [
           row(
             'Moderation',
-            `${s.moderation.newReports} new reports · hidden: ${s.moderation.blocked} blocked, ${s.moderation.reported} by reports`,
+            `${s.moderation.newReports} new reports · ${s.moderation.waiting ?? '?'} waiting for your decision · hidden: ${s.moderation.blocked} blocked, ${s.moderation.reported} by reports`,
           ),
         ]
       : []),
@@ -73,18 +76,39 @@ function report(s) {
   return lines.join('\n');
 }
 
-function alert(s) {
+// The plan's limit: when to think about paying for more.
+function limitAlert(s) {
   const why = [];
   if (s.likes >= LIKES_ALERT) why.push(`**${s.likes} likes** on ${s.day}: close to 300 a day.`);
   if (s.freePlan.percent >= WRITES_ALERT)
     why.push(`The counter used **${s.freePlan.percent}%** of D1's free daily writes on ${s.day}.`);
-  if (!why.length) return null;
+  if (!why.length) return [];
   return [
     ...why,
     '',
     "Time to look at Cloudflare's Workers Paid plan ($5 a month): Cloudflare dashboard → Workers & Pages → Plans. " +
       'Until then nothing is lost: when the free limit is reached, the app keeps likes and sends them the next day.',
-  ].join('\n');
+  ];
+}
+
+// Likes or reports that jump (docs/MODERATION.md, Against fakes).
+function jumpAlert(s) {
+  if (!s.usual) return []; // an older counter
+  const today = { likes: s.likes, reports: s.moderation.newReports };
+  const why = Object.keys(JUMP)
+    .filter(what => jumped(what, today[what], s.usual[what]))
+    .map(what => `**${today[what]} ${what}** on ${s.day}; a usual day has ${Math.round(s.usual[what])}.`);
+  if (!why.length) return [];
+  return [
+    ...why,
+    '',
+    'Perhaps good news, perhaps fakes. Look at Most liked, and at `node scripts/counter.js list` (docs/MODERATION.md).',
+  ];
+}
+
+function alert(s) {
+  const parts = [limitAlert(s), jumpAlert(s)].filter(lines => lines.length);
+  return parts.length ? parts.map(lines => lines.join('\n')).join('\n\n') : null;
 }
 
 if (require.main === module) {

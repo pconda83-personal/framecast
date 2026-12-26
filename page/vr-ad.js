@@ -10,7 +10,7 @@ function adState(video) {
   const left = Math.ceil(video.duration - video.currentTime); // YouTube plays the ad in the video's own element
   return {
     words: skipBusy ? 'Skipping…' : isFinite(left) && left > 0 ? `Ad · ${left} s left` : 'Ad',
-    skip: !skipBusy && !!skipOffered(),
+    skip: maySkip && !skipBusy && !!skipOffered(),
   };
 }
 

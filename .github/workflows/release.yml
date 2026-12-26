@@ -1,8 +1,9 @@
 # Releases (docs/RELEASING.md). Started by pushing a version tag on a commit that is on main:
 #
 #   v1.2.0-beta.1  Staging. Checks and tests run, then the Beta (side by side with the normal app) AND the
-#                  normal app's files are built from this commit, once, and published as a GitHub
-#                  pre-release. Testers use the Beta; the normal app's files wait there, untouched.
+#                  normal app's files are built from this commit, once, and the Beta is published as a GitHub
+#                  pre-release. Only the Beta's files are on the release; the normal app's wait,
+#                  untouched, in this run's Artifacts (GitHub keeps them 90 days).
 #   v1.2.0         Production. Nothing is rebuilt: the normal app's files from the newest 1.2.0 beta on
 #                  this same commit are published as the latest release. No beta on this commit = no release.
 #
@@ -32,7 +33,7 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       TAG: ${{ github.ref_name }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           fetch-depth: 0   # all tags and main, to check where this commit is
 
@@ -50,7 +51,7 @@ jobs:
           echo "KIND=${BASH_REMATCH[3]:-production}" >> "$GITHUB_ENV"
 
       # ---------- Staging: build once, publish as a pre-release ----------
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         if: env.KIND != 'production'
         with:
           node-version: 24
@@ -73,21 +74,32 @@ jobs:
         run: |
           npm run build -- --channel beta --version "$VERSION"
           npm run build -- --channel production --version "$BASE"
-          ls -l dist/*.zip
+          mkdir waiting
+          mv "dist/Framecast-$BASE-windows.zip" dist/Framecast-extension-*-chrome-web-store.zip waiting/
+          ls -l dist/*.zip waiting
+
+      # Not on the release: people would take it for a stable version.
+      - name: Keep the normal app's files for the day it is released
+        if: env.KIND == 'beta'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: waiting
+          path: waiting/*.zip
+          retention-days: 90
 
       - name: Publish the pre-release
         if: env.KIND == 'beta'
         run: |
           cat > notes.md <<EOF
           **Framecast Beta $VERSION** — a test version for testers, built from $(git rev-parse --short HEAD).
-          Not a tester? Use the newest release without *Beta* in its name: [install guide](https://github.com/${GITHUB_REPOSITORY}#install-about-5-minutes).
+          [How to install it](https://framecastvr.com/install).
 
           **Testers:** download \`Framecast-Beta-$VERSION-windows.zip\`. It installs next to the normal app
           (its own name, settings and extension) and its home page shows a **BETA** mark.
           Its extension: load the ZIP's \`extension\` folder unpacked, or use the "Framecast (Beta)" store item.
 
           **Before promoting:** go through the [headset checklist](https://github.com/${GITHUB_REPOSITORY}/blob/main/docs/HEADSET-CHECKLIST.md).
-          Then tag the same commit \`v$BASE\`: the \`Framecast-$BASE-…\` files below become the release as they are.
+          Then tag the same commit \`v$BASE\`: the normal app's files built in this same run become the release as they are.
           EOF
           gh release create "$TAG" dist/*.zip --prerelease --title "Framecast Beta $VERSION" --notes-file notes.md --verify-tag
 
@@ -113,9 +125,10 @@ jobs:
         if: env.KIND == 'production'
         run: |
           mkdir promote
-          gh release download "$BETA" --dir promote --pattern "Framecast-$BASE-windows.zip" --pattern "Framecast-extension-*-chrome-web-store.zip"
+          RUN=$(gh run list --workflow release.yml --branch "$BETA" --status success --limit 1 --json databaseId --jq '.[0].databaseId')
+          gh run download "$RUN" --name waiting --dir promote || true
           ls -l promote
-          [ -f "promote/Framecast-$BASE-windows.zip" ] || { echo "::error::$BETA has no Framecast-$BASE-windows.zip"; exit 1; }
+          [ -f "promote/Framecast-$BASE-windows.zip" ] || { echo "::error::The files built with $BETA are gone (GitHub keeps them 90 days). Release a new beta first."; exit 1; }
           cat > notes.md <<EOF
           **Framecast $BASE**: watch any web video in your VR headset (Windows, SteamVR, Chrome).
 

@@ -239,6 +239,24 @@ test('ads: Skip ads off: an ad during the video plays in VR, and Skip is not pre
   await page.close();
 });
 
+test(
+  'ads: when Skip may not be pressed at all (Framecast Go, not allowed), VR shows the ad but no Skip ad',
+  { skip },
+  async () => {
+    const page = await startVR({ castHere: true, answers: { settings: { skipads: false, mayskip: false } } });
+    await page.evaluate(() =>
+      document.body.insertAdjacentHTML(
+        'beforeend',
+        '<div id="movie_player" class="ad-showing"></div><button class="ytp-skip-ad-button">Skip</button>',
+      ),
+    );
+    await page.waitForFunction(() => window.__xrvp.vrActive().peek().ad, { timeout: 20000 });
+    await settle(500);
+    assert.equal(await page.evaluate(() => window.__xrvp.vrActive().peek().ad.skip), false);
+    await page.close();
+  },
+);
+
 for (const castHere of [true, false])
   test(
     `ads: the card in VR says how long is left; the trigger on Skip ad presses YouTube's Skip (${castHere ? 'your own Chrome' : 'Framecast Browser'})`,

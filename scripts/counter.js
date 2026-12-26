@@ -1,7 +1,7 @@
 // The owner's tool for the like counter (cloud/likes), from this PC. It uses your Cloudflare sign-in (npx wrangler login):
-//   node scripts/counter.js list             the videos people reported, blocked ones, and how many reports each has
+//   node scripts/counter.js list             the videos people reported and blocked ones; those waiting for you come first
 //   node scripts/counter.js block <link>     keep this video off every list
-//   node scripts/counter.js allow <link>     list it, whatever the reports or the blocked list say
+//   node scripts/counter.js allow <link>     list it (again), whatever the reports or the blocked list say, for good
 //   node scripts/counter.js undo <link>      forget what you decided about it
 //   node scripts/counter.js check            does the live database have every table and column the counter needs?
 //   node scripts/counter.js deploy           add new tables, check, and only then put the counter online
@@ -59,14 +59,32 @@ function decide(link, status, day = new Date().toISOString().slice(0, 10)) {
     : `DELETE FROM decisions WHERE key = ${key}`;
 }
 
-function main([what, link]) {
+// What the owner sees of each liked video that was reported or blocked, the ones waiting for a decision first.
+const DECIDED = { blocked: 'you blocked it', ok: 'you allowed it' };
+function review(videos, reportsToHide) {
+  const state = v => {
+    if (v.status) return DECIDED[v.status];
+    if (isBlocked(v)) return 'blocked by the list';
+    if (v.networks >= reportsToHide) return 'HIDDEN by reports: allow or block it';
+    return v.reports ? 'reported, still listed: allow or block it' : '';
+  };
+  const waits = v => v.state.endsWith('allow or block it');
+  return videos
+    .map(v => ({ ...v, state: state(v) }))
+    .filter(v => v.state)
+    .sort((a, b) => waits(b) - waits(a) || b.reports - a.reports)
+    .map(v => `${v.reports} reports  ${v.state}  ${v.title}\n    ${v.url}`);
+}
+
+async function main([what, link]) {
   if (what === 'list') {
-    const rows = query(
-      'SELECT v.key, v.title, v.url, v.count, d.status, (SELECT COUNT(*) FROM reports r WHERE r.key = v.key) AS reports FROM videos v LEFT JOIN decisions d ON d.key = v.key WHERE v.count > 0 ORDER BY reports DESC',
-    ).map(v => ({ ...v, status: v.status || (isBlocked(v) ? 'blocked by the list' : '') }));
-    const shown = rows.filter(v => v.reports || v.status);
-    for (const v of shown) console.log(`${v.reports} reports  ${v.status || 'not decided'}  ${v.title}\n    ${v.url}`);
-    return console.log(shown.length ? '' : `Nothing reported or blocked, of ${rows.length} liked videos.`);
+    const { REPORTS_TO_HIDE, REPORT_COUNTS } = await import('../cloud/likes/reports.mjs');
+    const videos = query(
+      `SELECT v.title, v.url, d.status, COALESCE(r.reports, 0) AS reports, COALESCE(r.networks, 0) AS networks FROM videos v
+        LEFT JOIN decisions d ON d.key = v.key LEFT JOIN (${REPORT_COUNTS}) r ON r.key = v.key WHERE v.count > 0`,
+    );
+    const shown = review(videos, REPORTS_TO_HIDE);
+    return console.log(shown.join('\n') || `Nothing reported or blocked, of ${videos.length} liked videos.`);
   }
   if (what === 'block' || what === 'allow' || what === 'undo') {
     query(decide(link, { block: 'blocked', allow: 'ok', undo: null }[what]));
@@ -89,4 +107,4 @@ function main([what, link]) {
   process.exitCode = 1;
 }
 if (require.main === module) main(process.argv.slice(2));
-module.exports = { columns, missing, decide };
+module.exports = { columns, missing, decide, review };

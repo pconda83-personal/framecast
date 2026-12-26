@@ -42,12 +42,18 @@ CREATE TABLE IF NOT EXISTS usage_days (
   PRIMARY KEY (day, install)
 );
 
--- How many likes one internet address sent in an hour, under a salted one-way hash. Deleted after two hours.
+-- How much one network sent today, under a one-way mark made with the day's key (limits.mjs). Deleted when the day is over.
 CREATE TABLE IF NOT EXISTS limits (
   who  TEXT NOT NULL,
-  hour INTEGER NOT NULL,
+  hour INTEGER NOT NULL,        -- when the count began: the day's first hour, in hours since 1970
   sent INTEGER NOT NULL DEFAULT 0,
   PRIMARY KEY (who, hour)
+);
+
+-- The random key today's marks are made with. Deleted when the day is over: then no mark leads back to a network.
+CREATE TABLE IF NOT EXISTS day_keys (
+  day TEXT PRIMARY KEY,
+  key TEXT NOT NULL
 );
 
 -- Moderation (docs/MODERATION.md): who reported which video (one per install), and what the owner decided by hand.
@@ -55,6 +61,8 @@ CREATE TABLE IF NOT EXISTS reports (
   key     TEXT NOT NULL,
   install TEXT NOT NULL,
   day     TEXT NOT NULL,
+  network TEXT NOT NULL DEFAULT '', -- the network's mark for this video that day (limits.mjs). Added 2026-12-26:
+                                    -- on the database made before, run migrate-networks.sql once
   PRIMARY KEY (key, install)
 );
 CREATE TABLE IF NOT EXISTS decisions (

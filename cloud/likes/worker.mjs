@@ -11,22 +11,22 @@
 //   POST /usage  { install, version, channel, casts, formats, problems } ->  { ok }      the app's daily note (if on)
 //   GET  /stats?day=2026-12-04   (Authorization: Bearer STATS_KEY)  ->  the daily report's numbers
 //
-// Your internet address is only used, hashed, to limit how much one place can send in an hour, and is
-// deleted after two hours. Deploy and the daily report: README.md in this folder.
+// Your internet address is never stored, only used to limit how much one place can send in a day (limits.mjs).
+// Deploy and the daily report: README.md in this folder.
 
+import keys from '../../app/video-key.js'; // the app's own: one key per video
 import { canBeShared } from './blocked.mjs';
+import { NEW_LIKES_PER_VIDEO, PER_DAY, forgetOldDays, marksOf, now, overLimit, today } from './limits.mjs';
+import { REPORTS_TO_HIDE, REPORT_COUNTS } from './reports.mjs';
 
 const TOP_SIZE = 50; // how many videos "Most liked" and "Recently liked" list
-const PER_HOUR = 60; // likes and notes per internet address per hour
-const HOUR = 3600;
 // D1's free plan: 100,000 rows written a day. Roughly what each thing costs, counting the indexes,
 // so the report can say how close a day came (Cloudflare's dashboard has the exact number).
 const FREE_ROWS_WRITTEN = 100000;
-const ROWS_PER_LIKE = 8,
+const ROWS_PER_LIKE = 10,
   ROWS_PER_NOTE = 2;
 // Moderation (docs/MODERATION.md). A video is kept off every list when, in this order: the owner decided so by hand
-// (decisions: scripts/counter.js), its site, address or title is on the blocked list, or enough people reported it.
-const REPORTS_TO_HIDE = 3; // different installs
+// (decisions: scripts/counter.js), its site, address or title is on the blocked list, or enough people reported it (reports.mjs).
 const FORMATS = ['flat', 'sbs3d', 'tb3d', '180sbs', '180mono', '360mono', '360tb', '360sbs']; // extension/look.js
 
 const json = (body, status = 200, cache = status === 200) =>
@@ -47,31 +47,15 @@ const addCounts = (sum, counts, ok) => {
 };
 const text = (s, max) => String(s || '').slice(0, max);
 const isWeb = u => /^https?:\/\//i.test(u || '');
+const keyOf = url => text(keys.videoKey(url), 200);
 const isInstall = id => /^[\w-]{16,64}$/.test(id || '');
-const today = () => new Date().toISOString().slice(0, 10);
 const busy = () => json({ error: 'the counter is busy, try later' }, 503, false); // the app keeps it and retries
-
-// A one-way, salted hash of the internet address, so it is never stored as it is.
-async function hashed(ip, salt) {
-  const bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(salt + ip));
-  return [...new Uint8Array(bytes)]
-    .slice(0, 12)
-    .map(b => b.toString(16).padStart(2, '0'))
-    .join('');
-}
-// true if this internet address has sent too much this hour (about: only this one thing).
-async function tooMany(req, env, about = '', most = PER_HOUR) {
-  const who = await hashed(about + (req.headers.get('CF-Connecting-IP') || ''), env.SALT || 'framecast');
-  const row = await env.DB.prepare(
-    'INSERT INTO limits (who, hour, sent) VALUES (?, ?, 1) ON CONFLICT (who, hour) DO UPDATE SET sent = sent + 1 RETURNING sent',
-  )
-    .bind(who, Math.floor(Date.now() / 1000 / HOUR))
-    .first();
-  return row.sent > most;
-}
+const tooMany = () => json({ error: 'too many today, try later' }, 429, false); // the same
 
 // Likes or un-likes one video for one install; returns the video's count. The steps that change
 // something run as one batch: all of them are saved, or none (then the app sends it again later).
+// More new likes for one video than a network may give are answered, but not counted: asked to wait, an app would hold back
+// its other likes too. A video's address and title come from its first like: a later one can't change what everyone sees.
 async function like(req, env) {
   const b = await req.json().catch(() => null);
   if (!b || !text(b.key, 200) || !isWeb(b.url) || !isInstall(b.install)) return json({ error: 'bad request' }, 400);
@@ -79,23 +63,27 @@ async function like(req, env) {
     key = text(b.key, 200),
     on = !!b.on;
   if (on && (b.adult === true || !canBeShared(b))) return json({ count: 0 }, 200, false); // never kept; 200, so an older app doesn't send it again
+  if (on && key !== keyOf(b.url)) return json({ error: 'bad request' }, 400); // else one video could be listed under many keys, past the owner's block
   const site = b.site === true ? 1 : 0; // a site, not a video: once said, it stays a site
   try {
-    if (await tooMany(req, env)) return json({ error: 'too many likes, try later' }, 429);
+    const mark = await marksOf(req, env),
+      kind = on ? 'like' : 'unlike';
+    if (await overLimit(env, await mark(kind), PER_DAY[kind])) return tooMany();
     const liked = !!(await db
       .prepare('SELECT 1 FROM likes WHERE key = ? AND install = ?')
       .bind(key, b.install)
       .first());
+    const counts = on !== liked && !(on && (await overLimit(env, await mark('like:' + key), NEW_LIKES_PER_VIDEO)));
     const steps = [];
-    if (on && !liked)
+    if (counts && on)
       steps.push(
         db
           .prepare(
-            'INSERT INTO videos (key, url, title, site) VALUES (?, ?, ?, ?) ON CONFLICT (key) DO UPDATE SET url = excluded.url, title = excluded.title, site = MAX(site, excluded.site)',
+            'INSERT INTO videos (key, url, title, site) VALUES (?, ?, ?, ?) ON CONFLICT (key) DO UPDATE SET site = MAX(site, excluded.site)',
           )
           .bind(key, text(b.url, 2000), text(b.title, 200), site),
       );
-    if (on !== liked)
+    if (counts)
       steps.push(
         on
           ? db.prepare('INSERT OR IGNORE INTO likes (key, install) VALUES (?, ?)').bind(key, b.install)
@@ -104,7 +92,7 @@ async function like(req, env) {
           .prepare(
             `UPDATE videos SET count = (SELECT COUNT(*) FROM likes WHERE key = ?1)${on ? ', liked_at = ?2' : ''} WHERE key = ?1`,
           )
-          .bind(...(on ? [key, Math.floor(Date.now() / 1000)] : [key])),
+          .bind(...(on ? [key, now()] : [key])),
         db
           .prepare(
             'INSERT INTO like_days (day, likes, unlikes) VALUES (?, ?, ?) ON CONFLICT (day) DO UPDATE SET likes = likes + excluded.likes, unlikes = unlikes + excluded.unlikes',
@@ -125,31 +113,33 @@ async function like(req, env) {
 async function judge(env, rows) {
   const [decisions, reports] = await env.DB.batch([
     env.DB.prepare('SELECT key, status FROM decisions'),
-    env.DB.prepare('SELECT key, COUNT(*) AS n FROM reports GROUP BY key'),
+    env.DB.prepare(REPORT_COUNTS),
   ]);
   const decided = new Map(decisions.results.map(d => [d.key, d.status])),
-    counts = new Map(reports.results.map(r => [r.key, r.n]));
+    networks = new Map(reports.results.map(r => [r.key, r.networks]));
   return rows.map(v => {
     if (decided.has(v.key)) return decided.get(v.key) === 'blocked' ? 'blocked' : '';
     if (!canBeShared(v)) return 'blocked'; // adult, or from a site that isn't checked
-    return (counts.get(v.key) || 0) >= REPORTS_TO_HIDE ? 'reported' : '';
+    return (networks.get(v.key) || 0) >= REPORTS_TO_HIDE ? 'reported' : '';
   });
 }
 
-// One report on a video in the lists. One per install; and one an hour per internet address and video, so one person
-// can't easily hide a video alone. Answers ok either way.
+// One report on a video in the lists: one per install, and one a day per network, so many installs in one place count as one.
+// Answers ok either way.
 async function report(req, env) {
   const b = await req.json().catch(() => null);
   const key = b && text(b.key, 200);
   if (!key || !isInstall(b.install)) return json({ error: 'bad request' }, 400);
   try {
-    if (await tooMany(req, env)) return json({ error: 'too many, try later' }, 429);
-    if (!(await tooMany(req, env, 'report:' + key, 1)))
-      await env.DB.prepare(
-        'INSERT OR IGNORE INTO reports (key, install, day) SELECT key, ?2, ?3 FROM videos WHERE key = ?1 AND count > 0',
-      )
-        .bind(key, b.install, today())
-        .run();
+    const mark = await marksOf(req, env),
+      network = await mark('report:' + key);
+    if (await overLimit(env, await mark('report'), PER_DAY.report)) return tooMany();
+    await env.DB.prepare(
+      `INSERT OR IGNORE INTO reports (key, install, day, network) SELECT key, ?2, ?3, ?4 FROM videos
+        WHERE key = ?1 AND count > 0 AND NOT EXISTS (SELECT 1 FROM reports WHERE key = ?1 AND network = ?4)`,
+    )
+      .bind(key, b.install, today(), network)
+      .run();
     return json({ ok: true }, 200, false);
   } catch {
     return busy();
@@ -167,7 +157,8 @@ async function usage(req, env) {
   const db = env.DB,
     day = today();
   try {
-    if (await tooMany(req, env)) return json({ error: 'too many, try later' }, 429);
+    const mark = await marksOf(req, env);
+    if (await overLimit(env, await mark('note'), PER_DAY.note)) return tooMany();
     const old = await db
       .prepare('SELECT casts, formats, problems FROM usage_days WHERE day = ? AND install = ?')
       .bind(day, b.install)
@@ -234,6 +225,15 @@ async function stats(req, env, url) {
   const liked = await all('SELECT key, url, title FROM videos WHERE count > 0'),
     verdicts = await judge(env, liked);
   const newReports = (await one('SELECT COUNT(*) AS n FROM reports WHERE day = ?', day)).n;
+  const { waiting } = await one(
+    'SELECT COUNT(*) AS waiting FROM videos WHERE count > 0 AND key IN (SELECT key FROM reports) AND key NOT IN (SELECT key FROM decisions)',
+  );
+  // What a day usually brings (the week before it), so the report can say when likes or reports jump.
+  const usual = await one(
+    `SELECT (SELECT COALESCE(SUM(likes), 0) FROM like_days WHERE day >= date(?1, '-7 days') AND day < ?1) / 7.0 AS likes,
+      (SELECT COUNT(*) FROM reports WHERE day >= date(?1, '-7 days') AND day < ?1) / 7.0 AS reports`,
+    day,
+  );
   const rowsWritten = (likeDay.likes + likeDay.unlikes) * ROWS_PER_LIKE + notes.length * ROWS_PER_NOTE;
   return json(
     {
@@ -244,9 +244,11 @@ async function stats(req, env, url) {
       videosLiked: (await one('SELECT COUNT(*) AS n FROM videos WHERE count > 0')).n,
       moderation: {
         newReports,
+        waiting, // reported, and the owner hasn't decided yet
         blocked: verdicts.filter(v => v === 'blocked').length,
         reported: verdicts.filter(v => v === 'reported').length,
       },
+      usual,
       activeInstalls: notes.length,
       newInstalls: (
         await one(
@@ -300,10 +302,6 @@ export default {
     if (req.method === 'GET' && p === '/stats') return stats(req, env, url);
     return json({ error: 'not found' }, 404);
   },
-  // Every hour (wrangler.toml): forget the hourly counts per internet address after two hours.
-  async scheduled(event, env) {
-    await env.DB.prepare('DELETE FROM limits WHERE hour < ?')
-      .bind(Math.floor(Date.now() / 1000 / HOUR) - 2)
-      .run();
-  },
+  // Every hour (wrangler.toml).
+  scheduled: (event, env) => forgetOldDays(env),
 };

@@ -1,0 +1,13 @@
+# Dependabot opens a pull request when one of these has a newer version. The workflows name their actions by exact
+# commit, so a changed action can't slip in; this keeps them up to date.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 3

@@ -148,6 +148,8 @@ const IMPROVEMENTS = [
       'the app presses YouTube',
       'ads: VR says an ad is skipped',
       'ads: pressing Skip yourself',
+      'ads: nothing in VR jumps past an ad',
+      'ads: when Skip may not be pressed at all',
     ],
   ],
   [
@@ -181,6 +183,10 @@ const IMPROVEMENTS = [
   [
     'Adult videos can not be liked or shared, and one found out later is un-liked by itself',
     ['ADULT: ', 'MODERATION: likes are shared from checked sites only'],
+  ],
+  [
+    'Likes and reports are hard to fake, and no internet address is kept',
+    ['FAKES: ', 'PRIVATE: no internet address is kept'],
   ],
   ['A website can not read your history, favourites, likes or private list', ['PRIVACY: ']],
   ['Installing: three steps for each app, on one page', ['INSTALL: ']],
