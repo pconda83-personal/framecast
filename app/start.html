@@ -1,2037 +1,846 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <title>Framecast</title>
-    <link rel="icon" href="logo.svg" />
-    <!-- The app home page: a sidebar (Watch, Library, App) and one view at a time. Design: design/prototype.
+<head>
+<meta charset="utf-8">
+<title>Framecast</title>
+<link rel="icon" href="logo.svg">
+<!-- The app home page: a sidebar (Watch, Library, App) and one view at a time. Design: design/prototype.
      Talks to the app through window.__xrvpApp (app/actions.js) when it runs inside the app window. -->
-    <style>
-      @font-face {
-        font-family: Inter;
-        src: url('fonts/InterVariable.woff2') format('woff2');
-        font-weight: 100 900;
-      } /* fonts/: Inter, SIL Open Font License */
-      /* Colours: dark by default, light with body.light (Settings → Theme) */
-      :root {
-        color-scheme: dark;
-        --bg: #0e1016;
-        --glass: rgba(255, 255, 255, 0.07);
-        --line: rgba(255, 255, 255, 0.12);
-        --t1: #f5f6f8;
-        --t2: rgba(245, 246, 248, 0.66);
-        --acc: #3e7bfa;
-        --warn: #f79009;
-        --bad: #f04438;
-      }
-      body.light {
-        color-scheme: light;
-        --bg: #eef0f5;
-        --glass: rgba(255, 255, 255, 0.6);
-        --line: rgba(20, 22, 28, 0.1);
-        --t1: #14161c;
-        --t2: rgba(20, 22, 28, 0.62);
-      }
-      * {
-        box-sizing: border-box;
-      }
-      body {
-        margin: 0;
-        font:
-          15px/1.5 Inter,
-          'Segoe UI',
-          system-ui,
-          sans-serif;
-        color: var(--t1);
-        min-height: 100vh;
-        background:
-          radial-gradient(1200px 700px at 80% -10%, #1e3a8a66, transparent),
-          radial-gradient(900px 600px at 0% 110%, #0f766e55, transparent), var(--bg);
-      }
-      .layout {
-        display: grid;
-        grid-template-columns: 240px 1fr;
-        min-height: 100vh;
-      }
-      .glass {
-        background: var(--glass);
-        border: 1px solid var(--line);
-        border-radius: 20px;
-        backdrop-filter: blur(30px);
-      }
+<style>
+  @font-face { font-family: Inter; src: url("fonts/InterVariable.woff2") format("woff2"); font-weight: 100 900; }   /* fonts/: Inter, SIL Open Font License */
+  /* Colours: dark by default, light with body.light (Settings → Theme) */
+  :root { color-scheme: dark; --bg: #0E1016; --glass: rgba(255,255,255,.07); --line: rgba(255,255,255,.12);
+          --t1: #F5F6F8; --t2: rgba(245,246,248,.66); --acc: #3E7BFA; --warn: #F79009; --bad: #F04438; }
+  body.light { color-scheme: light; --bg: #EEF0F5; --glass: rgba(255,255,255,.6); --line: rgba(20,22,28,.1);
+               --t1: #14161C; --t2: rgba(20,22,28,.62); }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.5 Inter, "Segoe UI", system-ui, sans-serif; color: var(--t1); min-height: 100vh;
+         background: radial-gradient(1200px 700px at 80% -10%, #1E3A8A66, transparent), radial-gradient(900px 600px at 0% 110%, #0F766E55, transparent), var(--bg); }
+  .layout { display: grid; grid-template-columns: 240px 1fr; min-height: 100vh; }
+  .glass { background: var(--glass); border: 1px solid var(--line); border-radius: 20px; backdrop-filter: blur(30px); }
 
-      /* Sidebar */
-      nav {
-        padding: 22px 14px;
-        display: flex;
-        flex-direction: column;
-        gap: 2px;
-        border-right: 1px solid var(--line);
-        backdrop-filter: blur(40px);
-      }
-      /* The menu stays put while the page scrolls, so the version (its last line) is always in view at the bottom left */
-      nav {
-        position: sticky;
-        top: 0;
-        height: 100vh;
-        box-sizing: border-box;
-        overflow-y: auto;
-      }
-      .brand {
-        display: flex;
-        align-items: center;
-        gap: 10px;
-        padding: 0 10px 14px;
-        font-size: 19px;
-        font-weight: 700;
-      }
-      .brand small {
-        display: block;
-        font-size: 12px;
-        font-weight: 400;
-        color: var(--t2);
-      }
-      .brand .logo {
-        width: 46px;
-      } /* logo.svg: made from design/brand by scripts/make-icons.js */
-      .beta {
-        margin-left: 6px;
-        padding: 1px 7px;
-        border-radius: 6px;
-        background: var(--warn);
-        color: #000;
-        font-size: 11px;
-        font-weight: 700;
-      }
-      .navsec {
-        font-size: 11px;
-        font-weight: 600;
-        letter-spacing: 0.08em;
-        text-transform: uppercase;
-        color: var(--t2);
-        padding: 14px 12px 4px;
-      }
-      nav button {
-        all: unset;
-        display: flex;
-        align-items: center;
-        gap: 12px;
-        padding: 8px 12px;
-        border-radius: 12px;
-        cursor: pointer;
-        color: var(--t2);
-        font-weight: 500;
-      }
-      nav button:hover {
-        background: var(--glass);
-        color: var(--t1);
-      }
-      nav button.on {
-        background: rgba(255, 255, 255, 0.12);
-        color: var(--t1);
-        font-weight: 600;
-      }
-      body.light nav button.on {
-        background: rgba(255, 255, 255, 0.85);
-      }
-      svg.i {
-        width: 18px;
-        height: 18px;
-        fill: none;
-        stroke: currentColor;
-        stroke-width: 1.8;
-        stroke-linecap: round;
-        stroke-linejoin: round;
-        flex: none;
-      }
-      #version {
-        margin-top: auto;
-        padding: 10px 12px 0;
-        color: var(--t2);
-        font-size: 12px;
-      }
+  /* Sidebar */
+  nav { padding: 22px 14px; display: flex; flex-direction: column; gap: 2px; border-right: 1px solid var(--line); backdrop-filter: blur(40px); }
+  /* The menu stays put while the page scrolls, so the version (its last line) is always in view at the bottom left */
+  nav { position: sticky; top: 0; height: 100vh; box-sizing: border-box; overflow-y: auto; }
+  .brand { display: flex; align-items: center; gap: 10px; padding: 0 10px 14px; font-size: 19px; font-weight: 700; }
+  .brand small { display: block; font-size: 12px; font-weight: 400; color: var(--t2); }
+  .brand .logo { width: 46px; }   /* logo.svg: made from design/brand by scripts/make-icons.js */
+  .beta { margin-left: 6px; padding: 1px 7px; border-radius: 6px; background: var(--warn); color: #000; font-size: 11px; font-weight: 700; }
+  .navsec { font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--t2); padding: 14px 12px 4px; }
+  nav button { all: unset; display: flex; align-items: center; gap: 12px; padding: 8px 12px; border-radius: 12px; cursor: pointer; color: var(--t2); font-weight: 500; }
+  nav button:hover { background: var(--glass); color: var(--t1); }
+  nav button.on { background: rgba(255,255,255,.12); color: var(--t1); font-weight: 600; }
+  body.light nav button.on { background: rgba(255,255,255,.85); }
+  svg.i { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+  #version { margin-top: auto; padding: 10px 12px 0; color: var(--t2); font-size: 12px; }
 
-      /* Main area */
-      main {
-        padding: 26px 34px 40px;
-        display: flex;
-        flex-direction: column;
-        gap: 22px;
-        max-width: 1240px;
-      }
-      section[hidden] {
-        display: none;
-      }
-      section {
-        display: flex;
-        flex-direction: column;
-        gap: 20px;
-      }
-      h1 {
-        font-size: 28px;
-        margin: 0;
-      }
-      h2 {
-        font-size: 19px;
-        margin: 0;
-      }
-      .sub {
-        color: var(--t2);
-        margin: -14px 0 0;
-      }
-      .muted {
-        color: var(--t2);
-        font-size: 13px;
-      }
-      button.btn,
-      .card button {
-        font: inherit;
-        font-weight: 600;
-        padding: 9px 16px;
-        border-radius: 12px;
-        border: 0;
-        background: var(--acc);
-        color: #fff;
-        cursor: pointer;
-      }
-      button.alt {
-        background: var(--glass);
-        color: var(--t1);
-        border: 1px solid var(--line);
-      }
-      form {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        padding: 6px 6px 6px 16px;
-        border-radius: 16px;
-      }
-      form svg.i {
-        color: var(--t2);
-      }
-      input[type='text'] {
-        flex: 1;
-        font: inherit;
-        padding: 10px 14px;
-        border: 0;
-        background: transparent;
-        color: inherit;
-        outline: none;
-      }
-      .card {
-        padding: 16px 20px;
-      }
-      .card b {
-        display: block;
-        margin-bottom: 4px;
-      }
-      #problem {
-        border-color: var(--bad);
-      }
-      #update,
-      #ext.welcome,
-      #renamed {
-        border-color: var(--acc);
-      }
-      #confirm {
-        border-color: var(--warn);
-      }
-      .pmsg {
-        color: var(--warn);
-        font-size: 14px;
-        margin: 0;
-      }
-      .pmsg:empty {
-        display: none;
-      } /* no empty gap when there is nothing to say */
-      video {
-        width: 100%;
-        border-radius: 16px;
-        background: #000;
-        display: none;
-      }
+  /* Main area */
+  main { padding: 26px 34px 40px; display: flex; flex-direction: column; gap: 22px; max-width: 1240px; }
+  section[hidden] { display: none; }
+  section { display: flex; flex-direction: column; gap: 20px; }
+  h1 { font-size: 28px; margin: 0; } h2 { font-size: 19px; margin: 0; }
+  .sub { color: var(--t2); margin: -14px 0 0; }
+  .muted { color: var(--t2); font-size: 13px; }
+  button.btn, .card button { font: inherit; font-weight: 600; padding: 9px 16px; border-radius: 12px; border: 0; background: var(--acc); color: #fff; cursor: pointer; }
+  button.alt { background: var(--glass); color: var(--t1); border: 1px solid var(--line); }
+  form { display: flex; align-items: center; gap: 8px; padding: 6px 6px 6px 16px; border-radius: 16px; }
+  form svg.i { color: var(--t2); }
+  input[type=text] { flex: 1; font: inherit; padding: 10px 14px; border: 0; background: transparent; color: inherit; outline: none; }
+  .card { padding: 16px 20px; }
+  .card b { display: block; margin-bottom: 4px; }
+  #problem { border-color: var(--bad); } #update, #ext.welcome, #renamed { border-color: var(--acc); } #confirm { border-color: var(--warn); }
+  .pmsg { color: var(--warn); font-size: 14px; margin: 0; }
+  .pmsg:empty { display: none; }   /* no empty gap when there is nothing to say */
+  video { width: 100%; border-radius: 16px; background: #000; display: none; }
 
-      /* Tiles: sites and videos */
-      /* Shelves: a heading with "See all" on the right, then a row of cards. Sites are small (6 across),
+  /* Tiles: sites and videos */
+  /* Shelves: a heading with "See all" on the right, then a row of cards. Sites are small (6 across),
      Recommended and Top likes large (3 across), the rest 4 across. Cards never overlap: each sits in its own grid cell. */
-      .shelf {
-        display: flex;
-        flex-direction: column;
-        gap: 12px;
-      }
-      .shelf[hidden] {
-        display: none;
-      }
-      .shelf-h {
-        display: flex;
-        align-items: baseline;
-        justify-content: space-between;
-      }
-      .seeall {
-        all: unset;
-        cursor: pointer;
-        color: var(--t2);
-        font-size: 13px;
-        font-weight: 600;
-      }
-      .seeall:hover {
-        color: var(--t1);
-      }
-      .grid {
-        display: grid;
-        grid-template-columns: repeat(4, minmax(0, 1fr));
-        gap: 16px;
-      }
-      .grid.small {
-        grid-template-columns: repeat(6, minmax(0, 1fr));
-        gap: 14px;
-      }
-      .grid.big {
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-        gap: 20px;
-      }
-      .tile {
-        position: relative;
-        display: block;
-        min-width: 0;
-        color: inherit;
-        text-decoration: none;
-      }
-      .thumb {
-        aspect-ratio: 16/9;
-        border-radius: 14px;
-        background: #1e3a8a center/cover;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        font-size: 30px;
-        font-weight: 700;
-        color: rgba(255, 255, 255, 0.9);
-        box-shadow:
-          0 0 0 1px rgba(255, 255, 255, 0.08),
-          0 12px 28px -14px #000;
-        transition: transform 0.15s;
-      }
-      .grid.small .thumb {
-        font-size: 24px;
-        border-radius: 12px;
-      }
-      .grid.big .thumb {
-        border-radius: 18px;
-      }
-      .tile b {
-        display: block;
-        margin-top: 8px;
-        font-size: 14px;
-        font-weight: 600;
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
-      }
-      .tile small {
-        display: block;
-        color: var(--t2);
-        font-size: 12px;
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
-      }
-      .tile:hover .thumb {
-        transform: translateY(-2px);
-        box-shadow:
-          0 0 0 2px var(--acc),
-          0 16px 30px -14px #000;
-      }
-      .heart {
-        position: absolute;
-        top: 8px;
-        right: 8px;
-        width: 32px;
-        height: 32px;
-        border-radius: 999px;
-        border: 0;
-        cursor: pointer;
-        background: rgba(0, 0, 0, 0.5);
-        color: #fff;
-        opacity: 0.85;
-        transition: opacity 0.15s;
-        display: grid;
-        place-items: center;
-        padding: 0;
-      } /* always shown: Favourites */
-      .heart svg {
-        width: 18px;
-        height: 18px;
-      }
-      .tile:hover .heart,
-      .heart.on {
-        opacity: 1;
-      }
-      .heart.on {
-        color: #ff5c6c;
-      }
-      .badge18 {
-        position: absolute;
-        top: 8px;
-        left: 8px;
-        padding: 3px 8px;
-        border-radius: 999px;
-        background: #be123c;
-        color: #fff;
-        font-size: 12px;
-        font-weight: 700;
-      } /* on private videos, while Show private is on */
-      .likebtn {
-        right: 46px;
-      } /* Like beside the heart, on video tiles (not sites) */
-      .likebtn.on {
-        color: #7fa6ff;
-      }
-      .privbtn {
-        right: 84px;
-      } /* Private (a lock) beside Like, on video tiles */
-      .privbtn.on {
-        color: #ffb224;
-      }
-      /* The browser-button banner: one line, with Add to Chrome and ✕ */
-      .banner {
-        display: flex;
-        align-items: center;
-        gap: 14px;
-        padding: 12px 14px 12px 16px;
-      }
-      .banner .ic {
-        width: 34px;
-        height: 34px;
-        border-radius: 10px;
-        background: rgba(62, 123, 250, 0.2);
-        color: var(--acc);
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        flex: none;
-      }
-      .banner .x {
-        all: unset;
-        cursor: pointer;
-        color: var(--t2);
-        padding: 4px 8px;
-        font-size: 16px;
-      }
-      #extsteps[hidden] {
-        display: none;
-      }
-      /* a group heading on Sites and Top likes: its own line above its tiles, never under them */
-      .group {
-        margin: 22px 0 12px;
-        color: var(--t1);
-        font-size: 15px;
-        font-weight: 600;
-        line-height: 1.4;
-      }
-      .group:first-child {
-        margin-top: 4px;
-      }
-      .mark {
-        position: absolute;
-        top: 8px;
-        left: 8px;
-        height: 30px;
-        padding: 0 9px;
-        border-radius: 999px;
-        border: 0;
-        cursor: pointer;
-        background: rgba(0, 0, 0, 0.45);
-        color: #fff;
-        font-size: 12px;
-        font-weight: 700;
-        opacity: 0;
-      }
-      .tile:hover .mark {
-        opacity: 1;
-      }
-      .addsite input {
-        display: block;
-        width: 100%;
-        box-sizing: border-box;
-        margin: 6px 0;
-        padding: 9px 12px;
-        border-radius: 10px;
-        border: 1px solid var(--line);
-        background: var(--glass);
-        color: var(--t1);
-        font: inherit;
-      } /* Sites → Add a site: name and address */
+  .shelf { display: flex; flex-direction: column; gap: 12px; }
+  .shelf[hidden] { display: none; }
+  .shelf-h { display: flex; align-items: baseline; justify-content: space-between; }
+  .seeall { all: unset; cursor: pointer; color: var(--t2); font-size: 13px; font-weight: 600; }
+  .seeall:hover { color: var(--t1); }
+  .grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+  .grid.small { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 14px; }
+  .grid.big { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
+  .tile { position: relative; display: block; min-width: 0; color: inherit; text-decoration: none; }
+  .thumb { aspect-ratio: 16/9; border-radius: 14px; background: #1E3A8A center/cover; display: flex; align-items: center; justify-content: center;
+           font-size: 30px; font-weight: 700; color: rgba(255,255,255,.9); box-shadow: 0 0 0 1px rgba(255,255,255,.08), 0 12px 28px -14px #000; transition: transform .15s; }
+  .grid.small .thumb { font-size: 24px; border-radius: 12px; }
+  .grid.big .thumb { border-radius: 18px; }
+  .tile b { display: block; margin-top: 8px; font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tile small { display: block; color: var(--t2); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tile:hover .thumb { transform: translateY(-2px); box-shadow: 0 0 0 2px var(--acc), 0 16px 30px -14px #000; }
+  .heart { position: absolute; top: 8px; right: 8px; width: 32px; height: 32px; border-radius: 999px; border: 0; cursor: pointer;
+           background: rgba(0,0,0,.5); color: #fff; opacity: .85; transition: opacity .15s;
+           display: grid; place-items: center; padding: 0; }   /* always shown: Favourites */
+  .heart svg { width: 18px; height: 18px; }
+  .tile:hover .heart, .heart.on { opacity: 1; }
+  .heart.on { color: #FF5C6C; }
+  .badge18 { position: absolute; top: 8px; left: 8px; padding: 3px 8px; border-radius: 999px; background: #BE123C; color: #fff;
+             font-size: 12px; font-weight: 700; }   /* on private videos, while Show private is on */
+  .likebtn { right: 46px; }          /* Like beside the heart, on video tiles (not sites) */
+  .likebtn.on { color: #7FA6FF; }
+  .privbtn { right: 84px; }          /* Private (a lock) beside Like, on video tiles */
+  .privbtn.on { color: #FFB224; }
+  /* The browser-button banner: one line, with Add to Chrome and ✕ */
+  .banner { display: flex; align-items: center; gap: 14px; padding: 12px 14px 12px 16px; }
+  .banner .ic { width: 34px; height: 34px; border-radius: 10px; background: rgba(62,123,250,.2); color: var(--acc); display: flex; align-items: center; justify-content: center; flex: none; }
+  .banner .x { all: unset; cursor: pointer; color: var(--t2); padding: 4px 8px; font-size: 16px; }
+  #extsteps[hidden] { display: none; }
+  /* a group heading on Sites and Top likes: its own line above its tiles, never under them */
+  .group { margin: 22px 0 12px; color: var(--t1); font-size: 15px; font-weight: 600; line-height: 1.4; }
+  .group:first-child { margin-top: 4px; }
+  .mark { position: absolute; top: 8px; left: 8px; height: 30px; padding: 0 9px; border-radius: 999px; border: 0; cursor: pointer;
+          background: rgba(0,0,0,.45); color: #fff; font-size: 12px; font-weight: 700; opacity: 0; }
+  .tile:hover .mark { opacity: 1; }
+  .addsite input { display: block; width: 100%; box-sizing: border-box; margin: 6px 0; padding: 9px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--glass); color: var(--t1); font: inherit; }   /* Sites → Add a site: name and address */
 
-      /* Dialogs: the 18+ agreement, PIN entry, Mark as 18+ */
-      dialog {
-        border: 1px solid var(--line);
-        border-radius: 20px;
-        padding: 22px;
-        max-width: 420px;
-        background: var(--bg);
-        color: var(--t1);
-      }
-      dialog::backdrop {
-        background: rgba(0, 0, 0, 0.55);
-      }
-      dialog .acts {
-        display: flex;
-        gap: 8px;
-        justify-content: flex-end;
-        margin-top: 16px;
-      }
-      .pin {
-        width: 120px;
-        font: 28px monospace;
-        letter-spacing: 10px;
-        text-align: center;
-        padding: 8px;
-        border-radius: 12px;
-        border: 1px solid var(--line);
-        background: transparent;
-        color: inherit;
-      }
+  /* Dialogs: the 18+ agreement, PIN entry, Mark as 18+ */
+  dialog { border: 1px solid var(--line); border-radius: 20px; padding: 22px; max-width: 420px; background: var(--bg); color: var(--t1); }
+  dialog::backdrop { background: rgba(0,0,0,.55); }
+  dialog .acts { display: flex; gap: 8px; justify-content: flex-end; margin-top: 16px; }
+  .pin { width: 120px; font: 28px monospace; letter-spacing: 10px; text-align: center; padding: 8px; border-radius: 12px; border: 1px solid var(--line); background: transparent; color: inherit; }
 
-      /* Get started and Help */
-      .steps {
-        display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-        gap: 16px;
-      }
-      ol {
-        margin: 6px 0 0;
-        padding-left: 20px;
-      }
-      li {
-        margin: 6px 0;
-      }
-      table {
-        border-collapse: collapse;
-      }
-      td {
-        padding: 5px 16px 5px 0;
-        vertical-align: top;
-      }
-      /* Show private, and Only private under it: switches in the left menu */
-      nav button[hidden] {
-        display: none;
-      }
-      nav .tog {
-        justify-content: space-between;
-      }
-      nav .tog > span:first-child {
-        display: flex;
-        align-items: center;
-        gap: 12px;
-      }
-      nav .tog.junior {
-        padding-left: 42px;
-        font-size: 13px;
-      }
-      .knob {
-        width: 30px;
-        height: 18px;
-        border-radius: 999px;
-        background: rgba(127, 127, 127, 0.35);
-        position: relative;
-        flex: none;
-        transition: background 0.15s;
-      }
-      .knob::after {
-        content: '';
-        position: absolute;
-        top: 2px;
-        left: 2px;
-        width: 14px;
-        height: 14px;
-        border-radius: 50%;
-        background: #fff;
-        transition: left 0.15s;
-      }
-      .tog[aria-checked='true'] .knob {
-        background: var(--acc);
-      }
-      .tog[aria-checked='true'] .knob::after {
-        left: 14px;
-      }
-      .pagehead {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 16px;
-      } /* a page title with a button on the right */
-      .seg button {
-        margin-right: 6px;
-      }
-      .seg button.on {
-        background: var(--acc);
-        color: #fff;
-      }
-    </style>
-    <script src="vr-videos.js"></script>
-    <script src="video-key.js"></script>
-    <script src="blocked.js"></script>
-  </head>
-  <body>
-    <div class="layout">
-      <nav>
-        <div class="brand" id="appname">
-          <img src="logo.svg" alt="" class="logo" />
-          <div>Framecast<small>VR Video Player</small></div>
-        </div>
-        <div class="navsec">Watch</div>
-        <button data-view="home" class="on">
-          <svg class="i" viewBox="0 0 24 24">
-            <path d="M3 10 12 3l9 7v10a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z" /></svg
-          >Home
-        </button>
-        <button data-view="sites">
-          <svg class="i" viewBox="0 0 24 24">
-            <path d="M21 12a9 9 0 1 1-18 0a9 9 0 1 1 18 0M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18" /></svg
-          >Sites
-        </button>
-        <button data-view="recommended">
-          <svg class="i" viewBox="0 0 24 24">
-            <path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z" /></svg
-          >Recommended
-        </button>
-        <button data-view="top">
-          <svg class="i" viewBox="0 0 24 24">
-            <path d="M7 10v11H4V10zM7 10l4-7a2 2 0 0 1 3 2l-1 5h6a2 2 0 0 1 2 2.3l-1.4 7A2 2 0 0 1 17.6 21H7" /></svg
-          >Top likes
-        </button>
-        <div class="navsec">Library</div>
-        <button data-view="favs">
-          <svg class="i" viewBox="0 0 24 24">
-            <path d="M12 20s-7-4.5-9-9a4.5 4.5 0 0 1 9-3 4.5 4.5 0 0 1 9 3c-2 4.5-9 9-9 9z" /></svg
-          >Favourites
-        </button>
-        <button data-view="history">
-          <svg class="i" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-18 0a9 9 0 1 1 18 0M12 7v5l3 2" /></svg>History
-        </button>
-        <button
-          type="button"
-          class="tog"
-          id="navprivate"
-          role="switch"
-          aria-checked="false"
-          title="Show private videos in every list (asks for your PIN)"
-        >
-          <span
-            ><svg class="i" viewBox="0 0 24 24"><path d="M5 11h14v10H5zM8 11V7a4 4 0 0 1 8 0v4" /></svg>Show
-            private</span
-          ><span class="knob"></span>
-        </button>
-        <button
-          type="button"
-          class="tog junior"
-          id="navonly"
-          role="switch"
-          aria-checked="false"
-          hidden
-          title="Show only private videos"
-        >
-          <span>Only private</span><span class="knob"></span>
-        </button>
-        <div class="navsec">App</div>
-        <button data-view="start">
-          <svg class="i" viewBox="0 0 24 24"><path d="M7 4 20 12 7 20z" /></svg>Get started
-        </button>
-        <button data-view="help">
-          <svg class="i" viewBox="0 0 24 24">
-            <path
-              d="M21 12a9 9 0 1 1-18 0a9 9 0 1 1 18 0M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14M12 17.5v.01"
-            /></svg
-          >Help
-        </button>
-        <button data-view="settings">
-          <svg class="i" viewBox="0 0 24 24">
-            <path
-              d="M15 12a3 3 0 1 1-6 0a3 3 0 1 1 6 0M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"
-            /></svg
-          >Settings
-        </button>
-        <button data-view="about">
-          <svg class="i" viewBox="0 0 24 24">
-            <path d="M12 20s-7-4.5-9-9a4.5 4.5 0 0 1 9-3 4.5 4.5 0 0 1 9 3c-2 4.5-9 9-9 9z" /></svg
-          >About &amp; donate
-        </button>
-        <div id="version"></div>
-      </nav>
+  /* Get started and Help */
+  .steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
+  ol { margin: 6px 0 0; padding-left: 20px; } li { margin: 6px 0; }
+  table { border-collapse: collapse; } td { padding: 5px 16px 5px 0; vertical-align: top; }
+  /* Show private, and Only private under it: switches in the left menu */
+  nav button[hidden] { display: none; }
+  nav .tog { justify-content: space-between; }
+  nav .tog > span:first-child { display: flex; align-items: center; gap: 12px; }
+  nav .tog.junior { padding-left: 42px; font-size: 13px; }
+  .knob { width: 30px; height: 18px; border-radius: 999px; background: rgba(127,127,127,.35); position: relative; flex: none; transition: background .15s; }
+  .knob::after { content: ''; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: #fff; transition: left .15s; }
+  .tog[aria-checked="true"] .knob { background: var(--acc); }
+  .tog[aria-checked="true"] .knob::after { left: 14px; }
+  .pagehead { display: flex; align-items: center; justify-content: space-between; gap: 16px; }   /* a page title with a button on the right */
+  .seg button { margin-right: 6px; } .seg button.on { background: var(--acc); color: #fff; }
+</style>
+<script src="vr-videos.js"></script>
+<script src="video-key.js"></script>
+<script src="blocked.js"></script>
+</head>
+<body>
+<div class="layout">
+<nav>
+  <div class="brand" id="appname"><img src="logo.svg" alt="" class="logo"><div>Framecast<small>VR Video Player</small></div></div>
+  <div class="navsec">Watch</div>
+  <button data-view="home" class="on"><svg class="i" viewBox="0 0 24 24"><path d="M3 10 12 3l9 7v10a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>Home</button>
+  <button data-view="sites"><svg class="i" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-18 0a9 9 0 1 1 18 0M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>Sites</button>
+  <button data-view="recommended"><svg class="i" viewBox="0 0 24 24"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg>Recommended</button>
+  <button data-view="top"><svg class="i" viewBox="0 0 24 24"><path d="M7 10v11H4V10zM7 10l4-7a2 2 0 0 1 3 2l-1 5h6a2 2 0 0 1 2 2.3l-1.4 7A2 2 0 0 1 17.6 21H7"/></svg>Top likes</button>
+  <div class="navsec">Library</div>
+  <button data-view="favs"><svg class="i" viewBox="0 0 24 24"><path d="M12 20s-7-4.5-9-9a4.5 4.5 0 0 1 9-3 4.5 4.5 0 0 1 9 3c-2 4.5-9 9-9 9z"/></svg>Favourites</button>
+  <button data-view="history"><svg class="i" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-18 0a9 9 0 1 1 18 0M12 7v5l3 2"/></svg>History</button>
+  <button type="button" class="tog" id="navprivate" role="switch" aria-checked="false" title="Show private videos in every list (asks for your PIN)"><span><svg class="i" viewBox="0 0 24 24"><path d="M5 11h14v10H5zM8 11V7a4 4 0 0 1 8 0v4"/></svg>Show private</span><span class="knob"></span></button>
+  <button type="button" class="tog junior" id="navonly" role="switch" aria-checked="false" hidden title="Show only private videos"><span>Only private</span><span class="knob"></span></button>
+  <div class="navsec">App</div>
+  <button data-view="start"><svg class="i" viewBox="0 0 24 24"><path d="M7 4 20 12 7 20z"/></svg>Get started</button>
+  <button data-view="help"><svg class="i" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-18 0a9 9 0 1 1 18 0M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14M12 17.5v.01"/></svg>Help</button>
+  <button data-view="settings"><svg class="i" viewBox="0 0 24 24"><path d="M15 12a3 3 0 1 1-6 0a3 3 0 1 1 6 0M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/></svg>Settings</button>
+  <button data-view="about"><svg class="i" viewBox="0 0 24 24"><path d="M12 20s-7-4.5-9-9a4.5 4.5 0 0 1 9-3 4.5 4.5 0 0 1 9 3c-2 4.5-9 9-9 9z"/></svg>About &amp; donate</button>
+  <div id="version"></div>
+</nav>
 
-      <main>
-        <!-- Home: search, anything that needs your attention, then the shelves -->
-        <section id="home">
-          <form id="f" class="glass">
-            <svg class="i" viewBox="0 0 24 24"><path d="M17 11a6 6 0 1 1-12 0a6 6 0 1 1 12 0M15.5 15.5 20 20" /></svg>
-            <input id="url" type="text" placeholder="Paste a video link or type a site, e.g. youtube.com" autofocus />
-            <button type="button" id="paste" class="btn alt" title="Put the link you copied on this PC in the box">
-              Paste
-            </button>
-            <button class="btn" title="Open it and cast it in VR">Cast</button>
-          </form>
-          <p id="pmsg" class="pmsg"></p>
+<main>
+  <!-- Home: search, anything that needs your attention, then the shelves -->
+  <section id="home">
+    <form id="f" class="glass">
+      <svg class="i" viewBox="0 0 24 24"><path d="M17 11a6 6 0 1 1-12 0a6 6 0 1 1 12 0M15.5 15.5 20 20"/></svg>
+      <input id="url" type="text" placeholder="Paste a video link or type a site, e.g. youtube.com" autofocus>
+      <button type="button" id="paste" class="btn alt" title="Put the link you copied on this PC in the box">Paste</button>
+      <button class="btn" title="Open it and cast it in VR">Cast</button>
+    </form>
+    <p id="pmsg" class="pmsg"></p>
 
-          <div id="renamed" class="card glass" hidden>
-            <b>XR Video Player is now Framecast</b>
-            <span class="muted"
-              >Your history, favourites and settings came along. You can delete the old app folder.</span
-            >
-          </div>
-          <div id="confirm" class="card glass" style="display: none">
-            <b>A link asked Framecast to open:</b>
-            <div id="confirmsite" style="font-size: 20px"></div>
-            <div id="confirmurl" class="muted" style="word-break: break-all"></div>
-            <p class="muted">Cast it only if you just clicked to send it here.</p>
-            <button type="button" id="confirmok">Cast</button>
-            <button type="button" id="confirmno" class="alt">Cancel</button>
-          </div>
-          <div id="update" class="card glass" style="display: none">
-            <b id="updatewhat">Update available</b>
-            <p class="muted">
-              Download opens the release page on GitHub in your Chrome. Unzip the new version and start it: it takes
-              over and your settings stay.
-            </p>
-            <button type="button" id="updatego">Download</button>
-            <button type="button" id="updateskip" class="alt">Skip this version</button>
-          </div>
-          <div id="problem" class="card glass" role="alert" style="display: none">
-            <b>Something went wrong</b>
-            <div id="problemwhat" style="word-break: break-word"></div>
-            <p class="muted">
-              Report it opens an email in your Chrome with the details filled in. You see everything before you press
-              Send. It names sites, never full addresses, video titles or your Windows user name.
-            </p>
-            <button type="button" id="report">Report it</button>
-            <button type="button" id="copyreport" class="alt">Copy report</button>
-            <button type="button" id="dismiss" class="alt">Dismiss</button>
-            <p id="problemmsg" class="pmsg"></p>
-          </div>
-          <video id="v" controls></video>
-
-          <!-- Home is always public: private videos are only in the tabs (Top likes, History, Favourites) -->
-          <p class="muted privnote" id="privnote" hidden>
-            🔒 Private videos never show on Home. Find them in Top likes, History and Favourites.
-          </p>
-          <!-- Shelves: Continue watching first (only when there is History), then Sites (small), Recommended and Top likes (large) -->
-          <div class="shelf" id="contshelf" hidden>
-            <div class="shelf-h">
-              <h2>Continue watching</h2>
-              <button type="button" class="seeall" data-go="history">See all ›</button>
-            </div>
-            <div class="grid" id="homecont"></div>
-          </div>
-
-          <div id="ext" class="glass">
-            <div class="banner">
-              <div class="ic">
-                <svg class="i" viewBox="0 0 24 24">
-                  <path d="M9 3h6v4a2 2 0 1 0 0 4v4h-4a2 2 0 1 0-4 0H3V9h4a2 2 0 1 0 0-4V3z" />
-                </svg>
-              </div>
-              <div style="flex: 1; min-width: 0">
-                <b>Add the browser button</b>
-                <div class="muted">Send any video here from your normal Chrome in one click</div>
-              </div>
-              <button type="button" class="btn" id="extopen">Add to Chrome</button>
-              <button type="button" class="x" id="exthide" title="Hide">✕</button>
-            </div>
-            <ol id="extsteps" hidden style="margin: 0 16px 14px 34px">
-              <li>
-                Click <button type="button" id="extsetup" class="btn alt">Open Chrome's extensions page</button> (it
-                also opens the app folder with <code>extension</code> selected)
-              </li>
-              <li>
-                In Chrome, turn on <b style="display: inline">Developer mode</b> (top right of the extensions page)
-              </li>
-              <li>Drag the <code>extension</code> folder onto that page, or click Load unpacked and choose it</li>
-              <li>Pin it: click the puzzle piece in Chrome's toolbar, then the pin next to Framecast</li>
-            </ol>
-            <p id="extmsg" class="pmsg" style="margin: 0 16px 10px"></p>
-          </div>
-
-          <div class="shelf">
-            <div class="shelf-h">
-              <h2>Sites</h2>
-              <button type="button" class="seeall" data-go="sites">See all ›</button>
-            </div>
-            <div class="grid small" id="homesites"></div>
-          </div>
-          <div class="shelf">
-            <div class="shelf-h">
-              <h2>Recommended</h2>
-              <button type="button" class="seeall" data-go="recommended">See all ›</button>
-            </div>
-            <div class="grid big" id="homerec"></div>
-          </div>
-          <!-- Top likes: most liked by Framecast viewers (the like counter, app/likes.js); hidden until there are some -->
-          <div class="shelf" id="topshelf" hidden>
-            <div class="shelf-h">
-              <h2>Top likes</h2>
-              <button type="button" class="seeall" data-go="top">See all ›</button>
-            </div>
-            <div class="grid big" id="hometop"></div>
-          </div>
-          <!-- Recently liked by Framecast viewers (the like counter, app/likes.js); hidden until there are some -->
-          <div class="shelf" id="recentshelf" hidden>
-            <div class="shelf-h"><h2>Recently liked</h2></div>
-            <div class="grid big" id="homerecent"></div>
-          </div>
-        </section>
-
-        <section id="sites" hidden>
-          <div class="pagehead">
-            <h1>Sites</h1>
-            <button type="button" class="btn" id="addsite">Add a site</button>
-          </div>
-          <p class="sub">
-            Places with VR video that play well in your headset. 👍 a site to recommend it to everyone; ♡ keeps it for
-            you.
-          </p>
-          <div id="mysites"></div>
-          <div id="vrsites"></div>
-          <div id="adultsites"></div>
-        </section>
-        <section id="recommended" hidden>
-          <h1>Recommended</h1>
-          <p class="sub">The sharpest VR videos we know (8K uploads)</p>
-          <div id="vrrec"></div>
-        </section>
-        <section id="top" hidden>
-          <h1>Top likes</h1>
-          <p class="sub">What Framecast viewers like most. Press 👍 on a video to add yours.</p>
-          <div id="vrtop"></div>
-        </section>
-        <section id="favs" hidden>
-          <h1>Favourites</h1>
-          <p class="sub">Tap the heart on any site or video. Kept on this PC.</p>
-          <div id="favlist"></div>
-        </section>
-        <section id="history" hidden>
-          <div class="pagehead">
-            <h1>History</h1>
-            <button type="button" class="btn alt" id="clearhistory">Clear history</button>
-          </div>
-          <p class="sub">Videos you played in VR, newest first. Kept on this PC.</p>
-          <div id="histlist"></div>
-        </section>
-
-        <section id="start" hidden>
-          <h1>Get started</h1>
-          <p class="sub">Set it up once, then watch any web video in VR in two clicks</p>
-          <div class="card glass">
-            <b>1 · Install</b>
-            <ol>
-              <li>Download Framecast from its releases page on GitHub</li>
-              <li>
-                Unzip it anywhere and open <b style="display: inline">Framecast.exe</b>: it sets itself up (no
-                installer, no admin rights)
-              </li>
-              <li>Add the browser button (Home → Add the browser button) and pin it next to the address bar</li>
-              <li>
-                For when this PC is off: get
-                <a href="https://framecastvr.com/#go" target="_blank" rel="noopener">Framecast Go</a>, our free app for
-                the Steam Frame itself
-              </li>
-            </ol>
-          </div>
-          <div class="steps">
-            <div class="card glass">
-              <b>2 · Start at your PC</b>
-              <ol>
-                <li>Turn on your Steam Frame (Framecast starts SteamVR if it isn’t running)</li>
-                <li>Play the video in Chrome, on any site</li>
-                <li>Click the Framecast button in Chrome's toolbar</li>
-                <li>Put on your headset: the video is waiting around you</li>
-              </ol>
-            </div>
-            <div class="card glass">
-              <b>… or start in the headset</b>
-              <ol>
-                <li>Open SteamVR's Desktop view</li>
-                <li>Find the video in Chrome or here (Sites, Recommended, Favourites)</li>
-                <li>Press Cast in VR, or the Framecast button in Chrome</li>
-                <li>The video opens around you</li>
-              </ol>
-            </div>
-          </div>
-          <div class="card glass">
-            <b>Framecast only links to videos</b
-            ><span class="muted"
-              >Every video belongs to its owner and the site that hosts it. Framecast doesn't host, copy or download
-              anything: it opens the site's own page and shows it in VR, so the site's rules, ads and sign-ins still
-              apply.</span
-            >
-          </div>
-        </section>
-
-        <!-- About the maker, and a way to support Framecast (DONATE_URL below; the button hides until it's set) -->
-        <section id="about" hidden>
-          <h1>About &amp; donate</h1>
-          <div class="card glass">
-            <b>About me</b
-            ><span class="muted"
-              >I'm a Product Manager with Fortran coding experience, and Framecast is my first foray into vibe coding:
-              building an app by describing it to an AI coding assistant. It's free, and I'd love to hear what you
-              think.</span
-            >
-          </div>
-          <div class="card glass">
-            <b>Support Framecast</b
-            ><span class="muted"
-              >Framecast is free with no ads. If it brings you a great VR moment, a small donation helps keep it
-              going.</span
-            >
-            <div style="margin-top: 10px"><button type="button" id="donate">♥ Donate now</button></div>
-          </div>
-          <div class="card glass">
-            <b>Contact me</b
-            ><span class="muted"
-              >Questions, ideas and problems: email support@framecastvr.com. The buttons start the email for you.</span
-            >
-            <div style="margin-top: 10px">
-              <button type="button" id="contactask">💬 Ask or suggest</button>
-              <button type="button" id="contactbug" class="alt">🐞 Report a problem</button>
-            </div>
-          </div>
-        </section>
-
-        <section id="help" hidden>
-          <h1>Help</h1>
-          <div class="card glass">
-            <b>In VR (controllers)</b>
-            <table>
-              <tr>
-                <td>Point + trigger</td>
-                <td>Press a button on the player bar</td>
-              </tr>
-              <tr>
-                <td>Left stick left / right</td>
-                <td>Back / forward 10 seconds</td>
-              </tr>
-              <tr>
-                <td>Left stick up / down</td>
-                <td>Zoom (180° / 360°) or screen size</td>
-              </tr>
-              <tr>
-                <td>Right stick</td>
-                <td>Turn and tilt the view (180° / 360°)</td>
-              </tr>
-              <tr>
-                <td>Click right stick</td>
-                <td>Face the front of the video again</td>
-              </tr>
-              <tr>
-                <td>Hold trigger or grip + move</td>
-                <td>Grab the picture and drag it</td>
-              </tr>
-            </table>
-          </div>
-          <div class="card glass">
-            <b>Two browsers</b
-            ><span class="muted"
-              >Framecast opens videos in the Framecast Browser, separate from your Computer Browser.</span
-            >
-            <table style="margin-top: 8px">
-              <tr>
-                <td><b>Framecast Browser</b></td>
-                <td>✓ Casts to your headset · ✗ Not signed in to your sites</td>
-              </tr>
-              <tr>
-                <td><b>Computer Browser</b></td>
-                <td>✓ Signed in to your sites · ✓ Has the Framecast button to cast from</td>
-              </tr>
-            </table>
-            <span class="muted"
-              >If a site wants you to sign in, open the video in your Computer Browser and press the Framecast button
-              there.</span
-            >
-          </div>
-          <div class="card glass">
-            <b>Good to know</b
-            ><span class="muted"
-              >SteamVR starts by itself when you open Framecast or press Cast in VR. Protected videos (Netflix, Disney+
-              and similar) can't be shown in VR. On YouTube, set Quality to the highest number first (2160p = 4K, 4320p
-              = 8K).</span
-            >
-          </div>
-          <div class="card glass">
-            <b>Something not working?</b
-            ><span class="muted"
-              >The troubleshooting guide says what to do for each problem, including the ones Framecast can't fix. Still
-              stuck? Report it: an email opens in your Chrome with the newest error filled in.</span
-            >
-            <div style="margin-top: 10px; display: flex; gap: 8px">
-              <button type="button" id="troubleshoot">Troubleshooting guide</button
-              ><button type="button" id="reportproblem">Report a problem</button>
-            </div>
-          </div>
-        </section>
-
-        <section id="settings" hidden>
-          <h1>Settings</h1>
-          <div class="card glass">
-            <b>Theme</b><span class="muted">Light, dark, or the same as Windows.</span>
-            <div class="seg" id="theme" style="margin-top: 10px">
-              <button type="button" class="alt" data-theme="system">Match Windows</button
-              ><button type="button" class="alt" data-theme="light">Light</button
-              ><button type="button" class="alt" data-theme="dark">Dark</button>
-            </div>
-          </div>
-          <div class="card glass">
-            <b>Updates</b><span class="muted" id="updateline">Looks for a new version twice a day.</span>
-            <div id="updatebox" style="margin-top: 10px"></div>
-          </div>
-          <div class="card glass">
-            <b>Go straight to VR</b
-            ><span class="muted"
-              >A video you pick, or press the Framecast button on, starts in your headset after a countdown you can
-              stop.</span
-            >
-            <div class="seg" style="margin-top: 10px">
-              <button type="button" class="alt" id="straightoff">Off</button
-              ><button type="button" class="alt" id="straighton">On</button>
-            </div>
-            <div style="margin-top: 10px; display: flex; align-items: center; gap: 12px">
-              <span class="muted">Countdown</span
-              ><input type="range" id="countdown" min="3" max="30" step="1" style="flex: 1" /><b id="countdownval"></b>
-            </div>
-          </div>
-          <div class="card glass">
-            <b>Ready in the background</b
-            ><span class="muted"
-              >Off: Framecast and SteamVR open only when you open Framecast or press Cast in VR. On: Framecast also
-              starts with Windows, with no window, and turning on your headset starts SteamVR, so the first cast is
-              quicker.</span
-            >
-            <div class="seg" style="margin-top: 10px">
-              <button type="button" class="alt" id="backgroundoff">Off</button
-              ><button type="button" class="alt" id="backgroundon">On</button>
-            </div>
-          </div>
-          <div class="card glass">
-            <b>Skip short clips</b
-            ><span class="muted">Clips shorter than this are previews or ads, so they're never cast.</span>
-            <div style="margin-top: 10px; display: flex; align-items: center; gap: 12px">
-              <input type="range" id="minclip" min="0" max="60" step="5" style="flex: 1" /><b id="minclipval"></b>
-            </div>
-          </div>
-          <div class="card glass">
-            <b>Help improve Framecast</b
-            ><span class="muted"
-              >Sends anonymous counts once a day, never what you watch.
-              <a
-                href="https://github.com/pconda83-personal/framecast/blob/main/PRIVACY.md#usage-counts-help-improve-framecast"
-                id="usagewhat"
-                >What&rsquo;s sent</a
-              ></span
-            >
-            <div class="seg" style="margin-top: 10px">
-              <button type="button" class="alt" id="usageoff">Off</button
-              ><button type="button" class="alt" id="usageon">On</button>
-            </div>
-          </div>
-          <div class="card glass">
-            <b>Share my likes</b
-            ><span class="muted"
-              >Your likes count in Most liked. No one sees it was you. Private ones are never shared.</span
-            >
-            <div class="seg" style="margin-top: 10px">
-              <button type="button" class="alt" id="likesoff">Off</button
-              ><button type="button" class="alt" id="likeson">On</button>
-            </div>
-          </div>
-          <div class="card glass">
-            <b>Error log</b><span class="muted">Notes problems on this PC. Sent only if you report one.</span>
-            <div style="margin-top: 10px">
-              <span class="seg"
-                ><button type="button" class="alt" id="logoff">Off</button
-                ><button type="button" class="alt" id="logon">On</button></span
-              >
-              <button type="button" class="alt" id="openlogs">Open folder</button>
-            </div>
-          </div>
-          <div class="card glass">
-            <b>Private videos</b
-            ><span class="muted"
-              >Videos and sites you make private, and adult sites. Only on this PC, never shared. Hidden until you turn
-              them on with your PIN.</span
-            >
-            <div class="seg" style="margin-top: 10px">
-              <button type="button" class="alt" id="adultoff">Off</button
-              ><button type="button" class="alt" id="adulton">On</button>
-            </div>
-            <div id="pinrow" hidden style="margin-top: 12px">
-              <span class="muted" id="pinline"></span>
-              <div style="margin-top: 8px"><button type="button" id="setpin">Change PIN</button></div>
-            </div>
-          </div>
-        </section>
-      </main>
+    <div id="renamed" class="card glass" hidden><b>XR Video Player is now Framecast</b>
+      <span class="muted">Your history, favourites and settings came along. You can delete the old app folder.</span></div>
+    <div id="confirm" class="card glass" style="display:none">
+      <b>A link asked Framecast to open:</b>
+      <div id="confirmsite" style="font-size:20px"></div>
+      <div id="confirmurl" class="muted" style="word-break:break-all"></div>
+      <p class="muted">Cast it only if you just clicked to send it here.</p>
+      <button type="button" id="confirmok">Cast</button> <button type="button" id="confirmno" class="alt">Cancel</button>
     </div>
-    <dialog id="dlg">
-      <b id="dlgtitle"></b>
-      <p class="muted" id="dlgtext"></p>
-      <div id="dlgbody"></div>
-      <div class="acts" id="dlgacts"></div>
-    </dialog>
+    <div id="update" class="card glass" style="display:none">
+      <b id="updatewhat">Update available</b>
+      <p class="muted">Download opens the release page on GitHub in your Chrome. Unzip the new version and start it: it takes over and your settings stay.</p>
+      <button type="button" id="updatego">Download</button> <button type="button" id="updateskip" class="alt">Skip this version</button>
+    </div>
+    <div id="problem" class="card glass" role="alert" style="display:none">
+      <b>Something went wrong</b>
+      <div id="problemwhat" style="word-break:break-word"></div>
+      <p class="muted">Report it opens an email in your Chrome with the details filled in. You see everything before you press Send.
+        It names sites, never full addresses, video titles or your Windows user name.</p>
+      <button type="button" id="report">Report it</button> <button type="button" id="copyreport" class="alt">Copy report</button>
+      <button type="button" id="dismiss" class="alt">Dismiss</button>
+      <p id="problemmsg" class="pmsg"></p>
+    </div>
+    <video id="v" controls></video>
 
-    <script>
-      const $ = id => document.getElementById(id);
-      const app = window.__xrvpApp; // the app's actions; missing when this page is opened outside the app
-      const query = new URLSearchParams(location.search);
+    <!-- Home is always public: private videos are only in the tabs (Top likes, History, Favourites) -->
+    <p class="muted privnote" id="privnote" hidden>🔒 Private videos never show on Home. Find them in Top likes, History and Favourites.</p>
+    <!-- Shelves: Continue watching first (only when there is History), then Sites (small), Recommended and Top likes (large) -->
+    <div class="shelf" id="contshelf" hidden><div class="shelf-h"><h2>Continue watching</h2><button type="button" class="seeall" data-go="history">See all ›</button></div>
+      <div class="grid" id="homecont"></div></div>
 
-      // The Beta says so, so nobody mistakes it for the normal app.
-      if (window.__xrvpChannel && window.__xrvpChannel.id === 'beta') {
-        $('appname')
-          .querySelector('small')
-          .insertAdjacentHTML(
-            'beforebegin',
-            `<span class="beta" title="A test version: thanks for trying it">${window.__xrvpChannel.id.toUpperCase()}</span>`,
-          );
-        document.title = window.__xrvpChannel.name;
-      }
+    <div id="ext" class="glass">
+      <div class="banner">
+        <div class="ic"><svg class="i" viewBox="0 0 24 24"><path d="M9 3h6v4a2 2 0 1 0 0 4v4h-4a2 2 0 1 0-4 0H3V9h4a2 2 0 1 0 0-4V3z"/></svg></div>
+        <div style="flex:1;min-width:0"><b>Add the browser button</b><div class="muted">Send any video here from your normal Chrome in one click</div></div>
+        <button type="button" class="btn" id="extopen">Add to Chrome</button>
+        <button type="button" class="x" id="exthide" title="Hide">✕</button>
+      </div>
+      <ol id="extsteps" hidden style="margin:0 16px 14px 34px">
+        <li>Click <button type="button" id="extsetup" class="btn alt">Open Chrome's extensions page</button> (it also opens the app folder with <code>extension</code> selected)</li>
+        <li>In Chrome, turn on <b style="display:inline">Developer mode</b> (top right of the extensions page)</li>
+        <li>Drag the <code>extension</code> folder onto that page, or click Load unpacked and choose it</li>
+        <li>Pin it: click the puzzle piece in Chrome's toolbar, then the pin next to Framecast</li>
+      </ol>
+      <p id="extmsg" class="pmsg" style="margin:0 16px 10px"></p>
+    </div>
 
-      // Sidebar: shows one view at a time.
-      function show(view) {
-        for (const s of document.querySelectorAll('main > section')) s.hidden = s.id !== view;
-        for (const b of document.querySelectorAll('nav [data-view]')) b.classList.toggle('on', b.dataset.view === view);
-      }
-      for (const b of document.querySelectorAll('nav [data-view]'))
-        b.addEventListener('click', () => show(b.dataset.view));
-      for (const b of document.querySelectorAll('[data-go]')) b.addEventListener('click', () => show(b.dataset.go)); // See all
+    <div class="shelf"><div class="shelf-h"><h2>Sites</h2><button type="button" class="seeall" data-go="sites">See all ›</button></div>
+      <div class="grid small" id="homesites"></div></div>
+    <div class="shelf"><div class="shelf-h"><h2>Recommended</h2><button type="button" class="seeall" data-go="recommended">See all ›</button></div>
+      <div class="grid big" id="homerec"></div></div>
+    <!-- Top likes: most liked by Framecast viewers (the like counter, app/likes.js); hidden until there are some -->
+    <div class="shelf" id="topshelf" hidden><div class="shelf-h"><h2>Top likes</h2><button type="button" class="seeall" data-go="top">See all ›</button></div>
+      <div class="grid big" id="hometop"></div></div>
+    <!-- Recently liked by Framecast viewers (the like counter, app/likes.js); hidden until there are some -->
+    <div class="shelf" id="recentshelf" hidden><div class="shelf-h"><h2>Recently liked</h2></div>
+      <div class="grid big" id="homerecent"></div></div>
+  </section>
 
-      // Theme: Match Windows (default), Light or Dark, kept on this PC.
-      const dark = matchMedia('(prefers-color-scheme: dark)');
-      function applyTheme() {
-        const t = localStorage.getItem('xrvp-theme') || 'system';
-        document.body.classList.toggle('light', t === 'light' || (t === 'system' && !dark.matches));
-        for (const b of document.querySelectorAll('[data-theme]')) b.classList.toggle('on', b.dataset.theme === t);
-      }
-      for (const b of document.querySelectorAll('[data-theme]'))
-        b.addEventListener('click', () => {
-          localStorage.setItem('xrvp-theme', b.dataset.theme);
-          applyTheme();
-        });
-      dark.addEventListener('change', applyTheme);
-      applyTheme();
+  <section id="sites" hidden><div class="pagehead"><h1>Sites</h1><button type="button" class="btn" id="addsite">Add a site</button></div><p class="sub">Places with VR video that play well in your headset. 👍 a site to recommend it to everyone; ♡ keeps it for you.</p><div id="mysites"></div><div id="vrsites"></div><div id="adultsites"></div></section>
+  <section id="recommended" hidden><h1>Recommended</h1><p class="sub">The sharpest VR videos we know (8K uploads)</p><div id="vrrec"></div></section>
+  <section id="top" hidden><h1>Top likes</h1><p class="sub">What Framecast viewers like most. Press 👍 on a video to add yours.</p><div id="vrtop"></div></section>
+  <section id="favs" hidden><h1>Favourites</h1><p class="sub">Tap the heart on any site or video. Kept on this PC.</p><div id="favlist"></div></section>
+  <section id="history" hidden><div class="pagehead"><h1>History</h1><button type="button" class="btn alt" id="clearhistory">Clear history</button></div>
+    <p class="sub">Videos you played in VR, newest first. Kept on this PC.</p><div id="histlist"></div></section>
 
-      // Cast: opening an address typed or pasted at the top. With Go straight to VR on (off by default), the app
-      // opens it and starts VR by itself, as a tile does: no Cast in VR to press. (A site's home page has
-      // no video to start, so it just opens.)
-      const open = u => {
-        u = (u || '').trim();
-        if (!u) return;
-        if (!/^[a-z]+:\/\//i.test(u)) u = 'https://' + u;
-        if (app && prefs.straight) app('play', u);
-        else location.href = u;
-      };
-      $('f').addEventListener('submit', e => {
-        e.preventDefault();
-        open($('url').value);
+  <section id="start" hidden>
+    <h1>Get started</h1><p class="sub">Set it up once, then watch any web video in VR in two clicks</p>
+    <div class="card glass"><b>1 · Install</b><ol>
+      <li>Download Framecast from its releases page on GitHub</li>
+      <li>Unzip it anywhere and open <b style="display:inline">Framecast.exe</b>: it sets itself up (no installer, no admin rights)</li>
+      <li>Add the browser button (Home → Add the browser button) and pin it next to the address bar</li>
+      <li>For when this PC is off: get <a href="https://framecastvr.com/#go" target="_blank" rel="noopener">Framecast Go</a>, our free app for the Steam Frame itself</li></ol></div>
+    <div class="steps">
+      <div class="card glass"><b>2 · Start at your PC</b><ol>
+        <li>Turn on your Steam Frame (Framecast starts SteamVR if it isn’t running)</li><li>Play the video in Chrome, on any site</li>
+        <li>Click the Framecast button in Chrome's toolbar</li><li>Put on your headset: the video is waiting around you</li></ol></div>
+      <div class="card glass"><b>… or start in the headset</b><ol>
+        <li>Open SteamVR's Desktop view</li><li>Find the video in Chrome or here (Sites, Recommended, Favourites)</li>
+        <li>Press Cast in VR, or the Framecast button in Chrome</li><li>The video opens around you</li></ol></div>
+    </div>
+    <div class="card glass"><b>Framecast only links to videos</b><span class="muted">Every video belongs to its owner and the site that hosts it.
+      Framecast doesn't host, copy or download anything: it opens the site's own page and shows it in VR, so the site's rules, ads and sign-ins still apply.</span></div>
+  </section>
+
+  <!-- About the maker, and a way to support Framecast (DONATE_URL below; the button hides until it's set) -->
+  <section id="about" hidden>
+    <h1>About &amp; donate</h1>
+    <div class="card glass"><b>About me</b><span class="muted">I'm a Product Manager with Fortran coding experience, and Framecast
+      is my first foray into vibe coding: building an app by describing it to an AI coding assistant. It's free, and I'd love to
+      hear what you think.</span></div>
+    <div class="card glass"><b>Support Framecast</b><span class="muted">Framecast is free with no ads. If it brings you a great VR
+      moment, a small donation helps keep it going.</span>
+      <div style="margin-top:10px"><button type="button" id="donate">♥ Donate now</button></div></div>
+    <div class="card glass"><b>Contact me</b><span class="muted">Questions, ideas and problems: email support@framecastvr.com.
+      The buttons start the email for you.</span>
+      <div style="margin-top:10px"><button type="button" id="contactask">💬 Ask or suggest</button>
+        <button type="button" id="contactbug" class="alt">🐞 Report a problem</button></div></div>
+  </section>
+
+  <section id="help" hidden>
+    <h1>Help</h1>
+    <div class="card glass"><b>In VR (controllers)</b><table>
+      <tr><td>Point + trigger</td><td>Press a button on the player bar</td></tr>
+      <tr><td>Left stick left / right</td><td>Back / forward 10 seconds</td></tr>
+      <tr><td>Left stick up / down</td><td>Zoom (180° / 360°) or screen size</td></tr>
+      <tr><td>Right stick</td><td>Turn and tilt the view (180° / 360°)</td></tr>
+      <tr><td>Click right stick</td><td>Face the front of the video again</td></tr>
+      <tr><td>Hold trigger or grip + move</td><td>Grab the picture and drag it</td></tr></table></div>
+    <div class="card glass"><b>Two browsers</b><span class="muted">Framecast opens videos in the Framecast Browser, separate from your Computer Browser.</span>
+      <table style="margin-top:8px"><tr><td><b>Framecast Browser</b></td><td>✓ Casts to your headset · ✗ Not signed in to your sites</td></tr>
+        <tr><td><b>Computer Browser</b></td><td>✓ Signed in to your sites · ✓ Has the Framecast button to cast from</td></tr></table>
+      <span class="muted">If a site wants you to sign in, open the video in your Computer Browser and press the Framecast button there.</span></div>
+    <div class="card glass"><b>Good to know</b><span class="muted">SteamVR starts by itself when you open Framecast or press Cast in VR.
+      Protected videos (Netflix, Disney+ and similar) can't be shown in VR. On YouTube, set Quality to the highest number first (2160p = 4K, 4320p = 8K).</span></div>
+    <div class="card glass"><b>Something not working?</b><span class="muted">The troubleshooting guide says what to do for each problem, including the ones Framecast can't fix. Still stuck? Report it: an email opens in your Chrome with the newest error filled in.</span>
+      <div style="margin-top:10px;display:flex;gap:8px"><button type="button" id="troubleshoot">Troubleshooting guide</button><button type="button" id="reportproblem">Report a problem</button></div></div>
+  </section>
+
+  <section id="settings" hidden>
+    <h1>Settings</h1>
+    <div class="card glass"><b>Theme</b><span class="muted">Light, dark, or the same as Windows.</span>
+      <div class="seg" id="theme" style="margin-top:10px"><button type="button" class="alt" data-theme="system">Match Windows</button><button type="button" class="alt" data-theme="light">Light</button><button type="button" class="alt" data-theme="dark">Dark</button></div></div>
+    <div class="card glass"><b>Updates</b><span class="muted" id="updateline">Looks for a new version twice a day.</span>
+      <div id="updatebox" style="margin-top:10px"></div></div>
+    <div class="card glass"><b>Go straight to VR</b><span class="muted">A video you pick, or press the Framecast button on, starts in your headset after a countdown you can stop.</span>
+      <div class="seg" style="margin-top:10px"><button type="button" class="alt" id="straightoff">Off</button><button type="button" class="alt" id="straighton">On</button></div>
+      <div style="margin-top:10px;display:flex;align-items:center;gap:12px"><span class="muted">Countdown</span><input type="range" id="countdown" min="3" max="30" step="1" style="flex:1"><b id="countdownval"></b></div></div>
+    <div class="card glass"><b>Ready in the background</b><span class="muted">Off: Framecast and SteamVR open only when you open Framecast or press Cast in VR. On: Framecast also starts with Windows, with no window, and turning on your headset starts SteamVR, so the first cast is quicker.</span>
+      <div class="seg" style="margin-top:10px"><button type="button" class="alt" id="backgroundoff">Off</button><button type="button" class="alt" id="backgroundon">On</button></div></div>
+    <div class="card glass"><b>Skip short clips</b><span class="muted">Clips shorter than this are previews or ads, so they're never cast.</span>
+      <div style="margin-top:10px;display:flex;align-items:center;gap:12px"><input type="range" id="minclip" min="0" max="60" step="5" style="flex:1"><b id="minclipval"></b></div></div>
+    <div class="card glass"><b>Help improve Framecast</b><span class="muted">Sends anonymous counts once a day, never what you watch. <a href="https://github.com/pconda83-personal/framecast/blob/main/PRIVACY.md#usage-counts-help-improve-framecast" id="usagewhat">What&rsquo;s sent</a></span>
+      <div class="seg" style="margin-top:10px"><button type="button" class="alt" id="usageoff">Off</button><button type="button" class="alt" id="usageon">On</button></div></div>
+    <div class="card glass"><b>Share my likes</b><span class="muted">Your likes count in Most liked. No one sees it was you. Private ones are never shared.</span>
+      <div class="seg" style="margin-top:10px"><button type="button" class="alt" id="likesoff">Off</button><button type="button" class="alt" id="likeson">On</button></div></div>
+    <div class="card glass"><b>Error log</b><span class="muted">Notes problems on this PC. Sent only if you report one.</span>
+      <div style="margin-top:10px"><span class="seg"><button type="button" class="alt" id="logoff">Off</button><button type="button" class="alt" id="logon">On</button></span> <button type="button" class="alt" id="openlogs">Open folder</button></div></div>
+    <div class="card glass"><b>Private videos</b><span class="muted">Videos and sites you make private, and adult sites. Only on this PC, never shared. Hidden until you turn them on with your PIN.</span>
+      <div class="seg" style="margin-top:10px"><button type="button" class="alt" id="adultoff">Off</button><button type="button" class="alt" id="adulton">On</button></div>
+      <div id="pinrow" hidden style="margin-top:12px"><span class="muted" id="pinline"></span>
+        <div style="margin-top:8px"><button type="button" id="setpin">Change PIN</button></div></div></div>
+  </section>
+</main>
+</div>
+<dialog id="dlg"><b id="dlgtitle"></b><p class="muted" id="dlgtext"></p><div id="dlgbody"></div><div class="acts" id="dlgacts"></div></dialog>
+
+<script>
+  const $ = id => document.getElementById(id);
+  const app = window.__xrvpApp;   // the app's actions; missing when this page is opened outside the app
+  const query = new URLSearchParams(location.search);
+
+  // The Beta says so, so nobody mistakes it for the normal app.
+  if (window.__xrvpChannel && window.__xrvpChannel.id === 'beta') {
+    $('appname').querySelector('small').insertAdjacentHTML('beforebegin', `<span class="beta" title="A test version: thanks for trying it">${window.__xrvpChannel.id.toUpperCase()}</span>`);
+    document.title = window.__xrvpChannel.name;
+  }
+
+  // Sidebar: shows one view at a time.
+  function show(view) {
+    for (const s of document.querySelectorAll('main > section')) s.hidden = s.id !== view;
+    for (const b of document.querySelectorAll('nav [data-view]')) b.classList.toggle('on', b.dataset.view === view);
+  }
+  for (const b of document.querySelectorAll('nav [data-view]')) b.addEventListener('click', () => show(b.dataset.view));
+  for (const b of document.querySelectorAll('[data-go]')) b.addEventListener('click', () => show(b.dataset.go));   // See all
+
+  // Theme: Match Windows (default), Light or Dark, kept on this PC.
+  const dark = matchMedia('(prefers-color-scheme: dark)');
+  function applyTheme() {
+    const t = localStorage.getItem('xrvp-theme') || 'system';
+    document.body.classList.toggle('light', t === 'light' || (t === 'system' && !dark.matches));
+    for (const b of document.querySelectorAll('[data-theme]')) b.classList.toggle('on', b.dataset.theme === t);
+  }
+  for (const b of document.querySelectorAll('[data-theme]')) b.addEventListener('click', () => { localStorage.setItem('xrvp-theme', b.dataset.theme); applyTheme(); });
+  dark.addEventListener('change', applyTheme);
+  applyTheme();
+
+  // Cast: opening an address typed or pasted at the top. With Go straight to VR on (off by default), the app
+  // opens it and starts VR by itself, as a tile does: no Cast in VR to press. (A site's home page has
+  // no video to start, so it just opens.)
+  const open = u => {
+    u = (u || '').trim();
+    if (!u) return;
+    if (!/^[a-z]+:\/\//i.test(u)) u = 'https://' + u;
+    if (app && prefs.straight) app('play', u);
+    else location.href = u;
+  };
+  $('f').addEventListener('submit', e => { e.preventDefault(); open($('url').value); });
+  $('paste').addEventListener('click', async () => {
+    let text = '';
+    if (window.__xrvpClipboard) text = await window.__xrvpClipboard('read');
+    else { try { text = await navigator.clipboard.readText(); } catch { /* no clipboard access */ } }
+    const link = (text.match(/https?:\/\/\S+/i) || [text.trim()])[0];
+    if (!link || /\s/.test(link)) { $('pmsg').textContent = 'The clipboard has no link. Copy a web address first (right-click a link → Copy link address).'; return; }
+    $('url').value = link;   // just fills the box: Cast opens it
+    $('pmsg').textContent = '';
+    $('url').focus();
+  });
+
+  // Like and Favourite icons: the VR player's own shapes (page/vr-menu.js ICONS and SOLID), outlined when
+  // off and filled when on, so you can see at a glance what you've liked or saved.
+  const ICON_PATHS = {
+    like: 'M7 10v11H4V10zM7 10l4-7a2 2 0 0 1 3 2l-1 5h6a2 2 0 0 1 2 2.3l-1.4 7A2 2 0 0 1 17.6 21H7',
+    likeon: 'M7 10v11H4V10zM7 10l4-7a2 2 0 0 1 3 2l-1 5h6a2 2 0 0 1 2 2.3l-1.4 7A2 2 0 0 1 17.6 21H7z',
+    fav: 'M12 20s-7-4.5-9-9a4.5 4.5 0 0 1 9-3 4.5 4.5 0 0 1 9 3c-2 4.5-9 9-9 9z',
+    private: 'M5 11h14v10H5z',   // a lock's body (its shackle: LOCK_TOP, never filled)
+  };
+  const LOCK_TOP = '<path d="M8 11V7a4 4 0 0 1 8 0v4" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>';
+  const iconSvg = (kind, on) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICON_PATHS[on && kind === 'like' ? 'likeon' : kind]}" fill="${on ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>${kind === 'private' ? LOCK_TOP : ''}</svg>`;
+
+  // Favourites: sites and videos you hearted, as [{ name, url }]. In the app they live in its library
+  // (app/library.js), shared with the player's ♡; opened on its own, this page keeps them itself.
+  let favList = [], likeList = [], mySites = [];   // mySites: sites you added (Sites → Add a site)
+  // A site, not a video: one of ours, one you added or made private, or any site's front page.
+  function isSiteUrl(url) {
+    if (isFrontPage(url)) return true;
+    const ours = typeof VR_SITES === 'undefined' ? [] : VR_SITES.flatMap(g => g.items).map(([, s]) => s);
+    return [...ours, ...mySites.map(x => x.url), ...adultState.sites.map(x => x.url)].some(s => videoKey(s) === videoKey(url));
+  }
+  const isFav = url => favList.some(f => videoKey(f.url) === videoKey(url));   // any link to the same video (video-key.js)
+  const isLiked = url => likeList.some(f => videoKey(f.url) === videoKey(url));
+  let historyList = [], mostLiked = [], recentlyLiked = [], likedSitesList = [], prefs = { straight: false, usage: true, sharelikes: true, errorlog: true, privateonly: false };   // prefs: the app's settings (app/library.js)
+  async function loadFavs() {
+    if (app) { const h = await app('history'); historyList = Array.isArray(h) ? h : []; }
+    if (app) { const m = await app('mostliked'); mostLiked = Array.isArray(m) ? m : []; }   // anonymous likes (app/likes.js); [] while offline
+    if (app) { const r = await app('recentliked'); recentlyLiked = Array.isArray(r) ? r : []; }
+    if (app) { const s = await app('mostlikedsites'); likedSitesList = Array.isArray(s) ? s : []; }   // liked sites, listed apart by the counter
+    const old = app && JSON.parse(localStorage.getItem('xrvp-favs') || '[]');   // saved by this page before 1.1: move them over once
+    if (old && old.length) {
+      const have = (await app('favs')).map(f => f.url);
+      for (const f of old) if (!have.includes(f.url)) await app('fav', f);   // 'fav' toggles, so skip ones already saved
+      localStorage.removeItem('xrvp-favs');
+    }
+    favList = app ? await app('favs') : JSON.parse(localStorage.getItem('xrvp-favs') || '[]');
+    if (!Array.isArray(favList)) favList = [];   // a pretend app in the tests answers 'ok' to everything
+    likeList = app ? await app('likes') : [];
+    if (!Array.isArray(likeList)) likeList = [];
+    mySites = app ? await app('mysites') : [];
+    if (!Array.isArray(mySites)) mySites = [];
+    renderAll();
+  }
+  async function toggleFav(name, url, sure = false) {
+    // Saving a video whose title is nearly the same as one saved before: say so, with its link.
+    const twin = !sure && !isFav(url) && favList.find(f => sameTitle(f.name, name));
+    if (twin) return savedBefore(twin, () => toggleFav(name, url, true));
+    if (app) await app('fav', { name, url });
+    else localStorage.setItem('xrvp-favs', JSON.stringify(isFav(url) ? favList.filter(f => f.url !== url) : [...favList, { name, url }]));
+    loadFavs();
+  }
+
+  function savedBefore(twin, saveAnyway) {
+    const link = Object.assign(document.createElement('a'), { href: twin.url, textContent: twin.name, style: 'color:var(--acc)' });
+    dialog('Saved before', 'This looks like a video already in your Favourites:', [
+      ['Open it', () => { location.href = twin.url; }, true], ['Don’t save', () => {}, true], ['Save anyway', saveAnyway]], link);
+  }
+
+  // One tile: a YouTube video shows its own thumbnail; a site shows its first letter on a colour.
+  // list: the addresses of the row it sits in, so the player's ⏮ / ⏭ can move along that row.
+  const COLOURS = ['#1E3A8A', '#0F766E', '#7C3AED', '#B45309', '#BE123C', '#0E7490'];
+  // mark: 'site' for a site tile (Sites view), 'mine' for one you added (it gets Remove).
+  // Pictures the app took of pages you opened (app/thumbs.js), asked for in one go per screen draw.
+  let wantPics = [];
+  function askPicture(url, el) {
+    if (!app) return;
+    if (!wantPics.length) queueMicrotask(async () => {
+      const batch = wantPics; wantPics = [];
+      const pics = await app('thumbs', batch.map(w => w.url)).catch(() => null) || {};
+      for (const w of batch) if (pics[w.url]) { w.el.textContent = ''; w.el.style.background = `#1E3A8A url(${pics[w.url]}) center/cover`; }
+    });
+    wantPics.push({ url, el });
+  }
+
+  function tile(name, url, mark = null, note = hostOf(url)) {
+    const a = document.createElement('a');
+    a.className = 'tile'; a.href = url;
+    a.addEventListener('click', e => {
+      if (!app) return;
+      // Go straight to VR is for videos. A site opens as a page, with the Framecast panel, so you can
+      // find a video on it and press Cast in VR (starting VR on a site's home page can't work).
+      if (prefs.straight && !isSite) { e.preventDefault(); app('play', url); }   // isSite: below
+    });
+    const yt = (url.match(/[?&]v=([\w-]{11})/) || [])[1];
+    const thumb = document.createElement('div');
+    thumb.className = 'thumb';
+    if (yt) thumb.style.backgroundImage = `url(https://i.ytimg.com/vi/${yt}/hqdefault.jpg)`;
+    else {   // the picture the app took of it (askPicture); until then, its first letter on a gradient
+      const c = [...name].reduce((n, ch) => n + ch.charCodeAt(0), 0);
+      thumb.textContent = name[0];
+      thumb.style.background = `linear-gradient(135deg, ${COLOURS[c % COLOURS.length]}, ${COLOURS[(c + 2) % COLOURS.length]})`;
+      askPicture(url, thumb);
+    }
+    const title = document.createElement('b'); title.textContent = name;
+    const sub = document.createElement('small'); sub.textContent = note;
+    const heart = document.createElement('button');
+    heart.className = 'heart' + (isFav(url) ? ' on' : ''); heart.innerHTML = iconSvg('fav', isFav(url));
+    heart.setAttribute('aria-pressed', String(isFav(url)));
+    heart.title = isFav(url) ? 'Remove from Favourites' : 'Save to Favourites';
+    heart.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); toggleFav(name, url); });
+    a.append(thumb, title, sub, heart);
+    // Like (👍), the same as Like in VR: counted in Most liked when Share my likes is on (shared with
+    // everyone; the heart is only yours). Sites can be liked too: they're listed apart, in Most liked
+    // sites. A site never goes straight to VR (the click above).
+    const isSite = mark || isSiteUrl(url);
+    if (app) {
+      const like = Object.assign(document.createElement('button'), { className: 'heart likebtn' + (isLiked(url) ? ' on' : ''), innerHTML: iconSvg('like', isLiked(url)),
+        title: isLiked(url) ? 'Liked: tap to take back' : isPrivate(url) ? 'Like (private: only on this PC)' : 'Like' });
+      like.setAttribute('aria-pressed', String(isLiked(url)));
+      like.addEventListener('click', async e => { e.preventDefault(); e.stopPropagation(); if (await app('like', isSite ? { name, url, site: true } : { name, url }) === 'adult') dialog('18+ videos can’t be liked', 'Likes are shared with everyone, so adult videos are kept out. You can still save it as a favourite: only you see those.', [['OK', () => {}]]); loadFavs(); });
+      a.append(like);
+    }
+    // Private (the lock, beside Like and the heart), on videos and sites: hides it until private
+    // videos are on. Filled while it's private (seen only then); pressing it then undoes it.
+    // A video is marked on its own. A site is marked by its own address (a channel on YouTube hides that
+    // channel, not YouTube), except a front page, which marks the whole site. It then shows in Private sites.
+    if (app) {
+      const marked = isSite ? isPrivate(url) : markedVideo(url);
+      const m = Object.assign(document.createElement('button'), { className: 'heart privbtn' + (marked ? ' on' : ''), innerHTML: iconSvg('private', marked),
+        title: marked ? 'Private: tap to show it in every list again' : isSite ? 'Make this site private' : 'Make private' });
+      m.setAttribute('aria-pressed', String(marked));
+      m.addEventListener('click', e => {
+        e.preventDefault(); e.stopPropagation();
+        if (isSite && marked) (markedVideo(url) ? app('markadultvideo', { name, url, on: false }) : app('unmarkadult', hostOf(url))).then(loadAdult);
+        else if (isSite) isFrontPage(url) ? confirmMark(name, url) : confirmMarkVideo(name, url, 'site');
+        else marked ? app('markadultvideo', { name, url, on: false }).then(loadAdult) : confirmMarkVideo(name, url);
       });
-      $('paste').addEventListener('click', async () => {
-        let text = '';
-        if (window.__xrvpClipboard) text = await window.__xrvpClipboard('read');
-        else {
-          try {
-            text = await navigator.clipboard.readText();
-          } catch {
-            /* no clipboard access */
-          }
-        }
-        const link = (text.match(/https?:\/\/\S+/i) || [text.trim()])[0];
-        if (!link || /\s/.test(link)) {
-          $('pmsg').textContent =
-            'The clipboard has no link. Copy a web address first (right-click a link → Copy link address).';
-          return;
-        }
-        $('url').value = link; // just fills the box: Cast opens it
-        $('pmsg').textContent = '';
-        $('url').focus();
-      });
+      a.append(m);
+    }
+    // From the shared lists (not your own like): Report. Hidden for you at once, for everyone when others report it too.
+    const mine = mySites.some(x => videoKey(x.url) === videoKey(url));
+    if (app && !mine && !isLiked(url) && sharedKeys().has(videoKey(url))) {
+      const r = Object.assign(document.createElement('button'), { className: 'mark reportbtn', textContent: 'Report', title: 'Report: this shouldn’t be in the shared lists' });
+      r.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); confirmReport(name, url); });
+      a.append(r);
+    }
+    if (app && mine) {   // a site you added (also when private): Remove
+      const r = Object.assign(document.createElement('button'), { className: 'mark', textContent: 'Remove', title: 'Take it off My sites' });
+      r.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); app('mysite', { name, url, on: false }).then(loadFavs); });
+      a.append(r);
+    }
+    return a;
+  }
+  const sharedKeys = () => new Set([...mostLiked, ...recentlyLiked, ...likedSitesList].map(v => videoKey(v.url)));
+  const confirmReport = (name, url) => dialog('Report this video?',
+    `"${name}" is hidden for you right away. If other people report it too, it’s hidden for everyone.`,
+    [['Cancel', () => {}, true], ['Report', () => app('reportvideo', { name, url }).then(loadFavs)]]);
+  // Tiles for a row of [name, url] pairs, without the same video twice, and only what's shown
+  // (shown: below), the first n. A private one has a Private badge. Home (onHome) is always public only.
+  const tiles = (items, mark, n = Infinity, onHome = false) => {
+    items = items.filter(([, u], i) => (onHome ? !isPrivate(u) : shown(u)) && items.findIndex(([, x]) => videoKey(x) === videoKey(u)) === i).slice(0, n);
+    return items.map(([n, u]) => {
+      const t = tile(n, u, mark);
+      if (isPrivate(u)) t.append(Object.assign(document.createElement('span'), { className: 'badge18', textContent: 'Private' }));
+      return t;
+    });
+  };
+  // Groups with a title each; a group with nothing shown is left out.
+  function fillGroups(boxId, groups, mark) {
+    const box = $(boxId); box.textContent = '';
+    for (const g of groups) {
+      const t = tiles(g.items, mark);
+      if (!t.length) continue;
+      const grid = document.createElement('div'); grid.className = 'grid'; grid.append(...t);
+      if (g.group) box.append(Object.assign(document.createElement('p'), { className: 'group', textContent: g.group }));
+      box.append(grid);
+    }
+  }
+  // Public and private apart: the public ones first (titled only while there's a private section
+  // to tell them from), then the private ones under their own title (only while Show private is on).
+  // Only private leaves just the private section (tiles: shown).
+  const pub = items => items.filter(([, u]) => !isPrivate(u)), priv = items => items.filter(([, u]) => isPrivate(u));
+  const split = items => [{ group: adultState.unlocked ? 'Public' : '', items: pub(items) }, { group: '🔒 Private', items: priv(items) }];
+  // A list's groups, or a line saying it's empty.
+  const fillOrSay = (id, groups, text, mark) => { fillGroups(id, groups, mark); if (!$(id).children.length) $(id).append(...empty(text)); };
+  // A home shelf: its first n public tiles, hidden when it has none.
+  const fillShelf = (id, items, n) => { const t = tiles(items, null, n, true); $(id).replaceChildren(...t); $(id).closest('.shelf').hidden = !t.length; };
+  const empty = text => [Object.assign(document.createElement('p'), { className: 'muted', textContent: text })];
+  // Draws every list again (after a heart changes).
+  function renderAll() {
+    if (typeof VR_SITES === 'undefined') return;
+    // Most liked holds sites and videos: sites go to Sites (Most liked sites), videos everywhere else
+    const liked = mostLiked.filter(v => !isSiteUrl(v.url)).map(v => [v.title, v.url]);
+    // Liked sites: the counter lists them apart; older likes of sites came with the videos
+    const likedSites = [...likedSitesList, ...mostLiked.filter(v => isSiteUrl(v.url))].map(v => [v.title, v.url]), mine = mySites.map(x => [x.name, x.url]);
+    // Sites: the public groups, then Private sites (yours only: marked, added or liked by you) on their own
+    fillGroups('mysites', [{ group: 'My sites', items: pub(mine) }], 'mine');
+    fillGroups('vrsites', [{ group: 'Most liked sites', items: pub(likedSites) }, ...VR_SITES.map(g => ({ ...g, items: pub(g.items) }))], 'site');
+    // What you liked that's private: never shared (app/likes.js), so only you see it, and only here.
+    const myPrivateLikes = priv(likeList.map(l => [l.name, l.url]).reverse());
+    $('adultsites').textContent = '';
+    if (adultState.unlocked) fillOrSay('adultsites', [{ group: '🔒 Private sites', items: [...priv([...adultState.sites.map(x => [x.name, x.url]), ...mine, ...VR_SITES.flatMap(g => g.items)]), ...myPrivateLikes.filter(([, u]) => isSiteUrl(u))] }],
+      'No private sites yet. Press the lock on a site to make it private.', 'site');
+    // Recommended: our picks only. Nothing private is ever recommended.
+    fillOrSay('vrrec', VR_TOP.map(g => ({ ...g, items: pub(g.items) })), 'These are public picks. Turn off Only private to see them.');
+    fillOrSay('vrtop', [{ group: 'Most liked', items: pub(liked) }, { group: '🔒 Private · your likes', items: myPrivateLikes.filter(([, u]) => !isSiteUrl(u)) }], adultOnly ? 'No private likes yet.' : 'No likes yet. Press 👍 on a video you enjoy.');
+    // Home: Continue watching (newest 4), 6 sites, 3 recommended, 3 most liked, 3 you liked lately.
+    // Never private, whatever the menu switches say: the note says where they are while Show private is on.
+    $('privnote').hidden = !adultState.unlocked;
+    const seen = historyList.map(h => [h.name, h.url]).reverse();
+    fillShelf('homecont', seen, 4);
+    const sites = VR_SITES.flatMap(g => g.items), hosts = sites.map(([, u]) => hostOf(u));
+    const oneEach = sites.filter((x, i) => hosts.indexOf(hosts[i]) === i);   // a different site in each card first
+    fillShelf('homesites', [...oneEach, ...sites.filter(x => !oneEach.includes(x))], 6);
+    fillShelf('homerec', VR_TOP.flatMap(g => g.items), 3);
+    fillShelf('hometop', liked, 3);
+    fillShelf('homerecent', recentlyLiked.filter(v => !isSiteUrl(v.url)).map(v => [v.title, v.url]), 3);
+    // History and Favourites: public, then private (newest first in each)
+    fillOrSay('histlist', split(seen), adultOnly ? 'No private videos in your history.' : 'Nothing here yet.');
+    fillOrSay('favlist', split(favList.map(f => [f.name, f.url])), adultOnly ? 'No private favourites.' : 'Nothing here yet.');
+  }
 
-      // Like and Favourite icons: the VR player's own shapes (page/vr-menu.js ICONS and SOLID), outlined when
-      // off and filled when on, so you can see at a glance what you've liked or saved.
-      const ICON_PATHS = {
-        like: 'M7 10v11H4V10zM7 10l4-7a2 2 0 0 1 3 2l-1 5h6a2 2 0 0 1 2 2.3l-1.4 7A2 2 0 0 1 17.6 21H7',
-        likeon: 'M7 10v11H4V10zM7 10l4-7a2 2 0 0 1 3 2l-1 5h6a2 2 0 0 1 2 2.3l-1.4 7A2 2 0 0 1 17.6 21H7z',
-        fav: 'M12 20s-7-4.5-9-9a4.5 4.5 0 0 1 9-3 4.5 4.5 0 0 1 9 3c-2 4.5-9 9-9 9z',
-        private: 'M5 11h14v10H5z', // a lock's body (its shackle: LOCK_TOP, never filled)
-      };
-      const LOCK_TOP =
-        '<path d="M8 11V7a4 4 0 0 1 8 0v4" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>';
-      const iconSvg = (kind, on) =>
-        `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICON_PATHS[on && kind === 'like' ? 'likeon' : kind]}" fill="${on ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>${kind === 'private' ? LOCK_TOP : ''}</svg>`;
+  // ---------- Adult (18+) sites (app/library.js keeps the settings, PIN and marks) ----------
+  let adultState = { on: false, hasPin: false, unlocked: false, sites: [], videos: [] };
+  // Only private (left menu): remembered (prefs.privateonly), but it only filters while Show private
+  // is on, and Show private is off at every start (it needs your PIN).
+  let adultOnly = false;
+  const applyOnly = () => {
+    const was = adultOnly;
+    adultOnly = adultState.unlocked && !!prefs.privateonly;
+    $('navonly').setAttribute('aria-checked', String(adultOnly));
+    return was !== adultOnly;
+  };
+  let adultLoaded = false;   // the app has answered 'adult' (till then Show private does nothing)
+  // Private: what you made private, and adult sites. It never depends on the switches, so a video
+  // doesn't move between lists (or onto Home) as you flip them.
+  const isPrivate = url => isAdult(url);
+  // Private ones show only while Show private is on; Only private hides the rest.
+  const shown = url => adultState.unlocked ? !adultOnly || isPrivate(url) : !isPrivate(url);
+  const isFrontPage = url => { try { const u = new URL(url); return u.pathname.length <= 1 && !u.search; } catch { return false; } };
+  const hostOf = u => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return ''; } };
+  // Our own lists are checked by hand: a detected label doesn't hide them, only your own mark does.
+  const CURATED = new Set([...VR_SITES, ...VR_TOP].flatMap(g => g.items).map(([, u]) => hostOf(u)));
+  const markedVideo = url => (adultState.videos || []).includes(videoKey(url));   // a video you marked 18+
+  function isAdult(url) {
+    if (markedVideo(url)) return true;
+    if (isBlocked({ url })) return true;   // an adult site (app/blocked.js)
+    const site = adultState.sites.find(x => x.host === hostOf(url));
+    return !!site && (site.how === 'marked' || !CURATED.has(site.host));
+  }
+  async function loadAdult() {
+    const got = app && await app('adult');
+    if (got && Array.isArray(got.sites)) { adultState = got; adultLoaded = true; }
+    applyOnly();
+    $('adultoff').classList.toggle('on', !adultState.on); $('adulton').classList.toggle('on', adultState.on);
+    $('navprivate').setAttribute('aria-checked', String(adultState.unlocked));
+    $('navonly').hidden = !adultState.unlocked;
+    $('pinrow').hidden = !adultState.on;
+    $('pinline').textContent = 'They\'re hidden each time the app starts. Turning them on asks for your PIN.';
+    loadFavs();
+  }
 
-      // Favourites: sites and videos you hearted, as [{ name, url }]. In the app they live in its library
-      // (app/library.js), shared with the player's ♡; opened on its own, this page keeps them itself.
-      let favList = [],
-        likeList = [],
-        mySites = []; // mySites: sites you added (Sites → Add a site)
-      // A site, not a video: one of ours, one you added or made private, or any site's front page.
-      function isSiteUrl(url) {
-        if (isFrontPage(url)) return true;
-        const ours = typeof VR_SITES === 'undefined' ? [] : VR_SITES.flatMap(g => g.items).map(([, s]) => s);
-        return [...ours, ...mySites.map(x => x.url), ...adultState.sites.map(x => x.url)].some(
-          s => videoKey(s) === videoKey(url),
-        );
+  // A dialog: title, text, optional body (e.g. a PIN box) and buttons [[label, onClick, alt?]].
+  function dialog(title, text, buttons, body = null) {
+    $('dlgtitle').textContent = title; $('dlgtext').textContent = text;
+    $('dlgbody').replaceChildren(...(body ? [body] : []));
+    $('dlgacts').replaceChildren(...buttons.map(([label, onClick, alt]) => {
+      const b = Object.assign(document.createElement('button'), { type: 'button', textContent: label, className: alt ? 'btn alt' : 'btn' });
+      b.addEventListener('click', async () => { if (await onClick() !== false) $('dlg').close(); });
+      return b;
+    }));
+    $('dlg').showModal();
+  }
+  const pinBox = () => Object.assign(document.createElement('input'), { className: 'pin', inputMode: 'numeric', maxLength: 4, autocomplete: 'off', type: 'password' });
+
+  // On: adult sites are hidden at every start, and turning them on always needs the PIN. The first
+  // time you agree to the 18+ terms and choose the PIN; after that it's asked (app/library.js setAdult).
+  $('adulton').addEventListener('click', () => {
+    if (!app || adultState.on) return;
+    const box = pinBox();
+    if (!adultState.hasPin) {
+      dialog('Turn on private videos?', (adultState.agreed ? '' : 'Private videos include adult sites, which are for people 18 and over. By turning this on you confirm you are at least 18 and that viewing adult content is legal where you live. Adult sites only ever appear in the Private group under Sites. ') +
+        'Choose a 4-digit PIN: you\'ll need it each time you turn private videos on.', [
+        ['Cancel', () => {}, true],
+        [adultState.agreed ? 'Turn on' : 'I am 18 or older, turn on', async () => {
+          if ((await app('setadult', { on: true, agreed: true, pin: box.value })).on) return loadAdult();
+          box.value = ''; box.focus(); $('dlgtext').textContent = 'The PIN must be 4 digits. Choose one to turn private videos on.'; return false;
+        }],
+      ], box);
+      box.addEventListener('keydown', e => { if (e.key === 'Enter') $('dlgacts').lastChild.click(); });
+      return box.focus();
+    }
+    dialog('Enter your PIN', 'Private videos show once the PIN is entered.', [
+      ['Cancel', () => {}, true],
+      ['Turn on', async () => {
+        if ((await app('setadult', { on: true, pin: box.value })).on) return loadAdult();
+        box.value = ''; box.focus(); $('dlgtext').textContent = 'That PIN isn\'t right. Try again.'; return false;
+      }],
+    ], box);
+    box.addEventListener('keydown', e => { if (e.key === 'Enter') $('dlgacts').lastChild.click(); });
+    box.focus();
+  });
+  $('navprivate').addEventListener('click', () => adultLoaded && (adultState.on ? $('adultoff') : $('adulton')).click());
+  $('navonly').addEventListener('click', () => loadPrefs({ name: 'privateonly', value: !prefs.privateonly }));
+  $('adultoff').addEventListener('click', () => app && adultState.on && app('setadult', { on: false }).then(loadAdult));
+  $('setpin').addEventListener('click', () => {
+    const box = pinBox();
+    dialog('Change PIN', 'Four digits. You\'ll be asked for it each time you turn private videos on.', [['Cancel', () => {}, true],
+      ['Save PIN', async () => { if (!/^\d{4}$/.test(box.value)) { box.focus(); return false; } await app('setpin', box.value); loadAdult(); }]], box);
+    box.focus();
+  });
+  // Mark as 18+: hidden from Sites, Top likes and Favourites at once; shown only in the 18+ group.
+  const confirmMark = (name, url) => dialog(`Make ${hostOf(url)} private?`,
+    'It\'s hidden from Sites, Top likes and Favourites right away. When private videos are on, it shows in the Private group.',
+    [['Cancel', () => {}, true], ['Make private', () => app('markadult', { name, url }).then(loadAdult)]]);
+
+  // Sites → Add a site: a name and an address, kept in My sites (app/library.js).
+  $('addsite').addEventListener('click', () => {
+    if (!app) return;
+    const name = Object.assign(document.createElement('input'), { placeholder: 'Name, e.g. My VR channel' });
+    const url = Object.assign(document.createElement('input'), { placeholder: 'Address, e.g. https://example.com', type: 'url' });
+    const body = document.createElement('div'); body.className = 'addsite'; body.append(name, url);
+    dialog('Add a site', 'It goes in My sites, at the top of Sites.', [['Cancel', () => {}, true], ['Add', async () => {
+      let link = url.value.trim();
+      if (link && !/^https?:\/\//i.test(link)) link = 'https://' + link;   // example.com works too
+      try { new URL(link); } catch { url.focus(); return false; }
+      await app('mysite', { name: name.value.trim() || hostOf(link), url: link });
+      loadFavs();
+    }]], body);
+    name.focus();
+  });
+  // kind: 'site' for a site's own address (a channel, a page), not the whole site
+  const confirmMarkVideo = (name, url, kind = 'video') => dialog(`Make this ${kind} private?`,
+    `"${name}" is hidden from every list right away. It shows again when you turn on private videos (with your PIN).`,
+    [['Cancel', () => {}, true], ['Make private', () => app('markadultvideo', { name, url }).then(loadAdult)]]);
+
+  loadAdult();
+
+  // Settings: the Off / On switches, and clearing History.
+  async function loadPrefs(change) {
+    const got = app && await app(change ? 'setsetting' : 'settings', change);
+    if (got && 'straight' in got) prefs = got;
+    if (applyOnly()) renderAll();   // Only private changed
+    $('straightoff').classList.toggle('on', !prefs.straight); $('straighton').classList.toggle('on', prefs.straight);
+    $('countdown').disabled = !prefs.straight;   // the countdown is Go straight to VR's: set only while it's on
+    $('minclip').value = prefs.minclip ?? 30; $('minclipval').textContent = clipText(prefs.minclip ?? 30);
+    $('countdown').value = prefs.countdown ?? 5; $('countdownval').textContent = (prefs.countdown ?? 5) + ' s';
+    for (const [name, id] of [['usage', 'usage'], ['sharelikes', 'likes'], ['errorlog', 'log'], ['background', 'background']]) {
+      $(id + 'off').classList.toggle('on', prefs[name] === false); $(id + 'on').classList.toggle('on', prefs[name] !== false);
+    }
+  }
+  // Skip short clips: the number shows as you drag; saved when you let go.
+  const clipText = s => (+s ? s + ' s' : 'Off');
+  $('minclip').addEventListener('input', () => { $('minclipval').textContent = clipText($('minclip').value); });
+  $('minclip').addEventListener('change', () => loadPrefs({ name: 'minclip', value: +$('minclip').value }));
+  $('countdown').addEventListener('input', () => { $('countdownval').textContent = $('countdown').value + ' s'; });
+  $('countdown').addEventListener('change', () => loadPrefs({ name: 'countdown', value: +$('countdown').value }));
+  $('straighton').addEventListener('click', () => loadPrefs({ name: 'straight', value: true }));
+  $('straightoff').addEventListener('click', () => loadPrefs({ name: 'straight', value: false }));
+  $('usageon').addEventListener('click', () => loadPrefs({ name: 'usage', value: true }));
+  $('usageoff').addEventListener('click', () => loadPrefs({ name: 'usage', value: false }));
+  $('backgroundon').addEventListener('click', () => loadPrefs({ name: 'background', value: true }));
+  $('backgroundoff').addEventListener('click', () => loadPrefs({ name: 'background', value: false }));
+  $('likeson').addEventListener('click', () => loadPrefs({ name: 'sharelikes', value: true }));
+  $('likesoff').addEventListener('click', () => loadPrefs({ name: 'sharelikes', value: false }));
+  $('logon').addEventListener('click', () => loadPrefs({ name: 'errorlog', value: true }));
+  $('logoff').addEventListener('click', () => loadPrefs({ name: 'errorlog', value: false }));
+  $('openlogs').addEventListener('click', () => app && app('openlogs'));
+  // What's sent: the privacy page opens in your own Chrome, not over App home
+  $('usagewhat').addEventListener('click', e => { if (app) { e.preventDefault(); app('openinchrome', e.currentTarget.href); } });
+  // The troubleshooting guide on GitHub, in your Chrome (docs/TROUBLESHOOTING.md).
+  $('troubleshoot').addEventListener('click', () => app && app('openinchrome', 'https://github.com/pconda83-personal/framecast/blob/main/docs/TROUBLESHOOTING.md'));
+  $('clearhistory').addEventListener('click', () => app && app('clearhistory').then(loadFavs));
+  loadPrefs();
+
+  // A link from outside (framecast://, which any website can try to open): show where it goes, wait for Cast
+  // (it opens in the player straight away).
+  (() => {
+    const url = query.get('confirm');
+    if (!url || !/^https?:\/\//i.test(url)) return;
+    let host = url; try { host = new URL(url).hostname; } catch { /* keep the whole address */ }
+    $('confirm').style.display = '';
+    $('confirmsite').textContent = host;
+    $('confirmurl').textContent = url;
+    $('confirmok').addEventListener('click', () => {
+      if (query.get('kind') === 'video') {
+        const v = new URLSearchParams({ video: url, t: query.get('t') || '0', title: query.get('title') || '', page: query.get('page') || '' });
+        location.href = location.pathname + '?' + v.toString();
+      } else location.href = url;
+    });
+    $('confirmno').addEventListener('click', () => { location.href = location.pathname; });
+  })();
+
+  // Updates: a newer version for this channel on GitHub (app/updates.js). The version sits under the sidebar.
+  (async () => {
+    if (!app) return;
+    const render = s => {
+      $('version').textContent = `Version ${s.current} (${s.channel})` + (s.checks ? ` · Update check ${s.enabled ? 'on' : 'off'} ` : ' · run from source: update with git');
+      $('updatebox').textContent = '';
+      if (s.checks) {
+        const b = document.createElement('button'); b.type = 'button'; b.className = 'alt'; b.id = 'updatetoggle';
+        b.textContent = s.enabled ? 'Turn off update checks' : 'Turn on update checks';
+        b.addEventListener('click', async () => render(await app('updates', s.enabled ? 'off' : 'on')));
+        $('updatebox').appendChild(b);
       }
-      const isFav = url => favList.some(f => videoKey(f.url) === videoKey(url)); // any link to the same video (video-key.js)
-      const isLiked = url => likeList.some(f => videoKey(f.url) === videoKey(url));
-      let historyList = [],
-        mostLiked = [],
-        recentlyLiked = [],
-        likedSitesList = [],
-        prefs = { straight: false, usage: true, sharelikes: true, errorlog: true, privateonly: false }; // prefs: the app's settings (app/library.js)
-      async function loadFavs() {
-        if (app) {
-          const h = await app('history');
-          historyList = Array.isArray(h) ? h : [];
-        }
-        if (app) {
-          const m = await app('mostliked');
-          mostLiked = Array.isArray(m) ? m : [];
-        } // anonymous likes (app/likes.js); [] while offline
-        if (app) {
-          const r = await app('recentliked');
-          recentlyLiked = Array.isArray(r) ? r : [];
-        }
-        if (app) {
-          const s = await app('mostlikedsites');
-          likedSitesList = Array.isArray(s) ? s : [];
-        } // liked sites, listed apart by the counter
-        const old = app && JSON.parse(localStorage.getItem('xrvp-favs') || '[]'); // saved by this page before 1.1: move them over once
-        if (old && old.length) {
-          const have = (await app('favs')).map(f => f.url);
-          for (const f of old) if (!have.includes(f.url)) await app('fav', f); // 'fav' toggles, so skip ones already saved
-          localStorage.removeItem('xrvp-favs');
-        }
-        favList = app ? await app('favs') : JSON.parse(localStorage.getItem('xrvp-favs') || '[]');
-        if (!Array.isArray(favList)) favList = []; // a pretend app in the tests answers 'ok' to everything
-        likeList = app ? await app('likes') : [];
-        if (!Array.isArray(likeList)) likeList = [];
-        mySites = app ? await app('mysites') : [];
-        if (!Array.isArray(mySites)) mySites = [];
-        renderAll();
-      }
-      async function toggleFav(name, url, sure = false) {
-        // Saving a video whose title is nearly the same as one saved before: say so, with its link.
-        const twin = !sure && !isFav(url) && favList.find(f => sameTitle(f.name, name));
-        if (twin) return savedBefore(twin, () => toggleFav(name, url, true));
-        if (app) await app('fav', { name, url });
-        else
-          localStorage.setItem(
-            'xrvp-favs',
-            JSON.stringify(isFav(url) ? favList.filter(f => f.url !== url) : [...favList, { name, url }]),
-          );
-        loadFavs();
-      }
+      if (!s.latest) { $('update').style.display = 'none'; return; }
+      $('updatewhat').textContent = `⬆ Update available: ${s.latest.beta ? 'Beta ' : ''}${s.latest.version} (you have ${s.current})`;
+      $('update').style.display = 'block';
+    };
+    const s = await app('update').catch(() => null);
+    if (!s) return;
+    render(s);
+    $('updatego').addEventListener('click', () => app('openupdate'));
+    $('updateskip').addEventListener('click', async () => {
+      const now = await app('update');
+      if (now.latest) await app('skipupdate', now.latest.version);
+      $('update').style.display = 'none';
+    });
+  })();
 
-      function savedBefore(twin, saveAnyway) {
-        const link = Object.assign(document.createElement('a'), {
-          href: twin.url,
-          textContent: twin.name,
-          style: 'color:var(--acc)',
-        });
-        dialog(
-          'Saved before',
-          'This looks like a video already in your Favourites:',
-          [
-            [
-              'Open it',
-              () => {
-                location.href = twin.url;
-              },
-              true,
-            ],
-            ['Don’t save', () => {}, true],
-            ['Save anyway', saveAnyway],
-          ],
-          link,
-        );
-      }
+  // Error reports: the newest problem the app noticed, until you report or dismiss it (app/errors.js).
+  (async () => {
+    if (!app) return;
+    const list = await app('errors').catch(() => []);
+    if (!list || !list.length) return;
+    const g = list[0];
+    const more = list.length > 1 ? ` (and ${list.length - 1} other kind${list.length > 2 ? 's' : ''})` : '';
+    $('problemwhat').textContent = `${g.where}: ${g.message}` + (g.count > 1 ? ` · ${g.count} times` : '') + more;
+    $('problem').style.display = 'block';
+    $('report').addEventListener('click', async () => {
+      await app('report', g.fp);
+      $('problemmsg').textContent = 'Opened in your Chrome: check it, then send it from there. Thank you!';
+      setTimeout(() => { $('problem').style.display = 'none'; }, 4000);
+    });
+    $('copyreport').addEventListener('click', async () => {
+      $('problemmsg').textContent = (await app('copyreport', g.fp)) === 'ok' ? 'Copied: paste it into an email to support@framecastvr.com.' : 'Could not copy.';
+    });
+    $('dismiss').addEventListener('click', async () => { await app('dismiss', g.fp); $('problem').style.display = 'none'; });
+  })();
+  // Report a problem / Ask or suggest: an email to support, filled in, in your own Chrome (extension/report.html).
+  const support = action => () => { if (app) app(action); else open('https://framecastvr.com/#contact'); };
+  $('reportproblem').addEventListener('click', support('report'));
+  $('contactbug').addEventListener('click', support('report'));
+  $('contactask').addEventListener('click', support('contact'));
+  // Donate: the page opens in your own Chrome (where you're signed in to pay). Hidden until there's a page.
+  const DONATE_URL = 'https://github.com/sponsors/pconda83-personal';   // GitHub Sponsors (also .github/FUNDING.yml)
+  $('donate').hidden = !DONATE_URL;
+  $('donate').addEventListener('click', () => { if (app) app('openinchrome', DONATE_URL); else open(DONATE_URL); });
 
-      // One tile: a YouTube video shows its own thumbnail; a site shows its first letter on a colour.
-      // list: the addresses of the row it sits in, so the player's ⏮ / ⏭ can move along that row.
-      const COLOURS = ['#1E3A8A', '#0F766E', '#7C3AED', '#B45309', '#BE123C', '#0E7490'];
-      // mark: 'site' for a site tile (Sites view), 'mine' for one you added (it gets Remove).
-      // Pictures the app took of pages you opened (app/thumbs.js), asked for in one go per screen draw.
-      let wantPics = [];
-      function askPicture(url, el) {
-        if (!app) return;
-        if (!wantPics.length)
-          queueMicrotask(async () => {
-            const batch = wantPics;
-            wantPics = [];
-            const pics =
-              (await app(
-                'thumbs',
-                batch.map(w => w.url),
-              ).catch(() => null)) || {};
-            for (const w of batch)
-              if (pics[w.url]) {
-                w.el.textContent = '';
-                w.el.style.background = `#1E3A8A url(${pics[w.url]}) center/cover`;
-              }
-          });
-        wantPics.push({ url, el });
-      }
+  // First start: open the browser-button help. After the rename: say so once.
+  $('extopen').addEventListener('click', () => { $('extsteps').hidden = !$('extsteps').hidden; });
+  $('exthide').addEventListener('click', () => { localStorage.setItem('xrvp-hide-ext', '1'); $('ext').hidden = true; });
+  $('ext').hidden = localStorage.getItem('xrvp-hide-ext') === '1';
+  if (query.get('welcome') === 'renamed') $('renamed').hidden = false;
+  else if (query.get('welcome')) {
+    $('ext').hidden = $('extsteps').hidden = false; $('ext').classList.add('welcome');
+    $('pmsg').textContent = 'Welcome! One more step: add the browser button (below). You only do this once.';
+  }
+  $('extsetup').addEventListener('click', async () => {
+    if (!app) { $('extmsg').textContent = 'This only works in the Framecast app.'; return; }
+    $('extmsg').textContent = 'Opened. The folder to add is: ' + await app('extsetup');
+  });
 
-      function tile(name, url, mark = null, note = hostOf(url)) {
-        const a = document.createElement('a');
-        a.className = 'tile';
-        a.href = url;
-        a.addEventListener('click', e => {
-          if (!app) return;
-          // Go straight to VR is for videos. A site opens as a page, with the Framecast panel, so you can
-          // find a video on it and press Cast in VR (starting VR on a site's home page can't work).
-          if (prefs.straight && !isSite) {
-            e.preventDefault();
-            app('play', url);
-          } // isSite: below
-        });
-        const yt = (url.match(/[?&]v=([\w-]{11})/) || [])[1];
-        const thumb = document.createElement('div');
-        thumb.className = 'thumb';
-        if (yt) thumb.style.backgroundImage = `url(https://i.ytimg.com/vi/${yt}/hqdefault.jpg)`;
-        else {
-          // the picture the app took of it (askPicture); until then, its first letter on a gradient
-          const c = [...name].reduce((n, ch) => n + ch.charCodeAt(0), 0);
-          thumb.textContent = name[0];
-          thumb.style.background = `linear-gradient(135deg, ${COLOURS[c % COLOURS.length]}, ${COLOURS[(c + 2) % COLOURS.length]})`;
-          askPicture(url, thumb);
-        }
-        const title = document.createElement('b');
-        title.textContent = name;
-        const sub = document.createElement('small');
-        sub.textContent = note;
-        const heart = document.createElement('button');
-        heart.className = 'heart' + (isFav(url) ? ' on' : '');
-        heart.innerHTML = iconSvg('fav', isFav(url));
-        heart.setAttribute('aria-pressed', String(isFav(url)));
-        heart.title = isFav(url) ? 'Remove from Favourites' : 'Save to Favourites';
-        heart.addEventListener('click', e => {
-          e.preventDefault();
-          e.stopPropagation();
-          toggleFav(name, url);
-        });
-        a.append(thumb, title, sub, heart);
-        // Like (👍), the same as Like in VR: counted in Most liked when Share my likes is on (shared with
-        // everyone; the heart is only yours). Sites can be liked too: they're listed apart, in Most liked
-        // sites. A site never goes straight to VR (the click above).
-        const isSite = mark || isSiteUrl(url);
-        if (app) {
-          const like = Object.assign(document.createElement('button'), {
-            className: 'heart likebtn' + (isLiked(url) ? ' on' : ''),
-            innerHTML: iconSvg('like', isLiked(url)),
-            title: isLiked(url)
-              ? 'Liked: tap to take back'
-              : isPrivate(url)
-                ? 'Like (private: only on this PC)'
-                : 'Like',
-          });
-          like.setAttribute('aria-pressed', String(isLiked(url)));
-          like.addEventListener('click', async e => {
-            e.preventDefault();
-            e.stopPropagation();
-            if ((await app('like', isSite ? { name, url, site: true } : { name, url })) === 'adult')
-              dialog(
-                '18+ videos can’t be liked',
-                'Likes are shared with everyone, so adult videos are kept out. You can still save it as a favourite: only you see those.',
-                [['OK', () => {}]],
-              );
-            loadFavs();
-          });
-          a.append(like);
-        }
-        // Private (the lock, beside Like and the heart), on videos and sites: hides it until private
-        // videos are on. Filled while it's private (seen only then); pressing it then undoes it.
-        // A video is marked on its own. A site is marked by its own address (a channel on YouTube hides that
-        // channel, not YouTube), except a front page, which marks the whole site. It then shows in Private sites.
-        if (app) {
-          const marked = isSite ? isPrivate(url) : markedVideo(url);
-          const m = Object.assign(document.createElement('button'), {
-            className: 'heart privbtn' + (marked ? ' on' : ''),
-            innerHTML: iconSvg('private', marked),
-            title: marked
-              ? 'Private: tap to show it in every list again'
-              : isSite
-                ? 'Make this site private'
-                : 'Make private',
-          });
-          m.setAttribute('aria-pressed', String(marked));
-          m.addEventListener('click', e => {
-            e.preventDefault();
-            e.stopPropagation();
-            if (isSite && marked)
-              (markedVideo(url)
-                ? app('markadultvideo', { name, url, on: false })
-                : app('unmarkadult', hostOf(url))
-              ).then(loadAdult);
-            else if (isSite) isFrontPage(url) ? confirmMark(name, url) : confirmMarkVideo(name, url, 'site');
-            else marked ? app('markadultvideo', { name, url, on: false }).then(loadAdult) : confirmMarkVideo(name, url);
-          });
-          a.append(m);
-        }
-        // From the shared lists (not your own like): Report. Hidden for you at once, for everyone when others report it too.
-        const mine = mySites.some(x => videoKey(x.url) === videoKey(url));
-        if (app && !mine && !isLiked(url) && sharedKeys().has(videoKey(url))) {
-          const r = Object.assign(document.createElement('button'), {
-            className: 'mark reportbtn',
-            textContent: 'Report',
-            title: 'Report: this shouldn’t be in the shared lists',
-          });
-          r.addEventListener('click', e => {
-            e.preventDefault();
-            e.stopPropagation();
-            confirmReport(name, url);
-          });
-          a.append(r);
-        }
-        if (app && mine) {
-          // a site you added (also when private): Remove
-          const r = Object.assign(document.createElement('button'), {
-            className: 'mark',
-            textContent: 'Remove',
-            title: 'Take it off My sites',
-          });
-          r.addEventListener('click', e => {
-            e.preventDefault();
-            e.stopPropagation();
-            app('mysite', { name, url, on: false }).then(loadFavs);
-          });
-          a.append(r);
-        }
-        return a;
-      }
-      const sharedKeys = () => new Set([...mostLiked, ...recentlyLiked, ...likedSitesList].map(v => videoKey(v.url)));
-      const confirmReport = (name, url) =>
-        dialog(
-          'Report this video?',
-          `"${name}" is hidden for you right away. If other people report it too, it’s hidden for everyone.`,
-          [
-            ['Cancel', () => {}, true],
-            ['Report', () => app('reportvideo', { name, url }).then(loadFavs)],
-          ],
-        );
-      // Tiles for a row of [name, url] pairs, without the same video twice, and only what's shown
-      // (shown: below), the first n. A private one has a Private badge. Home (onHome) is always public only.
-      const tiles = (items, mark, n = Infinity, onHome = false) => {
-        items = items
-          .filter(
-            ([, u], i) =>
-              (onHome ? !isPrivate(u) : shown(u)) && items.findIndex(([, x]) => videoKey(x) === videoKey(u)) === i,
-          )
-          .slice(0, n);
-        return items.map(([n, u]) => {
-          const t = tile(n, u, mark);
-          if (isPrivate(u))
-            t.append(Object.assign(document.createElement('span'), { className: 'badge18', textContent: 'Private' }));
-          return t;
-        });
-      };
-      // Groups with a title each; a group with nothing shown is left out.
-      function fillGroups(boxId, groups, mark) {
-        const box = $(boxId);
-        box.textContent = '';
-        for (const g of groups) {
-          const t = tiles(g.items, mark);
-          if (!t.length) continue;
-          const grid = document.createElement('div');
-          grid.className = 'grid';
-          grid.append(...t);
-          if (g.group)
-            box.append(Object.assign(document.createElement('p'), { className: 'group', textContent: g.group }));
-          box.append(grid);
-        }
-      }
-      // Public and private apart: the public ones first (titled only while there's a private section
-      // to tell them from), then the private ones under their own title (only while Show private is on).
-      // Only private leaves just the private section (tiles: shown).
-      const pub = items => items.filter(([, u]) => !isPrivate(u)),
-        priv = items => items.filter(([, u]) => isPrivate(u));
-      const split = items => [
-        { group: adultState.unlocked ? 'Public' : '', items: pub(items) },
-        { group: '🔒 Private', items: priv(items) },
-      ];
-      // A list's groups, or a line saying it's empty.
-      const fillOrSay = (id, groups, text, mark) => {
-        fillGroups(id, groups, mark);
-        if (!$(id).children.length) $(id).append(...empty(text));
-      };
-      // A home shelf: its first n public tiles, hidden when it has none.
-      const fillShelf = (id, items, n) => {
-        const t = tiles(items, null, n, true);
-        $(id).replaceChildren(...t);
-        $(id).closest('.shelf').hidden = !t.length;
-      };
-      const empty = text => [Object.assign(document.createElement('p'), { className: 'muted', textContent: text })];
-      // Draws every list again (after a heart changes).
-      function renderAll() {
-        if (typeof VR_SITES === 'undefined') return;
-        // Most liked holds sites and videos: sites go to Sites (Most liked sites), videos everywhere else
-        const liked = mostLiked.filter(v => !isSiteUrl(v.url)).map(v => [v.title, v.url]);
-        // Liked sites: the counter lists them apart; older likes of sites came with the videos
-        const likedSites = [...likedSitesList, ...mostLiked.filter(v => isSiteUrl(v.url))].map(v => [v.title, v.url]),
-          mine = mySites.map(x => [x.name, x.url]);
-        // Sites: the public groups, then Private sites (yours only: marked, added or liked by you) on their own
-        fillGroups('mysites', [{ group: 'My sites', items: pub(mine) }], 'mine');
-        fillGroups(
-          'vrsites',
-          [
-            { group: 'Most liked sites', items: pub(likedSites) },
-            ...VR_SITES.map(g => ({ ...g, items: pub(g.items) })),
-          ],
-          'site',
-        );
-        // What you liked that's private: never shared (app/likes.js), so only you see it, and only here.
-        const myPrivateLikes = priv(likeList.map(l => [l.name, l.url]).reverse());
-        $('adultsites').textContent = '';
-        if (adultState.unlocked)
-          fillOrSay(
-            'adultsites',
-            [
-              {
-                group: '🔒 Private sites',
-                items: [
-                  ...priv([...adultState.sites.map(x => [x.name, x.url]), ...mine, ...VR_SITES.flatMap(g => g.items)]),
-                  ...myPrivateLikes.filter(([, u]) => isSiteUrl(u)),
-                ],
-              },
-            ],
-            'No private sites yet. Press the lock on a site to make it private.',
-            'site',
-          );
-        // Recommended: our picks only. Nothing private is ever recommended.
-        fillOrSay(
-          'vrrec',
-          VR_TOP.map(g => ({ ...g, items: pub(g.items) })),
-          'These are public picks. Turn off Only private to see them.',
-        );
-        fillOrSay(
-          'vrtop',
-          [
-            { group: 'Most liked', items: pub(liked) },
-            { group: '🔒 Private · your likes', items: myPrivateLikes.filter(([, u]) => !isSiteUrl(u)) },
-          ],
-          adultOnly ? 'No private likes yet.' : 'No likes yet. Press 👍 on a video you enjoy.',
-        );
-        // Home: Continue watching (newest 4), 6 sites, 3 recommended, 3 most liked, 3 you liked lately.
-        // Never private, whatever the menu switches say: the note says where they are while Show private is on.
-        $('privnote').hidden = !adultState.unlocked;
-        const seen = historyList.map(h => [h.name, h.url]).reverse();
-        fillShelf('homecont', seen, 4);
-        const sites = VR_SITES.flatMap(g => g.items),
-          hosts = sites.map(([, u]) => hostOf(u));
-        const oneEach = sites.filter((x, i) => hosts.indexOf(hosts[i]) === i); // a different site in each card first
-        fillShelf('homesites', [...oneEach, ...sites.filter(x => !oneEach.includes(x))], 6);
-        fillShelf(
-          'homerec',
-          VR_TOP.flatMap(g => g.items),
-          3,
-        );
-        fillShelf('hometop', liked, 3);
-        fillShelf(
-          'homerecent',
-          recentlyLiked.filter(v => !isSiteUrl(v.url)).map(v => [v.title, v.url]),
-          3,
-        );
-        // History and Favourites: public, then private (newest first in each)
-        fillOrSay('histlist', split(seen), adultOnly ? 'No private videos in your history.' : 'Nothing here yet.');
-        fillOrSay(
-          'favlist',
-          split(favList.map(f => [f.name, f.url])),
-          adultOnly ? 'No private favourites.' : 'Nothing here yet.',
-        );
-      }
-
-      // ---------- Adult (18+) sites (app/library.js keeps the settings, PIN and marks) ----------
-      let adultState = { on: false, hasPin: false, unlocked: false, sites: [], videos: [] };
-      // Only private (left menu): remembered (prefs.privateonly), but it only filters while Show private
-      // is on, and Show private is off at every start (it needs your PIN).
-      let adultOnly = false;
-      const applyOnly = () => {
-        const was = adultOnly;
-        adultOnly = adultState.unlocked && !!prefs.privateonly;
-        $('navonly').setAttribute('aria-checked', String(adultOnly));
-        return was !== adultOnly;
-      };
-      let adultLoaded = false; // the app has answered 'adult' (till then Show private does nothing)
-      // Private: what you made private, and adult sites. It never depends on the switches, so a video
-      // doesn't move between lists (or onto Home) as you flip them.
-      const isPrivate = url => isAdult(url);
-      // Private ones show only while Show private is on; Only private hides the rest.
-      const shown = url => (adultState.unlocked ? !adultOnly || isPrivate(url) : !isPrivate(url));
-      const isFrontPage = url => {
-        try {
-          const u = new URL(url);
-          return u.pathname.length <= 1 && !u.search;
-        } catch {
-          return false;
-        }
-      };
-      const hostOf = u => {
-        try {
-          return new URL(u).hostname.replace(/^www\./, '');
-        } catch {
-          return '';
-        }
-      };
-      // Our own lists are checked by hand: a detected label doesn't hide them, only your own mark does.
-      const CURATED = new Set([...VR_SITES, ...VR_TOP].flatMap(g => g.items).map(([, u]) => hostOf(u)));
-      const markedVideo = url => (adultState.videos || []).includes(videoKey(url)); // a video you marked 18+
-      function isAdult(url) {
-        if (markedVideo(url)) return true;
-        if (isBlocked({ url })) return true; // an adult site (app/blocked.js)
-        const site = adultState.sites.find(x => x.host === hostOf(url));
-        return !!site && (site.how === 'marked' || !CURATED.has(site.host));
-      }
-      async function loadAdult() {
-        const got = app && (await app('adult'));
-        if (got && Array.isArray(got.sites)) {
-          adultState = got;
-          adultLoaded = true;
-        }
-        applyOnly();
-        $('adultoff').classList.toggle('on', !adultState.on);
-        $('adulton').classList.toggle('on', adultState.on);
-        $('navprivate').setAttribute('aria-checked', String(adultState.unlocked));
-        $('navonly').hidden = !adultState.unlocked;
-        $('pinrow').hidden = !adultState.on;
-        $('pinline').textContent = "They're hidden each time the app starts. Turning them on asks for your PIN.";
-        loadFavs();
-      }
-
-      // A dialog: title, text, optional body (e.g. a PIN box) and buttons [[label, onClick, alt?]].
-      function dialog(title, text, buttons, body = null) {
-        $('dlgtitle').textContent = title;
-        $('dlgtext').textContent = text;
-        $('dlgbody').replaceChildren(...(body ? [body] : []));
-        $('dlgacts').replaceChildren(
-          ...buttons.map(([label, onClick, alt]) => {
-            const b = Object.assign(document.createElement('button'), {
-              type: 'button',
-              textContent: label,
-              className: alt ? 'btn alt' : 'btn',
-            });
-            b.addEventListener('click', async () => {
-              if ((await onClick()) !== false) $('dlg').close();
-            });
-            return b;
-          }),
-        );
-        $('dlg').showModal();
-      }
-      const pinBox = () =>
-        Object.assign(document.createElement('input'), {
-          className: 'pin',
-          inputMode: 'numeric',
-          maxLength: 4,
-          autocomplete: 'off',
-          type: 'password',
-        });
-
-      // On: adult sites are hidden at every start, and turning them on always needs the PIN. The first
-      // time you agree to the 18+ terms and choose the PIN; after that it's asked (app/library.js setAdult).
-      $('adulton').addEventListener('click', () => {
-        if (!app || adultState.on) return;
-        const box = pinBox();
-        if (!adultState.hasPin) {
-          dialog(
-            'Turn on private videos?',
-            (adultState.agreed
-              ? ''
-              : 'Private videos include adult sites, which are for people 18 and over. By turning this on you confirm you are at least 18 and that viewing adult content is legal where you live. Adult sites only ever appear in the Private group under Sites. ') +
-              "Choose a 4-digit PIN: you'll need it each time you turn private videos on.",
-            [
-              ['Cancel', () => {}, true],
-              [
-                adultState.agreed ? 'Turn on' : 'I am 18 or older, turn on',
-                async () => {
-                  if ((await app('setadult', { on: true, agreed: true, pin: box.value })).on) return loadAdult();
-                  box.value = '';
-                  box.focus();
-                  $('dlgtext').textContent = 'The PIN must be 4 digits. Choose one to turn private videos on.';
-                  return false;
-                },
-              ],
-            ],
-            box,
-          );
-          box.addEventListener('keydown', e => {
-            if (e.key === 'Enter') $('dlgacts').lastChild.click();
-          });
-          return box.focus();
-        }
-        dialog(
-          'Enter your PIN',
-          'Private videos show once the PIN is entered.',
-          [
-            ['Cancel', () => {}, true],
-            [
-              'Turn on',
-              async () => {
-                if ((await app('setadult', { on: true, pin: box.value })).on) return loadAdult();
-                box.value = '';
-                box.focus();
-                $('dlgtext').textContent = "That PIN isn't right. Try again.";
-                return false;
-              },
-            ],
-          ],
-          box,
-        );
-        box.addEventListener('keydown', e => {
-          if (e.key === 'Enter') $('dlgacts').lastChild.click();
-        });
-        box.focus();
-      });
-      $('navprivate').addEventListener(
-        'click',
-        () => adultLoaded && (adultState.on ? $('adultoff') : $('adulton')).click(),
-      );
-      $('navonly').addEventListener('click', () => loadPrefs({ name: 'privateonly', value: !prefs.privateonly }));
-      $('adultoff').addEventListener(
-        'click',
-        () => app && adultState.on && app('setadult', { on: false }).then(loadAdult),
-      );
-      $('setpin').addEventListener('click', () => {
-        const box = pinBox();
-        dialog(
-          'Change PIN',
-          "Four digits. You'll be asked for it each time you turn private videos on.",
-          [
-            ['Cancel', () => {}, true],
-            [
-              'Save PIN',
-              async () => {
-                if (!/^\d{4}$/.test(box.value)) {
-                  box.focus();
-                  return false;
-                }
-                await app('setpin', box.value);
-                loadAdult();
-              },
-            ],
-          ],
-          box,
-        );
-        box.focus();
-      });
-      // Mark as 18+: hidden from Sites, Top likes and Favourites at once; shown only in the 18+ group.
-      const confirmMark = (name, url) =>
-        dialog(
-          `Make ${hostOf(url)} private?`,
-          "It's hidden from Sites, Top likes and Favourites right away. When private videos are on, it shows in the Private group.",
-          [
-            ['Cancel', () => {}, true],
-            ['Make private', () => app('markadult', { name, url }).then(loadAdult)],
-          ],
-        );
-
-      // Sites → Add a site: a name and an address, kept in My sites (app/library.js).
-      $('addsite').addEventListener('click', () => {
-        if (!app) return;
-        const name = Object.assign(document.createElement('input'), { placeholder: 'Name, e.g. My VR channel' });
-        const url = Object.assign(document.createElement('input'), {
-          placeholder: 'Address, e.g. https://example.com',
-          type: 'url',
-        });
-        const body = document.createElement('div');
-        body.className = 'addsite';
-        body.append(name, url);
-        dialog(
-          'Add a site',
-          'It goes in My sites, at the top of Sites.',
-          [
-            ['Cancel', () => {}, true],
-            [
-              'Add',
-              async () => {
-                let link = url.value.trim();
-                if (link && !/^https?:\/\//i.test(link)) link = 'https://' + link; // example.com works too
-                try {
-                  new URL(link);
-                } catch {
-                  url.focus();
-                  return false;
-                }
-                await app('mysite', { name: name.value.trim() || hostOf(link), url: link });
-                loadFavs();
-              },
-            ],
-          ],
-          body,
-        );
-        name.focus();
-      });
-      // kind: 'site' for a site's own address (a channel, a page), not the whole site
-      const confirmMarkVideo = (name, url, kind = 'video') =>
-        dialog(
-          `Make this ${kind} private?`,
-          `"${name}" is hidden from every list right away. It shows again when you turn on private videos (with your PIN).`,
-          [
-            ['Cancel', () => {}, true],
-            ['Make private', () => app('markadultvideo', { name, url }).then(loadAdult)],
-          ],
-        );
-
-      loadAdult();
-
-      // Settings: the Off / On switches, and clearing History.
-      async function loadPrefs(change) {
-        const got = app && (await app(change ? 'setsetting' : 'settings', change));
-        if (got && 'straight' in got) prefs = got;
-        if (applyOnly()) renderAll(); // Only private changed
-        $('straightoff').classList.toggle('on', !prefs.straight);
-        $('straighton').classList.toggle('on', prefs.straight);
-        $('countdown').disabled = !prefs.straight; // the countdown is Go straight to VR's: set only while it's on
-        $('minclip').value = prefs.minclip ?? 30;
-        $('minclipval').textContent = clipText(prefs.minclip ?? 30);
-        $('countdown').value = prefs.countdown ?? 5;
-        $('countdownval').textContent = (prefs.countdown ?? 5) + ' s';
-        for (const [name, id] of [
-          ['usage', 'usage'],
-          ['sharelikes', 'likes'],
-          ['errorlog', 'log'],
-          ['background', 'background'],
-        ]) {
-          $(id + 'off').classList.toggle('on', prefs[name] === false);
-          $(id + 'on').classList.toggle('on', prefs[name] !== false);
-        }
-      }
-      // Skip short clips: the number shows as you drag; saved when you let go.
-      const clipText = s => (+s ? s + ' s' : 'Off');
-      $('minclip').addEventListener('input', () => {
-        $('minclipval').textContent = clipText($('minclip').value);
-      });
-      $('minclip').addEventListener('change', () => loadPrefs({ name: 'minclip', value: +$('minclip').value }));
-      $('countdown').addEventListener('input', () => {
-        $('countdownval').textContent = $('countdown').value + ' s';
-      });
-      $('countdown').addEventListener('change', () => loadPrefs({ name: 'countdown', value: +$('countdown').value }));
-      $('straighton').addEventListener('click', () => loadPrefs({ name: 'straight', value: true }));
-      $('straightoff').addEventListener('click', () => loadPrefs({ name: 'straight', value: false }));
-      $('usageon').addEventListener('click', () => loadPrefs({ name: 'usage', value: true }));
-      $('usageoff').addEventListener('click', () => loadPrefs({ name: 'usage', value: false }));
-      $('backgroundon').addEventListener('click', () => loadPrefs({ name: 'background', value: true }));
-      $('backgroundoff').addEventListener('click', () => loadPrefs({ name: 'background', value: false }));
-      $('likeson').addEventListener('click', () => loadPrefs({ name: 'sharelikes', value: true }));
-      $('likesoff').addEventListener('click', () => loadPrefs({ name: 'sharelikes', value: false }));
-      $('logon').addEventListener('click', () => loadPrefs({ name: 'errorlog', value: true }));
-      $('logoff').addEventListener('click', () => loadPrefs({ name: 'errorlog', value: false }));
-      $('openlogs').addEventListener('click', () => app && app('openlogs'));
-      // What's sent: the privacy page opens in your own Chrome, not over App home
-      $('usagewhat').addEventListener('click', e => {
-        if (app) {
-          e.preventDefault();
-          app('openinchrome', e.currentTarget.href);
-        }
-      });
-      // The troubleshooting guide on GitHub, in your Chrome (docs/TROUBLESHOOTING.md).
-      $('troubleshoot').addEventListener(
-        'click',
-        () =>
-          app &&
-          app('openinchrome', 'https://github.com/pconda83-personal/framecast/blob/main/docs/TROUBLESHOOTING.md'),
-      );
-      $('clearhistory').addEventListener('click', () => app && app('clearhistory').then(loadFavs));
-      loadPrefs();
-
-      // A link from outside (framecast://, which any website can try to open): show where it goes, wait for Cast
-      // (it opens in the player straight away).
-      (() => {
-        const url = query.get('confirm');
-        if (!url || !/^https?:\/\//i.test(url)) return;
-        let host = url;
-        try {
-          host = new URL(url).hostname;
-        } catch {
-          /* keep the whole address */
-        }
-        $('confirm').style.display = '';
-        $('confirmsite').textContent = host;
-        $('confirmurl').textContent = url;
-        $('confirmok').addEventListener('click', () => {
-          if (query.get('kind') === 'video') {
-            const v = new URLSearchParams({
-              video: url,
-              t: query.get('t') || '0',
-              title: query.get('title') || '',
-              page: query.get('page') || '',
-            });
-            location.href = location.pathname + '?' + v.toString();
-          } else location.href = url;
-        });
-        $('confirmno').addEventListener('click', () => {
-          location.href = location.pathname;
-        });
-      })();
-
-      // Updates: a newer version for this channel on GitHub (app/updates.js). The version sits under the sidebar.
-      (async () => {
-        if (!app) return;
-        const render = s => {
-          $('version').textContent =
-            `Version ${s.current} (${s.channel})` +
-            (s.checks ? ` · Update check ${s.enabled ? 'on' : 'off'} ` : ' · run from source: update with git');
-          $('updatebox').textContent = '';
-          if (s.checks) {
-            const b = document.createElement('button');
-            b.type = 'button';
-            b.className = 'alt';
-            b.id = 'updatetoggle';
-            b.textContent = s.enabled ? 'Turn off update checks' : 'Turn on update checks';
-            b.addEventListener('click', async () => render(await app('updates', s.enabled ? 'off' : 'on')));
-            $('updatebox').appendChild(b);
-          }
-          if (!s.latest) {
-            $('update').style.display = 'none';
-            return;
-          }
-          $('updatewhat').textContent =
-            `⬆ Update available: ${s.latest.beta ? 'Beta ' : ''}${s.latest.version} (you have ${s.current})`;
-          $('update').style.display = 'block';
-        };
-        const s = await app('update').catch(() => null);
-        if (!s) return;
-        render(s);
-        $('updatego').addEventListener('click', () => app('openupdate'));
-        $('updateskip').addEventListener('click', async () => {
-          const now = await app('update');
-          if (now.latest) await app('skipupdate', now.latest.version);
-          $('update').style.display = 'none';
-        });
-      })();
-
-      // Error reports: the newest problem the app noticed, until you report or dismiss it (app/errors.js).
-      (async () => {
-        if (!app) return;
-        const list = await app('errors').catch(() => []);
-        if (!list || !list.length) return;
-        const g = list[0];
-        const more = list.length > 1 ? ` (and ${list.length - 1} other kind${list.length > 2 ? 's' : ''})` : '';
-        $('problemwhat').textContent = `${g.where}: ${g.message}` + (g.count > 1 ? ` · ${g.count} times` : '') + more;
-        $('problem').style.display = 'block';
-        $('report').addEventListener('click', async () => {
-          await app('report', g.fp);
-          $('problemmsg').textContent = 'Opened in your Chrome: check it, then send it from there. Thank you!';
-          setTimeout(() => {
-            $('problem').style.display = 'none';
-          }, 4000);
-        });
-        $('copyreport').addEventListener('click', async () => {
-          $('problemmsg').textContent =
-            (await app('copyreport', g.fp)) === 'ok'
-              ? 'Copied: paste it into an email to support@framecastvr.com.'
-              : 'Could not copy.';
-        });
-        $('dismiss').addEventListener('click', async () => {
-          await app('dismiss', g.fp);
-          $('problem').style.display = 'none';
-        });
-      })();
-      // Report a problem / Ask or suggest: an email to support, filled in, in your own Chrome (extension/report.html).
-      const support = action => () => {
-        if (app) app(action);
-        else open('https://framecastvr.com/#contact');
-      };
-      $('reportproblem').addEventListener('click', support('report'));
-      $('contactbug').addEventListener('click', support('report'));
-      $('contactask').addEventListener('click', support('contact'));
-      // Donate: the page opens in your own Chrome (where you're signed in to pay). Hidden until there's a page.
-      const DONATE_URL = 'https://github.com/sponsors/pconda83-personal'; // GitHub Sponsors (also .github/FUNDING.yml)
-      $('donate').hidden = !DONATE_URL;
-      $('donate').addEventListener('click', () => {
-        if (app) app('openinchrome', DONATE_URL);
-        else open(DONATE_URL);
-      });
-
-      // First start: open the browser-button help. After the rename: say so once.
-      $('extopen').addEventListener('click', () => {
-        $('extsteps').hidden = !$('extsteps').hidden;
-      });
-      $('exthide').addEventListener('click', () => {
-        localStorage.setItem('xrvp-hide-ext', '1');
-        $('ext').hidden = true;
-      });
-      $('ext').hidden = localStorage.getItem('xrvp-hide-ext') === '1';
-      if (query.get('welcome') === 'renamed') $('renamed').hidden = false;
-      else if (query.get('welcome')) {
-        $('ext').hidden = $('extsteps').hidden = false;
-        $('ext').classList.add('welcome');
-        $('pmsg').textContent = 'Welcome! One more step: add the browser button (below). You only do this once.';
-      }
-      $('extsetup').addEventListener('click', async () => {
-        if (!app) {
-          $('extmsg').textContent = 'This only works in the Framecast app.';
-          return;
-        }
-        $('extmsg').textContent = 'Opened. The folder to add is: ' + (await app('extsetup'));
-      });
-
-      // Sent from the Chrome extension: ?video=<file address>&t=<seconds>&title=...&page=<web page>&mode=<format>
-      (() => {
-        const src = query.get('video');
-        if (!src || !/^https?:\/\//i.test(src)) return;
-        const t = parseFloat(query.get('t')) || 0,
-          title = query.get('title') || '',
-          page = query.get('page') || '';
-        // The extension's format (page/formats.js): remembered if you chose it, else its guess, used this once
-        if (query.get('mode')) window[query.get('picked') ? '__xrvpWantMode' : '__xrvpGuessMode'] = query.get('mode');
-        const v = $('v'),
-          say = text => {
-            $('pmsg').textContent = text;
-          };
-        v.dataset.title = title + ' ' + src;
-        v.style.display = 'block';
-        document.title = (title || 'Video') + ' – Framecast';
-        say('Loading the video from ' + new URL(src).hostname + '…');
-        // For the log (launcher.log): did the site let the file play here? Site name only, never the address.
-        const note = what =>
-          window.__xrvpLog && window.__xrvpLog('video file from ' + new URL(src).hostname + ': ' + what);
-        v.addEventListener(
-          'loadedmetadata',
-          () => {
-            note(`plays (${v.videoWidth}x${v.videoHeight})`);
-            if (t > 0 && t < v.duration) v.currentTime = t;
-            say(
-              `Playing the site's video file directly: ${v.videoWidth}×${v.videoHeight}` +
-                (t > 0 ? `, from ${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}` : '') +
-                '. Press Cast in VR (top right).',
-            );
-            v.play().catch(() => {});
-          },
-          { once: true },
-        );
-        v.addEventListener(
-          'error',
-          () => {
-            note(
-              'refused (' +
-                (['', 'stopped', 'network error', 'can’t be decoded', 'not allowed or not a video'][
-                  v.error && v.error.code
-                ] || 'error') +
-                ')',
-            );
-            // The site refused the direct link (or it needs its own player): open the page instead.
-            if (page && /^https?:\/\//i.test(page)) {
-              say('The site blocked the direct video link, so the web page is opening instead…');
-              setTimeout(() => {
-                location.href = page;
-              }, 1500);
-            } else say('The video could not be loaded from that address.');
-          },
-          { once: true },
-        );
-        // "Readable" mode, so the VR view (and format detection) may use its picture. The app adds the
-        // permission header for this page; if the site still refuses, the page opens instead.
-        if (app) v.crossOrigin = 'use-credentials';
-        v.src = src;
-        v.scrollIntoView({ block: 'center' });
-      })();
-    </script>
-  </body>
+  // Sent from the Chrome extension: ?video=<file address>&t=<seconds>&title=...&page=<web page>&mode=<format>
+  (() => {
+    const src = query.get('video');
+    if (!src || !/^https?:\/\//i.test(src)) return;
+    const t = parseFloat(query.get('t')) || 0, title = query.get('title') || '', page = query.get('page') || '';
+    // The extension's format (page/formats.js): remembered if you chose it, else its guess, used this once
+    if (query.get('mode')) window[query.get('picked') ? '__xrvpWantMode' : '__xrvpGuessMode'] = query.get('mode');
+    const v = $('v'), say = text => { $('pmsg').textContent = text; };
+    v.dataset.title = title + ' ' + src;
+    v.style.display = 'block';
+    document.title = (title || 'Video') + ' – Framecast';
+    say('Loading the video from ' + new URL(src).hostname + '…');
+    // For the log (launcher.log): did the site let the file play here? Site name only, never the address.
+    const note = what => window.__xrvpLog && window.__xrvpLog('video file from ' + new URL(src).hostname + ': ' + what);
+    v.addEventListener('loadedmetadata', () => {
+      note(`plays (${v.videoWidth}x${v.videoHeight})`);
+      if (t > 0 && t < v.duration) v.currentTime = t;
+      say(`Playing the site's video file directly: ${v.videoWidth}×${v.videoHeight}` +
+        (t > 0 ? `, from ${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}` : '') + '. Press Cast in VR (top right).');
+      v.play().catch(() => {});
+    }, { once: true });
+    v.addEventListener('error', () => {
+      note('refused (' + (['', 'stopped', 'network error', 'can’t be decoded', 'not allowed or not a video'][v.error && v.error.code] || 'error') + ')');
+      // The site refused the direct link (or it needs its own player): open the page instead.
+      if (page && /^https?:\/\//i.test(page)) { say('The site blocked the direct video link, so the web page is opening instead…'); setTimeout(() => { location.href = page; }, 1500); }
+      else say('The video could not be loaded from that address.');
+    }, { once: true });
+    // "Readable" mode, so the VR view (and format detection) may use its picture. The app adds the
+    // permission header for this page; if the site still refuses, the page opens instead.
+    if (app) v.crossOrigin = 'use-credentials';
+    v.src = src;
+    v.scrollIntoView({ block: 'center' });
+  })();
+</script>
+</body>
 </html>

@@ -165,6 +165,7 @@ const IMPROVEMENTS = [
     ['ADULT: ', 'MODERATION: likes are shared from checked sites only'],
   ],
   ['A website can not read your history, favourites, likes or private list', ['PRIVACY: ']],
+  ['Installing: three steps for each app, on one page', ['INSTALL: ']],
   ['Says Loading until your press can start VR', ['Cast in VR says Loading']],
   [
     'The right format by itself: from the picture, never from an ad, and easy to change',

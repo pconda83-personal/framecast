@@ -28,7 +28,7 @@ You need:
 - **[SteamVR](https://store.steampowered.com/app/250820/SteamVR/)** (free on Steam) and a **Steam Frame**. Framecast needs SteamVR to show anything in the headset; it starts SteamVR for you if it isn't running.
 - **Google Chrome**
 
-Nothing else: the download includes everything.
+Nothing else: the download includes everything. The short version, for both apps: [framecastvr.com/install](https://framecastvr.com/install).
 
 1. **Download.** Get **Framecast** from [framecastvr.com](https://framecastvr.com/#download): it's the most stable version. (**Framecast Beta**, below it, has
    the latest changes first.) They're the same files as on the [Releases page](../../releases).
