@@ -181,6 +181,12 @@ const VR_ACTIONS = {
     return DONE;
   },
   more: vr => toggleSheet(vr, 'more'),
+  // Framecast Go's left stick, clicked: More, where Passthrough is. Chrome shows your room only after the trigger, which
+  // choosing it there is.
+  openmore: vr => {
+    toggleSheet(vr, 'more');
+    vr.showMenu();
+  },
   leave: vr => toggleSheet(vr, 'leave'),
   formats: vr => toggleSheet(vr, 'formats'),
   stay: ({ st }) => {
@@ -262,7 +268,7 @@ function passthrough(vr, want, quiet) {
   // you pulled the trigger just before.
   if (quiet && window.__xrvpCastHere && navigator.userActivation && !navigator.userActivation.isActive)
     return sayOnly('Passthrough: pull the trigger, then choose it in More');
-  sessionStorage.setItem(want === 'partial' ? 'xrvpRoomNow' : 'xrvpSeeNow', '1');
+  showRoomNext(want);
   vlog('restarting VR see-through for', want, 'passthrough');
   fadeOut(vr);
   return DONE;

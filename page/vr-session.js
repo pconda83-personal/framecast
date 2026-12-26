@@ -92,7 +92,8 @@ function noteOurEnd(vr) {
 // SteamVR switch the view over and over (the picture flickered).
 function watchSession(vr) {
   const { session, st } = vr;
-  const end = () => session.end().catch(() => {});
+  const end = () => session.end().catch(() => {}),
+    trouble = makeTrouble(vr);
   return makeVRLog(session, vr.video, {
     // Playing on to an empty headset helps nobody. In the Framecast Browser VR starts again by itself, once;
     // in your Computer Browser Chrome only starts VR on a click.
@@ -109,7 +110,10 @@ function watchSession(vr) {
       end();
       askApp('dashboard');
     },
-    onSecond: s => vr.quality && vr.quality.second(s),
+    onSecond: s => {
+      if (vr.quality) vr.quality.second(s);
+      trouble.second(s);
+    },
     // SteamVR covered the player (its passthrough on ⧉, its menu) and handed the view back: show the menu, so you
     // can see you're back.
     onBack: () => {
@@ -249,7 +253,7 @@ async function runVR(video, modeId, start) {
       vr.gl.getExtension('WEBGL_lose_context')?.loseContext();
       resolve(st.error);
       if (st.restart) restartVR(vr);
-      else if ((vr.dropped || !vr.endedByUs) && !st.error) recoverVR();
+      else if ((vr.dropped || !vr.endedByUs) && !st.error) recoverVR(vr);
     });
     session.requestAnimationFrame(onFrame);
   });

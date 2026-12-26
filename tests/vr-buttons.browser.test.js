@@ -430,6 +430,9 @@ test(
     await hold(page, 'left', { x: 1, y: 0 });
     assert.equal(await mode(), first, 'a push that began as a size change stays one');
     assert.ok((await peek(page)).width > width, 'which it made');
+    await page.evaluate(() => window.__xrvp.vrActive().press('reset'));
+    await hold(page, 'left', { buttons: [3] });
+    assert.equal((await peek(page)).sheet, 'more', 'clicked: More opens, where Passthrough is');
     const keys = await page.evaluate(() =>
       ['right', 'left'].map(hand =>
         window.__xrvp.controlsOf(hand).map(c => c.key + (/format/.test(c.does) ? ' format' : '')),

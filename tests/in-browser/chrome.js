@@ -35,4 +35,12 @@ function startChrome(answer, args = []) {
   return chrome;
 }
 
-module.exports = { skip, startChrome };
+// Waits by checking on a timer: puppeteer's own way uses the page's drawing, which stops during VR (page/quiet.js)
+// and may never come on a busy PC or in a tab behind another.
+const waitOnTimer = page => {
+  const wait = page.waitForFunction.bind(page);
+  page.waitForFunction = (check, options = {}, ...args) => wait(check, { polling: 50, ...options }, ...args);
+  return page;
+};
+
+module.exports = { skip, startChrome, waitOnTimer };

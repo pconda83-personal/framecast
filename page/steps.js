@@ -18,6 +18,12 @@ const PROBLEMS = {
     why: 'This page may list videos instead of playing one.',
     fixes: ['pick', 'reload', 'chrome', 'back'],
   },
+  nopicture: {
+    chip: 'No picture',
+    title: 'This video has sound, but no picture',
+    why: 'It’s stored in a format this browser can’t show. Another quality in the site’s player, or another video, may work.',
+    fixes: ['pick', 'chrome', 'back'],
+  },
   signin: {
     chip: 'Sign-in needed',
     title: 'This video wants you to sign in',

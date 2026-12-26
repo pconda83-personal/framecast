@@ -26,17 +26,25 @@ const takeFlag = key => {
   return on;
 };
 
+// The next VR on this page starts with your room showing: 'partial', 'full', or 'none' for not.
+const showRoomNext = want => {
+  if (want !== 'none') sessionStorage.setItem(want === 'partial' ? 'xrvpRoomNow' : 'xrvpSeeNow', '1');
+};
+
 // VR ended without you leaving: SteamVR took it. On the Steam Frame every ⧉ press does (its own
 // passthrough, going on and going off), so VR starts again each time, and the second ⧉ brings the
 // video back. Not a fourth time within a minute: then something is wrong, and the page's Cast in VR
 // is there to start again.
 let lost = []; // when SteamVR ended VR, in the last minute
-function recoverVR() {
+function recoverVR(vr) {
   const now = performance.now();
   lost = lost.filter(t => now - t < 60000);
   if (lost.length >= 3) return vlog('VR ended without you leaving, 4 times in a minute: not starting it again');
   lost.push(now);
   vlog('VR ended without you leaving (SteamVR took it): starting it again');
+  // Your room was showing: it must again. On the Steam Frame SteamVR ends the first VR within a second, so without this
+  // passthrough never came on there (2026-12-26).
+  if (vr.canSee) showRoomNext(passthroughNow(vr.view));
   sessionStorage.setItem('xrvpResume', '1'); // you were watching: keep playing (page/vr-video.js)
   askApp('vrrestart');
 }
@@ -142,6 +150,7 @@ async function askForVR(onAsk) {
   const seeNow = takeFlag('xrvpSeeNow'),
     roomNow = takeFlag('xrvpRoomNow');
   const arSupported = !known('xrvpNoAR') && (await navigator.xr.isSessionSupported('immersive-ar').catch(() => false));
+  vlog('passthrough can be shown here:', arSupported ? 'yes' : 'no');
   const castHere = !!window.__xrvpCastHere;
   const hint = first => {
     if (castHere && first) onAsk('Chrome asks once for this site: choose Allow.');

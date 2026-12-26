@@ -27,7 +27,7 @@ const CONTROLS = {
       key: 'Stick',
       part: 'thumbstick',
       does: '↑↓ larger / smaller screen · click: reset',
-      alone: '↑↓ larger / smaller · ←→ format · click: reset',
+      alone: '↑↓ size · ←→ format · click: passthrough',
     },
     { key: 'Bumper', part: 'bumper', does: 'Passthrough: none, partial, full', helper: true },
     ...POINT,

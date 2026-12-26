@@ -259,6 +259,9 @@ flowchart LR
 | `page/quality.js` | Asks YouTube for its best quality while in VR |
 | `page/recover.js` | When the site's player dies in VR (YouTube's "Something went wrong"), opens the page again at that moment and restarts VR (the `reopen` action) |
 | `page/steady.js` | The video waits, paused, until VR runs smoothly, so the start doesn't flicker |
+| `page/picture-file.js` | Reads from a video file how its picture is stored (H.264, H.265). Framecast Go's background runs it too |
+| `page/picture.js` | Whether this browser can show the video's picture, asked before VR; and the format, for the log |
+| `page/vr-trouble.js` | In VR: says so when there is no picture or VR crawls, and logs what may explain it |
 | `page/quiet.js` | On the headset itself, the page stops drawing while you watch in VR |
 | `page/vr-start.js` | From the press to VR: is the headset there, asking Chrome, and starting again when VR is lost |
 | `page/vr-front.js` | Where the screen, the menu and messages are placed, and turning them to face you |

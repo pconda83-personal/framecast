@@ -246,6 +246,10 @@ const IMPROVEMENTS = [
     ],
   ],
   [
+    'Sound but no picture, or VR that crawls: it says so, and the log says how the picture is stored',
+    ['sound but no picture', 'picture format', 'VR that crawls'],
+  ],
+  [
     'Framecast Go: a stick for the format, words about sign-in that fit, and YouTube frames opened on YouTube',
     ['controls in Framecast Go', 'in Framecast Go a page that wants', '3D Cinema Online and AirPano go to YouTube'],
   ],
@@ -272,6 +276,7 @@ const IMPROVEMENTS = [
       'PASSTHROUGH: partial shows your room',
       'PASSTHROUGH: every video starts with none',
       'PASSTHROUGH: the first press fades',
+      'PASSTHROUGH: SteamVR ending that VR',
       "ROOM COLOUR: SteamVR's setting is touched",
       'ROOM COLOUR: your own setting',
       'ROOM COLOUR: two browsers',

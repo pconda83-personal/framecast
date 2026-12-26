@@ -203,7 +203,8 @@ function makeInput(vr) {
       hand = src.handedness === 'left' ? 'left' : 'right';
     const down = i => !!pad.buttons[i]?.pressed;
     const [x, y] = pad.axes.length >= 4 ? [pad.axes[2], pad.axes[3]] : [pad.axes[0] || 0, pad.axes[1] || 0];
-    if (justPressed(hand + ' click', down(PAD.STICK))) onController('reset');
+    if (justPressed(hand + ' click', down(PAD.STICK)))
+      onController(hand === 'left' && window.__xrvpAlone ? 'openmore' : 'reset');
     if (hand === 'left') return window.__xrvpAlone && formatStick(x, y) ? undefined : sizeStick(y, now);
     if (justPressed('A', down(PAD.A))) {
       onController('play');

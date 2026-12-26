@@ -117,7 +117,9 @@ function buildPanel() {
     const broken = !active && !!siteError();
     if (broken && steps.reloadOnce()) return;
     if (broken) moveToYourChrome();
-    const problem = broken ? 'broken' : lasting || (noVideoHere(panel) ? 'novideo' : null);
+    const problem = broken
+      ? 'broken'
+      : lasting || (lacksPicture(v) && 'nopicture') || (noVideoHere(panel) ? 'novideo' : null);
     showState(problem, active ? steps.show(null) : steps.show(problem));
     if (need && need !== 'drm') return;
 

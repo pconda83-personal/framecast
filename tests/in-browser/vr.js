@@ -4,7 +4,7 @@
 // frame every 11 ms (90 Hz), a head position, and passthrough. The player code runs unchanged.
 const fs = require('fs');
 const path = require('path');
-const { skip, startChrome } = require('./chrome');
+const { skip, startChrome, waitOnTimer } = require('./chrome');
 const pageScript = require('../../page')();
 
 const VIDEO = fs.readFileSync(path.join(__dirname, '..', 'fixtures', 'flat-62s.webm'));
@@ -162,13 +162,6 @@ function fakeXR() {
 // castHere: the player in your own Chrome (it collects the helper's presses from the app).
 // roomSaved: Room behind video was left on.
 // arAllowed (Cast here): Allow chosen on Chrome's question at the first cast; otherwise Block.
-// Waits by checking on a timer: puppeteer's own way uses the page's drawing, which stops during VR (page/quiet.js).
-const waitOnTimer = page => {
-  const wait = page.waitForFunction.bind(page);
-  page.waitForFunction = (check, options = {}, ...args) => wait(check, { polling: 50, ...options }, ...args);
-  return page;
-};
-
 async function startVR({
   room = true,
   models = null,

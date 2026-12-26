@@ -290,3 +290,15 @@ test('Cast here, before VR: the app closed or an old extension stops VR, saying 
   assert.equal(await page.evaluate(() => window.__sessions.length), 0, 'VR never started');
   await page.close();
 });
+
+test(
+  'PASSTHROUGH: SteamVR ending that VR does not lose it: the next start shows your room again',
+  { skip },
+  async () => {
+    const page = await startVR({ castHere: true, room: true, arAllowed: true });
+    await page.evaluate(() => Object.getPrototypeOf(window.__session).end.call(window.__session)); // not by our own end
+    await page.waitForFunction(() => window.__calls.some(([a]) => a === 'vrrestart'), { timeout: 5000 });
+    assert.equal(await page.evaluate(() => sessionStorage.getItem('xrvpRoomNow')), '1');
+    await page.close();
+  },
+);
