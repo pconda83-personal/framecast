@@ -633,8 +633,8 @@ test(
     const again = what => page.waitForFunction(n => window.__turns.length === n, { timeout: 5000 }, what);
     await page.evaluate(() => window.__front.dispatchEvent(new Event('reset')));
     await again(3);
-  await press(page, 'reset');
-  await again(4);
+    await press(page, 'reset');
+    await again(4);
     await page.close();
   },
 );
