@@ -227,7 +227,7 @@ test('a site like is sent marked as a site, and shows in Most liked sites, not w
   got.length = 0;
   await likes.mostLikedSites();
   await likes.mostLiked(); // both lists read once
-  await likes.send({ name: 'Some site', url: 'https://somesite.example/', site: true }, true);
+  await likes.send({ name: 'Some site', url: 'https://deovr.com/', site: true }, true);
   assert.equal(got.at(-1).site, true);
   assert.ok((await likes.mostLikedSites()).some(v => v.title === 'Some site'));
   assert.ok(!(await likes.mostLiked()).some(v => v.title === 'Some site'));
@@ -245,6 +245,58 @@ test('MODERATION: a blocked title is never sent or listed, on any site, and it i
     [],
     'private is only what you chose',
   );
+});
+
+test('ADULT: an adult video can not be liked, by its site, its title, or because YouTube or the site says so', async () => {
+  const library = require('../app/library');
+  answer = 200;
+  got.length = 0;
+  const limited = { name: 'Age limit', url: 'https://youtu.be/qqqqqqqqqqq' };
+  library.labelAdult({ url: limited.url, video: true });
+  library.labelAdult({ url: 'https://labelled.example/' });
+  library.unmarkAdult('labelled.example'); // your own mark is off: it still says it is adult itself
+  for (const v of [
+    limited,
+    { name: 'A blockedtestword film', url: 'https://youtu.be/rrrrrrrrrrr' },
+    { name: 'Scene', url: 'https://www.blocked.example/1' },
+    { name: 'Scene', url: 'https://labelled.example/1' },
+  ]) {
+    assert.equal(await likes.press(v), 'adult', v.url);
+    assert.equal(library.has('likes', v.url), false);
+    assert.equal(library.toggle('favs', v), true, 'a favourite is only yours, so it still works');
+  }
+  assert.deepEqual(got, [], 'and nothing was sent');
+});
+
+test('ADULT: found out after you liked it: un-liked and taken back by itself, once the counter can be reached', async () => {
+  const library = require('../app/library');
+  const v = { name: 'Later adult', url: 'https://youtu.be/sssssssssss' };
+  answer = 200;
+  assert.equal(await likes.press(v), true);
+  await new Promise(r => setTimeout(r, 50));
+  got.length = 0;
+  library.labelAdult({ url: v.url, video: true });
+  answer = 'offline';
+  await likes.takeBackPrivate();
+  assert.ok(!(await likes.mostLiked()).some(l => l.title === v.name), 'not listed meanwhile');
+  answer = 200;
+  await likes.takeBackPrivate();
+  assert.deepEqual(
+    got.map(l => [l.key, l.on]),
+    [['youtube:sssssssssss', false]],
+  );
+  assert.equal(library.has('likes', v.url), false);
+});
+
+test('ADULT: a like is shared only from sites that are checked, and only those are listed', async () => {
+  const library = require('../app/library');
+  answer = 200;
+  got.length = 0;
+  const v = { name: 'Nice view', url: 'https://nobody-checked.example/1' };
+  assert.equal(await likes.press(v), true, 'the like is kept on this PC');
+  await new Promise(r => setTimeout(r, 50));
+  assert.deepEqual(got, []);
+  assert.equal(library.has('likes', v.url), true);
 });
 
 test('MODERATION: Report hides the video for you at once, and sends only its key, once', async () => {

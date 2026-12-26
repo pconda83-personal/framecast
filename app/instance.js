@@ -237,6 +237,7 @@ const CAST_HERE_ACTIONS = new Set([
   'like',
   'isadult',
   'markadultvideo',
+  'detected',
   'home',
   'bigscreen',
   'problem',

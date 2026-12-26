@@ -14,7 +14,7 @@
 // Your internet address is only used, hashed, to limit how much one place can send in an hour, and is
 // deleted after two hours. Deploy and the daily report: README.md in this folder.
 
-import { isBlocked } from './blocked.mjs';
+import { canBeShared } from './blocked.mjs';
 
 const TOP_SIZE = 50; // how many videos "Most liked" and "Recently liked" list
 const PER_HOUR = 60; // likes and notes per internet address per hour
@@ -78,7 +78,7 @@ async function like(req, env) {
   const db = env.DB,
     key = text(b.key, 200),
     on = !!b.on;
-  if (on && (b.adult === true || isBlocked(b))) return json({ count: 0 }, 200, false); // never kept; 200, so an older app doesn't send it again
+  if (on && (b.adult === true || !canBeShared(b))) return json({ count: 0 }, 200, false); // never kept; 200, so an older app doesn't send it again
   const site = b.site === true ? 1 : 0; // a site, not a video: once said, it stays a site
   try {
     if (await tooMany(req, env)) return json({ error: 'too many likes, try later' }, 429);
@@ -131,7 +131,7 @@ async function judge(env, rows) {
     counts = new Map(reports.results.map(r => [r.key, r.n]));
   return rows.map(v => {
     if (decided.has(v.key)) return decided.get(v.key) === 'blocked' ? 'blocked' : '';
-    if (isBlocked(v)) return 'blocked';
+    if (!canBeShared(v)) return 'blocked'; // adult, or from a site that isn't checked
     return (counts.get(v.key) || 0) >= REPORTS_TO_HIDE ? 'reported' : '';
   });
 }

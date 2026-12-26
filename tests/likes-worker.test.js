@@ -42,7 +42,7 @@ async function counter() {
 }
 const v = (install, on = true, key = 'youtube:abcdefghijk') => ({
   key,
-  url: 'https://a.com/' + key,
+  url: 'https://deovr.com/' + key,
   title: key,
   install,
   on,
@@ -99,7 +99,7 @@ test('the daily note adds up, and the report counts likes, installs, casts and f
           channel: 'beta',
           casts: 2,
           formats: { flat: 1, '180sbs': 1, nonsense: 5 },
-          problems: { drm: 2, 'drm.bigscreen': 1, 'https://a.site': 3, 'drm.nonsense': 1 },
+          problems: { drm: 2, 'drm.bigscreen': 1, 'https://www.youtube.com': 3, 'drm.nonsense': 1 },
         })
       ).status,
       200,
@@ -179,7 +179,7 @@ test(
       // One kept from before this rule
       await db
         .prepare(
-          "INSERT INTO videos (key, url, title, count, adult, liked_at) VALUES ('old', 'https://a.com/old', 'old', 5, 1, 1)",
+          "INSERT INTO videos (key, url, title, count, adult, liked_at) VALUES ('old', 'https://deovr.com/old', 'old', 5, 1, 1)",
         )
         .run();
       for (const p of ['/top', '/recent', '/top?adult=1', '/recent?adult=1'])
@@ -273,7 +273,7 @@ test(
   async () => {
     const { mf, db, call } = await counter();
     const { decide } = require('../scripts/counter');
-    const url = 'https://a.com/video/1';
+    const url = 'https://deovr.com/video/1';
     try {
       await call('/like', { key: 'a.com/video/1', url, title: 'Fine', install: id(1), on: true });
       await db.prepare(decide(url, 'blocked')).run();
@@ -284,7 +284,7 @@ test(
       assert.deepEqual(titles(await call('/top')), ['a.com/video/1'], 'allowed by hand: reports no longer hide it');
       await db
         .prepare(
-          "INSERT INTO videos (key, url, title, count, liked_at) VALUES ('old', 'https://a.com/o', 'A blockedtestword film', 9, 1)",
+          "INSERT INTO videos (key, url, title, count, liked_at) VALUES ('old', 'https://deovr.com/o', 'A blockedtestword film', 9, 1)",
         )
         .run();
       for (const p of ['/top', '/recent'])

@@ -423,6 +423,7 @@ const SHEETS = {
 };
 // Every box you can point at on a sheet (a stepper's − and +, not the stepper itself).
 const sheetItems = kind => SHEETS[kind].items.flatMap(b => b.parts || [b]);
+const NO_ADULT_LIKES = '18+ videos can’t be liked: likes are shared. Favourite it instead, only you see those.';
 function drawSheet(ctx, kind, s) {
   const sh = SHEETS[kind];
   panel(ctx, sh.w, sh.h, 52);

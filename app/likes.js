@@ -2,14 +2,15 @@
 // Sends a video's key, link and title, and this install's random ID, nothing else (PRIVACY.md#likes).
 // Two things keep a video out, and they are not the same (docs/MODERATION.md):
 //   Private: you made it private. It is never sent; one you shared before is taken back (takeBackPrivate).
-//   Blocked: moderation. Adult sites and titles (app/blocked.js), and what you reported, are never sent or listed. Until LIKES_URL is set (the counter is online), nothing is sent at all.
+//   Blocked: moderation. What you reported is never listed. An adult video (isAdultContent) can't be liked at all, and a
+//   like on one found out later is removed and taken back. Likes are shared from checked sites only (canBeShared). Until LIKES_URL is set (the counter is online), nothing is sent at all.
 const fs = require('fs');
 const path = require('path');
 const library = require('./library');
 const { DATA } = require('./paths');
 const { videoKey } = require('./video-key');
 const { log } = require('./log');
-const { isBlocked } = require('./blocked');
+const { isBlocked, canBeShared } = require('./blocked');
 
 const LIKES_URL = 'https://framecast-likes.pconda83.workers.dev'; // cloud/likes, on Cloudflare
 const TOP_EVERY = 3600 * 1000; // read "Most liked" at most once an hour
@@ -62,6 +63,10 @@ const saveShared = keys => {
 };
 const setShared = (key, on) => saveShared([...loadShared(key).filter(k => k !== key), ...(on ? [key] : [])]);
 
+// Adult by its site, address or title (app/blocked.js), or because the site or YouTube says so (library.labelAdult).
+const isAdultContent = (url, title) => isBlocked({ url, title }) || library.saysAdult(url);
+const mayShare = (url, title) => canBeShared({ url, title }) && !isAdult(url, title);
+
 // Is this link hidden on this PC: a video you made private, on a site you made private (or that labels itself
 // adult), or blocked by moderation? false for a link that isn't a web address.
 function isAdult(url, title) {
@@ -72,7 +77,7 @@ function isAdult(url, title) {
     return false;
   }
   const a = library.adult();
-  return a.videos.includes(videoKey(url)) || a.sites.some(s => host === s.host) || isBlocked({ url, title });
+  return a.videos.includes(videoKey(url)) || a.sites.some(s => host === s.host) || isAdultContent(url, title);
 }
 
 // Posts one like (on) or un-like to the counter. true if it was counted; false to try again later
@@ -97,7 +102,7 @@ async function post(like) {
 async function sendPending() {
   const waiting = loadPending();
   for (const key of Object.keys(waiting)) {
-    if (waiting[key].on && isAdult(waiting[key].url, waiting[key].title)) {
+    if (waiting[key].on && !mayShare(waiting[key].url, waiting[key].title)) {
       delete waiting[key];
       savePending(waiting);
       continue;
@@ -111,15 +116,28 @@ async function sendPending() {
 
 // Takes back the likes you shared before you made the video or site private. After each mark, and when the
 // lists are read (so one that didn't get through is tried again). Works with Share my likes off too.
+// The same for a video that turns out to be adult, or from a site that isn't checked; an adult one is un-liked as well,
+// once the counter has forgotten it.
 async function takeBackPrivate() {
   if (!LIKES_URL) return;
   const shared = loadShared();
   for (const { name, url } of library.list('likes')) {
     const key = videoKey(url);
-    if (!shared.includes(key) || !isAdult(url, name)) continue;
-    if (!(await post({ key, url, title: name, on: false }))) return;
-    log('took back a like: it is private or blocked now');
+    if (mayShare(url, name)) continue;
+    if (shared.includes(key)) {
+      if (!(await post({ key, url, title: name, on: false }))) return;
+      log('took back a like: it is private, adult or from a site that is not checked');
+    }
+    if (isAdultContent(url, name) && library.has('likes', url)) library.toggle('likes', { url });
   }
+}
+
+// Like was pressed: true (liked now), false (not any more), or 'adult': refused. Un-liking always works.
+async function press(video) {
+  if (!library.has('likes', video?.url) && isAdultContent(video?.url, video?.name)) return 'adult';
+  const on = library.toggle('likes', video);
+  send(video, on).catch(e => log('like not sent:', e.message)); // counted anonymously, meanwhile
+  return on;
 }
 
 // Sends one like (on) or un-like; if it doesn't get through it waits and is sent again later.
@@ -129,12 +147,12 @@ async function send({ name, url, site }, on) {
   if (!isPublic(url)) return; // a page on your own network (a NAS, localhost): never shared
   const like = { key: videoKey(url), url, title: name, on, site: site === true };
   const shared = loadShared(like.key);
-  if (isAdult(url, name) && (on || !shared.includes(like.key))) return; // private or blocked: only on this PC (an un-like still takes back a shared one)
+  if (!mayShare(url, name) && (on || !shared.includes(like.key))) return; // private, or not from a checked site: only on this PC (an un-like still takes back a shared one)
   showMine(like); // first, so the page sees it when it reads the lists straight after
   lastLikeAt = Date.now();
   await sendPending();
   if (await post(like)) {
-    if (on && isAdult(url, name)) await takeBackPrivate();
+    if (on && !mayShare(url, name)) await takeBackPrivate();
     return;
   } // made private while it was being sent
   const waiting = loadPending();
@@ -186,7 +204,7 @@ async function readList(base, every, sites = false) {
     }
   }
   const reported = loadReports();
-  return l.list.filter(v => /^https?:\/\//.test(v.url) && !v.adult && !isAdult(v.url, v.title) && !(v.key in reported));
+  return l.list.filter(v => /^https?:\/\//.test(v.url) && !v.adult && mayShare(v.url, v.title) && !(v.key in reported));
 }
 
 // Report on a tile in the shared lists: hidden for you at once, and counted (once per install) by the counter, which
@@ -257,6 +275,7 @@ const recentlyLiked = () => readList('/recent', 10 * 60 * 1000);
 const mostLikedSites = () => readList('/top', TOP_EVERY, true);
 
 module.exports = {
+  press,
   send,
   mostLiked,
   recentlyLiked,

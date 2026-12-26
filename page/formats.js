@@ -148,7 +148,15 @@ function pictureLayout(video) {
   const wr = k => (L[k].length ? avg(L[k]) > 0.5 : false);
   return { layout, sure: n >= 2, sbs, tb, wrap: { mono: wr('wrapMono'), sbs: wr('wrapSbs'), tb: wr('wrapTb') } };
 }
-// What YouTube's own player says about the video, so nothing has to be guessed:
+// What YouTube's own player knows about the video on this page; null elsewhere.
+function youTubeResponse() {
+  try {
+    return document.getElementById('movie_player')?.getPlayerResponse?.() || null;
+  } catch {
+    return null;
+  }
+}
+// What it says about the format, so nothing has to be guessed:
 //   { mode: a format id or null, cube: true for YouTube's cube map (page/renderer.js) }
 // Each stream has a projectionType: RECTANGULAR (a normal video), EQUIRECTANGULAR (a 360°
 // panorama; _THREED_TOP_BOTTOM for 3D) or MESH (YouTube's cube map for 360°; also used for VR180,
@@ -157,11 +165,7 @@ function pictureLayout(video) {
 // 2026-12-25), so layout, from the picture, decides. Not known yet: 2D, as one picture split over two eyes hurts.
 // Not YouTube, or nothing known: { mode: null, cube: false }.
 function youTubeFormat(layout = null) {
-  const p = document.getElementById('movie_player');
-  let r = null;
-  try {
-    r = p && typeof p.getPlayerResponse === 'function' ? p.getPlayerResponse() : null;
-  } catch {}
+  const r = youTubeResponse();
   const kinds = ((r && r.streamingData && r.streamingData.adaptiveFormats) || []).map(f => f.projectionType);
   const partial = !!(r && r.playerConfig && r.playerConfig.vrConfig && r.playerConfig.vrConfig.partialSpherical);
   if (kinds.includes('MESH'))

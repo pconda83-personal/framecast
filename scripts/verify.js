@@ -161,6 +161,12 @@ const IMPROVEMENTS = [
     ['the extension updated: the player is back', 'an extension update puts the player back'],
   ],
   [
+    'Adult videos can not be liked or shared, and one found out later is un-liked by itself',
+    ['ADULT: ', 'MODERATION: likes are shared from checked sites only'],
+  ],
+  ['A website can not read your history, favourites, likes or private list', ['PRIVACY: ']],
+  ['Says Loading until your press can start VR', ['Cast in VR says Loading']],
+  [
     'The right format by itself: from the picture, never from an ad, and easy to change',
     [
       'format guess from the picture',

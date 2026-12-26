@@ -19,7 +19,7 @@ The extension does not store this information, does not track your browsing, has
 
 ## The Framecast app
 
-The app opens the pages you choose in its own browser window on your PC, like any web browser. That window keeps its own cookies, history and settings in `%LOCALAPPDATA%\Framecast` on your PC. Your favourites, likes, history and settings are kept there too (`library.json`); an adult-site PIN is stored only as a one-way hash. Small pictures of the pages and videos you open, for the home screen's tiles, are kept there too (`thumbs`). The app writes a log (`launcher.log` in the app folder) to help with troubleshooting; it names the sites you opened, not the pages or videos, and it stays on your PC.
+The app opens the pages you choose in its own browser window on your PC, like any web browser. That window keeps its own cookies, history and settings in `%LOCALAPPDATA%\Framecast` on your PC. Your favourites, likes, history and settings are kept there too (`library.json`), and a website you open can't read them; an adult-site PIN is stored only as a one-way hash. Small pictures of the pages and videos you open, for the home screen's tiles, are kept there too (`thumbs`). The app writes a log (`launcher.log` in the app folder) to help with troubleshooting; it names the sites you opened, not the pages or videos, and it stays on your PC.
 
 ### Ready in the background
 
@@ -40,7 +40,7 @@ The counter keeps each video's address, title and number of likes, and which ran
 
 ### Reporting a video, and moderation
 
-Adult sites and titles are blocked: a like on one is never sent, and none is listed. If you press **Report** on a video in the shared lists, the app sends the counter that video's key (a short code or address that identifies it) and your install's random ID, so each install counts once. When enough people report a video, it is hidden from everyone's lists. The counter keeps who reported it only as that random ID. The videos you reported are also kept on your PC (`reported.json`), to keep them hidden for you.
+Adult videos can't be liked, so they are never shared: sites and titles on our blocked list, sites that label themselves adult, and YouTube videos with an age limit. If one you liked turns out to be adult, the app un-likes it and takes the like back by itself. Likes are shared only from a short list of sites we checked; a like on any other site stays on your PC. If you press **Report** on a video in the shared lists, the app sends the counter that video's key (a short code or address that identifies it) and your install's random ID, so each install counts once. When enough people report a video, it is hidden from everyone's lists. The counter keeps who reported it only as that random ID. The videos you reported are also kept on your PC (`reported.json`), to keep them hidden for you.
 
 ### Usage counts (Help improve Framecast)
 
@@ -55,7 +55,7 @@ Never which videos, web addresses, titles, sites, your name or anything else abo
 
 ### Private videos and adult sites
 
-What you make private stays on your PC. This covers videos and sites you make private, sites that label themselves adult (the standard "RTA" label), and adult sites Framecast knows. A like on one is kept only on your PC. If you liked a video or site before making it private, the app takes that like back from the counter; if you're offline, it does so later. Framecast never shows or recommends other people's private or adult videos to you. An error report never names a private site.
+What you make private stays on your PC. This covers videos and sites you make private, sites that label themselves adult (the standard "RTA" label), and adult sites Framecast knows. A like on a private video is kept only on your PC; an adult one can't be liked. If you liked a video or site before making it private, the app takes that like back from the counter; if you're offline, it does so later. Framecast never shows or recommends other people's private or adult videos to you. An error report never names a private site.
 
 ### Error reports (only if you send one)
 

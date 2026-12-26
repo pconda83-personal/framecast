@@ -7,6 +7,7 @@ const { handOver, listen, forgetInstance, extensionOrigin } = require('./instanc
 const { makeHandOver } = require('./youtube');
 const { clipboard, focusAppWindow, closeLeftoverWindow } = require('./windows');
 const { makeAppAction } = require('./actions');
+const { pageAsks, withoutLists } = require('./page-asks');
 const { makeAutoVR } = require('./auto-vr');
 const { allowVideoReading } = require('./video-access.js');
 const errors = require('./errors');
@@ -157,6 +158,7 @@ async function run(browser, wanted, exe, welcome) {
     return true;
   };
   const appAction = makeAppAction({ browser, exe, goHome, openPage, fromChrome: () => fromChrome, playSentFile });
+  const fromPage = pageAsks(appAction);
   const autoVR = makeAutoVR({ restart: at => appAction('restartwindow', at) });
 
   // A YouTube video you pick here plays in your Computer Browser (app/youtube.js says why).
@@ -175,7 +177,7 @@ async function run(browser, wanted, exe, welcome) {
       await page.setBypassCSP(true);
       await page.exposeFunction('__xrvpLog', msg => log('[page]', msg)).catch(() => {});
       await page.exposeFunction('__xrvpClipboard', clipboard).catch(() => {});
-      await page.exposeFunction('__xrvpApp', (action, arg) => appAction(action, arg, page)).catch(() => {}); // page: for replies sent later (buttons)
+      await page.exposeFunction('__xrvpApp', (action, arg) => fromPage(action, arg, page)).catch(() => {}); // page: for replies sent later (buttons)
       // The page script's failures (VR start, video upload…), kept for an error report.
       await page
         .exposeFunction('__xrvpError', (where, e) => {
@@ -339,7 +341,7 @@ async function run(browser, wanted, exe, welcome) {
       background.willBeReplaced();
       browser.close().catch(() => process.exit(0));
     }, // another copy started: it takes over
-    (action, arg) => appAction(action, arg, null),
+    async (action, arg) => withoutLists(action, await appAction(action, arg, null)),
   ); // Cast here's player asks (only app/instance.js CAST_HERE_ACTIONS)
 
   browser.on('disconnected', () => {

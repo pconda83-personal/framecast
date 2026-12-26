@@ -69,6 +69,9 @@ function buildPanel() {
         .wt { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
         .wt.here { background: #3E7BFA; } .wt.chrome { box-sizing: border-box; border: 2px solid #C9CDD3; border-top-width: 4px; border-radius: 3px; }
         .go:disabled { background: rgba(255,255,255,.08); color: rgba(245,246,248,.6); box-shadow: none; cursor: default; }
+        .go.loading::before { content: ''; display: inline-block; width: 13px; height: 13px; margin-right: 9px; vertical-align: -2px; border-radius: 50%;
+                              border: 2px solid rgba(245,246,248,.35); border-top-color: #fff; animation: turn .9s linear infinite; }
+        @keyframes turn { to { transform: rotate(360deg); } }
         /* A message about this page sits in the card, under Cast in VR */
         .msg { border-radius: 12px; padding: 9px 11px; background: rgba(245,158,11,.14); border: 1px solid rgba(245,158,11,.45); font-size: 12px; }
         .label { font-size: 11px; color: rgba(245,246,248,.6); margin-bottom: -6px; }
@@ -187,6 +190,7 @@ function buildPanel() {
   };
   let armed = null; // waiting for your one click to VR (armClick, below): its words stay on the panel
   let waiting = false; // waiting for SteamVR and the headset (headsetReady, below): its words stay too
+  let preparing = false; // getting ready for your press (show, below): Cast in VR says Loading, and can't be pressed yet
   let asking = false; // Chrome's VR question is open: the "choose Allow" words above it stay too
   const note = t => {
     msg.dataset.err = '1';
@@ -278,7 +282,9 @@ function buildPanel() {
   ]) {
     $('.' + cls).addEventListener('click', async () => {
       if (!window.__xrvpApp) return note('Only works in the Framecast app.');
-      showOn(cls, await window.__xrvpApp(ask, thisVideo()));
+      const on = await window.__xrvpApp(ask, thisVideo());
+      showOn(cls, on === true);
+      if (on === 'adult') note(NO_ADULT_LIKES);
     });
   }
   $('.adult18').addEventListener('click', async () => {
@@ -417,7 +423,9 @@ function buildPanel() {
 
   function castLabel(v) {
     if (active) return 'In VR…';
+    if (preparing) return 'Loading the video…';
     if (v) return '▶ Cast in VR';
+    if (!embed && document.readyState !== 'complete') return 'Loading the page…';
     return embed ? '▶ Open the embedded video' : 'Pick a video to cast in VR';
   }
 
@@ -544,6 +552,16 @@ function buildPanel() {
     sel.value = format;
   }
 
+  function showCastButton(v) {
+    go.disabled = !(v || embed) || !!active || preparing;
+    go.textContent = castLabel(v);
+    go.classList.toggle('loading', go.textContent.startsWith('Loading'));
+  }
+  const setPreparing = on => {
+    preparing = on;
+    showCastButton(chosen);
+  };
+
   // Once a second: what is on the page now, and what the panel says about it.
   function refresh() {
     chooseVideo();
@@ -553,8 +571,7 @@ function buildPanel() {
     // on, the app can't reach inside it, but it can open that player on its own page.
     embed = v || active ? null : findEmbeddedPlayer();
     if (!v && !active && useSitePlayer()) return;
-    go.disabled = !(v || embed) || !!active;
-    go.textContent = castLabel(v);
+    showCastButton(v);
     resumeWhereYouWere(v);
 
     const need = active ? null : pageNeeds(v),
@@ -573,6 +590,7 @@ function buildPanel() {
     keepFormatRight(v);
   }
   setInterval(refresh, 1000);
+  addEventListener('load', refresh, { once: true }); // no more "Loading the page"
 
   // Is SteamVR on, and the headset connected (app/actions.js vrstatus)? Asked every 5 s while the panel
   // shows. Hidden when the app can't answer (it isn't open).
@@ -780,7 +798,7 @@ function buildPanel() {
   function armClick(anywhere, words) {
     if (armed) removeEventListener('click', armed, true);
     msg.dataset.err = '';
-    say(words || (anywhere ? 'Click anywhere on the page to start VR' : 'Click the video to watch it in VR'));
+    say(words || (anywhere ? 'Click anywhere on the page to start VR' : 'Ready! Click the video to watch it in VR'));
     armed = e => {
       if (e.composedPath().includes(host) || active) return; // the panel's own buttons do their own thing
       const v = onVideoAt(e.clientX, e.clientY);
@@ -884,8 +902,27 @@ function buildPanel() {
   // off, so it's ready by your click; then one click on the video casts. With Go straight to VR on,
   // a countdown first, then any click.
   window.__xrvp.show = async () => {
-    host.style.display = '';
-    openPanel();
+    window.__xrvp.loading(true);
+    try {
+      await askForClick();
+    } finally {
+      setPreparing(false);
+    }
+  };
+  // The panel, saying that the video is loading (Framecast Go: from the moment the page starts loading one).
+  window.__xrvp.loading = on => {
+    host.style.display = on ? '' : 'none';
+    if (on) openPanel();
+    setPreparing(on);
+  };
+  // A playing video that has no picture yet: a press now would only show you a black screen in VR.
+  const LOADING_MOST_MS = 10000;
+  async function videoLoaded() {
+    const began = Date.now(),
+      loading = () => chosen && !chosen.paused && chosen.readyState < 2;
+    while (loading() && Date.now() - began < LOADING_MOST_MS) await new Promise(r => setTimeout(r, 200));
+  }
+  async function askForClick() {
     // Your Chrome was open across a SteamVR restart, after using VR: its link to SteamVR is broken (only
     // a restart mends it), so restart it now rather than after a failed try. You're asked first (relay.js);
     // the panel shows again on this page once your tabs are back (xrvpShowFor, below).
@@ -910,9 +947,12 @@ function buildPanel() {
     // calls this straight from it), so VR starts now. Not after a reload, or a wait: Chrome then wants a new click.
     if (sees && navigator.userActivation && navigator.userActivation.isActive) {
       vlog('Framecast button: starting VR from your press');
+      setPreparing(false);
       if (chosen.paused && !chosen.mediaKeys) chosen.play().catch(() => {});
       return go.click();
     }
+    if (sees) await videoLoaded();
+    setPreparing(false); // from here on the words under the button say what it waits for
     // A protected video goes to the big screen instead, which needs no VR from Chrome.
     if (!chosen.mediaKeys && (!(await headsetReady()) || active)) return;
     if (await castPicked()) return;
@@ -928,7 +968,7 @@ function buildPanel() {
         : 'VR was not ready at the press',
     );
     armClick(prefs.straight);
-  };
+  }
   if (castHere) {
     const pressed = sessionStorage.getItem('xrvpShowFor') === location.href; // pressed, then the page reloaded
     sessionStorage.removeItem('xrvpShowFor');
@@ -944,6 +984,16 @@ function buildPanel() {
       window.__xrvpApp('detected', { name: location.hostname.replace(/^www\./, ''), url: location.href });
   };
   document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', reportAdult) : reportAdult();
+  // YouTube's player says which videos have an age limit: those can't be liked. Once for each video.
+  let ageChecked = '';
+  setInterval(() => {
+    const { microformat, videoDetails } = youTubeResponse() || {},
+      id = videoDetails?.videoId;
+    if (!id || id === ageChecked || !window.__xrvpApp) return;
+    ageChecked = id;
+    if (microformat?.playerMicroformatRenderer?.isFamilySafe === false)
+      window.__xrvpApp('detected', { name: 'YouTube', url: 'https://www.youtube.com/watch?v=' + id, video: true });
+  }, 1000);
 
   const addHost = () => (document.body || document.documentElement).appendChild(host);
   document.body ? addHost() : document.addEventListener('DOMContentLoaded', addHost);

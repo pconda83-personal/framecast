@@ -70,8 +70,30 @@ function isBlocked({ url, title } = {}) {
   return isBlockedSite(u.hostname) || hasBlockedWord(path);
 }
 
+// Likes are shared from these sites only. A list of adult sites can never be complete, so a like from any other site
+// stays on your PC. Only sites that keep adult videos off, or say which ones are (YouTube: page/panel.js). Left out on
+// purpose: sites where anyone can post anything, with nothing to tell us its age limit.
+const SHARED_SITES = [
+  'youtube.com',
+  'youtu.be',
+  'deovr.com',
+  'airpano.com',
+  'goxr.io',
+  '3dstreaming.org',
+  'discover.matterport.com',
+  'nationalgallery.org.uk',
+  'resortlife.travel',
+  'experiments.withgoogle.com',
+  'wulfdesign.github.io',
+];
+function canBeShared({ url, title } = {}) {
+  if (!URL.canParse(url) || isBlocked({ url, title })) return false;
+  const host = new URL(url).hostname.replace(/\.$/, '');
+  return SHARED_SITES.some(s => host === s || host.endsWith('.' + s));
+}
+
 // Takes the names of blocked sites out of a text, such as an error report.
 const hideBlockedSites = (text, instead) =>
   String(text).replace(/[\w-]+(?:\.[\w-]+)+/g, name => (isBlockedSite(name) ? instead : name));
 
-export { isBlockedSite, isBlocked, hideBlockedSites };
+export { isBlockedSite, isBlocked, canBeShared, hideBlockedSites };

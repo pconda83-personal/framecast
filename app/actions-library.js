@@ -40,11 +40,7 @@ const libraryActions = openInChrome => ({
     return library.has('mysites', arg?.url) === on ? on : library.toggle('mysites', arg);
   },
   fav: arg => library.toggle('favs', arg),
-  like(arg) {
-    const on = library.toggle('likes', arg);
-    likes.send(arg, on); // also counted anonymously (app/likes.js)
-    return on;
-  },
+  like: arg => likes.press(arg),
   saved: arg => ({ fav: library.has('favs', arg), like: library.has('likes', arg) }),
   mostliked: () => likes.mostLiked(),
   mostlikedsites: () => likes.mostLikedSites(),
@@ -71,9 +67,12 @@ const libraryActions = openInChrome => ({
   unmarkadult: arg => library.unmarkAdult(arg),
   markadultvideo: arg => madePrivate(library.markAdultVideo(arg, arg?.on !== false)), // one video: { name, url, on }
   isadult: arg => likes.isAdult(arg),
-  // The page carries an adult label (page/panel.js).
+  // The page carries an adult label, or YouTube says this video has an age limit (video: true) (page/panel.js).
+  // A labelled site is also hidden, as private; one video isn't. Neither can be liked, and an earlier like goes.
   detected(arg) {
     log('adult label found on', arg?.url);
+    library.labelAdult(arg);
+    if (arg?.video) return madePrivate(library.adult());
     return madePrivate(library.markAdult(arg, 'detected'));
   },
 

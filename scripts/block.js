@@ -17,7 +17,7 @@ const counterCopy = source =>
   '// A copy of app/blocked.js for the like counter, written by scripts/block.js. Change that one, not this.\n' +
   source
     .replace(/\r\n/g, '\n')
-    .replace(/\nif \(typeof module[^]*$/, '\nexport { isBlockedSite, isBlocked, hideBlockedSites };\n');
+    .replace(/\nif \(typeof module[^]*$/, '\nexport { isBlockedSite, isBlocked, canBeShared, hideBlockedSites };\n');
 
 // The source with these names added to one list, as codes.
 function add(source, list, names) {

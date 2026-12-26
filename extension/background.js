@@ -488,6 +488,7 @@ async function askApp(tab, action, arg) {
   // Favourite, Like, Private: this tab's video only, so a site's script can't add other pages.
   if (action === 'saved' || action === 'isadult') arg = tab.url;
   if (action === 'fav' || action === 'like') arg = { name: tab.title, url: tab.url };
+  if (action === 'detected') arg = { name: site(tab.url), url: tab.url, video: !!(arg && arg.video) };
   if (action === 'markadultvideo') arg = { name: tab.title, url: tab.url, on: !!(arg && arg.on) };
   if (action === 'presscast') arg = { button: String(arg), url: tab.url };
   if (action === 'restartbrowser') {

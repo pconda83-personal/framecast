@@ -3,7 +3,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('fs');
 const path = require('path');
-const { isBlocked, isBlockedSite, hideBlockedSites } = require('../app/blocked');
+const { isBlocked, canBeShared, isBlockedSite, hideBlockedSites } = require('../app/blocked');
 const { VR_SITES, VR_TOP } = require('../app/vr-videos');
 const { add, counterCopy, FILE, COPY } = require('../scripts/block');
 const { columns, missing, decide } = require('../scripts/counter');
@@ -43,6 +43,20 @@ test('MODERATION: nothing Framecast recommends is blocked', () => {
 });
 
 // The codes are only worth having if no file spells a name out. Every address in the project is put through the list itself.
+test('MODERATION: likes are shared from checked sites only: an unknown site never is', () => {
+  for (const url of ['https://youtu.be/abc', 'https://m.youtube.com/watch?v=1', 'https://deovr.com/x'])
+    assert.equal(canBeShared({ url }), true, url);
+  for (const url of [
+    'https://unknown.example/1',
+    'https://notyoutube.com/1',
+    'https://youtube.com.evil.example/1',
+    'https://blocked.example/youtube.com',
+    'not a link',
+  ])
+    assert.equal(canBeShared({ url }), false, url);
+  assert.equal(canBeShared({ url: 'https://youtu.be/abc', title: 'BlockedTestWord' }), false);
+});
+
 test('MODERATION: the code names no blocked site anywhere', () => {
   const files = require('child_process')
     .execFileSync('git', ['ls-files', '--cached', '--others', '--exclude-standard'], { cwd: ROOT, encoding: 'utf8' })

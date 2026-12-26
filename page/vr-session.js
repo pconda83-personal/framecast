@@ -682,6 +682,7 @@ async function enterVROnce(video, modeId, onAsk = () => {}) {
     } else if (id === 'bar' && isFinite(d)) video.currentTime = frac * d;
     else if ((id === 'like' || id === 'fav') && app && st.saved) {
       app(id, { name: pageTitle, url: pageUrl }).then(on => {
+        if (on === 'adult') return say(NO_ADULT_LIKES);
         st.saved = { ...st.saved, [id]: on };
         st.menuDirty = true;
         if (quiet)

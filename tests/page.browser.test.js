@@ -277,6 +277,71 @@ test(
   },
 );
 
+test('Cast in VR says Loading, and can not be pressed, until the video and VR are ready', { skip }, async () => {
+  const page = await browser.newPage();
+  await page.evaluateOnNewDocument(() => {
+    window.__xrvpCastHere = true;
+    const vrReady = new Promise(r => (window.__vrReady = () => r(true)));
+    window.__xrvpApp = async () => null;
+    Object.defineProperty(navigator, 'xr', {
+      value: { isSessionSupported: () => vrReady }, // slow, as in the headset
+    });
+  });
+  await page.evaluateOnNewDocument(pageScript);
+  await page.goto(base + '/video');
+  const cdp = await page.createCDPSession(); // evaluate counts as a click, which would start VR
+  const ask = async expression =>
+    (await cdp.send('Runtime.evaluate', { expression, userGesture: false, returnByValue: true })).result.value;
+  const panel = `document.querySelector('[data-xrvp]').shadowRoot`;
+  for (let i = 0; i < 80 && !(await ask(`!!document.querySelector('[data-xrvp]')`)); i++)
+    await new Promise(r => setTimeout(r, 100));
+  await ask('void window.__xrvp.show()');
+  await new Promise(r => setTimeout(r, 1500)); // the panel has looked at the page again meanwhile
+  assert.equal(await ask(`${panel}.querySelector('.go').textContent`), 'Loading the video…');
+  assert.equal(await ask(`${panel}.querySelector('.go').disabled`), true);
+  await ask('window.__vrReady()');
+  for (
+    let i = 0;
+    i < 40 && !(await ask(`/Ready! Click the video/.test(${panel}.querySelector('.msg').textContent)`));
+    i++
+  ) {
+    await ask('window.__vrReady()');
+    await new Promise(r => setTimeout(r, 100));
+  }
+  assert.match(await ask(`${panel}.querySelector('.msg').textContent`), /Ready! Click the video/);
+  assert.equal(await ask(`${panel}.querySelector('.go').textContent`), '▶ Cast in VR');
+  assert.equal(await ask(`${panel}.querySelector('.go').disabled`), false);
+  await page.close();
+});
+
+test('ADULT: a YouTube video with an age limit is reported to the app once, others are not', { skip }, async () => {
+  const page = await browser.newPage();
+  await page.evaluateOnNewDocument(pageScript);
+  await page.goto(base + '/blank');
+  const told = await page.evaluate(async () => {
+    const said = [];
+    window.__xrvpApp = async (action, arg) => {
+      if (action === 'detected') said.push([arg.url, arg.video]);
+      return null;
+    };
+    const player = Object.assign(document.createElement('div'), { id: 'movie_player' });
+    document.body.append(player);
+    for (const [id, safe] of [
+      ['aaaaaaaaaaa', true],
+      ['bbbbbbbbbbb', false],
+    ]) {
+      player.getPlayerResponse = () => ({
+        videoDetails: { videoId: id },
+        microformat: { playerMicroformatRenderer: { isFamilySafe: safe } },
+      });
+      await new Promise(r => setTimeout(r, 2300));
+    }
+    return said;
+  });
+  assert.deepEqual(told, [['https://www.youtube.com/watch?v=bbbbbbbbbbb', true]]);
+  await page.close();
+});
+
 test('a YouTube ad is flat, and nothing seen or picked during it counts for the video after it', { skip }, async () => {
   const page = await open('/blank');
   const got = await page.evaluate(async () => {
@@ -1366,6 +1431,9 @@ test(
 test('the Cast in VR panel: no video, an embedded player, a robot check', { skip }, async () => {
   let page = await open('/novideo', { panel: true });
   await waitPanel(page, () => document.querySelector('[data-xrvp]')?.shadowRoot?.querySelector('.go'));
+  await waitPanel(page, () =>
+    /Pick a video/.test(document.querySelector('[data-xrvp]')?.shadowRoot.querySelector('.go').textContent),
+  );
   assert.deepEqual(await panelButton(page), { go: 'Pick a video to cast in VR', inChrome: false });
   await page.close();
 
