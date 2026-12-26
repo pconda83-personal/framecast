@@ -57,7 +57,13 @@ const IMPROVEMENTS = [
   ],
   [
     'Release rules: tried in a headset, downloads that exist, and a counter whose database is ready',
-    ['RELEASE: a Beta', 'RELEASE: the homepage', 'RELEASE: a database', 'with nothing named, it runs'],
+    [
+      'RELEASE: a Beta',
+      'RELEASE: the homepage',
+      'RELEASE: a database',
+      'COUNTER: signs in',
+      'with nothing named, it runs',
+    ],
   ],
   [
     'Chrome Web Store: the store extension can reach the app, and says what it does with your data',
