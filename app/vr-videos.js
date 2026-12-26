@@ -14,13 +14,13 @@ var VR_SITES = [
       ],
       ['AirPano: 8K aerial 360° travel', 'https://www.airpano.com/360video_list.php', 'Flights over famous places'],
       ['BBC Earth: Seven Worlds in 360°', YT_LIST + 'PL50KW6aT4Ugyx3RNd89BI5_YbgH7R0owf', 'Up close with wildlife'],
-      [
-        'Explore POV: VR180 travel films',
-        'https://explorepov.com/vr',
-        'Press Begin. Its first film is free; more need its account',
-      ],
       ['Red Bull 360°', YT_LIST + 'PLnuf8iyXggLElsb48lL_ml87k_RuK8AB-', 'Waterfalls by kayak, flying over Iguazu'],
       ['Escape VR: 8K VR180 travel', 'https://www.youtube.com/@EscapeVR3D', 'Hikes and cities in sharp 3D'],
+      [
+        'Hugh Hou: 8K 180°/360° showcases',
+        'https://www.youtube.com/@hughhou/featured',
+        'Camera tests and demo reels in top quality',
+      ],
       ['3D Cinema Online', 'https://www.3dstreaming.org/', 'Free side-by-side 3D videos, for Format → 3D SBS'],
     ],
   },
@@ -55,11 +55,6 @@ var VR_SITES = [
       ],
       ['afarTV: live VR180 nature', 'https://www.youtube.com/@afartv', 'Volcanoes, auroras, wildlife, some live'],
       [
-        'Hugh Hou: 8K 180°/360° showcases',
-        'https://www.youtube.com/@hughhou/featured',
-        'Camera tests and demo reels in top quality',
-      ],
-      [
         'YouTube: search 360° videos',
         'https://www.youtube.com/results?search_query=NASA+360+video&sp=EgJ4AQ%253D%253D',
         "YouTube's own 360° filter; change the search words",
@@ -70,6 +65,11 @@ var VR_SITES = [
   {
     group: "360° photos, tours & VR experiences (use the site's own VR / goggles button)",
     items: [
+      [
+        'Explore POV: VR180 travel films',
+        'https://explorepov.com/vr',
+        'Press Enter VR. Its first film is free; more need its account',
+      ],
       ['360Cities', 'https://www.360cities.net/', '360° panoramas and videos from around the world'],
       ['Kuula: explore tours & panoramas', 'https://kuula.co/explore', 'Featured 360° photos and walk-through tours'],
       ['AirPano: 360° aerial photos', 'https://www.airpano.com/360photo_list.php', 'Famous places from the sky'],

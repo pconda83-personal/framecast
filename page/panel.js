@@ -210,7 +210,7 @@ function videoSwitches({ $, note }) {
 // What the bar and the panel say about how the page is doing: the steps when it has a problem, else
 // Loading page → Finding video → Video ready, when Cast in VR lights up.
 function makePanelState(panel) {
-  const { $, go, say, bar } = panel;
+  const { $, host, go, say, bar } = panel;
   const showIf = (selector, on) => {
     $(selector).style.display = on ? '' : 'none';
   };
@@ -221,6 +221,8 @@ function makePanelState(panel) {
     const v = panel.chosen;
     if (shown && shown !== lastShown) {
       panel.open();
+      // Framecast Go keeps the panel away until there is a video, so say it when the page waits for you.
+      if (window.__xrvpAlone && shown !== 'novideo') host.style.display = '';
       vlog('steps shown:', shown);
       countProblem(shown);
     } // once per problem, even if you hid the panel

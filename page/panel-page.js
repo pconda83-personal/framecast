@@ -95,7 +95,7 @@ function lastingNeed(need) {
   window.__xrvpNeedSince ||= Date.now() - (atOnce ? NEED_LASTS_MS : 0);
   if (!window.__xrvpNeedLogged) {
     window.__xrvpNeedLogged = true;
-    vlog('needs your own Chrome (' + need + '):', location.hostname);
+    vlog(`needs ${window.__xrvpAlone ? 'you' : 'your own Chrome'} (${need}):`, location.hostname);
   }
   return atOnce || Date.now() - window.__xrvpNeedSince > NEED_LASTS_MS ? need : null;
 }

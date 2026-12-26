@@ -245,6 +245,10 @@ const IMPROVEMENTS = [
       'After a crash Windows still names the old Steam',
     ],
   ],
+  [
+    'Framecast Go: a stick for the format, words about sign-in that fit, and YouTube frames opened on YouTube',
+    ['controls in Framecast Go', 'in Framecast Go a page that wants', '3D Cinema Online and AirPano go to YouTube'],
+  ],
   ['Steam closed: the panel says so', ['the panel says Steam is the problem']],
   ["Pressing Cast in VR early doesn't stop the waiting", ['pressed while waiting for the headset']],
   [

@@ -35,7 +35,7 @@ function makeLabels(vr) {
   }
 
   function besideController(hand, real, pose, head, out) {
-    const controls = CONTROLS[hand].filter(c => real.parts[c.part]);
+    const controls = controlsOf(hand).filter(c => real.parts[c.part]);
     if (!controls.length) return;
     const model = mul(pose.transform.matrix, real.fromAim);
     const inRoom = p => XYZ.map(i => model[i] * p[0] + model[4 + i] * p[1] + model[8 + i] * p[2] + model[12 + i]);

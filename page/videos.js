@@ -31,11 +31,12 @@ HTMLMediaElement.prototype.play = function () {
 
 // Sites whose own player Framecast takes over, instead of using their VR button:
 //   play: their play button, pressed for you so the video starts and can be caught (DeoVR)
-//   embedded: their video is a YouTube player in the page, opened on YouTube itself (AirPano)
+//   embedded: their video is a YouTube player in the page, opened on YouTube itself (AirPano, 3D Cinema Online)
 //   path: only these pages (AirPano's 360° photos are no video: they keep their own VR button)
 const TAKE_OVER = {
   'deovr.com': { play: '[class*="firstPlayBtn"]' },
   'airpano.com': { embedded: true, path: /^\/360video\// },
+  '3dstreaming.org': { embedded: true },
 };
 const takeOver = () => {
   const s = TAKE_OVER[location.hostname.replace(/^www\./, '')];
