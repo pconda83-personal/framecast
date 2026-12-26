@@ -27,6 +27,8 @@ const IMPROVEMENTS = [
       "PRIVATE: nobody's 18+",
       "PRIVATE: another person's",
       'a report never names a private site',
+      'PRIVATE: no job in this public',
+      'PRIVATE: a new key',
     ],
   ],
   [
@@ -38,7 +40,7 @@ const IMPROVEMENTS = [
       'MODERATION: a blocked title',
       'MODERATION: Report',
       'MODERATION: a report that',
-      'MODERATION: the public daily report',
+      'MODERATION: the daily report',
       'MODERATION: the counter',
     ],
   ],

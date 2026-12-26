@@ -200,11 +200,7 @@ test(
           p,
         );
       const report = (await call('/stats?day=' + day(), null, { Authorization: 'Bearer secret' })).body;
-      assert.doesNotMatch(
-        JSON.stringify(report),
-        /https?:|"title"/,
-        'and the public daily report names no video at all',
-      );
+      assert.doesNotMatch(JSON.stringify(report), /https?:|"title"/, 'and the daily report names no video at all');
     } finally {
       await mf.dispose();
     }

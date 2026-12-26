@@ -221,7 +221,7 @@ async function stats(req, env, url) {
     addCounts(formats, JSON.parse(r.formats), () => true);
     addCounts(problems, JSON.parse(r.problems), () => true);
   }
-  // How moderation stands: only numbers, because the daily report is public. Which videos: scripts/counter.js list.
+  // How moderation stands: only numbers, never a name. Which videos: scripts/counter.js list.
   const liked = await all('SELECT key, url, title FROM videos WHERE count > 0'),
     verdicts = await judge(env, liked);
   const newReports = (await one('SELECT COUNT(*) AS n FROM reports WHERE day = ?', day)).n;

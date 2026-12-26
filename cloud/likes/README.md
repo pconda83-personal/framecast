@@ -29,15 +29,18 @@ Reported videos and the owner's decisions: [docs/MODERATION.md](../../docs/MODER
 2. `npx wrangler d1 create framecast`, and put the `database_id` it prints into `wrangler.toml`.
 3. `npx wrangler d1 execute framecast --remote --file schema.sql`
 4. Secrets: `npx wrangler secret put SALT` (any long random text, part of the key that hides internet addresses) and
-   `npx wrangler secret put STATS_KEY` (any long random text; the daily report sends it to read `/stats`).
+   `STATS_KEY` (see [The daily report](#the-daily-report)).
 5. `npx wrangler deploy`. Put the address it prints in `app/likes.js` (`LIKES_URL`).
 
 ## The daily report
 
-`.github/workflows/daily-report.yml` reads `/stats` every morning and posts the numbers, never a video's name, on GitHub (a
-comment on the "Daily report" issue, which GitHub emails you). If likes come near the limit you set, or
-the day used most of D1's free daily writes, it opens a `limit-alert` issue. It needs the same STATS_KEY
-as a GitHub secret: repo Settings → Secrets and variables → Actions → New repository secret, named `STATS_KEY`.
+How much Framecast is used is private. The job that reads `/stats` every morning is in the owner's private repository,
+`framecast-go`. It runs `scripts/daily-report.js` from here and posts the numbers, never a video's name, on a "Daily report"
+issue there, which GitHub emails to the owner. If likes come near the limit you set, or the day used most of D1's free
+daily writes, it opens a `limit-alert` issue there.
+
+The counter and that job hold the same key, `STATS_KEY`. `node scripts/counter.js new-key` makes a new one, gives it to
+both without showing it, and starts a first report. With your own copy, change `REPORTS_REPO` in that file first.
 
 ## What it stores
 

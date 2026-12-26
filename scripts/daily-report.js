@@ -1,5 +1,6 @@
 // The daily report: turns the counter's numbers (cloud/likes, GET /stats) into a short Markdown report,
-// and says whether to raise the limit alert. Numbers only: it is posted in public, so it never names a video or a site. Run by .github/workflows/daily-report.yml every morning.
+// and says whether to raise the limit alert. Numbers only: it never names a video or a site.
+// The private repository framecast-go runs it every morning and keeps the report there: how much Framecast is used isn't public.
 //   node scripts/daily-report.js stats.json   ->  writes report.md, and alert.md when an alert is due
 const fs = require('fs');
 

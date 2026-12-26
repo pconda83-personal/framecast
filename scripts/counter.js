@@ -5,25 +5,28 @@
 //   node scripts/counter.js undo <link>      forget what you decided about it
 //   node scripts/counter.js check            does the live database have every table and column the counter needs?
 //   node scripts/counter.js deploy           add new tables, check, and only then put the counter online
+//   node scripts/counter.js new-key          a new key for the private daily report, given to the counter and to GitHub, never shown
 // Needs wrangler once, in cloud/likes: npm install --no-save --prefix . wrangler
 const fs = require('fs');
 const path = require('path');
+const crypto = require('crypto');
 const { spawnSync } = require('child_process');
 const { videoKey } = require('../app/video-key');
 const { isBlocked } = require('../app/blocked');
 
 const DIR = path.join(__dirname, '..', 'cloud', 'likes');
+// The private repository whose daily job reads the counter's numbers (its .github/workflows/daily-report.yml).
+const REPORTS_REPO = 'pconda83-personal/framecast-go';
 const quote = s => `'${String(s).replace(/'/g, "''")}'`;
 
-function wrangler(...args) {
-  const r = spawnSync(process.execPath, [path.join(DIR, 'node_modules', 'wrangler', 'bin', 'wrangler.js'), ...args], {
-    cwd: DIR,
-    encoding: 'utf8',
-    windowsHide: true,
-  });
-  if (r.status !== 0) throw new Error((r.stderr || r.stdout || 'wrangler did not start').slice(-1500));
+// Runs a program and gives back what it printed. A secret goes in as `input`, so it is never part of a command line.
+function run(program, args, input) {
+  const r = spawnSync(program, args, { cwd: DIR, encoding: 'utf8', windowsHide: true, input });
+  if (r.status !== 0) throw new Error((r.stderr || r.stdout || `${program} did not start`).slice(-1500));
   return r.stdout;
 }
+const WRANGLER = path.join(DIR, 'node_modules', 'wrangler', 'bin', 'wrangler.js');
+const wrangler = (...args) => run(process.execPath, [WRANGLER, ...args]);
 const query = sql =>
   JSON.parse(wrangler('d1', 'execute', 'framecast', '--remote', '--json', '--command', sql))[0].results;
 
@@ -57,6 +60,14 @@ function decide(link, status, day = new Date().toISOString().slice(0, 10)) {
   return status
     ? `INSERT OR REPLACE INTO decisions (key, status, day) VALUES (${key}, ${quote(status)}, ${quote(day)})`
     : `DELETE FROM decisions WHERE key = ${key}`;
+}
+
+// The counter and the job that reads it must hold the same key. If one of the two fails, run it again: both get a newer key.
+function newKey(start = run) {
+  const key = crypto.randomBytes(32).toString('hex');
+  start('gh', ['secret', 'set', 'STATS_KEY', '--repo', REPORTS_REPO], key);
+  start(process.execPath, [WRANGLER, 'secret', 'put', 'STATS_KEY'], key);
+  start('gh', ['workflow', 'run', 'daily-report.yml', '--repo', REPORTS_REPO]);
 }
 
 // What the owner sees of each liked video that was reported or blocked, the ones waiting for a decision first.
@@ -103,8 +114,12 @@ async function main([what, link]) {
     if (what === 'deploy') console.log(wrangler('deploy'));
     return;
   }
-  console.log('Use: list, block, allow, undo, check or deploy (see the top of this file)');
+  if (what === 'new-key') {
+    newKey();
+    return console.log('Done. The first private daily report arrives in about a minute.');
+  }
+  console.log('Use: list, block, allow, undo, check, deploy or new-key (see the top of this file)');
   process.exitCode = 1;
 }
 if (require.main === module) main(process.argv.slice(2));
-module.exports = { columns, missing, decide, review };
+module.exports = { columns, missing, decide, review, newKey };
