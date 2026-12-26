@@ -76,7 +76,7 @@ node scripts/block.js site <name>       block a whole site (then: npm run verify
 node scripts/block.js check <link>      is it blocked?
 ```
 
-The daily report says how many videos are hidden, how many wait for your decision, and when likes or reports jump. It is public, so it never names one.
+The daily report says how many videos are hidden, how many wait for your decision, and when likes or reports jump. It is kept private, and still never names one.
 
 ## What it can't do
 
