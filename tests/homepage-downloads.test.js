@@ -22,6 +22,12 @@ test('downloads: Framecast itself is coming soon, and the Beta is a smaller link
   assert.doesNotMatch(html + install, /releases\/download\/v[\d.]+\//, 'nothing downloads a version that is not out');
 });
 
+test('both pages say why you would use your PC: it is more powerful than the headset', () => {
+  const install = fs.readFileSync(path.join(__dirname, '..', 'site', 'install.html'), 'utf8');
+  for (const words of [card('stable'), install.split('id="pc">')[1].split('</section>')[0]])
+    assert.match(words, /Your PC is more powerful than the headset/);
+});
+
 test('the homepage says that protected sites do not play: beside what does, and in the questions', () => {
   assert.match(html, /<h1[^>]*>Most web videos\./);
   assert.doesNotMatch(html, /any web video/i, 'protected ones do not play');
