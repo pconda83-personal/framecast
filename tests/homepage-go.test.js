@@ -14,14 +14,14 @@ test('the homepage asks for both apps, side by side, and the menu leads there', 
   assert.match(downloads, /You can have both\./);
   assert.match(
     downloads,
-    /1 · On your Windows PC[^]*<h3>Framecast<\/h3>[^]*2 · On your Steam Frame[^]*<h3>Framecast Go<\/h3>/,
+    /1 · On your Windows PC[^]*<h3><img class="name"[^>]* alt="Framecast"><\/h3>[^]*2 · On your Steam Frame[^]*<h3><img class="name"[^>]* alt="Framecast Go"><\/h3>/,
   );
   assert.match(html, /<a href="#go">/);
 });
 
-test('Framecast Go is marked as in testing, with no price, download or store link', () => {
-  assert.match(goCard, /in testing/);
-  assert.match(goCard, /isn't ready to download yet/);
+test('Framecast Go is marked as a Beta that is not open for download yet, with no price, download or store link', () => {
+  assert.match(goCard, /On your Steam Frame · Beta/);
+  assert.match(goCard, /isn't open for download yet/);
   assert.doesNotMatch(goCard, /\$\d|releases\/|store\.steampowered\.com|Download Framecast Go/);
 });
 

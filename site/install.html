@@ -18,7 +18,10 @@
     background: radial-gradient(900px 600px at 10% 0, #14307a88, transparent), radial-gradient(900px 600px at 100% 40%, #0b4a4599, transparent) #07080C; }
   main { width: min(1120px, 100% - 40px); margin: 0 auto; padding: 36px 0 48px; }
   a { color: #8AB4FF; } b { color: #fff; }
+  .logo { display: flex; align-items: center; gap: 12px; }
   .logo img { height: 40px; }
+  .name { height: 1.25em; width: auto; vertical-align: middle; }
+  .logo .name { height: 32px; }
   h1 { font-size: clamp(32px, 5vw, 46px); line-height: 1.12; letter-spacing: -.02em; margin: 18px 0 6px; }
   h2 { font-size: 27px; margin: 0; }
   p { margin: 0; color: var(--soft); }
@@ -40,13 +43,13 @@
 </style>
 </head>
 <body><main>
-  <a class="logo" href="./"><img src="logo.svg" alt="Framecast home"></a>
+  <a class="logo" href="./"><img src="logo.svg" alt="Framecast home"><img class="name" src="img/name.webp" alt=""></a>
   <h1>Install in three steps</h1>
   <p>Pick where you want to watch. Both are free, and you can have both.</p>
   <div class="apps">
     <section class="app" id="pc">
-      <h2>Framecast</h2>
-      <p>With your PC on: send a video from Chrome to your headset.</p>
+      <h2><img class="name" src="img/name.webp" alt="Framecast"></h2>
+      <p><b>Best picture.</b> Your PC is more powerful than the headset, so it can handle heavier, sharper videos.</p>
       <ol>
         <li>On your PC: <br><a class="btn" href="https://github.com/pconda83-personal/framecast/releases/download/v1.4.0-beta.1/Framecast-Beta-1.4.0-beta.1-windows.zip">Download the Beta</a>
           <small>Windows 10 or 11, with Chrome and SteamVR. Framecast itself is coming soon; until then this is the Beta, and some things may not work yet.</small></li>
@@ -57,9 +60,9 @@
       <p class="again"><b>Already have the Beta?</b> Close it, unzip the new one into the same folder and choose <b>Replace</b>. Then press ↻ on Framecast at <b>chrome://extensions</b>. Your favourites stay.</p>
     </section>
     <section class="app" id="go" data-soon>
-      <h2>Framecast Go</h2>
-      <p>With your PC off: watch on the Steam Frame by itself.</p>
-      <p class="soon"><b>Still in testing.</b> <a href="mailto:support@framecastvr.com?subject=Framecast%20Go&amp;body=Tell%20me%20when%20Framecast%20Go%20is%20ready.">Email us to try it first</a></p>
+      <h2><img class="name" src="img/name-go.webp" alt="Framecast Go"></h2>
+      <p><b>Simplest.</b> With your PC off: watch on the Steam Frame by itself.</p>
+      <p class="soon"><b>In Beta, not open for download yet.</b> <a href="mailto:support@framecastvr.com?subject=Framecast%20Go&amp;body=Tell%20me%20when%20Framecast%20Go%20is%20ready.">Email us to try it first</a></p>
       <ol>
         <li><span class="there">In your headset's desktop mode, open <b>framecastvr.com/install</b>:</span> <a class="btn" href="https://framecastvr.com/go/Install%20Framecast%20Go.desktop" download>Download Framecast Go</a>
           <small>Needs only the internet, no PC</small></li>

@@ -30,10 +30,10 @@ You need:
 
 Nothing else: the download includes everything. The short version, for both apps: [framecastvr.com/install](https://framecastvr.com/install).
 
-1. **Download.** Get **Framecast** from [framecastvr.com](https://framecastvr.com/#download): it's the most stable version. (**Framecast Beta**, below it, has
-   the latest changes first.) They're the same files as on the [Releases page](../../releases).
+1. **Download.** Get **Framecast Beta** from [framecastvr.com](https://framecastvr.com/#beta). There is no stable version yet.
+   It's the same file as on the [Releases page](../../releases).
 2. **Unzip it** anywhere you like, for example your Documents folder (right-click the ZIP → *Extract All*).
-3. **Start it.** Open the folder and double-click **Framecast** (`Framecast.exe`).
+3. **Start it.** Open the folder and double-click **Framecast Beta** (`Framecast Beta.exe`).
    Windows may say *"Windows protected your PC"* because the app isn't code-signed yet: click **More info → Run anyway**.
    This only happens the first time. Framecast adds itself to the Start menu and Desktop; there's no installer and no admin rights needed.
 4. **Add the Chrome button** (once). Framecast's home screen walks you through it:
@@ -41,7 +41,7 @@ Nothing else: the download includes everything. The short version, for both apps
    - drag the highlighted `extension` folder onto the page,
    - click the puzzle-piece icon in Chrome's toolbar and **pin** Framecast so its button is always visible.
 
-**On the headset too:** Framecast Go is a separate free app that plays VR videos on the Steam Frame with no PC. It uses this same player. It's in testing;
+**On the headset too:** Framecast Go is a separate free app that plays VR videos on the Steam Frame with no PC. It uses this same player. It's in Beta too, not open for download yet;
 [framecastvr.com](https://framecastvr.com/#go) says when you can get it.
 
 That's it. Keep the folder where it is (if you move it, start Framecast once from the new place).
