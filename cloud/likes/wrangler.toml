@@ -11,6 +11,6 @@ binding = "DB"
 database_name = "framecast"
 database_id = "5a3c3ebf-d1e9-4442-8ed3-7e8122d47c71"
 
-# Every hour: forget the hourly counts per internet address (worker.mjs, scheduled).
+# Every hour: forget the counts and the key of a day that is over (limits.mjs, forgetOldDays).
 [triggers]
 crons = ["17 * * * *"]

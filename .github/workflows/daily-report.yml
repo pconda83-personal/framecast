@@ -47,4 +47,4 @@ jobs:
           gh label create limit-alert --color D93F0B --description "Close to the like counter's limit" 2>/dev/null || true
           n=$(gh issue list --label limit-alert --state open --json number --jq '.[0].number')
           if [ -n "$n" ]; then gh issue comment "$n" --body-file alert.md
-          else gh issue create --title "Like counter: close to the limit" --label limit-alert --body-file alert.md; fi
+          else gh issue create --title "Like counter: needs a look" --label limit-alert --body-file alert.md; fi

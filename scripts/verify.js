@@ -183,6 +183,10 @@ const IMPROVEMENTS = [
     'Adult videos can not be liked or shared, and one found out later is un-liked by itself',
     ['ADULT: ', 'MODERATION: likes are shared from checked sites only'],
   ],
+  [
+    'Likes and reports are hard to fake, and no internet address is kept',
+    ['FAKES: ', 'PRIVATE: no internet address is kept'],
+  ],
   ['A website can not read your history, favourites, likes or private list', ['PRIVACY: ']],
   ['Installing: three steps for each app, on one page', ['INSTALL: ']],
   ['The video starts in front of you, wherever SteamVR thinks forward is', ['facing you: ']],

@@ -81,7 +81,7 @@ function isAdult(url, title) {
 }
 
 // Posts one like (on) or un-like to the counter. true if it was counted; false to try again later
-// (no answer, the counter is full for today, or too many likes this hour). Never fails loudly.
+// (no answer, the counter is full for today, or too many likes today). Never fails loudly.
 async function post(like) {
   try {
     const r = await fetch(LIKES_URL + '/like', {

@@ -16,7 +16,7 @@ const day = (over = {}) => ({
   versions: { '1.1.0': 5 },
   channels: { beta: 5 },
   top: [{ title: 'Alps [8K]', url: 'https://youtu.be/x', count: 4 }], // an older counter still sends these
-  moderation: { newReports: 2, blocked: 1, reported: 0 },
+  moderation: { newReports: 2, waiting: 3, blocked: 1, reported: 0 },
   week: [
     { day: '2026-12-03', likes: 8, installs: 4 },
     { day: '2026-12-04', likes: 12, installs: 5 },
@@ -27,7 +27,10 @@ const day = (over = {}) => ({
 
 test('MODERATION: the public daily report never names a video or a site, only numbers', () => {
   assert.doesNotMatch(report(day()), /Alps|youtu|https?:|Most liked/);
-  assert.match(report(day()), /\| Moderation \| 2 new reports · hidden: 1 blocked, 0 by reports \|/);
+  assert.match(
+    report(day()),
+    /\| Moderation \| 2 new reports · 3 waiting for your decision · hidden: 1 blocked, 0 by reports \|/,
+  );
 });
 
 test('the report shows likes, installs and formats', () => {
@@ -43,6 +46,16 @@ test('the alert: from 240 likes a day (80% of 300), or 80% of the free writes; n
   assert.equal(alert(day()), null);
   assert.match(alert(day({ likes: 240 })), /240 likes.*close to 300/);
   assert.match(alert(day({ freePlan: { rowsWritten: 85000, limit: 100000, percent: 85 } })), /85%/);
+});
+
+test('FAKES: the alert when likes or reports jump far above a usual day', () => {
+  const usual = { likes: 6, reports: 0.3 };
+  assert.equal(alert(day({ usual })), null, 'an ordinary day');
+  assert.equal(alert(day({ likes: 30, usual })), null, '5 times as many, not more');
+  const likes = alert(day({ likes: 31, usual }));
+  assert.match(likes, /\*\*31 likes\*\*.*a usual day has 6/);
+  assert.doesNotMatch(likes, /Paid plan/, 'nothing to do with the limit');
+  assert.match(alert(day({ moderation: { newReports: 5, blocked: 0, reported: 1 }, usual })), /\*\*5 reports\*\*/);
 });
 
 test('problems: most common first, with how often VR then started and the fixes pressed', () => {
