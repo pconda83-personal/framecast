@@ -70,6 +70,7 @@ header { border-bottom: 1px solid rgba(255,255,255,.09); }
 header .wrap { height: 64px; display: flex; align-items: center; justify-content: space-between; }
 .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 18px; color: #F4F5F7; text-decoration: none; }
 .brand img { height: 26px; }
+.brand .name { height: 1.25em; }
 main { padding: 56px 0 80px; }
 h1, h2, h3, b { color: #F4F5F7; }
 h1, h2, h3 { line-height: 1.2; letter-spacing: -.02em; scroll-margin-top: 20px; }
@@ -83,7 +84,7 @@ code { font-size: .88em; padding: 2px 6px; border-radius: 6px; background: rgba(
 </style>
 </head>
 <body>
-<header><div class="wrap"><a class="brand" href="./"><img src="logo.svg" alt="">Framecast</a><a href="./">Home</a></div></header>
+<header><div class="wrap"><a class="brand" href="./"><img src="logo.svg" alt=""><img class="name" src="img/name.webp" alt="Framecast"></a><a href="./">Home</a></div></header>
 <main class="wrap">
 ${toHtml(md)}
 </main>

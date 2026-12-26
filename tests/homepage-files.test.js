@@ -18,3 +18,14 @@ test('every file the homepage uses exists', () => {
   assert.ok(found > 5, "the page's files were found");
   assert.deepEqual(missing, []);
 });
+
+test('the logo on every page is the headset with the name as on Steam: Framecast, never Go', () => {
+  for (const page of ['index.html', 'install.html', 'privacy.html']) {
+    const html = fs.readFileSync(path.join(site, page), 'utf8');
+    assert.match(
+      html,
+      /<a class="(?:brand|logo)"[^>]*><img src="logo.svg"[^>]*><img class="name" src="img\/name.webp"/,
+      page,
+    );
+  }
+});

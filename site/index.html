@@ -48,6 +48,7 @@ p { margin: 0; }
 .bar .wrap { display: flex; align-items: center; gap: 28px; height: 64px; }
 .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 18px; text-decoration: none; }
 .brand img { height: 26px; }
+.name, .brand .name { height: 1.25em; width: auto; vertical-align: middle; } /* the name as on Steam (scripts/make-name.js) */
 .links { display: flex; gap: 22px; margin-left: auto; font-size: 15px; }
 .links a { text-decoration: none; color: var(--t2); }
 .links a:hover { color: var(--t1); }
@@ -295,7 +296,7 @@ footer a { color: var(--t2); text-decoration: none; }
 
 <header class="bar">
   <div class="wrap">
-    <a class="brand" href="#top"><img src="logo.svg" alt="">Framecast</a>
+    <a class="brand" href="#top"><img src="logo.svg" alt=""><img class="name" src="img/name.webp" alt="Framecast"></a>
     <nav class="links"><a href="#features">Features</a><a href="#how">How it works</a><a href="#go">Framecast Go</a><a href="#headset">In the headset</a><a href="#faq">Questions</a><a href="#contact">Contact</a></nav>
     <a class="btn small" href="#download">Download</a>
   </div>
@@ -350,14 +351,14 @@ footer a { color: var(--t2); text-decoration: none; }
     <div class="ways">
       <div class="glass way reveal" id="stable">
         <span class="state">1 · On your Windows PC</span>
-        <h3>Framecast</h3>
+        <h3><img class="name" src="img/name.webp" alt="Framecast"></h3>
         <p class="muted"><b>Best picture.</b> Your PC is more powerful than the headset, so it can handle heavier, sharper videos. Click once in Chrome and the video opens in your headset.</p>
         <span class="btn soonbtn" role="note">Coming soon</span>
         <p class="betalink" id="beta">Can't wait? <a href="https://github.com/pconda83-personal/framecast/releases/download/v1.4.0-beta.1/Framecast-Beta-1.4.0-beta.1-windows.zip">Download the Beta</a> to help test it. Some things may not work yet. <span class="quiet">Version 1.4.0-beta.1 · Windows 10 or 11 with SteamVR</span></p>
       </div>
       <div class="glass way reveal d1" id="go">
         <span class="state soon">2 · On your Steam Frame · in testing</span>
-        <h3>Framecast Go</h3>
+        <h3><img class="name" src="img/name-go.webp" alt="Framecast Go"></h3>
         <p class="muted"><b>Simplest.</b> For when your PC is off: open it from your Steam library in the headset, pick a VR video or type a website, and watch. It isn't ready to download yet.</p>
         <a class="btn ghost" href="mailto:support@framecastvr.com?subject=Framecast%20Go&amp;body=Tell%20me%20when%20Framecast%20Go%20is%20ready.">Email us to try it first</a>
         <span class="quiet">Free · no PC needed</span>
@@ -628,7 +629,7 @@ footer a { color: var(--t2); text-decoration: none; }
 
 <footer>
   <div class="wrap">
-    <a class="brand" href="#top"><img src="logo.svg" alt="">Framecast</a>
+    <a class="brand" href="#top"><img src="logo.svg" alt=""><img class="name" src="img/name.webp" alt="Framecast"></a>
     <a href="https://github.com/pconda83-personal/framecast">GitHub</a>
     <a href="privacy.html">Privacy</a>
     <a href="https://github.com/sponsors/pconda83-personal">Sponsor</a>
