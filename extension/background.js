@@ -513,6 +513,16 @@ async function askApp(tab, action, arg) {
   } // the app isn't open
 }
 
+// You pressed Cast in VR during an ad, and VR starts when it is over (page/ads.js adOver). Chrome forgets a press after
+// about 5 s, but running something in the page for a message sent within those 5 s counts as one again. Only on YouTube.
+const keepPress = async tab =>
+  /(^|\.)youtube\.com$/.test(site(tab.url))
+    ? chrome.scripting.executeScript({ target: { tabId: tab.id }, world: 'MAIN', func: () => 'kept' }).then(
+        ([r]) => r.result,
+        () => null,
+      )
+    : null;
+
 // Report this problem: a filled-in email to support in a new tab beside this one (report.html). No app needed. A site's script
 // could ask for it too, so: only from the tab you're looking at, not twice within 5 s, and nothing about the page is in it.
 let reportedAt = 0;
@@ -536,6 +546,10 @@ async function report(tab, kind) {
 // back.html's message: { type: 'back', url, why, ref }. relay.js's: { type: 'ask', action, arg }.
 chrome.runtime.onMessage.addListener((msg, sender, reply) => {
   const tab = sender.tab;
+  if (tab && msg && msg.type === 'ask' && msg.action === 'keeppress') {
+    keepPress(tab).then(reply); // at once: Chrome passes your press on only during this call
+    return true;
+  }
   if (tab && msg && msg.type === 'ask') {
     askApp(tab, msg.action, msg.arg).then(reply);
     return true;

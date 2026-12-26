@@ -188,6 +188,25 @@ test("ads: the app presses YouTube's Skip with a real click, and does nothing wi
   await page.close();
 });
 
+test('ads: the app keeps your press while VR waits for an ad, on YouTube only', { skip }, async () => {
+  const { makeAppAction } = require('../app/actions');
+  const act = makeAppAction({ browser: chrome.browser });
+  const page = await chrome.browser.newPage();
+  await page.setRequestInterception(true);
+  page.on('request', r => r.respond({ contentType: 'text/html', body: 'video' }));
+  const cdp = await page.createCDPSession();
+  const pressed = async () =>
+    (await cdp.send('Runtime.evaluate', { expression: 'navigator.userActivation.isActive', userGesture: false })).result
+      .value;
+  await page.goto('https://youtube.com.example.com/watch');
+  assert.equal(await act('keeppress', null, page), null);
+  assert.equal(await pressed(), false);
+  await page.goto('https://www.youtube.com/watch?v=x');
+  assert.equal(await act('keeppress', null, page), 'kept');
+  assert.equal(await pressed(), true);
+  await page.close();
+});
+
 test('ads: the page and the app look for the same Skip button names', () => {
   const page = fs.readFileSync(path.join(__dirname, '..', 'page', 'ads.js'), 'utf8');
   assert.ok(page.includes(`const SKIP_AD = '${require('../app/actions').SKIP_AD}';`));

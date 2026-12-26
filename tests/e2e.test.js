@@ -120,7 +120,7 @@ test.before(async () => {
   // Built: the player must already be in it. From source: made here, as the build does.
   if (!process.env.XRVP_E2E_ROOT) require('../page').writeExtensionPlayer(ext);
   const manifest = JSON.parse(fs.readFileSync(path.join(ext, 'manifest.json'), 'utf8'));
-  manifest.host_permissions.push('http://127.0.0.1/*');
+  manifest.host_permissions.push('http://127.0.0.1/*', 'https://www.youtube.com/*');
   fs.writeFileSync(path.join(ext, 'manifest.json'), JSON.stringify(manifest, null, 2));
 
   browser = await puppeteer.launch({
@@ -412,9 +412,47 @@ test('the extension updated: the player is back on the sites you use, before you
   assert.equal((await browser.installExtension(path.join(tmp, 'extension'))).id, extId);
   let now = [];
   await until(
-    async () => (now = await there().catch(e => [e.message])).length === 2,
+    async () => (now = await there().catch(e => [e.message])).length === 4,
     () => 'the player to be registered again; now: ' + now,
     10000,
   );
-  assert.deepEqual(now, before);
+  // On every site this copy may read: YouTube too, though it was never pressed there (see the top).
+  assert.deepEqual(now, [
+    'casthere-127.0.0.1',
+    'casthere-www.youtube.com',
+    'castrelay-127.0.0.1',
+    'castrelay-www.youtube.com',
+  ]);
+});
+
+// Skip ads off: VR starts when the ad is over, long after Chrome would have forgotten your press (about 5 s).
+test('ads: the extension keeps your press while VR waits for an ad, on YouTube only', async t => {
+  if (skip) return t.skip(skip);
+  const pressAndWait = async url => {
+    const page = await browser.newPage();
+    await page.setRequestInterception(true);
+    page.on('request', r => r.respond({ contentType: 'text/html', body: '<button>Cast</button>' }));
+    await page.goto(url);
+    await page.bringToFront();
+    await extension(async u => {
+      const [tab] = await chrome.tabs.query({ url: u });
+      await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ['relay.js'] });
+    }, url);
+    const cdp = await page.createCDPSession();
+    const run = expression =>
+      cdp.send('Runtime.evaluate', { expression, userGesture: false }).then(r => r.result.value); // puppeteer's own counts as a press
+    await run(`document.querySelector('button').onclick = () => setInterval(() =>
+      postMessage({ source: ${JSON.stringify(own("'framecast-player'").slice(1, -1))}, id: 'x', action: 'keeppress' }, '*'), 2000)`);
+    await page.click('button');
+    await wait(8000);
+    const kept = await run('navigator.userActivation.isActive');
+    await page.close();
+    return kept;
+  };
+  const [youTube, other] = await Promise.all([
+    pressAndWait('https://www.youtube.com/watch?v=e2e'),
+    pressAndWait(base + '/other'),
+  ]);
+  assert.equal(youTube, true, 'VR could still start');
+  assert.equal(other, false, 'no other site gets this');
 });

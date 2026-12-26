@@ -36,11 +36,12 @@ function newPanel() {
     videos: [], // on the page
     chosen: null, // the one Cast in VR casts
     embed: null, // else: the address of a player from another site
+    waitingForAd: false, // Settings → Skip ads is off, and Cast in VR was pressed during one
     preparing: false, // getting ready for your press: Cast in VR says Loading, and can't be pressed yet
     // The app's settings the panel uses: Go straight to VR and its countdown.
     prefs: {},
     // What the words under the button are about, when they must stay: 'headset' (waiting for it), 'click' (your one
-    // click to VR), 'question' (Chrome's VR question is open). '': they can make way for a hint.
+    // click to VR), 'question' (Chrome's VR question is open), 'ad' (waiting for one to end). '': they can make way for a hint.
     saying: '',
     open() {
       $('.full').style.display = '';
@@ -246,15 +247,16 @@ function makePanelState(panel) {
   function castLabel() {
     const { chosen, embed } = panel;
     if (active) return 'In VR…';
+    if (panel.waitingForAd) return 'Waiting for the ad…';
     if (panel.preparing) return 'Loading the video…';
     if (chosen) return '▶ Cast in VR';
     if (!embed && document.readyState !== 'complete') return 'Loading the page…';
     return embed ? '▶ Open the embedded video' : 'Pick a video to cast in VR';
   }
   function showCastButton() {
-    go.disabled = !(panel.chosen || panel.embed) || !!active || panel.preparing;
+    go.disabled = !(panel.chosen || panel.embed) || !!active || panel.preparing || panel.waitingForAd;
     go.textContent = castLabel();
-    go.classList.toggle('loading', go.textContent.startsWith('Loading'));
+    go.classList.toggle('loading', panel.waitingForAd || go.textContent.startsWith('Loading'));
   }
 
   // The panel's hint, unless it is saying something more important.

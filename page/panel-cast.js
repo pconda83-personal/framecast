@@ -18,6 +18,7 @@ function makeCastButton(panel) {
     if (v.mediaKeys && castHere) return castToBigScreen(v);
     logChoice(v);
     sayErr('');
+    if (adPlaying() && !(await askSkipForYou()) && !(await afterAd())) return;
     go.disabled = true;
     go.textContent = 'Starting VR…';
     try {
@@ -31,6 +32,21 @@ function makeCastButton(panel) {
     }
     panel.refresh();
   });
+
+  // Settings → Skip ads is off: VR starts once the ad is over, by itself. false: press Cast in VR again.
+  async function afterAd() {
+    vlog('ad: Cast in VR waits until it is over');
+    panel.waitingForAd = true;
+    panel.sayAbout('ad', 'An ad is playing. VR starts by itself when it’s over.');
+    panel.refresh();
+    const over = await adOver();
+    panel.waitingForAd = false;
+    panel.saying = '';
+    say('');
+    panel.refresh();
+    vlog('ad:', over ? 'over, starting VR' : 'stopped waiting');
+    return over;
+  }
 
   function openEmbedded() {
     if (!panel.embed) return;

@@ -29,7 +29,7 @@ const background = require('./background');
 const usage = require('./usage');
 const thumbs = require('./thumbs');
 const { controllerModel } = require('./controller-models');
-const { isYouTubeVideo } = require('./youtube');
+const { isYouTubeSite, isYouTubeVideo } = require('./youtube');
 const buttons = require('./buttons');
 const { libraryActions } = require('./actions-library');
 
@@ -69,6 +69,7 @@ const QUIET = new Set([
   'skipad',
   'skipadhere',
   'presscast',
+  'keeppress',
   'vrfirst',
   'vrstarting',
   'vrstarted',
@@ -175,6 +176,12 @@ function makeAppAction({
       const r = await pressSkipAd(className);
       log('ad: Skip in your Chrome:', r);
       return r;
+    },
+    // You pressed Cast in VR during an ad, and VR starts when it is over (page/ads.js adOver). Chrome forgets a press
+    // after about 5 s; anything the app runs in the page counts as one again. Only on YouTube.
+    async keeppress(_, page) {
+      if (!page || !isYouTubeSite(page.url())) return null;
+      return page.evaluate(() => 'kept');
     },
     // You picked a YouTube video in Framecast and it's now ready in your Chrome: your click was here, but Chrome
     // starts VR only from one on its own page. So Windows presses Framecast's Cast in VR there, once per pick.

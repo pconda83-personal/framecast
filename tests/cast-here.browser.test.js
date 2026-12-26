@@ -769,3 +769,109 @@ test(
     await page.close();
   },
 );
+
+// Cast in VR pressed during an ad, with Skip ads on or off. __vr: how often VR was asked for.
+async function castDuringAd(skipads) {
+  const page = await chrome.browser.newPage();
+  await page.evaluateOnNewDocument(skipads => {
+    window.__xrvpCastHere = true;
+    window.__vr = 0;
+    window.__asked = [];
+    window.__xrvpApp = async action => {
+      if (action === 'ready') return 'ok';
+      window.__asked.push(action);
+      return action === 'settings' ? { skipads } : null;
+    };
+    Object.defineProperty(navigator, 'xr', {
+      value: {
+        isSessionSupported: async () => true,
+        requestSession: async () => {
+          window.__vr++;
+          throw new DOMException('stop here', 'NotSupportedError');
+        },
+      },
+    });
+  }, skipads);
+  await page.evaluateOnNewDocument(pageScript);
+  await page.goto(chrome.base + '/video');
+  await page.waitForFunction(() => document.querySelector('[data-xrvp]'), { timeout: 20000 });
+  await page.evaluate(() => {
+    document.body.insertAdjacentHTML('beforeend', '<div class="ad-showing"></div>');
+    window.__go = document.querySelector('[data-xrvp]').shadowRoot.querySelector('.go');
+    window.__xrvp.loading(false);
+  });
+  await page.waitForFunction(() => !window.__go.disabled, { timeout: 20000 });
+  await page.evaluate(() => window.__go.click());
+  return page;
+}
+
+test(
+  'ads: Skip ads off: Cast in VR waits for the ad, says so, and VR starts by itself after it',
+  { skip },
+  async () => {
+    const page = await castDuringAd(false);
+    await new Promise(r => setTimeout(r, 4500));
+    const now = await page.evaluate(() => ({
+      vr: window.__vr,
+      button: window.__go.textContent,
+      off: window.__go.disabled,
+      words: window.__go.getRootNode().querySelector('.msg').textContent,
+      kept: window.__asked.filter(a => a === 'keeppress').length,
+    }));
+    assert.equal(now.vr, 0, 'not during the ad');
+    assert.equal(now.button, 'Waiting for the ad…');
+    assert.equal(now.off, true, 'one press is enough');
+    assert.match(now.words, /VR starts by itself when it’s over/);
+    assert.ok(now.kept >= 2, 'your press is kept every 2 seconds');
+    // Two ads in a row, with a short gap: still waiting.
+    await page.evaluate(async () => {
+      const ad = document.querySelector('.ad-showing');
+      ad.className = '';
+      await new Promise(r => setTimeout(r, 400));
+      ad.className = 'ad-showing';
+    });
+    await new Promise(r => setTimeout(r, 1500));
+    assert.equal(await page.evaluate(() => window.__vr), 0, 'the second ad counts too');
+    await page.evaluate(() => document.querySelector('.ad-showing').remove());
+    await page.waitForFunction(() => window.__vr > 0, { timeout: 10000 });
+    await page.close();
+  },
+);
+
+test('ads: Skip ads on: Cast in VR does not wait for the ad', { skip }, async () => {
+  const page = await castDuringAd(true);
+  await page.waitForFunction(() => window.__vr > 0, { timeout: 10000 });
+  assert.ok(await page.evaluate(() => !!document.querySelector('.ad-showing')), 'the ad is still on');
+  assert.ok(!(await page.evaluate(() => window.__asked.includes('keeppress'))));
+  await page.close();
+});
+
+test(
+  'ads: pressing Skip yourself while the panel waits for your click skips the ad, and starts no VR',
+  { skip },
+  async () => {
+    const page = await castDuringAd(true);
+    await page.waitForFunction(() => window.__vr > 0, { timeout: 10000 });
+    // From here on without puppeteer's evaluate, which counts as a press for 5 s; then the panel waits for a click.
+    const cdp = await page.createCDPSession();
+    const see = async expression =>
+      (await cdp.send('Runtime.evaluate', { expression, userGesture: false, returnByValue: true })).result.value;
+    await see(`(({ x, y }) => document.body.insertAdjacentHTML('beforeend',
+    '<button class="ytp-skip-ad-button" onclick="window.skipped = true" style="position:fixed;z-index:9;width:90px;height:40px;left:' +
+      (x + 20) + 'px;top:' + (y + 20) + 'px">Skip</button>'))(document.querySelector('video').getBoundingClientRect())`);
+    const { x, y } = await see(
+      "(r => ({ x: r.x + 45, y: r.y + 20 }))(document.querySelector('.ytp-skip-ad-button').getBoundingClientRect())",
+    );
+    await new Promise(r => setTimeout(r, 5500));
+    await see('void window.__xrvp.show()');
+    const words = () => see("window.__go.getRootNode().querySelector('.msg').textContent");
+    for (let i = 0; i < 100 && !/Click the video/.test(await words()); i++) await new Promise(r => setTimeout(r, 100));
+    assert.match(await words(), /Click the video/);
+    const before = await see('window.__vr');
+    await page.mouse.click(x, y);
+    await new Promise(r => setTimeout(r, 500));
+    assert.equal(await see('window.skipped'), true, 'YouTube got your press');
+    assert.equal(await see('window.__vr'), before);
+    await page.close();
+  },
+);

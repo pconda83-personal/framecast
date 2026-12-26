@@ -339,7 +339,7 @@ function castHereAction(req, res, cors, onAction) {
       if (action === 'log') log('[cast here]', String(msg.arg || '').slice(0, 500));
       else if (action === 'settings') {
         const s = (await onAction('settings')) || {};
-        result = { minclip: s.minclip, straight: s.straight, countdown: s.countdown };
+        result = { minclip: s.minclip, straight: s.straight, countdown: s.countdown, skipads: s.skipads };
       } // only what the player reads
       else result = await onAction(action, msg.arg);
     } catch (e) {

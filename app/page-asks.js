@@ -8,7 +8,18 @@ const { log } = require('./log');
 const FOR_PAGES = new Set([
   ...['settings', 'font', 'controllermodel', 'thumb', 'log', 'report', 'problem', 'home', 'fromchrome', 'robotfile'],
   ...['vrstatus', 'startsteamvr', 'dashboard', 'hidedash', 'bigscreen', 'roomcolour', 'buttons', 'buttonpresses'],
-  ...['vrstarting', 'vrstarted', 'vrfirst', 'vrheld', 'vrcheck', 'vrended', 'vrrestart', 'skipad', 'skipadhere'],
+  ...[
+    'vrstarting',
+    'vrstarted',
+    'vrfirst',
+    'vrheld',
+    'vrcheck',
+    'vrended',
+    'vrrestart',
+    'skipad',
+    'skipadhere',
+    'keeppress',
+  ],
   ...['play', 'framecast', 'reopen', 'browser', 'chrome', 'openinchrome', 'backtochrome', 'backtomine', 'backtotab'],
   ...['restartwindow', 'restartbrowser', 'stalechrome', 'reconnectvr', 'presscast'],
 ]);

@@ -79,6 +79,7 @@ function makeWaiting(panel) {
     );
     armed = e => {
       if (e.composedPath().includes(host) || active) return; // the panel's own buttons do their own thing
+      if (e.composedPath().some(el => el.matches?.(SKIP_AD))) return; // YouTube's Skip lies on the video
       const v = videoAt(e.clientX, e.clientY);
       if (!anywhere && !v) return;
       e.preventDefault();

@@ -147,6 +147,18 @@ const IMPROVEMENTS = [
       'Skip ad in your own Chrome is a real press',
       'the app presses YouTube',
       'ads: VR says an ad is skipped',
+      'ads: pressing Skip yourself',
+    ],
+  ],
+  [
+    'Settings → Skip ads: on unless you turn it off; off, VR waits for the ad and then starts by itself',
+    [
+      'Skip ads: on unless you turn it off',
+      'ads: Skip ads off: Cast in VR waits',
+      'ads: Skip ads on: Cast in VR does not wait',
+      'ads: Skip ads off: an ad during the video',
+      'ads: the extension keeps your press',
+      'ads: the app keeps your press',
     ],
   ],
   [

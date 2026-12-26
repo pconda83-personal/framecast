@@ -1,4 +1,4 @@
-// page/ads.js: skips a YouTube ad as soon as YouTube shows its own Skip button.
+// page/ads.js: YouTube's ads. Skips one as soon as YouTube shows its own Skip button, or waits until it is over.
 // One part of the page script: page/index.js joins the parts, in order, into one function.
 
 // ---------- Skip ads ----------
@@ -11,20 +11,48 @@
 // These names must match SKIP_AD in app/actions.js (tests/playing-well.browser.test.js checks it).
 const SKIP_AD = '.ytp-skip-ad-button, .ytp-ad-skip-button, .ytp-ad-skip-button-modern';
 
+// Settings → Skip ads. On (as it comes): the ad is cast like the video, and skipped as above. Off: Skip is left to
+// you, and Cast in VR waits until the ad is over (adOver, below). Only YouTube says that an ad is playing.
+let skipForYou = true;
+const askSkipForYou = async () => (skipForYou = (await askApp('settings'))?.skipads !== false);
+const adPlaying = () => !!document.querySelector('.ad-showing');
+
+const AD_LOOK_MS = 250;
+const AD_CLEAR_LOOKS = 4; // no ad for this many looks in a row: YouTube often plays two, with a gap
+const PRESS_LOOKS = 8; // Chrome forgets your press after about 5 s, so ask for it to be kept every 2 s
+const AD_MOST_MS = 5 * 60000;
+
+// Waits for the ad to end, and keeps your press on Cast in VR meanwhile, which Chrome needs to start VR (the app or
+// the extension renews it: 'keeppress'). false: the page went to another video, or the ad never ended.
+async function adOver() {
+  const { href } = location,
+    began = Date.now();
+  for (let look = 0, clear = 0; clear < AD_CLEAR_LOOKS; look++) {
+    if (look % PRESS_LOOKS === 0) askApp('keeppress');
+    await wait(AD_LOOK_MS);
+    if (location.href !== href || Date.now() - began > AD_MOST_MS) return false;
+    clear = adPlaying() ? 0 : clear + 1;
+  }
+  return true;
+}
+
 // Looks twice a second. After asking, it waits 1.5 s before asking again, so one Skip button is
 // pressed once. Outside the app (no app to ask) it clicks the button itself.
 function skipAds() {
   let waiting = false,
     failed = 0,
     told = '';
+  askSkipForYou();
   const tell = words => {
     if (!active || told === words) return;
     told = words;
     active.say(words, 5000);
   };
   setInterval(async () => {
-    if (!active || !document.querySelector('.ad-showing')) told = '';
+    if (!active || !adPlaying()) told = '';
+    else if (!skipForYou) tell('Ad: your video starts after it');
     else if (failed < 3) tell('Ad: skipped for you when it can be');
+    if (!skipForYou) return;
     const button = document.querySelector(SKIP_AD);
     if (!button || !button.offsetParent) {
       failed = 0;

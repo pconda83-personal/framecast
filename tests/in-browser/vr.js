@@ -175,6 +175,7 @@ async function startVR({
   linux = false,
   watch = false,
   lookBehind = false,
+  answers = null, // what the pretend app says from the start: { settings: { ... } }
 } = {}) {
   const page = waitOnTimer(await chrome.browser.newPage());
   if (linux)
@@ -189,6 +190,7 @@ async function startVR({
     await page.evaluateOnNewDocument(() => {
       window.__looking = new Float32Array([-1, 0, 0, 0, 0, 1, 0, 0, 0, 0, -1, 0, 2, 1.6, 1, 1]); // turned round, 2 m along
     });
+  if (answers) await page.evaluateOnNewDocument(a => (window.__answers = a), answers);
   if (castHere)
     await page.evaluateOnNewDocument(ok => {
       window.__xrvpCastHere = true;

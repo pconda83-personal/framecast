@@ -4,6 +4,15 @@
 
 const VIDEO = /^\/(watch$|shorts\/[\w-]|live\/[\w-])/;
 
+// Any page on youtube.com.
+function isYouTubeSite(url) {
+  try {
+    return /(^|\.)youtube\.com$/.test(new URL(url).hostname);
+  } catch {
+    return false;
+  }
+}
+
 // Is this the page of one YouTube video (not a channel, a search or the front page)?
 function isYouTubeVideo(url) {
   let u;
@@ -46,4 +55,4 @@ function makeHandOver({ hasExtension, send }) {
   };
 }
 
-module.exports = { isYouTubeVideo, makeHandOver };
+module.exports = { isYouTubeSite, isYouTubeVideo, makeHandOver };

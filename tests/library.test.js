@@ -78,6 +78,12 @@ test('Skip short clips: seconds, kept within 0-60; 30 at first', () => {
   library.setSetting({ name: 'minclip', value: 30 });
 });
 
+test('Skip ads: on unless you turn it off', () => {
+  assert.equal(library.settings().skipads, true);
+  assert.equal(library.setSetting({ name: 'skipads', value: false }).skipads, false);
+  library.setSetting({ name: 'skipads', value: true });
+});
+
 test('private videos: one video is marked by its key (any link to it), and unmarked again', () => {
   library.markAdultVideo({ name: 'Beach', url: 'https://www.youtube.com/watch?v=ioVU8ZIrVl4' });
   assert.deepEqual(library.adult().videos, ['youtube:ioVU8ZIrVl4']);

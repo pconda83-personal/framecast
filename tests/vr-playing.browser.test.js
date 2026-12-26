@@ -223,6 +223,22 @@ test(
   },
 );
 
+test('ads: Skip ads off: an ad during the video plays in VR, and Skip is not pressed', { skip }, async () => {
+  const page = await startVR({ castHere: true, answers: { settings: { skipads: false } } });
+  await page.evaluate(() =>
+    document.body.insertAdjacentHTML(
+      'beforeend',
+      '<div class="ad-showing"></div><button class="ytp-skip-ad-button">Skip</button>',
+    ),
+  );
+  await page.waitForFunction(() => window.__xrvp.vrActive().peek().flash === 'Ad: your video starts after it', {
+    timeout: 20000,
+  });
+  await settle(2000);
+  assert.equal((await calls(page, 'skipadhere')).length, 0);
+  await page.close();
+});
+
 test(
   'Cast here: the ad plays in VR, and Skip is pressed through the app once YouTube offers it; never outside VR',
   { skip },

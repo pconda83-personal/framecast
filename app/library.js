@@ -86,6 +86,7 @@ function installId() {
 // countdown = Go straight to VR's countdown before casting (seconds, 3-30), which you can cancel.
 // background = "Ready in the background": Framecast starts with Windows, without a window (app/autostart.js). Off unless
 // you turn it on: Framecast and SteamVR open only when you ask (founder, 2026-12-25).
+// skipads = "Skip ads": YouTube's Skip is pressed for you. Off: Cast in VR waits until the ad is over (page/ads.js).
 // browsertip = the "two browsers" tip on the page bar was read (page/bar.js), so it shows only once.
 const SETTINGS = {
   straight: false,
@@ -95,6 +96,7 @@ const SETTINGS = {
   errorlog: true,
   minclip: 30,
   browsertip: false,
+  skipads: true,
   privateonly: false,
   background: false,
 };
