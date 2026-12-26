@@ -30,6 +30,7 @@ module.exports = [
       'app/actions.js',
       'app/buttons.js',
       'scripts/make-store-images.js',
+      'scripts/make-name.js',
       'scripts/headset-check.js',
       'scripts/playback-test/*.js',
       'scripts/site-check/*.js',
