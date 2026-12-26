@@ -329,7 +329,7 @@ const SHEETS = {
         s => !s.stereo,
       ),
       row('rotate', 'Rotate 90°', s => (s.rot ? `${s.rot * 90}°` : ''), cx(0), 330, COL, { icon: 'rotate' }),
-      // Passthrough: one of three (page/vr-session.js)
+      // Passthrough: one of three (page/vr-actions.js)
       ...[
         ['none', 'None', () => ''],
         ['partial', 'Partial', s => (s.fills ? 'not in 360°' : 'room around video')],
@@ -392,24 +392,38 @@ const SHEETS = {
   },
   formats: {
     w: 1240,
-    h: 140 + Math.ceil(MODES.length / 4) * 106,
+    h: 140 + (Math.ceil(MODES.length / 4) + 1) * 106,
     title: 'Pick a format',
     note: 'how the video was filmed',
-    items: MODES.map((m, i) => ({
-      id: 'fmt:' + m.id,
-      mode: m,
-      label: m.short,
-      x: 36 + (i % 4) * 296,
-      y: 110 + Math.floor(i / 4) * 106,
-      w: 280,
-      h: 90,
-      r: 26,
-      on: s => s.modeId === m.id,
-    })),
+    items: [
+      ...MODES.map((m, i) => ({
+        id: 'fmt:' + m.id,
+        mode: m,
+        label: m.short,
+        x: 36 + (i % 4) * 296,
+        y: 110 + Math.floor(i / 4) * 106,
+        w: 280,
+        h: 90,
+        r: 26,
+        on: s => s.modeId === m.id,
+      })),
+      {
+        id: 'fmtauto',
+        label: 'Auto: work it out from the picture',
+        x: 36,
+        y: 110 + Math.ceil(MODES.length / 4) * 106,
+        w: 1168,
+        h: 90,
+        r: 26,
+        center: true,
+        on: s => s.autoFormat,
+      },
+    ],
   },
 };
 // Every box you can point at on a sheet (a stepper's − and +, not the stepper itself).
 const sheetItems = kind => SHEETS[kind].items.flatMap(b => b.parts || [b]);
+const NO_ADULT_LIKES = '18+ videos can’t be liked: likes are shared. Favourite it instead, only you see those.';
 function drawSheet(ctx, kind, s) {
   const sh = SHEETS[kind];
   panel(ctx, sh.w, sh.h, 52);

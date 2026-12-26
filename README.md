@@ -2,7 +2,7 @@
 
 <h1 align="center">Framecast</h1>
 
-<p align="center"><b>Watch any web video in your VR headset.</b><br>
+<p align="center"><b>Watch most web videos in your VR headset.</b><br>
 Play a video in Chrome, click one button, and it's around you in SteamVR: flat, 3D, 180° or 360°.<br>
 Free and open source, for Windows and Steam Frame. Built around its controllers and passthrough, so it's for Steam Frame only.</p>
 
@@ -15,7 +15,7 @@ Free and open source, for Windows and Steam Frame. Built around its controllers 
 - **One click from Chrome.** Watching a video on YouTube or another site? Click the Framecast button and it opens in your headset, at the same moment.
 - **Finds the format for you.** Flat, 3D side-by-side or top-bottom, 180° and 360°: it looks at the picture and picks. You can always change it.
 - **Made for the headset.** A menu you point at with your controller, labels on your controllers if you want them, grab and drag to look around, and your room around the video if your headset can show it.
-- **Sharp, with subtitles, without the wait.** On YouTube it asks for the best quality the video has, skips an ad as soon as YouTube offers Skip, and shows the subtitles under the picture (More → Subtitles).
+- **Sharp, with subtitles, without the wait.** On YouTube it asks for the best quality the video has, skips an ad as soon as YouTube offers Skip (or waits for it to end: Settings → Skip ads), and shows the subtitles under the picture (More → Subtitles).
 - **Your own VR library.** Top VR videos and sites to start with, Favourites, History and likes, with no account. The same video is never listed twice.
 - **Private stays private.** Videos you make private are hidden behind your PIN and never shared.
 - **Moderated lists.** Adult videos are never shared or listed, and you can report anything that shouldn't be there ([how](docs/MODERATION.md)).
@@ -28,7 +28,7 @@ You need:
 - **[SteamVR](https://store.steampowered.com/app/250820/SteamVR/)** (free on Steam) and a **Steam Frame**. Framecast needs SteamVR to show anything in the headset; it starts SteamVR for you if it isn't running.
 - **Google Chrome**
 
-Nothing else: the download includes everything.
+Nothing else: the download includes everything. The short version, for both apps: [framecastvr.com/install](https://framecastvr.com/install).
 
 1. **Download.** Get **Framecast** from [framecastvr.com](https://framecastvr.com/#download): it's the most stable version. (**Framecast Beta**, below it, has
    the latest changes first.) They're the same files as on the [Releases page](../../releases).

@@ -13,6 +13,8 @@ const vlog = (...a) => {
 const askApp = (action, arg) =>
   (window.__xrvpApp ? window.__xrvpApp(action, arg) : Promise.resolve(null)).catch(() => null);
 
+const WORN_MOVES = 0.001; // metres in a second: more than this and the headset is on a head, not a table
+
 // Follows one VR session and writes, for launcher.log:
 //   start      how VR started: visibility, passthrough or not, video size
 //   visibility each change, with the time since start and how long the player was covered
@@ -27,7 +29,7 @@ const askApp = (action, arg) =>
 //              browser's picture (vrheld): Chrome says 'visible' even when it doesn't. If not, onDropped()
 //   end        how long it ran, frames drawn, time covered, and the problem found, if any
 // The session code calls frame(t) on every headset frame, videoFrame() on each new video frame,
-// and end() when the session ends. onSecond({frames, late}) gets each second's headset frames for
+// and end() when the session ends. onSecond({frames, late, worn}) gets each second's headset frames for
 // the whole session (page/quality.js uses it to keep VR smooth).
 function makeVRLog(
   session,
@@ -36,8 +38,21 @@ function makeVRLog(
 ) {
   const t0 = performance.now();
   const at = () => ((performance.now() - t0) / 1000).toFixed(1) + ' s';
-  const total = { frames: 0, video: 0, covered: 0, coveredSince: 0, problem: '' };
-  const sec = { start: 0, last: 0, at: 0, n: 0, late: 0, worst: 0, video: 0 };
+  const total = { frames: 0, video: 0, covered: 0, coveredSince: 0, lost: false, problem: '' };
+  const sec = {
+    start: 0,
+    last: 0,
+    at: 0,
+    n: 0,
+    late: 0,
+    worst: 0,
+    video: 0,
+    copy: 0,
+    draw: 0,
+    busy: 0,
+    head: null,
+    worn: false,
+  };
   const quiet = new AbortController(); // removes the listeners below when the session ends
   let checkTimer = 0,
     checked = false;
@@ -117,6 +132,11 @@ function makeVRLog(
   };
   follow();
 
+  // How long the page's scripts, ours included, kept the browser busy without a break (Chrome tells of 50 ms and more).
+  const busy = new PerformanceObserver(list => list.getEntries().forEach(e => (sec.busy += e.duration)));
+  busy.observe({ type: 'longtask' });
+  quiet.signal.addEventListener('abort', () => busy.disconnect());
+
   return {
     // A WebGL canvas: write it if the graphics card takes the context away (the screen goes blank).
     watchGL(canvas) {
@@ -130,8 +150,25 @@ function makeVRLog(
       video = v;
       follow();
     },
-    // Every headset frame. A gap over 20 ms means at least one frame was missed (90 Hz is 11 ms).
-    frame(t) {
+    // The video was copied to the graphics chip, in this many ms.
+    copied(ms) {
+      sec.copy = Math.max(sec.copy, ms);
+    },
+    // One headset frame was drawn, in this many ms.
+    drew(ms) {
+      sec.draw = Math.max(sec.draw, ms);
+    },
+    // Every headset frame, with where your head is. A gap over 20 ms means at least one frame was missed (90 Hz is 11 ms).
+    frame(t, head) {
+      if (!head !== total.lost) {
+        total.lost = !head;
+        vlog(head ? 'head position back at' : 'head position lost at', at());
+      }
+      if (head) {
+        sec.head ||= head;
+        // A head is never quite still; a headset on a table is.
+        if (Math.hypot(head.x - sec.head.x, head.y - sec.head.y, head.z - sec.head.z) > WORN_MOVES) sec.worn = true;
+      }
       total.frames++;
       if (!sec.start) sec.start = sec.at = t;
       if (sec.last) {
@@ -145,11 +182,23 @@ function makeVRLog(
       if (t - sec.start <= 31000) {
         vlog(
           `timing ${Math.round((t - sec.start) / 1000)}s: frames ${sec.n}, late ${sec.late}, worst ${Math.round(sec.worst)} ms,`,
-          `video frames ${total.video - sec.video}, ${session.visibilityState}, video ${video.videoWidth}x${video.videoHeight} ready ${video.readyState}`,
+          `video frames ${total.video - sec.video}, ${session.visibilityState}, video ${video.videoWidth}x${video.videoHeight} ready ${video.readyState},`,
+          `copy ${sec.copy.toFixed(1)} ms, draw ${sec.draw.toFixed(1)} ms, page busy ${Math.round(sec.busy)} ms, ${sec.worn ? 'worn' : 'still'}`,
         );
       }
-      onSecond({ frames: sec.n, late: sec.late });
-      Object.assign(sec, { at: t, n: 0, late: 0, worst: 0, video: total.video });
+      onSecond({ frames: sec.n, late: sec.late, worn: sec.worn });
+      Object.assign(sec, {
+        at: t,
+        n: 0,
+        late: 0,
+        worst: 0,
+        video: total.video,
+        copy: 0,
+        draw: 0,
+        busy: 0,
+        head: null,
+        worn: false,
+      });
     },
     // The session ended: one summary line, then the app adds SteamVR's side (app/steamvr-log.js).
     end() {

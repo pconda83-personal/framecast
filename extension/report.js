@@ -5,6 +5,10 @@ const sent = new URLSearchParams(location.hash.slice(1));
 const subject = sent.get('subject') || 'Framecast';
 $('message').value = sent.get('body') || '';
 if (sent.get('kind') === 'question') $('title').textContent = 'Ask or suggest';
+if (sent.get('attach')) {
+  $('attachname').textContent = sent.get('attach');
+  $('attach').hidden = false;
+}
 history.replaceState(null, '', location.pathname); // the message doesn't stay in the address bar
 
 // Long addresses don't open (Windows stops at about 2,000 characters, Gmail at about 8,000): cut the end, and say so.

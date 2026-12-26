@@ -55,6 +55,15 @@ function inFront(head, dist, down, square) {
   fz /= fl;
   return { c: [p[0] + fx * dist, p[1] - down, p[2] + fz * dist], r: [-fz, 0, fx], u: [0, 1, 0], n: [-fx, 0, -fz] };
 }
+// The level place and direction of a head (its 4x4 matrix), for turning everything to face you.
+function facing(m) {
+  const turn = Math.atan2(m[8], m[10]); // around the up axis
+  return {
+    position: { x: m[12], y: 0, z: m[14] },
+    orientation: { x: 0, y: Math.sin(turn / 2), z: 0, w: Math.cos(turn / 2) },
+    degrees: (turn * 180) / Math.PI,
+  };
+}
 // Screen: Lying down or Locked: the picture is placed from a head pose (view.anchor) instead of
 // level in front. m: the picture's own turn and tilt; head: [x, y, z] for 180/360 (kept centred on you).
 function anchored(view, m, head) {

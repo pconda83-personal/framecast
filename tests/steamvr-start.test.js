@@ -23,7 +23,7 @@ const settle = () => new Promise(r => setTimeout(r, 60));
 test('SteamVR running: left alone', async () => {
   const ran = [];
   assert.equal(
-    await startSteamVR({ isRunning: async () => true, vrcmd, steam: async () => 'on', run: e => ran.push(e) }),
+    await startSteamVR({ isRunning: async () => true, vrcmd, steam: async () => 'on', launch: e => ran.push(e) }),
     'running',
   );
   assert.deepEqual(ran, []);
@@ -33,18 +33,18 @@ test('SteamVR off: started with vrstartup.exe, once; not again within a minute',
   const ran = [],
     off = async () => false;
   assert.equal(
-    await startSteamVR({ isRunning: off, vrcmd, steam: async () => 'on', run: e => ran.push(e), now: 1000000 }),
+    await startSteamVR({ isRunning: off, vrcmd, steam: async () => 'on', launch: e => ran.push(e), now: 1000000 }),
     'started',
   );
   await settle(); // it checks Steam first
   assert.deepEqual(ran, [path.join(bin, 'vrstartup.exe')]);
   assert.equal(
-    await startSteamVR({ isRunning: off, vrcmd, steam: async () => 'on', run: e => ran.push(e), now: 1030000 }),
+    await startSteamVR({ isRunning: off, vrcmd, steam: async () => 'on', launch: e => ran.push(e), now: 1030000 }),
     'starting',
   );
   assert.equal(ran.length, 1, 'not started twice');
   assert.equal(
-    await startSteamVR({ isRunning: off, vrcmd, steam: async () => 'on', run: e => ran.push(e), now: 1070000 }),
+    await startSteamVR({ isRunning: off, vrcmd, steam: async () => 'on', launch: e => ran.push(e), now: 1070000 }),
     'started',
     'a minute later it tries again',
   );
@@ -59,7 +59,7 @@ test('SteamVR not installed: says so, starts nothing', async () => {
       isRunning: async () => false,
       vrcmd: null,
       steam: async () => 'on',
-      run: e => ran.push(e),
+      launch: e => ran.push(e),
       now: 9e9,
     }),
     'missing',
@@ -80,7 +80,7 @@ test('Steam closed: Steam is started first, and SteamVR only once Steam is signe
     vrcmd,
     steamExe,
     steam: async () => steam,
-    run: e => ran.push(path.basename(e)),
+    launch: e => ran.push(path.basename(e)),
     every: 5,
     now: 20e9,
   };
@@ -102,7 +102,7 @@ test('SteamVR already running but Steam closed: Steam is started, once', async (
     vrcmd,
     steamExe,
     steam: async () => 'off',
-    run: e => ran.push(path.basename(e)),
+    launch: e => ran.push(path.basename(e)),
     every: 5,
     waitMs: 20,
   };

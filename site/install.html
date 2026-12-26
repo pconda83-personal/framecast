@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<!-- framecastvr.com/install: both apps' steps on one page, as few as there are. In the headset's own browser Framecast Go comes first.
+     Framecast Go isn't out yet: until its files are in site/go/, its card says so. When they are, take data-soon away
+     (tests/install-page.test.js checks this). -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Install Framecast</title>
+<meta name="description" content="Install Framecast on your Windows PC, or Framecast Go on your Steam Frame. Three steps each. Free.">
+<link rel="canonical" href="https://framecastvr.com/install">
+<link rel="icon" href="img/icon.png">
+<style>
+  @font-face { font-family: Inter; src: url(fonts/InterVariable.woff2) format('woff2'); font-weight: 100 900; font-display: swap; }
+  :root { color-scheme: dark; --acc: #3E7BFA; --line: rgba(255,255,255,.16); --soft: rgba(236,239,245,.74); }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; color: #F4F5F7; font: 18px/1.5 Inter, system-ui, sans-serif;
+    background: radial-gradient(900px 600px at 10% 0, #14307a88, transparent), radial-gradient(900px 600px at 100% 40%, #0b4a4599, transparent) #07080C; }
+  main { width: min(1120px, 100% - 40px); margin: 0 auto; padding: 36px 0 48px; }
+  a { color: #8AB4FF; } b { color: #fff; }
+  .logo img { height: 40px; }
+  h1 { font-size: clamp(32px, 5vw, 46px); line-height: 1.12; letter-spacing: -.02em; margin: 18px 0 6px; }
+  h2 { font-size: 27px; margin: 0; }
+  p { margin: 0; color: var(--soft); }
+  .apps { display: flex; flex-wrap: wrap; gap: 20px; margin: 26px 0; }
+  .app { flex: 1 1 320px; padding: 28px; border: 1px solid var(--line); border-radius: 24px; background: linear-gradient(135deg, rgba(255,255,255,.09), rgba(255,255,255,.03)); }
+  .there { display: block; } .in-headset .there { display: none; }
+  .in-headset #go { order: -1; border-color: var(--acc); }
+  ol { list-style: none; margin: 22px 0 0; padding: 0; counter-reset: step; }
+  li { position: relative; padding: 0 0 20px 50px; color: var(--soft); counter-increment: step; }
+  li::before { content: counter(step); position: absolute; left: 0; top: -2px; width: 34px; height: 34px; border-radius: 50%; background: rgba(62,123,250,.28); color: #fff; font-weight: 700; display: grid; place-items: center; }
+  li small { display: block; font-size: 15px; }
+  .btn { display: inline-block; margin: 4px 0; padding: 14px 24px; border-radius: 14px; background: var(--acc); color: #fff; font-weight: 650; text-decoration: none; }
+  .btn:hover { background: #5A8FFF; }
+  :focus-visible { outline: 4px solid #8AB4FF; outline-offset: 3px; }
+  .soon { display: none; margin-top: 16px; padding: 12px 16px; border-radius: 14px; background: rgba(168,85,247,.2); }
+  [data-soon] .soon { display: block; } [data-soon] ol, [data-soon] details { display: none; }
+  .again { margin: 0 0 16px; padding-top: 16px; border-top: 1px solid var(--line); font-size: 16px; } [data-soon] .again { display: none; }
+  summary { cursor: pointer; } code { display: block; margin-top: 10px; padding: 12px 14px; border-radius: 12px; background: #ffffff14; color: #fff; overflow-wrap: anywhere; user-select: all; }
+</style>
+</head>
+<body><main>
+  <a class="logo" href="./"><img src="logo.svg" alt="Framecast home"></a>
+  <h1>Install in three steps</h1>
+  <p>Pick where you want to watch. Both are free, and you can have both.</p>
+  <div class="apps">
+    <section class="app" id="pc">
+      <h2>Framecast</h2>
+      <p>With your PC on: send a video from Chrome to your headset.</p>
+      <ol>
+        <li>On your PC: <br><a class="btn" href="https://github.com/pconda83-personal/framecast/releases/download/v1.4.0-beta.1/Framecast-Beta-1.4.0-beta.1-windows.zip">Download the Beta</a>
+          <small>Windows 10 or 11, with Chrome and SteamVR. Framecast itself is coming soon; until then this is the Beta, and some things may not work yet.</small></li>
+        <li>Right-click the ZIP, choose <b>Extract All</b>, and open <b>Framecast Beta</b> in that folder.
+          <small>Windows warns you? Choose <b>More info</b>, then <b>Run anyway</b>. The app isn't signed yet.</small></li>
+        <li>Framecast opens and shows you how to add its button to Chrome. Then play a video and press it.</li>
+      </ol>
+      <p class="again"><b>Already have the Beta?</b> Close it, unzip the new one into the same folder and choose <b>Replace</b>. Then press ↻ on Framecast at <b>chrome://extensions</b>. Your favourites stay.</p>
+    </section>
+    <section class="app" id="go" data-soon>
+      <h2>Framecast Go</h2>
+      <p>With your PC off: watch on the Steam Frame by itself.</p>
+      <p class="soon"><b>Still in testing.</b> <a href="mailto:support@framecastvr.com?subject=Framecast%20Go&amp;body=Tell%20me%20when%20Framecast%20Go%20is%20ready.">Email us to try it first</a></p>
+      <ol>
+        <li><span class="there">In your headset's desktop mode, open <b>framecastvr.com/install</b>:</span> <a class="btn" href="https://framecastvr.com/go/Install%20Framecast%20Go.desktop" download>Download Framecast Go</a>
+          <small>Needs only the internet, no PC</small></li>
+        <li>Open your <b>Downloads</b> folder and double-click <b>Install Framecast Go</b>.
+          <small>If it asks, choose <b>Execute</b> or <b>Continue</b>. Wait until it says <b>All done</b>.</small></li>
+        <li>Open <b>Framecast Go</b> from your Steam library and pick a video.</li>
+      </ol>
+      <p class="again"><b>Already have it?</b> Close it and do the same steps. Your favourites stay.</p>
+      <details><summary>Double-clicking does nothing?</summary>Open the app called <b>Konsole</b>, paste this line and press Enter:<code>curl -fsSL https://framecastvr.com/go/install.sh | bash</code></details>
+    </section>
+  </div>
+  <p>Stuck? <a href="mailto:support@framecastvr.com">support@framecastvr.com</a> · <a href="privacy.html">What stays private</a></p>
+</main>
+<script>
+  // The Steam Frame's own browser runs on Linux.
+  if (/Linux/.test(navigator.userAgent) && !/Android/.test(navigator.userAgent)) document.body.classList.add('in-headset');
+</script>
+</body></html>

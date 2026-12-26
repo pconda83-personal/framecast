@@ -19,11 +19,11 @@ The extension does not store this information, does not track your browsing, has
 
 ## The Framecast app
 
-The app opens the pages you choose in its own browser window on your PC, like any web browser. That window keeps its own cookies, history and settings in `%LOCALAPPDATA%\Framecast` on your PC. Your favourites, likes, history and settings are kept there too (`library.json`); an adult-site PIN is stored only as a one-way hash. Small pictures of the pages and videos you open, for the home screen's tiles, are kept there too (`thumbs`). The app writes a log (`launcher.log` in the app folder) to help with troubleshooting; it names the sites you opened, not the pages or videos, and it stays on your PC.
+The app opens the pages you choose in its own browser window on your PC, like any web browser. That window keeps its own cookies, history and settings in `%LOCALAPPDATA%\Framecast` on your PC. Your favourites, likes, history and settings are kept there too (`library.json`), and a website you open can't read them; an adult-site PIN is stored only as a one-way hash. Small pictures of the pages and videos you open, for the home screen's tiles, are kept there too (`thumbs`). The app writes a log (`launcher.log` in the app folder) to help with troubleshooting; it names the sites you opened, not the pages or videos, and it stays on your PC.
 
 ### Ready in the background
 
-Framecast starts with Windows, without a window, so the button in your own Chrome works while Framecast is closed. It waits for that button and for your headset to connect (it reads Steam's and SteamVR's own logs on your PC), and then starts SteamVR. While you show your room around a video, it changes SteamVR's colour setting for Chrome, and puts it back afterwards. It sends nothing until you cast. Turn it off in **Settings → Ready in the background**, or in Windows under Settings → Apps → Startup.
+Framecast runs only when you open it, or press its button in your own Chrome, which starts it without a window. It then starts SteamVR, and reads Steam's and SteamVR's own logs on your PC to see whether your headset is connected. If you turn on **Settings → Ready in the background**, it also starts with Windows, without a window, and starts SteamVR when your headset connects. While you show your room around a video, it changes SteamVR's colour setting for Chrome, and puts it back afterwards. It sends nothing until you cast. It's off unless you turn it on; turn it off there, or in Windows under Settings → Apps → Startup.
 
 ### Update check
 
@@ -40,7 +40,7 @@ The counter keeps each video's address, title and number of likes, and which ran
 
 ### Reporting a video, and moderation
 
-Adult sites and titles are blocked: a like on one is never sent, and none is listed. If you press **Report** on a video in the shared lists, the app sends the counter that video's key (a short code or address that identifies it) and your install's random ID, so each install counts once. When enough people report a video, it is hidden from everyone's lists. The counter keeps who reported it only as that random ID. The videos you reported are also kept on your PC (`reported.json`), to keep them hidden for you.
+Adult videos can't be liked, so they are never shared: sites and titles on our blocked list, sites that label themselves adult, and YouTube videos with an age limit. If one you liked turns out to be adult, the app un-likes it and takes the like back by itself. Likes are shared only from a short list of sites we checked; a like on any other site stays on your PC. If you press **Report** on a video in the shared lists, the app sends the counter that video's key (a short code or address that identifies it) and your install's random ID, so each install counts once. When enough people report a video, it is hidden from everyone's lists. The counter keeps who reported it only as that random ID. The videos you reported are also kept on your PC (`reported.json`), to keep them hidden for you.
 
 ### Usage counts (Help improve Framecast)
 
@@ -55,13 +55,15 @@ Never which videos, web addresses, titles, sites, your name or anything else abo
 
 ### Private videos and adult sites
 
-What you make private stays on your PC. This covers videos and sites you make private, sites that label themselves adult (the standard "RTA" label), and adult sites Framecast knows. A like on one is kept only on your PC. If you liked a video or site before making it private, the app takes that like back from the counter; if you're offline, it does so later. Framecast never shows or recommends other people's private or adult videos to you. An error report never names a private site.
+What you make private stays on your PC. This covers videos and sites you make private, sites that label themselves adult (the standard "RTA" label), and adult sites Framecast knows. A like on a private video is kept only on your PC; an adult one can't be liked. If you liked a video or site before making it private, the app takes that like back from the counter; if you're offline, it does so later. Framecast never shows or recommends other people's private or adult videos to you. An error report never names a private site.
 
 ### Error reports (only if you send one)
 
 When something goes wrong, the app keeps a short record of the error on your PC (`errors.jsonl` in the folder above): what failed, where in the app's code, and the versions of the app, Chrome, Node.js and Windows. Web addresses are cut down to the site name, and your Windows user folder and name are removed. The newest 200 are kept. Turn it off with App home → Settings → **Error log** → Off, which also deletes the log; **Open folder** next to it shows the file.
 
 Nothing is sent automatically. If you click **Report it** or **Report a problem**, the app opens a page from your PC in your own Chrome, with an email to <support@framecastvr.com> and that record filled in. You can read and change all of it, and it is only sent if you press Send in your own email. Versions before 1.2.0-beta.3 open a GitHub issue form instead: that is only sent if you press Submit there, and a submitted issue is public.
+
+**Save full report** makes one text file in your Downloads folder, for you to attach to an email. Besides the record above it holds the end of Framecast's own log (what the app did, with site names) and of SteamVR's log (what SteamVR did). Before saving, the app removes full web addresses, private and adult sites, your Windows user name and folders, email and network addresses, and serial numbers. Names of programs SteamVR met can stay in it. You can read it first, and it goes nowhere unless you send it.
 
 ### Emailing support
 

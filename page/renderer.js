@@ -107,7 +107,8 @@ function createRenderer(gl) {
     { dir: [0, 1, 0], right: [1, 0, 0], up: [0, 0, 1], col: 2, row: 1, turns: 3 }, // up
   ];
   const CUBE_INSET = 0.995; // each side reads just inside its cell, so the next cell's edge can't bleed in as a line
-  function cubeMap(r = 20, n = 24) {
+  // In 3D each eye has half the picture, with the whole grid in it turned a quarter to the left.
+  function cubeMap(turned = false, r = 20, n = 24) {
     const pos = [],
       uv = [],
       idx = [];
@@ -125,7 +126,9 @@ function createRenderer(gl) {
           // Where in the cell: turned by the side's quarter turns (clockwise as you look at the grid).
           let [x, y] = [ga * CUBE_INSET, gb * CUBE_INSET];
           for (let t = 0; t < s.turns; t++) [x, y] = [y, -x];
-          uv.push((s.col + (x + 1) / 2) / 3, (1 - s.row + (y + 1) / 2) / 2); // the picture is flipped: the top row is v 0.5..1
+          const u = (s.col + (x + 1) / 2) / 3,
+            v = (1 - s.row + (y + 1) / 2) / 2; // the picture is flipped: the top row is v 0.5..1
+          uv.push(...(turned ? [1 - v, u] : [u, v]));
         }
       const base = f * (n + 1) * (n + 1);
       for (let j = 0; j < n; j++)
@@ -137,7 +140,7 @@ function createRenderer(gl) {
     });
     return mesh(pos, uv, idx);
   }
-  const cubeSph = cubeMap();
+  const cubeSph = { mono: cubeMap(), sbs: cubeMap(true) };
   // A unit cube (-0.5..0.5), face by face, so each face can get its own shade (page/controllers.js).
   // Faces in order: top, bottom, back (+z), front (-z), right, left.
   const CUBE_FACES = [
@@ -209,13 +212,12 @@ function createRenderer(gl) {
   // Linux (the Steam Frame, Framecast Go): there Chromium copies a video frame on the graphics chip only for
   // texImage2D; texSubImage2D goes through the main processor (webgl_rendering_context_base.cc, crbug.com/1181562),
   // which took 25 ms a frame in the headset, 100 ms at 4K.
-  const linux = /Linux/.test(navigator.userAgent);
   function upload(tex, source) {
     const w = source.videoWidth || source.width,
       h = source.videoHeight || source.height;
     gl.bindTexture(gl.TEXTURE_2D, tex.t);
     gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
-    if (!(linux && source.videoWidth) && tex.w === w && tex.h === h)
+    if (!(ON_HEADSET && source.videoWidth) && tex.w === w && tex.h === h)
       gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, gl.RGBA, gl.UNSIGNED_BYTE, source);
     else {
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, source);
@@ -288,7 +290,7 @@ function createRenderer(gl) {
     const rotX = new Float32Array([1, 0, 0, 0, 0, cp, sp, 0, 0, -sp, cp, 0, 0, 0, 0, 1]);
     if (mode.kind === 'sphere') {
       const model = anchored(view, mul(rotY, mul(rotX, rollZ(view.rot))), headPos);
-      const m = view.cube && mode.fov === 360 ? cubeSph : sph[mode.fov]; // YouTube's cube map, or a panorama
+      const m = (view.cube && mode.fov === 360 && cubeSph[mode.stereo || 'mono']) || sph[mode.fov]; // YouTube's cube map, or a panorama
       draw(pv, model, m, eyeUV(mode.stereo, eye), videoTex, null, [view.zoom, shift]);
     } else {
       const ar = screenAspect(mode, vw, vh);

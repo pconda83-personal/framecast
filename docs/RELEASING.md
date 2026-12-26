@@ -27,6 +27,7 @@ flowchart LR
 3. **Versions follow [semver](https://semver.org):** `MAJOR.MINOR.PATCH`. Fixes raise PATCH (1.2.1), new
    features MINOR (1.3.0), changes that break something people rely on MAJOR (2.0.0). Betas add `-beta.N`.
    The version lives in `package.json`; the tags must match it. (1.2.0 stayed a Beta: beta.3 was never tried in a headset. The next stable version is 1.3.0.)
+   A Beta never carries the number of a version that is already out: the app would call that one newer (the release stops).
 4. **A Beta is polished, and rare.** Everyday builds are integ: try them from the Checks run's Artifacts or a
    build on your PC, never as a Beta. Tag a Beta only when the owner says a set of changes is ready for
    testers: it may still have a few known bugs, but nothing half-done. Expect one to three Betas a version

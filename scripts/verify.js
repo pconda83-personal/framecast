@@ -97,10 +97,11 @@ const IMPROVEMENTS = [
     ],
   ],
   [
-    'The website downloads Framecast and the Beta, and shows Framecast Go beside them',
+    'The website says Framecast is coming soon, downloads the Beta, shows Framecast Go beside it, and says what cannot play',
     [
-      'downloads: the Framecast card',
-      'downloads: the Beta card',
+      'downloads: Framecast itself is coming soon',
+      'the homepage says that protected sites do not play',
+      'the install page names the Beta',
       'downloads: every other Download button',
       'the homepage asks for both apps',
       'Framecast itself asks for Framecast Go',
@@ -132,12 +133,33 @@ const IMPROVEMENTS = [
     ['best quality: steps down when the PC drops video frames'],
   ],
   [
+    'A video far too heavy for the headset steps down too, and never because the headset is off your head',
+    ['best quality: 10 frames a second on your head'],
+  ],
+  [
+    'The first seconds of VR no longer lower the quality, and it climbs back once the video plays smoothly',
+    ['SHARED: best quality: the first seconds of VR'],
+  ],
+  [
     'Ads are cast, and Skip is pressed for you as soon as YouTube offers it, also from your own Chrome',
     [
       'the ad plays in VR, and Skip is pressed',
       'Skip ad in your own Chrome is a real press',
       'the app presses YouTube',
       'ads: VR says an ad is skipped',
+      'ads: pressing Skip yourself',
+    ],
+  ],
+  [
+    'Settings → Skip ads: on unless you turn it off; off, VR waits for the ad and then starts by itself',
+    [
+      'Skip ads: on unless you turn it off',
+      'ads: Skip ads off: Cast in VR waits',
+      'ads: Skip ads on: Cast in VR does not wait',
+      'ads: Skip ads off: an ad during the video',
+      'ads: the card in VR says how long is left',
+      'ads: the extension keeps your press',
+      'ads: the app keeps your press',
     ],
   ],
   [
@@ -157,8 +179,27 @@ const IMPROVEMENTS = [
     ['the extension updated: the player is back', 'an extension update puts the player back'],
   ],
   [
+    'Adult videos can not be liked or shared, and one found out later is un-liked by itself',
+    ['ADULT: ', 'MODERATION: likes are shared from checked sites only'],
+  ],
+  ['A website can not read your history, favourites, likes or private list', ['PRIVACY: ']],
+  ['Installing: three steps for each app, on one page', ['INSTALL: ']],
+  ['The video starts in front of you, wherever SteamVR thinks forward is', ['facing you: ']],
+  ['Says Loading until your press can start VR', ['Cast in VR says Loading']],
+  [
+    'The right format by itself: from the picture, never from an ad, and easy to change',
+    [
+      'format guess from the picture',
+      'format from the picture: halves',
+      'YouTube says the format',
+      'a YouTube ad is flat',
+      "YouTube's 3D 360° video",
+      'while you pick a format both eyes',
+    ],
+  ],
+  [
     'The video plays by itself in VR, once loaded',
-    ['once VR is steady the video plays by itself', 'video still loading: it waits'],
+    ['once VR is steady the video plays by itself', 'video still loading: it waits', 'calm start: '],
   ],
   ['ONE CLICK: with VR ready, the Framecast button alone starts VR', ['one press of the Framecast button starts VR']],
   [
@@ -232,10 +273,15 @@ const IMPROVEMENTS = [
     ],
   ],
   [
+    'Every button a page can press exists in the app, and a program that fails says so',
+    ['ACTIONS: every button', 'ACTIONS: everything', 'ACTIONS: an unknown', 'RUN: says'],
+  ],
+  [
     'Shared with Framecast Go: smooth video on the headset, one VR start per press, and broken videos reported',
     [
       'SHARED: on the headset itself',
       'SHARED: on Windows',
+      'SHARED: best quality on the headset',
       'SHARED: two quick presses',
       'SHARED: a video that breaks',
       'SHARED: a video the browser fails',
@@ -246,6 +292,7 @@ const IMPROVEMENTS = [
     "Valve's real controllers, in VR and on the homepage, with Valve credited",
     [
       'the controllers that come with Framecast',
+      'SHARED: the real controllers come',
       'the left controller from Valve',
       'the right controller from Valve',
       "carry Valve's own licence",
@@ -256,8 +303,9 @@ const IMPROVEMENTS = [
     'Busy PC: a left-over window is really closed, and no other Chrome is ever taken for it',
     ["closes the app's leftover window", 'a busy PC: Windows leaves', 'details stay blank is never'],
   ],
+  ['Framecast and SteamVR open only when you ask: open Framecast, or press Cast in VR', ['ONLY WHEN YOU ASK: ']],
   [
-    'Framecast closed: the button in your own Chrome still works, with no window, and it can be turned off',
+    'Framecast closed: the button in your own Chrome still works, with no window',
     [
       'BACKGROUND: with no window',
       'BACKGROUND: a cast with nothing running',
@@ -297,10 +345,9 @@ const QUIET = [
   'tests/home-buttons.browser.test.js',
   'tests/buttons.test.js',
   'tests/reconnect-vr.test.js',
-  'tests/skip-ad.test.js',
 ];
-// These two open several real Chrome windows each and timed out beside the rest (2026-12-24): after everything else.
-const LAST = ['tests/e2e.test.js', 'tests/restart-chrome.test.js'];
+// These open real Chrome windows and timed out beside the rest (2026-12-24, 2026-12-25): after everything else.
+const LAST = ['tests/e2e.test.js', 'tests/restart-chrome.test.js', 'tests/skip-ad.test.js'];
 const NODE_TEST = [
   '--test',
   '--test-reporter=tap',

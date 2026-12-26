@@ -20,6 +20,9 @@ function findServerLog(vrcmd) {
   return null;
 }
 
+// This PC's, or null.
+const steamVRLog = () => findServerLog(require('./steamvr').findVrcmd());
+
 // The lines worth keeping, each turned into a short sentence. Program paths and Chrome's command
 // line (it holds the user's folder name) are left out. Anything else returns null and is skipped.
 const RULES = [
@@ -71,7 +74,7 @@ function vrAppLeft(text) {
 
 // Remembers where SteamVR's log ends now (call it just before VR starts), and later reads what was
 // added since then. One start at a time: a new mark() replaces the old one.
-function makeWatcher(file = findServerLog(require('./steamvr').findVrcmd())) {
+function makeWatcher(file = steamVRLog()) {
   let from = -1;
   const size = () => {
     try {
@@ -126,14 +129,14 @@ const HEADSET_LINES = [
   [/vrlink: Connection inactive/, 'off'],
   [/(No connected devices found|Refusing connect from).*WirelessHmdNotConnected/, 'off'],
 ];
-function headsetState(file = findServerLog(require('./steamvr').findVrcmd())) {
+function headsetState(file = steamVRLog()) {
   // The end of the log first: the latest line is the one that counts. After a long session it isn't there any
   // more, so then all of it (up to 32 MB).
   return headsetIn(file, 256 * 1024) || headsetIn(file, 32 * 1024 * 1024);
 }
 // SteamVR's Chroma Key setting for the program in view (app/room-colour.js), from the last such line in its log:
 // { mode, color, spread }, or null when the log doesn't say.
-function chromaKey(file = findServerLog(require('./steamvr').findVrcmd())) {
+function chromaKey(file = steamVRLog()) {
   const all = [
     ...endOf(file, 1024 * 1024).matchAll(/Host chroma key settings: mode (\d+), color (\d+), noise floor (\d+)/g),
   ];
@@ -191,7 +194,7 @@ function ownChromeConnects(file) {
 }
 // chromeStart: when your Chrome started (ms). steamRunning: then the current log is still going, and
 // only the earlier one is a session that ended. True if your Chrome used VR in a session that ended.
-function staleChrome(chromeStart, steamRunning, file = findServerLog(require('./steamvr').findVrcmd())) {
+function staleChrome(chromeStart, steamRunning, file = steamVRLog()) {
   if (!file) return false;
   const ended = [file.replace(/\.txt$/, '.previous.txt')].concat(steamRunning ? [] : [file]);
   return ended.some(f => ownChromeConnects(f).some(t => t > chromeStart));
@@ -213,10 +216,12 @@ function makeLinkCheck({ running = require('./steamvr').steamVRRunning, state = 
 }
 
 module.exports = {
+  endOf,
   makeWatcher,
   summarize,
   diagnose,
   findServerLog,
+  steamVRLog,
   headsetState,
   chromaKey,
   neverConnected,

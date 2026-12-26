@@ -6,8 +6,8 @@
 // So just before VR starts, the other browser's VR part is ended if it connected first. Chrome starts it again
 // by itself within a second, now behind the one you cast from. Its windows, tabs and videos aren't touched.
 const fs = require('fs');
-const { execFile } = require('child_process');
 const { log } = require('./log');
+const { run } = require('./run');
 
 const NAMES = { framecast: 'the Framecast Browser', own: 'your Computer Browser' };
 
@@ -36,15 +36,10 @@ function inTheWay(chromes, who) {
 }
 
 // Still a chrome.exe? The number could belong to another program by now.
-const isChrome = pid =>
-  new Promise(resolve =>
-    execFile(
-      'tasklist',
-      ['/FI', `PID eq ${pid}`, '/FO', 'CSV', '/NH'],
-      { windowsHide: true, timeout: 3000 },
-      (err, out) => resolve(!err && new RegExp(`"chrome\\.exe","${pid}"`, 'i').test(out)),
-    ),
-  );
+const isChrome = async pid => {
+  const { out } = await run('tasklist', ['/FI', `PID eq ${pid}`, '/FO', 'CSV', '/NH'], { ms: 3000 });
+  return new RegExp(`"chrome\\.exe","${pid}"`, 'i').test(out);
+};
 
 // putFirst(who): answers 'first' (nothing was in the way), 'moved' (now it's first), 'not connected' (SteamVR
 // doesn't know the browser that casts yet) or 'failed'. The options are for tests.

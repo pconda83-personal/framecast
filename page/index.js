@@ -2,7 +2,7 @@
 // (the "Cast in VR" panel, format detection, and the whole VR view).
 //
 // It is one function, split into files by job so each is easy to find and read.
-// The parts share one scope (a function in vr-session.js can call one in formats.js
+// The parts share one scope (a function in vr-draw.js can call one in formats.js
 // directly), so they must be joined in this order: begin.js opens the function and
 // end.js closes it. No bundler: this file just reads and joins them.
 //
@@ -18,6 +18,7 @@ const FILES = [
   'formats.js', // MODES and working out a video's format
   'videos.js', // finding the video on the page; a site's own VR button
   'math.js', // 3D math helpers, panel hit-testing
+  'quiet.js', // on the headset itself, the page stops drawing during VR
   'renderer.js', // WebGL: the video as a screen or a 180/360 sphere
   'controllers.js', // your controllers, drawn in VR
   'controls.js', // what each controller button does (one table for all of it)
@@ -28,10 +29,26 @@ const FILES = [
   'steady.js', // start the video only once VR runs smoothly
   'vr-log.js', // the VR player's log (launcher.log)
   'ads.js', // skips a YouTube ad when YouTube offers Skip
-  'vr-session.js', // VR session, controllers, frame loop
+  'vr-start.js', // from your press to a VR session: is all ready, asking Chrome, starting again
+  'vr-front.js', // in VR: which way is forward, where the menu sits, the short messages
+  'vr-ad.js', // in VR during an ad: how long is left, and Skip ad
+  'vr-video.js', // the video in VR: starting it, copying its picture, when it dies
+  'vr-actions.js', // what each button in VR does; passthrough
+  'vr-labels.js', // the labels beside the controller buttons
+  'vr-input.js', // your controllers: pointing, dragging, buttons and sticks
+  'vr-draw.js', // draws each frame
+  'vr-session.js', // one VR session: what those parts share, and the frame loop
   'bar.js', // the browser bar: back, forward, reload, address, how far the page has got
   'steps.js', // what to do when a page can't be cast
-  'panel.js', // the page panel and site helpers
+  'needs.js', // what a page needs that only your own Chrome can do
+  'no-vr.js', // why VR didn't start, in words
+  'panel-look.js', // how the page panel looks
+  'panel-video.js', // which video on the page it casts, in which format
+  'panel-page.js', // what it finds out about the page: a player in a frame, what only your Chrome can do
+  'panel-cast.js', // Cast in VR is pressed, and what to do when VR doesn't start
+  'panel-wait.js', // waiting for the headset and for your click
+  'panel-auto.js', // VR that starts by itself
+  'panel.js', // the page panel: puts it there, and keeps it right once a second
   'end.js', // exports for tests; closes the function
 ];
 

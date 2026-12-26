@@ -42,6 +42,9 @@ jobs:
             echo "::error::Tags look like v1.2.0-beta.1 (Beta) or v1.2.0 (release); got $TAG"; exit 1
           fi
           git merge-base --is-ancestor "$GITHUB_SHA" origin/main || { echo "::error::$TAG is not on main. Release only from main."; exit 1; }
+          if [ -n "${BASH_REMATCH[2]}" ] && git rev-parse -q --verify "refs/tags/v${BASH_REMATCH[1]}" >/dev/null; then
+            echo "::error::v${BASH_REMATCH[1]} is out already, so the app would offer it as newer than $TAG. Use the next version number."; exit 1
+          fi
           echo "VERSION=${TAG#v}" >> "$GITHUB_ENV"
           echo "BASE=${BASH_REMATCH[1]}" >> "$GITHUB_ENV"
           echo "KIND=${BASH_REMATCH[3]:-production}" >> "$GITHUB_ENV"

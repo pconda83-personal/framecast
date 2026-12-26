@@ -1,10 +1,9 @@
 // Chrome "native messaging" helper: lets the extension start Framecast when it is closed.
 // Chrome runs this (through native-host.bat) only for the extension listed in
 // com.framecast.launcher.json. It reads one message, starts the app with it, and replies.
-const { spawn } = require('child_process');
-const path = require('path');
 const { CHANNEL } = require('./channel');
 const { linkFromMessage } = require('./requests');
+const { startCopy } = require('./new-copy');
 const { log } = require('./log'); // launcher.log: never stdout, which is Chrome's channel
 
 function reply(obj) {
@@ -41,17 +40,7 @@ process.stdin.on('data', chunk => {
     // Start the app directly with this same Node.js. "--trusted": the request came from our own
     // extension (Chrome only lets the extension IDs in com.framecast.launcher.json run this helper),
     // so the app opens it straight away. framecast:// links typed or clicked on websites don't have it.
-    // From a release, this runs inside "Framecast.exe", which starts the app when given no flag.
-    const args = require('node:sea').isSea()
-      ? ['--trusted', link]
-      : [path.join(__dirname, '..', 'launcher.js'), '--trusted', link];
-    const child = spawn(process.execPath, args, {
-      detached: true,
-      stdio: 'ignore',
-      windowsHide: true,
-      cwd: path.join(__dirname, '..'),
-    });
-    child.unref();
+    startCopy(['--trusted', link]);
     reply({ ok: true });
   } catch (e) {
     log('native helper: could not start the app:', e.message);

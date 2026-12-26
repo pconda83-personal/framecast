@@ -4,20 +4,20 @@
 // Restarting VR see-through, the only way a web page has, switched the headset's camera off and on and flickered
 // for seconds (headset tests, 2026-12-24). With this, nothing restarts.
 //
-//   room    passthrough chosen: your room shows where the picture is green (page/vr-session.js draws it)
+//   room    passthrough chosen: your room shows where the picture is green (page/vr-draw.js draws it)
 //   off     None again, or VR ended: as it was before, so nothing touches the video or other VR websites
 //
 // Only while your room shows: set to magenta and on from the start, even at its strictest, it changed people's
 // skin in the video (headset test of 1.3.0-beta.6). Green is SteamVR's own default, far from skin.
 //
 // SteamVR's own vrcmd.exe makes the change, live, in about 0.2 s. SteamVR's log says when it counts.
-const { execFile } = require('child_process');
 const { log } = require('./log');
+const { run } = require('./run');
 
 const KEY_CONTENT = 2; // SteamVR's name for "show the room in this colour"
 const GREEN = 2;
-// How far from green still counts: streaming to the headset changes colours a little. SteamVR's own is 0.3; this
-// hair more marks the setting as ours.
+// How strict it is: higher counts fewer colours near green, lower turns more of them see-through. SteamVR's own
+// is 0.3; this hair more marks the setting as ours.
 const SPREAD = 0.31;
 const OURS = { chromaKeyMode: KEY_CONTENT, chromaKeyColor: GREEN, chromaKeyNoiseFloor: SPREAD };
 const STANDARD = { chromaKeyMode: 0, chromaKeyColor: GREEN, chromaKeyNoiseFloor: 0.3 }; // SteamVR's defaults
@@ -41,10 +41,10 @@ function valuesIn(out) {
 function makeRoomColour({
   vrcmd = require('./steamvr').findVrcmd(),
   state = require('./steamvr-log').chromaKey,
-  run = args =>
-    new Promise(resolve =>
-      execFile(vrcmd, args, { windowsHide: true, timeout: 3000 }, (err, out) => resolve(err ? null : String(out))),
-    ),
+  tell = async args => {
+    const { code, out } = await run(vrcmd, args, { ms: 3000 });
+    return code === 0 ? out : null;
+  },
   waitMs = 800,
 } = {}) {
   let using = null; // { key, who, before } while your room shows in a browser's VR
@@ -55,12 +55,12 @@ function makeRoomColour({
     async room(who, version) {
       const key = chromeKey(version);
       if (!using || using.key !== key) {
-        const out = await run(toRead(key));
+        const out = await tell(toRead(key));
         if (out === null) return false;
         using = { key, before: valuesIn(out) };
       }
       using.who = who;
-      if ((await run(toSet(key, OURS))) === null) return false;
+      if ((await tell(toSet(key, OURS))) === null) return false;
       for (const end = Date.now() + waitMs; ;) {
         const s = state();
         if (s && s.mode === KEY_CONTENT && s.color === GREEN && s.spread > 0) return true;
@@ -72,7 +72,7 @@ function makeRoomColour({
       if (!using || using.who !== who) return true; // the other browser shows your room now
       const { key, before } = using;
       using = null;
-      return (await run(toSet(key, before))) !== null;
+      return (await tell(toSet(key, before))) !== null;
     },
   };
 

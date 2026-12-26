@@ -241,7 +241,9 @@ test('Cast here: the app answers its short list only (controller models and the 
   const asked = [];
   const onAction = async (a, arg) => {
     asked.push(a);
-    return a === 'controllermodel' ? { verts: 'x', hand: arg } : { minclip: 15, straight: true, pin: 'secret' };
+    return a === 'controllermodel'
+      ? { verts: 'x', hand: arg }
+      : { minclip: 15, straight: true, skipads: false, pin: 'secret' };
   };
   const ok = await askAction({ action: 'controllermodel', arg: 'left' }, onAction);
   assert.equal(ok.code, 200);
@@ -249,7 +251,7 @@ test('Cast here: the app answers its short list only (controller models and the 
   const settings = await askAction({ action: 'settings' }, onAction);
   assert.deepEqual(
     JSON.parse(settings.body),
-    { result: { minclip: 15, straight: true } },
+    { result: { minclip: 15, straight: true, skipads: false } },
     'only what the player reads, nothing else from settings',
   );
   for (const action of [

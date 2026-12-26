@@ -55,7 +55,7 @@
   video { width: 100%; border-radius: 16px; background: #000; display: none; }
 
   /* Tiles: sites and videos */
-  /* Shelves: a heading with "See all" on the right, then a row of cards. Sites are small (6 across),
+  /* Shelves: a heading with "See all" on the right, then a row of cards. Sites are small (4 across, 8 in all),
      Recommended and Top likes large (3 across), the rest 4 across. Cards never overlap: each sits in its own grid cell. */
   .shelf { display: flex; flex-direction: column; gap: 12px; }
   .shelf[hidden] { display: none; }
@@ -63,13 +63,17 @@
   .seeall { all: unset; cursor: pointer; color: var(--t2); font-size: 13px; font-weight: 600; }
   .seeall:hover { color: var(--t1); }
   .grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
-  .grid.small { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 14px; }
+  .grid.small { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
   .grid.big { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
   .tile { position: relative; display: block; min-width: 0; color: inherit; text-decoration: none; }
   .thumb { aspect-ratio: 16/9; border-radius: 14px; background: #1E3A8A center/cover; display: flex; align-items: center; justify-content: center;
            font-size: 30px; font-weight: 700; color: rgba(255,255,255,.9); box-shadow: 0 0 0 1px rgba(255,255,255,.08), 0 12px 28px -14px #000; transition: transform .15s; }
   .grid.small .thumb { font-size: 24px; border-radius: 12px; }
   .grid.big .thumb { border-radius: 18px; }
+  @media (max-width: 1150px) {   /* narrow window: the letter sits below the buttons, and a long site name gets a second line */
+    .grid.small .thumb { align-items: flex-end; padding-bottom: 8px; }
+    .grid.small .tile b { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+  }
   .tile b { display: block; margin-top: 8px; font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .tile small { display: block; color: var(--t2); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .tile:hover .thumb { transform: translateY(-2px); box-shadow: 0 0 0 2px var(--acc), 0 16px 30px -14px #000; }
@@ -177,6 +181,7 @@
       <p class="muted">Report it opens an email in your Chrome with the details filled in. You see everything before you press Send.
         It names sites, never full addresses, video titles or your Windows user name.</p>
       <button type="button" id="report">Report it</button> <button type="button" id="copyreport" class="alt">Copy report</button>
+      <button type="button" id="savereport" class="alt">Save full report</button>
       <button type="button" id="dismiss" class="alt">Dismiss</button>
       <p id="problemmsg" class="pmsg"></p>
     </div>
@@ -224,7 +229,7 @@
     <p class="sub">Videos you played in VR, newest first. Kept on this PC.</p><div id="histlist"></div></section>
 
   <section id="start" hidden>
-    <h1>Get started</h1><p class="sub">Set it up once, then watch any web video in VR in two clicks</p>
+    <h1>Get started</h1><p class="sub">Set it up once, then watch most web videos in VR in two clicks</p>
     <div class="card glass"><b>1 · Install</b><ol>
       <li>Download Framecast from its releases page on GitHub</li>
       <li>Unzip it anywhere and open <b style="display:inline">Framecast.exe</b>: it sets itself up (no installer, no admin rights)</li>
@@ -270,10 +275,11 @@
       <table style="margin-top:8px"><tr><td><b>Framecast Browser</b></td><td>✓ Casts to your headset · ✗ Not signed in to your sites</td></tr>
         <tr><td><b>Computer Browser</b></td><td>✓ Signed in to your sites · ✓ Has the Framecast button to cast from</td></tr></table>
       <span class="muted">If a site wants you to sign in, open the video in your Computer Browser and press the Framecast button there.</span></div>
-    <div class="card glass"><b>Good to know</b><span class="muted">SteamVR starts by itself when you press Cast in VR.
+    <div class="card glass"><b>Good to know</b><span class="muted">SteamVR starts by itself when you open Framecast or press Cast in VR.
       Protected videos (Netflix, Disney+ and similar) can't be shown in VR. On YouTube, set Quality to the highest number first (2160p = 4K, 4320p = 8K).</span></div>
     <div class="card glass"><b>Something not working?</b><span class="muted">The troubleshooting guide says what to do for each problem, including the ones Framecast can't fix. Still stuck? Report it: an email opens in your Chrome with the newest error filled in.</span>
-      <div style="margin-top:10px;display:flex;gap:8px"><button type="button" id="troubleshoot">Troubleshooting guide</button><button type="button" id="reportproblem">Report a problem</button></div></div>
+      <div style="margin-top:10px;display:flex;gap:8px"><button type="button" id="troubleshoot">Troubleshooting guide</button><button type="button" id="reportproblem">Report a problem</button><button type="button" id="savefullreport" class="alt">Save full report</button></div>
+      <span class="muted" id="savedreport" role="status">VR black, or the picture wrong? Save full report makes one file with what led up to it, to attach to your email. You can read it first; nothing is sent by itself.</span></div>
   </section>
 
   <section id="settings" hidden>
@@ -285,7 +291,9 @@
     <div class="card glass"><b>Go straight to VR</b><span class="muted">A video you pick, or press the Framecast button on, starts in your headset after a countdown you can stop.</span>
       <div class="seg" style="margin-top:10px"><button type="button" class="alt" id="straightoff">Off</button><button type="button" class="alt" id="straighton">On</button></div>
       <div style="margin-top:10px;display:flex;align-items:center;gap:12px"><span class="muted">Countdown</span><input type="range" id="countdown" min="3" max="30" step="1" style="flex:1"><b id="countdownval"></b></div></div>
-    <div class="card glass"><b>Ready in the background</b><span class="muted">Starts with Windows, with no window, so Cast in VR works from your own Chrome while Framecast is closed. Turning on your headset then starts SteamVR.</span>
+    <div class="card glass"><b>Skip ads</b><span class="muted">On YouTube. On: Skip is pressed for you as soon as YouTube offers it. Off: Cast in VR waits, and starts by itself when the ad is over.</span>
+      <div class="seg" style="margin-top:10px"><button type="button" class="alt" id="skipoff">Off</button><button type="button" class="alt" id="skipon">On</button></div></div>
+    <div class="card glass"><b>Ready in the background</b><span class="muted">Off: Framecast and SteamVR open only when you open Framecast or press Cast in VR. On: Framecast also starts with Windows, with no window, and turning on your headset starts SteamVR, so the first cast is quicker.</span>
       <div class="seg" style="margin-top:10px"><button type="button" class="alt" id="backgroundoff">Off</button><button type="button" class="alt" id="backgroundon">On</button></div></div>
     <div class="card glass"><b>Skip short clips</b><span class="muted">Clips shorter than this are previews or ads, so they're never cast.</span>
       <div style="margin-top:10px;display:flex;align-items:center;gap:12px"><input type="range" id="minclip" min="0" max="60" step="5" style="flex:1"><b id="minclipval"></b></div></div>
@@ -464,7 +472,7 @@
       const like = Object.assign(document.createElement('button'), { className: 'heart likebtn' + (isLiked(url) ? ' on' : ''), innerHTML: iconSvg('like', isLiked(url)),
         title: isLiked(url) ? 'Liked: tap to take back' : isPrivate(url) ? 'Like (private: only on this PC)' : 'Like' });
       like.setAttribute('aria-pressed', String(isLiked(url)));
-      like.addEventListener('click', async e => { e.preventDefault(); e.stopPropagation(); await app('like', isSite ? { name, url, site: true } : { name, url }); loadFavs(); });
+      like.addEventListener('click', async e => { e.preventDefault(); e.stopPropagation(); if (await app('like', isSite ? { name, url, site: true } : { name, url }) === 'adult') dialog('18+ videos can’t be liked', 'Likes are shared with everyone, so adult videos are kept out. You can still save it as a favourite: only you see those.', [['OK', () => {}]]); loadFavs(); });
       a.append(like);
     }
     // Private (the lock, beside Like and the heart), on videos and sites: hides it until private
@@ -551,14 +559,12 @@
     // Recommended: our picks only. Nothing private is ever recommended.
     fillOrSay('vrrec', VR_TOP.map(g => ({ ...g, items: pub(g.items) })), 'These are public picks. Turn off Only private to see them.');
     fillOrSay('vrtop', [{ group: 'Most liked', items: pub(liked) }, { group: '🔒 Private · your likes', items: myPrivateLikes.filter(([, u]) => !isSiteUrl(u)) }], adultOnly ? 'No private likes yet.' : 'No likes yet. Press 👍 on a video you enjoy.');
-    // Home: Continue watching (newest 4), 6 sites, 3 recommended, 3 most liked, 3 you liked lately.
+    // Home: Continue watching (newest 4), 8 sites, 3 recommended, 3 most liked, 3 you liked lately.
     // Never private, whatever the menu switches say: the note says where they are while Show private is on.
     $('privnote').hidden = !adultState.unlocked;
     const seen = historyList.map(h => [h.name, h.url]).reverse();
     fillShelf('homecont', seen, 4);
-    const sites = VR_SITES.flatMap(g => g.items), hosts = sites.map(([, u]) => hostOf(u));
-    const oneEach = sites.filter((x, i) => hosts.indexOf(hosts[i]) === i);   // a different site in each card first
-    fillShelf('homesites', [...oneEach, ...sites.filter(x => !oneEach.includes(x))], 6);
+    fillShelf('homesites', VR_SITES.flatMap(g => g.items), 8);   // the first group: the best places to start
     fillShelf('homerec', VR_TOP.flatMap(g => g.items), 3);
     fillShelf('hometop', liked, 3);
     fillShelf('homerecent', recentlyLiked.filter(v => !isSiteUrl(v.url)).map(v => [v.title, v.url]), 3);
@@ -692,7 +698,7 @@
     $('countdown').disabled = !prefs.straight;   // the countdown is Go straight to VR's: set only while it's on
     $('minclip').value = prefs.minclip ?? 30; $('minclipval').textContent = clipText(prefs.minclip ?? 30);
     $('countdown').value = prefs.countdown ?? 5; $('countdownval').textContent = (prefs.countdown ?? 5) + ' s';
-    for (const [name, id] of [['usage', 'usage'], ['sharelikes', 'likes'], ['errorlog', 'log'], ['background', 'background']]) {
+    for (const [name, id] of [['usage', 'usage'], ['sharelikes', 'likes'], ['errorlog', 'log'], ['background', 'background'], ['skipads', 'skip']]) {
       $(id + 'off').classList.toggle('on', prefs[name] === false); $(id + 'on').classList.toggle('on', prefs[name] !== false);
     }
   }
@@ -706,6 +712,8 @@
   $('straightoff').addEventListener('click', () => loadPrefs({ name: 'straight', value: false }));
   $('usageon').addEventListener('click', () => loadPrefs({ name: 'usage', value: true }));
   $('usageoff').addEventListener('click', () => loadPrefs({ name: 'usage', value: false }));
+  $('skipon').addEventListener('click', () => loadPrefs({ name: 'skipads', value: true }));
+  $('skipoff').addEventListener('click', () => loadPrefs({ name: 'skipads', value: false }));
   $('backgroundon').addEventListener('click', () => loadPrefs({ name: 'background', value: true }));
   $('backgroundoff').addEventListener('click', () => loadPrefs({ name: 'background', value: false }));
   $('likeson').addEventListener('click', () => loadPrefs({ name: 'sharelikes', value: true }));
@@ -788,6 +796,13 @@
   const support = action => () => { if (app) app(action); else open('https://framecastvr.com/#contact'); };
   $('reportproblem').addEventListener('click', support('report'));
   $('contactbug').addEventListener('click', support('report'));
+  const saveReport = says => async () => {
+    if (!app) return open('https://framecastvr.com/#contact');
+    const name = await app('savereport').catch(() => null);
+    says.textContent = name ? `Saved as “${name}”, and an email opened in your Chrome. Drag the file into it, then press Send.` : 'Could not save it. Use Report a problem instead.';
+  };
+  $('savereport').addEventListener('click', saveReport($('problemmsg')));
+  $('savefullreport').addEventListener('click', saveReport($('savedreport')));
   $('contactask').addEventListener('click', support('contact'));
   // Donate: the page opens in your own Chrome (where you're signed in to pay). Hidden until there's a page.
   const DONATE_URL = 'https://github.com/sponsors/pconda83-personal';   // GitHub Sponsors (also .github/FUNDING.yml)

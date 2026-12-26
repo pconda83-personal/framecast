@@ -110,6 +110,8 @@ const BUTTONS = {
   },
   report: { calls: [['report', 'f1']] },
   copyreport: { calls: [['copyreport', 'f1']] },
+  savereport: { calls: [['savereport', null]] },
+  savefullreport: { calls: [['savereport', null]] },
   dismiss: { calls: [['dismiss', 'f1']] },
   reportproblem: { calls: [['report', null]] },
   troubleshoot: {
@@ -126,6 +128,8 @@ const BUTTONS = {
   usageoff: { first: ['setsetting', { name: 'usage', value: false }] },
   likeson: { first: ['setsetting', { name: 'sharelikes', value: true }] },
   likesoff: { first: ['setsetting', { name: 'sharelikes', value: false }] },
+  skipoff: { first: ['setsetting', { name: 'skipads', value: false }] },
+  skipon: { first: ['setsetting', { name: 'skipads', value: true }] },
   backgroundon: { first: ['setsetting', { name: 'background', value: true }] },
   backgroundoff: { first: ['setsetting', { name: 'background', value: false }] },
   logon: { first: ['setsetting', { name: 'errorlog', value: true }] },

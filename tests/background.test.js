@@ -33,6 +33,10 @@ const until = async (check, what) => {
   throw new Error('timed out waiting for ' + what + '; the log:\n' + log());
 };
 const origin = 'chrome-extension://' + require('../app/setup').extensionId();
+const saveSettings = settings => {
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs.writeFileSync(path.join(path.dirname(file), 'library.json'), JSON.stringify({ settings }));
+};
 const ask = (where, body) =>
   fetch(`http://127.0.0.1:${PORT}${where}`, {
     method: 'POST',
@@ -57,6 +61,7 @@ test(
   'BACKGROUND: with no window it answers your Chrome at once and takes its casts; one is enough; opening Framecast replaces it',
   { skip },
   async () => {
+    saveSettings({ background: true });
     const quiet = node(['launcher.js', '--quiet']);
     await until(() => /background: ready/.test(log()) && fs.existsSync(file), 'the background app');
     assert.equal((await (await ask('/ping')).json()).app, 'framecast', 'the extension sees Framecast is open');
@@ -131,7 +136,7 @@ test('BACKGROUND: Framecast closed: stays ready without its window, unless you t
 test("BACKGROUND: the switch adds Framecast to Windows' startup apps and takes it off again, and touches nothing when it's right", async () => {
   let value = null;
   const did = [];
-  const run = async ([what, , , , ...rest]) => {
+  const ask = async ([what, , , , ...rest]) => {
     if (what === 'query') return value;
     did.push(what);
     if (what === 'add') value = '    Framecast    REG_SZ    ' + rest[rest.indexOf('/d') + 1];
@@ -139,19 +144,65 @@ test("BACKGROUND: the switch adds Framecast to Windows' startup apps and takes i
     return '';
   };
   const exe = 'D:\\Apps\\Framecast\\Framecast.exe';
-  assert.equal(await sync(true, { run, exe }), 'on');
+  assert.equal(await sync(true, { ask, exe }), 'on');
   assert.match(value, /"D:\\Apps\\Framecast\\Framecast\.exe" --quiet$/);
-  assert.equal(await sync(true, { run, exe }), 'same');
-  assert.equal(await sync(true, { run, exe: 'E:\\New\\Framecast.exe' }), 'on', 'the folder moved');
-  assert.equal(await sync(false, { run, exe }), 'off');
-  assert.equal(await sync(false, { run, exe }), 'same');
+  assert.equal(await sync(true, { ask, exe }), 'same');
+  assert.equal(await sync(true, { ask, exe: 'E:\\New\\Framecast.exe' }), 'on', 'the folder moved');
+  assert.equal(await sync(false, { ask, exe }), 'off');
+  assert.equal(await sync(false, { ask, exe }), 'same');
   assert.deepEqual(did, ['add', 'add', 'delete']);
-  assert.equal(await sync(true, { run, exe: null }), 'source', 'run from source: left alone');
+  assert.equal(await sync(true, { ask, exe: null }), 'source', 'run from source: left alone');
   const uninstall = fs.readFileSync(path.join(ROOT, 'app', 'uninstall.ps1'), 'utf8');
   assert.match(
     uninstall,
     /Remove-ItemProperty 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Run' -Name \$name/,
   );
+});
+
+test('ONLY WHEN YOU ASK: for a new user nothing starts with Windows or stays after closing', async () => {
+  fs.rmSync(path.join(path.dirname(file), 'library.json'), { force: true });
+  const code = "console.log(require('./app/library').settings().background)";
+  assert.equal((await node(['-e', code]).done).out, 'false'); // a data folder without settings
+});
+
+test('ONLY WHEN YOU ASK: started by Windows from before, with that off now: it ends at once', { skip }, async () => {
+  fs.rmSync(process.env.XRVP_LOG, { force: true });
+  saveSettings({ background: false });
+  assert.equal((await node(['launcher.js', '--quiet']).done).code, 0);
+  assert.doesNotMatch(log(), /background: ready/);
+});
+
+test('ONLY WHEN YOU ASK: opening Framecast starts SteamVR at once, headset or not, and once', async () => {
+  const did = [];
+  let up = false;
+  const look = opened =>
+    makeGetReady({
+      opened,
+      link: () => false,
+      running: async () => up,
+      state: () => '',
+      start: async () => did.push('start'),
+      reconnect: async () => 'ok',
+    });
+  const tick = look(true);
+  await tick();
+  await tick();
+  assert.deepEqual(did, ['start'], 'once: if you close SteamVR it stays closed');
+  await look(false)();
+  up = true;
+  await look(true)();
+  assert.deepEqual(did, ['start'], 'not without being opened, nor when SteamVR is already on');
+});
+
+test('ONLY WHEN YOU ASK: after a cast it closes by itself, but never during a long film', async () => {
+  const { finished } = require('../app/background');
+  const hour = 60 * 60 * 1000,
+    yes = async () => true,
+    no = async () => false;
+  assert.equal(await finished({ on: false, idle: 2 * hour, running: yes }), false, 'SteamVR is on: a long film');
+  assert.equal(await finished({ on: false, idle: 2 * hour, running: no }), true);
+  assert.equal(await finished({ on: false, idle: 1000, running: no }), false, 'just used');
+  assert.equal(await finished({ on: true, idle: 2 * hour, running: no }), false, 'kept ready, as you chose');
 });
 
 test('BACKGROUND: all day with no headset it does next to nothing; turning the headset on starts SteamVR', async () => {

@@ -84,7 +84,9 @@ function installId() {
 // usage = "Help improve Framecast", the anonymous daily counts (app/usage.js), on unless turned off.
 // minclip = "Skip clips shorter than" (seconds, 0-60): previews and ads are never cast (page/videos.js).
 // countdown = Go straight to VR's countdown before casting (seconds, 3-30), which you can cancel.
-// background = "Ready in the background": Framecast starts with Windows, without a window (app/autostart.js), on unless turned off.
+// background = "Ready in the background": Framecast starts with Windows, without a window (app/autostart.js). Off unless
+// you turn it on: Framecast and SteamVR open only when you ask (founder, 2026-12-25).
+// skipads = "Skip ads": YouTube's Skip is pressed for you. Off: Cast in VR waits until the ad is over (page/ads.js).
 // browsertip = the "two browsers" tip on the page bar was read (page/bar.js), so it shows only once.
 const SETTINGS = {
   straight: false,
@@ -94,8 +96,9 @@ const SETTINGS = {
   errorlog: true,
   minclip: 30,
   browsertip: false,
+  skipads: true,
   privateonly: false,
-  background: true,
+  background: false,
 };
 const settings = () => ({ ...SETTINGS, ...load().settings });
 function setSetting({ name, value } = {}) {
@@ -116,11 +119,13 @@ function setSetting({ name, value } = {}) {
 // Only a salted hash of the PIN is kept.
 // sites: [{ name, url, host, how }], how = 'marked' (by you) or 'detected' (the site's adult label).
 // cleared: hosts you unmarked, so a detected label doesn't mark them again.
+// labelled: hosts and video keys that say themselves they are 18+. Kept apart from your marks: whatever you
+// unmark, these can't be liked (app/likes.js).
 // videos: [{ key, name, url }], single videos you marked 18+ (on a site that isn't all adult, such
 // as YouTube). Hidden the same way as an 18+ site's videos.
 let shown = false; // in memory only: every start begins hidden
 const pinHash = (pin, salt) => crypto.scryptSync(String(pin), salt, 32).toString('hex');
-const adultOf = lib => ({ pin: null, sites: [], cleared: [], videos: [], ...lib.adult });
+const adultOf = lib => ({ pin: null, sites: [], cleared: [], videos: [], labelled: [], ...lib.adult });
 const pinRight = (a, pin) =>
   !!a.pin &&
   /^\d{4}$/.test(String(pin)) &&
@@ -200,6 +205,21 @@ const markAdultVideo = ({ name, url } = {}, on = true) =>
     a.videos = a.videos.filter(v => v.key !== key);
     if (on) a.videos = [...a.videos, { key, name: String(name || url).slice(0, 300), url }].slice(-MAX_ITEMS);
   });
+// The site, or only this video (video: true), says it is 18+.
+const labelAdult = ({ url, video } = {}) =>
+  changeAdult(a => {
+    url = webUrl(url);
+    if (!url) return;
+    const what = video ? videoKey(url) : new URL(url).hostname.replace(/^www\./, '');
+    if (!a.labelled.includes(what)) a.labelled = [...a.labelled, what].slice(-MAX_ITEMS);
+  });
+function saysAdult(url) {
+  const { labelled } = adultOf(load());
+  return (
+    URL.canParse(url) &&
+    (labelled.includes(videoKey(url)) || labelled.includes(new URL(url).hostname.replace(/^www\./, '')))
+  );
+}
 const unmarkAdult = host =>
   changeAdult(a => {
     a.sites = a.sites.filter(x => x.host !== host);
@@ -220,6 +240,8 @@ module.exports = {
   setPin,
   unlock,
   markAdult,
+  labelAdult,
+  saysAdult,
   unmarkAdult,
   markAdultVideo,
 };

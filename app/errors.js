@@ -171,10 +171,13 @@ function reportText(g) {
   );
 }
 
+const versions = () =>
+  `App: ${context.app} (${context.channel}), Chrome ${context.chrome || 'unknown'}, Windows ${context.windows}`;
+
 // The page that fills in an email to support (extension/report.html), with the message after the # so it never leaves this
 // PC. g: the error to report, or null; kind 'question': ask or suggest, with no error.
-function supportUrl(g, kind = 'problem') {
-  const versions = `App: ${context.app} (${context.channel}), Chrome ${context.chrome || 'unknown'}, Windows ${context.windows}`;
+// attach: the name of a full report just saved (app/full-report.js), for the person to attach.
+function supportUrl(g, kind = 'problem', attach = '') {
   const subject =
     kind === 'question'
       ? 'Framecast: question or idea'
@@ -185,10 +188,25 @@ function supportUrl(g, kind = 'problem') {
     kind === 'question'
       ? 'Your question or idea:\n\n\n'
       : 'What happened:\n\n\nWebsite you were on (only if you want to share it):\n\n\nHeadset:\n\n\n';
-  const body = `${ask}Details from Framecast:\n${kind !== 'question' && g ? reportText(g) : versions}`;
+  const body = `${ask}Details from Framecast:\n${kind !== 'question' && g ? reportText(g) : versions()}`;
   return (
-    pathToFileURL(path.join(ROOT, 'extension', 'report.html')).href + '#' + new URLSearchParams({ kind, subject, body })
+    pathToFileURL(path.join(ROOT, 'extension', 'report.html')).href +
+    '#' +
+    new URLSearchParams({ kind, subject, body, ...(attach && { attach }) })
   );
 }
 
-module.exports = { record, groups, pending, markHandled, reportText, supportUrl, scrub, fingerprint, setContext, FILE };
+module.exports = {
+  record,
+  groups,
+  pending,
+  markHandled,
+  reportText,
+  supportUrl,
+  versions,
+  hidePrivate,
+  scrub,
+  fingerprint,
+  setContext,
+  FILE,
+};

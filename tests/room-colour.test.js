@@ -12,7 +12,7 @@ const { makeRoomColour } = require('../app/room-colour');
 function pretend({ settings = {}, live = true } = {}) {
   const runs = [];
   let version = 0; // the Chrome whose VR is on: the last one set
-  const run = async args => {
+  const tell = async args => {
     runs.push(args);
     let out = '';
     for (let i = 0; i < args.length;) {
@@ -36,7 +36,7 @@ function pretend({ settings = {}, live = true } = {}) {
     const [mode, color, spread] = of(version);
     return live ? { mode, color, spread } : null;
   };
-  return { settings, runs, of, colour: makeRoomColour({ vrcmd: 'vrcmd.exe', run, state, waitMs: 100 }) };
+  return { settings, runs, of, colour: makeRoomColour({ vrcmd: 'vrcmd.exe', tell, state, waitMs: 100 }) };
 }
 
 const OURS = [2, 2, 0.31],

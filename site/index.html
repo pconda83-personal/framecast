@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Framecast: any web video, in your Steam Frame</title>
+<title>Framecast: most web videos, in your Steam Frame</title>
 <meta name="description" content="Built for Steam Frame. Play a video in Chrome, click Framecast, and watch it in your headset. Flat, 3D, 180° and 360°. Free for Windows.">
 <link rel="canonical" href="https://framecastvr.com/">
 <!-- The card shown when the link is shared (Discord, Slack, Facebook, X…) -->
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://framecastvr.com/">
-<meta property="og:title" content="Framecast: any web video, in your Steam Frame">
+<meta property="og:title" content="Framecast: most web videos, in your Steam Frame">
 <meta property="og:description" content="Built for Steam Frame. Play a video in Chrome, click Framecast, and watch it in your headset. Free for Windows.">
 <meta property="og:image" content="https://framecastvr.com/img/vr-menu.png">
 <meta name="twitter:card" content="summary_large_image">
@@ -201,7 +201,7 @@ footer a { color: var(--t2); text-decoration: none; }
 .key .ic { font-size: 28px; }
 .key b { display: block; margin-top: 10px; font-size: 15px; }
 .key span { font-size: 13px; color: var(--t3); }
-.keys + .cta2 { margin-top: 36px; display: flex; justify-content: center; }
+.plays + .cta2 { margin-top: 36px; display: flex; justify-content: center; }
 
 /* the download button that stays on screen once you've scrolled past the top */
 #getit { position: fixed; right: 24px; bottom: 24px; z-index: 20; transform: translateY(120px); transition: transform .4s cubic-bezier(.2,.7,.2,1); }
@@ -227,18 +227,22 @@ footer a { color: var(--t2); text-decoration: none; }
 
 /* downloads: Framecast for the PC and Framecast Go for the headset, the Beta below, then how to install */
 #download { scroll-margin-top: 20px; }
-#stable, #go, #beta { scroll-margin-top: 90px; }   /* clear of the top bar */
-.beta { margin-top: 24px; padding: 22px 30px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 24px; }
-.beta h3 { font-size: 20px; } .beta p { flex: 1 1 380px; font-size: 16px; margin: 0; } .beta .quiet { width: 100%; }
+#stable, #go, #plays { scroll-margin-top: 90px; }   /* clear of the top bar */
+#beta { scroll-margin-top: 420px; }   /* a link to the Beta shows its whole card, not just its last lines */
+.soonbtn { background: var(--s2); color: inherit; border: 1px solid var(--line2); box-shadow: none; cursor: default; opacity: .8; }
+.soonbtn:hover { background: var(--s2); transform: none; }
+#download .betalink { margin: 16px 0 0; font-size: 15px; line-height: 1.5; text-wrap: pretty; } .betalink .quiet { display: block; font-size: 13px; color: var(--t2); }
+.plays { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-top: 28px; }
+.plays > div { padding: 24px 28px; } .plays b { font-size: 18px; } .plays p { margin: 8px 0 0; font-size: 16px; }
 #download .way .btn { margin-top: auto; }
 #download .way .muted { margin-bottom: 26px; }
 #download .way .quiet { margin-top: 12px; }
-.install { margin: 18px 0 0; padding: 28px 34px 28px 54px; display: grid; gap: 12px; color: var(--t2); }
-.install b { color: var(--t1); }
 
 /* phones */
 @media (max-width: 860px) {
   .links { display: none; }
+  .bar .btn { margin-left: auto; }
+  .betalink a { display: inline-block; padding: 6px 0; }   /* easier to tap */
   .hero .grid2, .story, .split { grid-template-columns: 1fr; }
   .hero .logo { order: -1; width: 220px; }
   .story .sticky { position: relative; top: 0; height: 340px; }
@@ -247,7 +251,7 @@ footer a { color: var(--t2); text-decoration: none; }
   .features, .support, .ways { grid-template-columns: 1fr; }
   .support { padding: 26px; gap: 28px; }
   .way { padding: 26px; }
-  .beta p { flex-basis: 100%; }
+  .plays { grid-template-columns: 1fr; }
   .keys { grid-template-columns: repeat(2, 1fr); }
   #getit { left: 20px; right: 20px; justify-content: center; }
   section { padding: 80px 0; }
@@ -305,7 +309,7 @@ footer a { color: var(--t2); text-decoration: none; }
   <div class="wrap grid2">
     <div>
       <p class="eyebrow reveal">Built for Steam Frame</p>
-      <h1 class="reveal d1">Any web video.<br><span class="grad">In your headset.</span></h1>
+      <h1 class="reveal d1">Most web videos.<br><span class="grad">In your headset.</span></h1>
       <p class="lead reveal d2">Play a video in Chrome, click the Framecast button, and it opens around you in VR, right where you left off. Flat, 3D, 180° or 360°.</p>
       <div class="cta reveal d3">
         <a class="btn" href="#download">Get Framecast</a>
@@ -329,7 +333,11 @@ footer a { color: var(--t2); text-decoration: none; }
       <div class="glass key reveal d1"><div class="ic">🏠</div><b>See your room</b><span>Passthrough around the screen</span></div>
       <div class="glass key reveal d2"><div class="ic">🔒</div><b>Free and private</b><span>No account, no ads, open source</span></div>
     </div>
-    <div class="cta2 reveal d3"><a class="btn" href="#download">Download Framecast, free</a></div>
+    <div class="plays reveal" id="plays">
+      <div class="glass"><b>✅ What it plays</b><p class="muted">Videos that aren't protected: YouTube, DeoVR and most other sites with a normal video player.</p></div>
+      <div class="glass"><b>🚫 What it can't play</b><p class="muted">Protected streaming sites such as Netflix, Disney+, Prime Video, Max and Hulu. They lock their picture (DRM), and Framecast doesn't unlock it.</p></div>
+    </div>
+    <div class="cta2 reveal d3"><a class="btn" href="#download">Get Framecast, free</a></div>
   </div>
 </section>
 
@@ -338,14 +346,14 @@ footer a { color: var(--t2); text-decoration: none; }
 <section id="download">
   <div class="wrap">
     <div class="center"><p class="eyebrow reveal">Download · free</p><h2 class="reveal d1">One for your PC.<br><span class="grad">One for your headset.</span></h2>
-      <p class="lead reveal d2">Get both. They share the same player and menu, so most of what you learn in one works in the other.</p></div>
+      <p class="lead reveal d2">You can have both. They share the same player and menu, so most of what you learn in one works in the other.</p></div>
     <div class="ways">
       <div class="glass way reveal" id="stable">
         <span class="state">1 · On your Windows PC</span>
         <h3>Framecast</h3>
         <p class="muted">Click once in Chrome and the video opens in your headset. It's built around your Steam Frame controllers.</p>
-        <a class="btn" href="https://github.com/pconda83-personal/framecast/releases/download/v1.3.0/Framecast-1.3.0-windows.zip">Download Framecast</a>
-        <span class="quiet">Version 1.3.0 · the most stable one · Windows 10 or 11 with SteamVR</span>
+        <span class="btn soonbtn" role="note">Coming soon</span>
+        <p class="betalink" id="beta">Can't wait? <a href="https://github.com/pconda83-personal/framecast/releases/download/v1.4.0-beta.1/Framecast-Beta-1.4.0-beta.1-windows.zip">Download the Beta</a> to help test it. Some things may not work yet. <span class="quiet">Version 1.4.0-beta.1 · Windows 10 or 11 with SteamVR</span></p>
       </div>
       <div class="glass way reveal d1" id="go">
         <span class="state soon">2 · On your Steam Frame · in testing</span>
@@ -355,17 +363,7 @@ footer a { color: var(--t2); text-decoration: none; }
         <span class="quiet">Free · no PC needed</span>
       </div>
     </div>
-    <ol class="glass install reveal">
-      <li>Unzip the download and open <b>Framecast.exe</b>. If Windows shows a warning, choose <b>More info</b>, then <b>Run anyway</b>.</li>
-      <li>Follow Framecast's home screen to add its button to Chrome.</li>
-      <li>Open a video in Chrome and press the Framecast button.</li>
-    </ol>
-    <div class="glass beta reveal" id="beta">
-      <h3>Framecast Beta</h3>
-      <p class="muted">The latest changes, before they reach Framecast. For people who like trying new things early: some may not work yet.</p>
-      <a class="btn ghost" href="https://github.com/pconda83-personal/framecast/releases/download/v1.3.0-beta.8/Framecast-Beta-1.3.0-beta.8-windows.zip">Download the Beta</a>
-      <span class="quiet">Version 1.3.0-beta.8 · its own app and settings. Have both? Turn on only one of the two buttons in Chrome</span>
-    </div>
+    <p class="center reveal" style="margin-top:22px"><a class="btn ghost" href="install.html">See the three steps to install</a></p>
   </div>
 </section>
 
@@ -437,7 +435,7 @@ footer a { color: var(--t2); text-decoration: none; }
       <div class="glass feature reveal d1"><div class="ic">🏷️</div><h3>Labels on your controllers</h3><p>Pin small labels to your controllers that say what each button does right now.</p></div>
       <div class="glass feature reveal d2"><div class="ic">👍</div><h3>Likes and favourites</h3><p>Like a video and it helps others find it in Most liked. Favourites and History stay on your PC.</p></div>
     </div>
-    <div class="center reveal" style="margin-top:44px"><a class="btn" href="#download">Download Framecast</a></div>
+    <div class="center reveal" style="margin-top:44px"><a class="btn" href="#download">Get Framecast</a></div>
   </div>
 </section>
 
@@ -580,12 +578,13 @@ footer a { color: var(--t2); text-decoration: none; }
     <div class="reveal d2" style="margin-top:40px">
       <details><summary>What do I need?</summary><p>A Steam Frame, a Windows 10 or 11 PC with SteamVR, and Google Chrome. Framecast is two parts: the free app for your PC and a button for Chrome.</p></details>
       <details><summary>Can I use it without a PC?</summary><p>That's what <a href="#go">Framecast Go</a> is for: a separate free app that runs on the Steam Frame by itself. It's being tested in a headset now and isn't ready to download yet.</p></details>
-      <details><summary>How do I install it?</summary><p><a href="#download">Download Framecast</a>, unzip it anywhere and open it once: it sets itself up for your Windows account, no installer or admin password. Then add the Chrome button. Windows may warn about a new app the first time: choose More info, then Run anyway.</p></details>
+      <details><summary>How do I install it?</summary><p><a href="#beta">Download the Beta</a>, unzip it anywhere and open it once: it sets itself up for your Windows account, no installer or admin password. Then add the Chrome button. Windows may warn about a new app the first time: choose More info, then Run anyway.</p></details>
       <details><summary>Does it work with other headsets?</summary><p>No. Framecast is built around the Steam Frame's controllers and passthrough; other headsets have about half as many controls, so many of its features wouldn't work.</p></details>
-      <details><summary>Which sites work?</summary><p>Most sites with a normal video player, including YouTube and VR video sites. If a site needs you to sign in or prove you're not a robot, Framecast sends you back to your own Chrome to do that first.</p></details>
+      <details><summary>Which sites work?</summary><p>Most sites with a normal video player that isn't protected, including YouTube and VR video sites such as DeoVR. If a site needs you to sign in or prove you're not a robot, Framecast sends you back to your own Chrome to do that first.</p></details>
+      <details><summary>Can I watch Netflix, Disney+ or Prime Video?</summary><p>No. Those sites protect their videos (DRM), so no other player can show the picture, and Framecast doesn't try to get around that. It simply plays videos that aren't protected.</p></details>
       <details><summary>Does it download videos?</summary><p>No. Framecast opens the site's own page in its own window and shows it in VR. It doesn't host, copy or download anything.</p></details>
       <details><summary>Is it really free?</summary><p>Yes. Framecast and Framecast Go are both free, with no ads and no account. You can sponsor Framecast on GitHub if you'd like to support it.</p></details>
-      <details><summary>Framecast or Framecast Beta?</summary><p>Get Framecast: it's the most stable. The Beta has the latest changes first, and they move to Framecast once they work well in a headset. You can have both apps, each with its own history and settings, but turn on only one of the two buttons in Chrome for now.</p></details>
+      <details><summary>Framecast or Framecast Beta?</summary><p>Framecast itself is coming soon. Until then there is the Beta: the newest version, for people who like trying new things early and telling us what doesn't work. Later you can have both apps, each with its own history and settings.</p></details>
     </div>
   </div>
 </section>
@@ -620,7 +619,7 @@ footer a { color: var(--t2); text-decoration: none; }
   <div class="wrap">
     <img src="logo.svg" alt="" class="reveal" style="width:120px;margin-bottom:30px">
     <h2 class="reveal d1">Your next video<br><span class="grad">is all around you.</span></h2>
-    <div class="reveal d2" style="margin-top:36px"><a class="btn" href="#download">Download Framecast</a></div>
+    <div class="reveal d2" style="margin-top:36px"><a class="btn" href="#download">Get Framecast</a></div>
     <p class="quiet reveal d3" style="margin-top:16px">Free · Windows 10 and 11 · SteamVR</p>
   </div>
 </section>
@@ -638,7 +637,7 @@ footer a { color: var(--t2); text-decoration: none; }
   </div>
 </footer>
 
-<a class="btn" id="getit" href="#download">⬇ Download Framecast</a>
+<a class="btn" id="getit" href="#download">⬇ Get Framecast</a>
 
 <script>
 // Fade things in as they scroll into view.

@@ -110,6 +110,22 @@ async function gone(pid) {
 // The same app folder? (Windows paths ignore case.)
 const sameFolder = (a, b) => path.resolve(a).toLowerCase() === path.resolve(b).toLowerCase();
 
+// The JSON object a request carries: {} when it isn't one. Anything far bigger than ours is cut off.
+function readJSON(req, then) {
+  let data = '';
+  req.on('data', c => {
+    data += c;
+    if (data.length > 1e5) req.destroy();
+  });
+  req.on('end', () => {
+    let msg = null;
+    try {
+      msg = JSON.parse(data);
+    } catch {}
+    then(msg && typeof msg === 'object' ? msg : {});
+  });
+}
+
 // Running app: accept requests from later launches (token) and from the extension. onOpen(request).
 // onReplace(): a launch from another copy of the app: close, so the one just started takes over.
 function listen(onOpen, onReplace = () => {}, onAction = async () => null, { quiet = false } = {}) {
@@ -119,16 +135,7 @@ function listen(onOpen, onReplace = () => {}, onAction = async () => null, { qui
       res.writeHead(404);
       return res.end();
     }
-    let data = '';
-    req.on('data', c => {
-      data += c;
-      if (data.length > 1e5) req.destroy();
-    });
-    req.on('end', async () => {
-      let msg = {};
-      try {
-        msg = JSON.parse(data);
-      } catch {}
+    readJSON(req, msg => {
       if (msg.token !== token) {
         res.writeHead(403);
         return res.end();
@@ -230,6 +237,7 @@ const CAST_HERE_ACTIONS = new Set([
   'like',
   'isadult',
   'markadultvideo',
+  'detected',
   'home',
   'bigscreen',
   'problem',
@@ -276,18 +284,8 @@ function listenForExtension(onOpen, onAction = async () => null) {
       res.writeHead(404, cors);
       return res.end();
     }
-    let data = '';
-    req.on('data', c => {
-      data += c;
-      if (data.length > 1e5) req.destroy();
-    });
-    req.on('end', () => {
-      let msg = null,
-        raw = {};
-      try {
-        raw = JSON.parse(data);
-        msg = cleanRequest(raw);
-      } catch {}
+    readJSON(req, raw => {
+      const msg = cleanRequest(raw);
       if (raw.protocol !== PROTOCOL)
         log(
           'extension and app versions differ: extension',
@@ -329,16 +327,7 @@ function listenForExtension(onOpen, onAction = async () => null) {
 
 // POST /action { action, arg }: answered as JSON { result } if the action is on the list, else 403.
 function castHereAction(req, res, cors, onAction) {
-  let data = '';
-  req.on('data', c => {
-    data += c;
-    if (data.length > 1e5) req.destroy();
-  });
-  req.on('end', async () => {
-    let msg = {};
-    try {
-      msg = JSON.parse(data);
-    } catch {}
+  readJSON(req, async msg => {
     const action = String(msg.action || '');
     if (!CAST_HERE_ACTIONS.has(action)) {
       log('cast here: refused', action.slice(0, 30));
@@ -350,7 +339,7 @@ function castHereAction(req, res, cors, onAction) {
       if (action === 'log') log('[cast here]', String(msg.arg || '').slice(0, 500));
       else if (action === 'settings') {
         const s = (await onAction('settings')) || {};
-        result = { minclip: s.minclip, straight: s.straight, countdown: s.countdown };
+        result = { minclip: s.minclip, straight: s.straight, countdown: s.countdown, skipads: s.skipads };
       } // only what the player reads
       else result = await onAction(action, msg.arg);
     } catch (e) {
