@@ -593,10 +593,8 @@ test('calm start: a quiet line instead of the menu, and the video comes up from 
     seen.some(s => s.toast === 'Starting your video…'),
     'it says what is happening',
   );
-  assert.ok(
-    seen.some(s => s.dark > 0 && s.dark < 1),
-    'the picture faded in',
-  );
+  // The picture fades in, which starts just after the video does.
+  await page.waitForFunction(() => window.__seen.some(s => s.dark > 0 && s.dark < 1), { timeout: 10000 });
   // Nothing is left over the video.
   await page.waitForFunction(() => window.__seen.at(-1).toast === null && window.__seen.at(-1).dark === 0, {
     timeout: 10000,
