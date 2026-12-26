@@ -26,7 +26,7 @@ To try changes without a headset you only need Chrome; the VR part needs SteamVR
 
 If you review the code, start here. These are known, and help with any of them is welcome.
 
-- **`page/vr-session.js` (about 1,400 lines) and `page/panel.js` (about 950) do too much.** Splitting them is the most useful cleanup. Most in need: `enterVROnce` and the button handling inside it, one long function.
+- **`page/vr-session.js` (about 1,500 lines) and `page/panel.js` (about 1,000) do too much.** Splitting them is the most useful cleanup. Most in need: `enterVROnce` and the button handling inside it, one long function.
 - **The page script's parts share one scope.** They are joined in order, not JavaScript modules, because the result is put into other sites' pages as one script. The cost: a part's needs aren't listed at its top.
 - **The extension can ask for any website.** It asks for one site at a time, when you first cast there, because nobody can list every video site in advance.
 - **It isn't code signed**, so Windows shows a warning the first time. A certificate costs money every year.
@@ -36,6 +36,7 @@ If you review the code, start here. These are known, and help with any of them i
 - **Tested on one headset, by one person.** Steam Frame only.
 - **The browser tests are slow** (about five minutes), and a busy PC can make one time out. Run it again alone before believing it.
 - **Moderation is a word and site list, plus people's reports.** It misses new sites and words in other languages, and someone with several internet addresses could report a fine video off the lists. The owner can undo that.
+- **A problem report leaves out the VR log.** The email has the error, not what happened in the headset before it, so a black picture with no error says very little.
 - **No type checking.** Plain JavaScript with comments; types would catch some mistakes earlier.
 
 ## Making a change

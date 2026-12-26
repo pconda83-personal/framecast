@@ -1,77 +1,184 @@
 # How Framecast works
 
-Framecast plays web videos in a VR headset (SteamVR on Windows). It has two halves:
+Framecast plays web videos in a VR headset (SteamVR on Windows). This page is the map: read "The big picture"
+first, then the part you want to change. Terms are explained at the end.
 
-- **The Chrome extension** (`extension/`): a button in your own Chrome that sends the video you are watching.
-- **The app** (`launcher.js`, `app/`, `page/`): a Windows program that opens its own Chrome window,
-  adds a "Cast in VR" panel to every page, and shows the video in the headset through **WebXR**
-  (the browser's built-in VR support), which SteamVR displays.
+It has three parts:
 
-There is no server of our own (only the small like counter) and no build step: plain JavaScript, run by Node.js, and a Chrome driven with
-[puppeteer-core](https://pptr.dev).
+- **The Chrome extension** (`extension/`): the Framecast button in your own Chrome.
+- **The app** (`launcher.js`, `app/`): a Windows program. It handles SteamVR and the headset's buttons, keeps your
+  lists, and opens a Chrome window of its own.
+- **The player** (`page/`): the "Cast in VR" panel and everything you see in the headset, drawn with **WebXR** (the
+  browser's built-in VR support). The same player runs in both browsers, and in
+  Framecast Go, our app that runs on the Steam Frame alone.
+
+It is plain JavaScript, with no framework and nothing to compile, run by Node.js. The app drives its own Chrome window
+with [puppeteer-core](https://pptr.dev).
 
 ## The big picture
 
-Read it left to right: you press the button in your Chrome, the app on your PC opens the video in its own
-Chrome window, and that window shows it in the headset. The only things on the internet are GitHub (new
-versions) and the like counter; both are optional and carry no personal details.
+There are two browsers you can cast from. Much of the code exists because both must work and never clash.
+
+| In the code and docs | What it is | How the player gets in |
+|---|---|---|
+| **Framecast Browser** | The app's own Chrome window, with its own profile | The app adds it to every page (`app/browser.js`) |
+| **Computer Browser** | Your everyday Chrome | The extension adds it to a site when you press the button there and allow it |
 
 ```mermaid
 flowchart LR
-  subgraph YOU["① Your Chrome"]
+  subgraph OWN["Computer Browser: your Chrome"]
     EXT["Extension<br/>extension/background.js"]
+    P1["Player in the tab<br/>page/*.js, built as player.js"]
   end
-  subgraph PC["② The app on this PC (Windows)"]
-    HOST["Extension helper<br/>app/native-host.js<br/>starts the app if it is closed"]
+  subgraph PC["The app on this PC"]
+    HOST["Extension helper<br/>app/native-host.js"]
     APP["App<br/>launcher.js + app/"]
-    WIN["The app's own Chrome window<br/>separate profile, driven by puppeteer"]
-    PAGE["Page script<br/>page/*.js<br/>finds the video, draws VR"]
   end
-  VR["③ SteamVR + headset"]
-  subgraph NET["Internet (optional)"]
-    GH["GitHub Releases<br/>is there a newer version?"]
-    LIKES["Like counter<br/>cloud/likes (Cloudflare)"]
+  subgraph FB["Framecast Browser: the app's Chrome"]
+    HOME["App home<br/>app/start.html"]
+    P2["Player in the page<br/>page/*.js"]
   end
+  STEAM["SteamVR"] --> HEADSET["Headset"]
 
-  EXT -- "app open:<br/>127.0.0.1:47810 /open" --> APP
-  EXT -- "app closed:<br/>native messaging" --> HOST
-  HOST -- "starts it" --> APP
-  APP -- "opens pages,<br/>adds the page script" --> WIN
-  WIN --> PAGE
-  PAGE -- "WebXR" --> VR
-  PAGE -- "buttons: __xrvpApp()" --> APP
-  APP -. "every 12 h" .-> GH
-  APP -. "likes, Top likes" .-> LIKES
+  EXT -- "adds" --> P1
+  EXT -- "app open: 127.0.0.1" --> APP
+  EXT -- "app closed" --> HOST -- "starts it" --> APP
+  APP -- "opens and drives" --> HOME
+  APP -- "adds" --> P2
+  APP -- "starts it, closes its menu" --> STEAM
+  P1 -- "WebXR" --> STEAM
+  P2 -- "WebXR" --> STEAM
 ```
 
-### One click, step by step
+Only two things on the internet belong to Framecast's own workings: GitHub (is there a newer version?) and the small
+like counter (`cloud/likes`). Playing a video needs neither.
 
-The same `#ref` (four letters) is written in the extension's log and the app's `launcher.log` for every
-click, so you can follow one click through both. The end-to-end test (`tests/e2e.test.js`) checks exactly
-this path.
+## Casting from your Computer Browser
+
+The usual way. The video plays in the tab you are in, so your sign-ins work.
 
 ```mermaid
 sequenceDiagram
   autonumber
   actor You
   participant EXT as Extension
-  participant APP as App (127.0.0.1:47810)
-  participant WIN as App's Chrome window
-  participant VR as Headset
+  participant TAB as Player in the tab
+  participant APP as App
+  participant VR as SteamVR
 
-  You->>EXT: press the toolbar button
-  EXT->>EXT: pause the page's video, note the time (#ref)
-  EXT->>APP: POST /open (page, time, #ref)
-  APP-->>EXT: ok
-  APP->>WIN: open the page (browser bar)
-  WIN->>WIN: find the video and its format, 5-second countdown (Settings: 3 to 30)
-  WIN->>VR: start WebXR, the video paused until you play it
+  You->>EXT: press the Framecast button
+  EXT->>You: first time on a site: allow it here?
+  EXT->>APP: get ready (starts the app if it is closed)
+  APP->>VR: start SteamVR if it isn't running
+  EXT->>TAB: reload the tab with the player in it
+  You->>TAB: play the video, press Cast in VR
+  TAB->>EXT: VR is starting (relay.js)
+  EXT->>APP: pass it on, from a short allowed list
+  APP->>VR: move the other browser behind (one-browser.js)
+  TAB->>VR: start VR and draw the video
 ```
 
-If the app answers anything but `ok`, another program has the port, so the extension uses the helper
-instead. If the versions differ (`PROTOCOL` in `background.js` and `app/instance.js`), the app logs it.
+If this tab can't show a site's video in VR, the page goes to the Framecast Browser instead. More in
+[extension/README.md](../extension/README.md).
 
-### How a change gets to people
+## Casting from the Framecast Browser
+
+```mermaid
+sequenceDiagram
+  autonumber
+  actor You
+  participant APP as App
+  participant PAGE as Player in the page
+  participant VR as SteamVR
+
+  You->>APP: open Framecast
+  APP->>VR: start SteamVR (get-ready.js)
+  You->>APP: pick a video or type an address
+  alt YouTube
+    APP->>APP: open it in your Computer Browser and start VR there (youtube.js)
+  else any other site
+    APP->>PAGE: open the page with the player in it
+    PAGE->>PAGE: find the video, work out its format
+    APP->>PAGE: press Cast in VR once the video is ready (auto-vr.js)
+    PAGE->>VR: start VR and draw the video
+  end
+```
+
+YouTube is different because it stops a video after about a minute in a browser that a program runs. Framecast doesn't
+hide from that check: it uses your own Chrome instead. A page that needs you to sign in or pass a robot check goes to
+your own Chrome too (`page/needs.js`).
+
+## Inside the player
+
+`page/index.js` joins the files in `page/` into one function, because the result is put into other sites' pages as a
+single script. They share one scope, so the order in that file matters. By job:
+
+```mermaid
+flowchart TB
+  subgraph FIND["1. Find the video"]
+    V["videos.js<br/>which video"] --> F["formats.js + look.js<br/>flat, 3D, 180° or 360°"]
+  end
+  subgraph ASK["2. On the page"]
+    PANEL["panel.js + bar.js<br/>Cast in VR panel, browser bar"]
+    HELP["steps.js, needs.js, no-vr.js<br/>what to do when it can't be cast"]
+  end
+  subgraph VR["3. In the headset"]
+    SESSION["vr-session.js<br/>starts VR, runs every frame"]
+    DRAW["renderer.js, math.js<br/>the video as a screen or sphere"]
+    MENU["vr-menu.js, controls.js, controllers.js<br/>menu, buttons, controllers"]
+    KEEP["steady.js, quality.js, recover.js, ads.js, captions.js<br/>keep it playing well"]
+    SESSION --> DRAW
+    SESSION --> MENU
+    SESSION --> KEEP
+  end
+  FIND --> ASK --> VR
+  SESSION -- "vr-log.js" --> LOG["launcher.log"]
+```
+
+The player asks the app for things through one function, `window.__xrvpApp(action, argument)`. A website's own scripts
+could call it too, so each side has a short list of what it answers: `app/page-asks.js` (Framecast Browser) and
+`CAST_HERE_ACTIONS` in `app/instance.js` (Computer Browser).
+
+## What leaves the PC
+
+```mermaid
+flowchart LR
+  subgraph PC["Stays on your PC"]
+    LIB["library.json<br/>history, favourites, private videos"]
+    LOG["launcher.log<br/>site names only"]
+    ERR["errors.jsonl<br/>problems, details removed"]
+  end
+  LIB -- "only when you press Like or Report,<br/>never an adult video" --> COUNT["Like counter<br/>cloud/likes"]
+  USE["usage.js<br/>how many videos, never which"] -- "once a day,<br/>can be turned off" --> COUNT
+  UPD["updates.js"] -- "is there a newer version?<br/>can be turned off" --> GH["GitHub Releases"]
+  ERR -- "only if you press Send<br/>in your own email" --> MAIL["support@framecastvr.com"]
+```
+
+[PRIVACY.md](../PRIVACY.md) is the full promise, and [MODERATION.md](MODERATION.md) says what is never shared.
+
+## When something goes wrong
+
+| Record | What is in it | How we get it |
+|---|---|---|
+| `errors.jsonl` | Each failure once, with a fingerprint: same problem, same fingerprint | The person presses **Report it** and sends the email ([ERROR-TRIAGE.md](ERROR-TRIAGE.md)) |
+| `launcher.log` | Every step of a cast, and SteamVR's own lines about it ([VR-LOG.md](VR-LOG.md)) | **Not in the email.** The person has to attach the file |
+
+Each press of the button gets four letters, such as `#k3f9`, written in both the extension's log and `launcher.log`, so
+one press can be followed through both.
+
+## Take the code and use it
+
+The licence is MIT: use it, change it, share it. The controller models are Valve's and are not (see their
+`LICENSE.txt`): credit Valve, and no commercial use.
+
+1. Get it running: [CONTRIBUTING.md](../CONTRIBUTING.md), "Set up". No headset is needed to try most of it.
+2. Want only the VR player? `require('./page')()` gives it as one script to add to a page. It works without the app:
+   without `__xrvpApp` it has no settings, lists or SteamVR help.
+3. Making your own version? Change the name, IDs, port and link type in `app/channel.js`, the extension's `key` in
+   `extension/manifest.json`, and the support address, so it never talks to our app, our counter or our inbox.
+4. `npm run verify` checks every feature named in [FEATURES.md](FEATURES.md) with a pretend headset.
+
+## How a change gets to people
 
 ```mermaid
 flowchart LR
@@ -83,28 +190,6 @@ flowchart LR
   PROD --> USERS
   DAILY["Every morning<br/>chrome-check.yml"] -- "all tests on the newest Chrome + Chrome Beta" --> ISSUE["Fails: a GitHub issue<br/>Passes again: closed"]
 ```
-
-## What happens when you click the extension
-
-1. **The extension looks at the page** (`extension/background.js`, `findVideo`): it lists every video in every
-   frame and picks the real one (not an ad, preview or background loop). It takes the best-quality file and
-   where you were in it; on sites like YouTube it sends the page instead.
-2. **It sends that to the app** (`send`):
-   - If the app is open, it posts to `http://127.0.0.1:47810/open` (`app/instance.js`, `listenForExtension`).
-     Only our extension's ID is accepted there, so websites can't use it.
-   - If the app is closed, Chrome starts the **extension helper** (`app/native-host.bat` → `app/native-host.js`)
-     through "native messaging", and the helper starts the app with the request and `--trusted`.
-   - If neither works, a tab (`extension/launch.html`) explains how to start the app.
-3. **The app checks the request** (`app/requests.js`): only http/https addresses; times and titles are cleaned up.
-   Links that did not come from our extension (an `framecast://` link on a website) are shown first and wait for
-   you to click Open.
-4. **The app opens it** in its own Chrome window (`app/browser.js`, `openRequest`): a video file plays on the app
-   home page (`app/start.html`); a web page opens as it is.
-5. **The page script finds the video and starts VR** (`page/`): it works out the format (flat, 3D, 180°, 360°),
-   and the app presses Cast in VR for you once the video is ready (`autoStartVR`), because Chrome only starts VR
-   after a real click or key press.
-6. **In the headset** (`page/vr-session.js`): the video is drawn every frame by WebGL (`page/renderer.js`) as a
-   screen or a sphere; the controllers point at a menu drawn on a canvas (`page/vr-menu.js`).
 
 ## Where things are
 
@@ -123,31 +208,43 @@ flowchart LR
 | `app/requests.js` | Checks every link passed in (http/https only) |
 | `app/instance.js` | One app at a time: a second launch hands its link to the running one (random port + secret). Also the fixed port for the extension |
 | `app/browser.js` | Starts the app's Chrome, adds the page script and the app's functions to every page, opens links, starts VR automatically |
+| `app/auto-vr.js` | Presses Cast in VR for you on a page that just opened, once its video is ready |
+| `app/youtube.js` | A YouTube video you pick opens in your own Chrome and starts VR there |
 | `app/actions.js` | The app's buttons (`window.__xrvpApp(action)`): home, back to Chrome, open in your Chrome, close, SteamVR menu, library, next/previous |
+| `app/actions-library.js` | The actions that only keep or look something up: favourites, likes, history, settings, private videos, error reports, updates |
+| `app/page-asks.js` | What a website's page may ask the app: only what playing its video needs, never your lists |
 | `app/library.js` | `library.json`: favourites, likes, History, settings, adult-site settings (PIN as a hash) and marks; the "up next" list in memory |
 | `app/video-key.js` | One key per video from any of its links, and "is this title the same video?" (used by the app and the home page) |
 | `app/thumbs.js` | Tile pictures: a small screenshot of each page you open (its video, or the whole page), kept on this PC |
 | `app/likes.js` | Sends likes to the anonymous like counter (`cloud/likes`) and reads the most liked for Top likes; online at framecast-likes.pconda83.workers.dev |
+| `app/usage.js` | The anonymous daily count: how many videos, never which (on unless turned off) |
 | `app/blocked.js` | Moderation: the sites and words never shared or listed, as codes (see `docs/MODERATION.md`). The counter has a copy |
 | `app/migrate.js` | Moves an old XR Video Player install's data over once (see `docs/history/RENAME.md`) |
 | `app/steamvr.js` | Show the SteamVR desktop view in the headset, or close the SteamVR menu (with SteamVR's own `vrcmd.exe`) |
+| `app/get-ready.js` | Starts SteamVR when you open Framecast, so one press is enough later |
+| `app/buttons.js` | The controller buttons Chrome doesn't pass to web pages (X, Y, bumpers, D-pad), read from SteamVR |
 | `app/steamvr-log.js` | Copies SteamVR's own log lines about a VR start into `launcher.log` (`[steamvr]`) and names the problem when SteamVR takes the view away. See `docs/VR-LOG.md` |
 | `app/room-colour.js` | Passthrough without restarting VR: while your room shows, sets SteamVR's Chroma Key for Chrome (your room shows where the player draws green), and puts it back after |
 | `app/one-browser.js` | Two browsers can cast, and SteamVR drops the picture of the one that connected last: just before VR starts, moves the other one behind |
 | `app/background.js` | Framecast without a window (`--quiet`): casting from your own Chrome while Framecast is closed. The same app minus its browser; opening Framecast replaces it |
 | `app/autostart.js` | Starts that with Windows (Settings → Ready in the background, off by default) |
 | `app/windows.js` + `app/focus-chrome.ps1` | Clipboard and bringing windows to the front |
+| `app/run.js` | Runs another program without a window, and never throws |
+| `app/new-copy.js` | Starts this same app again, with other arguments |
 | `app/video-access.js` | Lets the VR view read a video from another site (adds a permission header to video downloads only, for the page you opened) |
 | `app/setup.js` | First run, for your Windows account only: extension helper, `framecast://` link, shortcuts, the Installed apps entry. Runs again if the folder moves |
 | `app/native-host.js` | The extension helper (Chrome starts it through `app/native-host.bat`, which setup writes) |
 | `app/start.html` + `app/vr-videos.js` | The app home page and its lists of VR sites and videos |
 | `app/uninstall.ps1` | Removes everything setup added |
 | `page/index.js` | Joins the page script's parts, in order, into one function (they share one scope) |
+| `page/begin.js`, `page/end.js` | Open and close that function |
+| `page/look.js` | Works out a format from the picture itself, when the words don't say |
 | `page/formats.js` | The formats (`MODES`) and working out which one a video is |
 | `page/videos.js` | Finding the video on the page (also one a site draws itself, off the page); a site's own VR button; the sites whose player Framecast takes over (DeoVR, AirPano videos) |
 | `page/math.js` | 3D math and pointing at panels |
 | `page/renderer.js` | WebGL: the video as a screen or a 180°/360° sphere |
 | `page/controllers.js` | Your controllers, drawn in VR: the Steam Frame model, or simple shapes without it |
+| `page/controls.js` | What each controller button does: one table for the labels and the Controls list |
 | `app/controller-models.js` | Reads the Steam Frame controller models from your SteamVR install for the page |
 | `page/vr-menu.js` | The menu (with the Framecast logo), the format list and the labels beside the controller buttons |
 | `page/vr-log.js` | The VR player's log: start, visibility, timing each second, video stalls, a summary at the end. See `docs/VR-LOG.md` |
@@ -163,7 +260,7 @@ flowchart LR
 | `page/needs.js` | What a page needs that only your own Chrome can do: a robot check, signing in, your age, a protected video |
 | `page/no-vr.js` | Why VR didn't start, in words for the panel |
 | `page/panel.js` | The Cast in VR panel on the page, and site helpers (embedded players) |
-| `extension/` | The Chrome extension (Manifest V3): `background.js` sends the page you're on to the app (see `extension/README.md`), `launch.html` is the fallback tab, `back.html` brings a page back from the app when it needs your own Chrome, `channel.js` says which app to talk to |
+| `extension/` | The Chrome extension (Manifest V3): `background.js` sends the page you're on to the app (see `extension/README.md`), `relay.js` carries the player's questions to the app, `welcome.js` helps on first install, `report.js` fills in a problem report, `launch.html` (`launch.js`) is the fallback tab, `back.html` (`back.js`) brings a page back from the app when it needs your own Chrome, `channel.js` says which app to talk to |
 | `cloud/likes/` | The anonymous like counter (a Cloudflare Worker); not part of the app download |
 | `design/brand/` | The logo; `scripts/make-icons.js` makes every icon from it |
 | `scripts/` | Developer tools: `build-release.js`, `make-store-images.js`, `make-bookmarks.js`, `lint-page.js`, `make-exe.js` |
