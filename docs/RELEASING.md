@@ -72,8 +72,8 @@ Uninstalling one leaves the other alone. A copy run from source (no `channel.jso
    git push origin v1.2.0-beta.1
    ```
 4. GitHub runs **Release**: checks, tests, builds, and a pre-release "Framecast Beta 1.2.0-beta.1"
-   appears under Releases with four ZIPs: the Beta app and its store extension, and the normal app and its
-   store extension, waiting.
+   appears under Releases with two ZIPs: the Beta app and its store extension. The normal app's files wait in that
+   run's Artifacts, for 90 days, so nobody takes them for a stable version.
 5. The Beta isn't in the Chrome Web Store: its extension is in its ZIP. The one store item is Framecast's.
 5a. **After every build: the after-build check** (`.claude/skills/after-build/`). Claude reviews the
    code changed since the last tag (clean, readable, organised) and adds tests for anything the tests

@@ -99,6 +99,14 @@ test('GitHub unreachable: no notice, no error', async () => {
   assert.equal(s.checks, true);
 });
 
+test('a Beta release holds only Beta files; the normal app waits elsewhere until it is released', () => {
+  const steps = fs.readFileSync(path.join(__dirname, '..', '.github', 'workflows', 'release.yml'), 'utf8');
+  const [beforeUpload, upload] = steps.split('gh release create "$TAG" dist/*.zip --prerelease');
+  assert.ok(upload, 'the Beta is published from dist/');
+  assert.match(beforeUpload, /mv "dist\/Framecast-\$BASE-windows\.zip" dist\/Framecast-extension-\*[^\n]* waiting\//);
+  assert.match(upload, /gh run download "\$RUN" --name waiting --dir promote/, 'and is found again on the day');
+});
+
 test('asks the public API of this repository', () => {
   assert.match(updates.API, /^https:\/\/api\.github\.com\/repos\/[^/]+\/[^/]+\/releases\?per_page=30$/);
 });
