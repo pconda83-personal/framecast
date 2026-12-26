@@ -149,6 +149,7 @@ const IMPROVEMENTS = [
       'ads: VR says an ad is skipped',
       'ads: pressing Skip yourself',
       'ads: nothing in VR jumps past an ad',
+      'ads: when Skip may not be pressed at all',
     ],
   ],
   [

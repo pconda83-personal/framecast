@@ -13,8 +13,13 @@ const SKIP_AD = '.ytp-skip-ad-button, .ytp-ad-skip-button, .ytp-ad-skip-button-m
 
 // Settings → Skip ads. On (as it comes): the ad is cast like the video, and skipped as above. Off: Skip is left to
 // you (Skip ad in VR: page/vr-ad.js), and Cast in VR waits until the ad is over (adOver, below). Only YouTube says that an ad is playing.
-let skipForYou = true;
-const askSkipForYou = async () => (skipForYou = (await askApp('settings'))?.skipads !== false);
+let skipForYou = true,
+  maySkip = true; // false: Framecast Go was not allowed to press Skip at all, so VR offers no Skip ad button either
+async function askSkipForYou() {
+  const { skipads, mayskip } = (await askApp('settings')) || {};
+  maySkip = mayskip !== false;
+  return (skipForYou = skipads !== false);
+}
 
 const AD_LOOK_MS = 250;
 const AD_CLEAR_LOOKS = 4; // no ad for this many looks in a row: YouTube often plays two, with a gap
