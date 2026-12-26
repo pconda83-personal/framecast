@@ -82,8 +82,8 @@ function fakeXR() {
     matrix: new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0.2, 1.3, -0.4, 1]),
   };
   const frame = {
-    getViewerPose: () => ({
-      transform: head,
+    getViewerPose: space => ({
+      transform: space.turned || !window.__looking ? head : { ...head, matrix: window.__looking },
       views: ['left', ...(window.__bothEyes ? ['right'] : [])].map(eye => ({
         eye,
         projectionMatrix: I,
@@ -108,7 +108,13 @@ function fakeXR() {
       Object.assign(this.renderState, s);
     }
     async requestReferenceSpace() {
-      return {};
+      // SteamVR's forward. Turned to face you, the head looks straight ahead in it.
+      const front = new EventTarget();
+      front.getOffsetReferenceSpace = turn => {
+        (window.__turns ||= []).push(turn);
+        return { ...front, turned: true, getOffsetReferenceSpace: front.getOffsetReferenceSpace };
+      };
+      return (window.__front = front);
     }
     requestAnimationFrame(cb) {
       if (!this.ended) setTimeout(() => cb(performance.now(), frame), 11);
@@ -121,6 +127,11 @@ function fakeXR() {
       }
     }
   }
+  window.XRRigidTransform = class {
+    constructor(position, orientation) {
+      Object.assign(this, { position, orientation });
+    }
+  };
   window.XRWebGLLayer = class {
     constructor(session, gl, options) {
       window.__layerOptions = options;
@@ -193,6 +204,7 @@ async function startVR({
   roomSaved = false,
   linux = false,
   watch = false,
+  lookBehind = false,
 } = {}) {
   const page = waitOnTimer(await browser.newPage());
   if (linux)
@@ -203,6 +215,10 @@ async function startVR({
     throw e;
   });
   await page.evaluateOnNewDocument(fakeXR);
+  if (lookBehind)
+    await page.evaluateOnNewDocument(() => {
+      window.__looking = new Float32Array([-1, 0, 0, 0, 0, 1, 0, 0, 0, 0, -1, 0, 2, 1.6, 1, 1]); // turned round, 2 m along
+    });
   if (castHere)
     await page.evaluateOnNewDocument(ok => {
       window.__xrvpCastHere = true;
@@ -601,6 +617,27 @@ test('calm start: a quiet line instead of the menu, and the video comes up from 
   });
   await page.close();
 });
+
+test(
+  'facing you: the video starts where you look, also after you centre the view in SteamVR or press Reset',
+  { skip },
+  async () => {
+    const page = await startVR({ room: false, lookBehind: true });
+    await page.waitForFunction(() => !document.querySelector('video').paused, { timeout: 20000 });
+    const turns = await page.evaluate(() => window.__turns);
+    assert.equal(turns.length, 2, 'as VR starts, and again as the video shows');
+    for (const { position, orientation } of turns.slice(0, 1)) {
+      assert.ok(Math.abs(orientation.y) > 0.99, 'half a turn: you look the other way than SteamVR');
+      assert.deepEqual([position.x, position.y, position.z], [2, 0, 1], 'and where you stand');
+    }
+    const again = what => page.waitForFunction(n => window.__turns.length === n, { timeout: 5000 }, what);
+    await page.evaluate(() => window.__front.dispatchEvent(new Event('reset')));
+    await again(3);
+  await press(page, 'reset');
+  await again(4);
+    await page.close();
+  },
+);
 
 test('VR started again on its own (SteamVR took it, Room / Passthrough): the video plays on', { skip }, async () => {
   const page = await startVR();

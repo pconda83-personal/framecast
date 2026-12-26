@@ -166,6 +166,7 @@ const IMPROVEMENTS = [
   ],
   ['A website can not read your history, favourites, likes or private list', ['PRIVACY: ']],
   ['Installing: three steps for each app, on one page', ['INSTALL: ']],
+  ['The video starts in front of you, wherever SteamVR thinks forward is', ['facing you: ']],
   ['Says Loading until your press can start VR', ['Cast in VR says Loading']],
   [
     'The right format by itself: from the picture, never from an ad, and easy to change',

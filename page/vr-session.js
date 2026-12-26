@@ -248,7 +248,7 @@ async function enterVROnce(video, modeId, onAsk = () => {}) {
       flash('Back in Framecast', 2000);
     },
   });
-  let gl, ref, r;
+  let gl, front, ref, r; // front: SteamVR's own idea of forward; ref: yours (faceYou, below)
   try {
     const canvas = document.createElement('canvas');
     vrlog.watchGL(canvas);
@@ -265,7 +265,7 @@ async function enterVROnce(video, modeId, onAsk = () => {}) {
     // the menu and labels get smaller copies of their pictures there (makeTex).
     const baseLayer = new XRWebGLLayer(session, gl, { framebufferScaleFactor: scale, antialias: ON_HEADSET });
     session.updateRenderState({ baseLayer });
-    ref = await session.requestReferenceSpace('local');
+    front = ref = await session.requestReferenceSpace('local');
     vlog('render scale', scale, 'framebuffer', baseLayer.framebufferWidth + 'x' + baseLayer.framebufferHeight);
     r = createRenderer(gl);
   } catch (e) {
@@ -460,6 +460,20 @@ async function enterVROnce(video, modeId, onAsk = () => {}) {
     follow = screenMode === 'lying' && head ? { ...headOf(head), away: null, glide: null } : null;
     view.anchor = screenMode !== 'normal' && head ? new Float32Array(head.matrix) : null;
   };
+  // The video starts where you look. SteamVR's forward is wherever you faced when you last centred it, so the video
+  // could start behind you (founder, headset, 2026-12-26). Everything is placed from ref, so turn and move that.
+  const faceYou = pose => {
+    const turn = facing(pose.transform.matrix);
+    ref = ref.getOffsetReferenceSpace(new XRRigidTransform(turn.position, turn.orientation));
+    vlog('facing you: turned', Math.round(turn.degrees), 'degrees');
+    if (st.toast) st.toast.at = null;
+    if (st.menu) st.menu = null; // placed again below, with the head's new numbers
+  };
+  // You centred the view in SteamVR: its forward is right again, and yours is asked for at the next frame.
+  front.addEventListener('reset', () => {
+    ref = front;
+    st.faced = '';
+  });
   // Is this video private (More → Private video; its 18+ mark)? Asked from the app once VR starts.
   let adult18 = false;
   askApp('isadult', location.href)
@@ -504,6 +518,7 @@ async function enterVROnce(video, modeId, onAsk = () => {}) {
   checkCube();
   const st = {
     lastTime: -1,
+    faced: '', // when the picture was last turned to face you: '', 'start' or 'video'
     uploaded: false,
     error: null,
     prev: {},
@@ -758,7 +773,8 @@ async function enterVROnce(video, modeId, onAsk = () => {}) {
       saveRot();
       if (quiet) say(view.rot ? `${id === 'rotl' ? '↺' : '↻'} Rotated ${view.rot * 90}°` : 'Not rotated');
     } else if (id === 'reset') {
-      // face front, normal size and tilt (rotation stays: it fixes the video)
+      // where you look now, normal size and tilt (rotation stays: it fixes the video)
+      st.faced = '';
       Object.assign(view, { yaw: 0, pitch: 0, zoom: 1 });
       screen.width = 6.5;
       if (screenMode === 'lying') {
@@ -1222,14 +1238,24 @@ async function enterVROnce(video, modeId, onAsk = () => {}) {
     vrlog.drew(performance.now() - began);
   }
   function drawFrame(t, frame) {
-    const pose = frame.getViewerPose(ref);
+    let pose = frame.getViewerPose(ref);
     vrlog.frame(t, pose && pose.transform.position);
     if (!pose) return;
+    const showVideo = steady(t); // false for the first moments, while VR settles
+    const moment = showVideo ? 'video' : 'start'; // you may look elsewhere while it settles: turn it once more then
+    if (st.faced !== moment) {
+      const hadMenu = !!st.menu;
+      st.faced = moment;
+      faceYou(pose);
+      pose = frame.getViewerPose(ref);
+      if (!pose) return;
+      place(pose.transform);
+      if (hadMenu) showMenu(pose.transform);
+    }
     lastHead = pose.transform;
     if (!st.started) {
       st.started = true;
       st.startedAt = performance.now();
-      place(pose.transform);
       // The first time ever, the menu, with what the buttons do. After that only a quiet line until the video starts.
       if (localStorage.getItem('xrvpControlsTip') !== '1') showMenu(pose.transform);
       else if (!resume) message('Starting your video…', 15000);
@@ -1247,7 +1273,6 @@ async function enterVROnce(video, modeId, onAsk = () => {}) {
       }
     }
 
-    const showVideo = steady(t); // false for the first moments, while VR settles
     const newFrame = frames.fresh || (performance.now() - frames.seen > 250 && video.currentTime !== st.lastTime);
     if (showVideo && !st.makingReadable && video.readyState >= 2 && (newFrame || !st.uploaded)) {
       try {
