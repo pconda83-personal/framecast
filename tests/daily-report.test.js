@@ -1,7 +1,10 @@
 // The daily report (scripts/daily-report.js): readable numbers, and the alert near 300 likes a day.
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const fs = require('fs');
+const path = require('path');
 const { report, alert, LIKES_ALERT } = require('../scripts/daily-report');
+const { newKey } = require('../scripts/counter');
 
 const day = (over = {}) => ({
   day: '2026-12-04',
@@ -25,7 +28,7 @@ const day = (over = {}) => ({
   ...over,
 });
 
-test('MODERATION: the public daily report never names a video or a site, only numbers', () => {
+test('MODERATION: the daily report never names a video or a site, only numbers', () => {
   assert.doesNotMatch(report(day()), /Alps|youtu|https?:|Most liked/);
   assert.match(
     report(day()),
@@ -62,4 +65,22 @@ test('problems: most common first, with how often VR then started and the fixes 
   const r = report(day({ problems: { robot: 2, drm: 5, 'drm.solved': 1, 'drm.bigscreen': 3 } }));
   assert.match(r, /\| Problems \| drm 5: solved 1 \(20%\) · bigscreen 3<br>robot 2: solved 0 \(0%\) \|/);
   assert.match(report(day()), /\| Problems \| none \|/, 'older counters send none');
+});
+
+test('PRIVATE: no job in this public repository posts how much Framecast is used', () => {
+  const folder = path.join(__dirname, '..', '.github', 'workflows');
+  for (const file of fs.readdirSync(folder))
+    assert.doesNotMatch(fs.readFileSync(path.join(folder, file), 'utf8'), /STATS_KEY|daily-report\.js/, file);
+});
+
+test('PRIVATE: a new key for the daily report goes to the counter and the private repository, never on a command line', () => {
+  const started = [];
+  newKey((program, args, input) => started.push({ line: args.join(' '), input }));
+  const [github, counter, firstReport] = started;
+  assert.match(github.input, /^[0-9a-f]{64}$/);
+  assert.equal(counter.input, github.input, 'both hold the same key');
+  assert.match(github.line, /secret set STATS_KEY --repo \S+\/framecast-go$/);
+  assert.match(counter.line, /secret put STATS_KEY$/);
+  assert.match(firstReport.line, /workflow run daily-report\.yml --repo \S+\/framecast-go$/);
+  for (const { line } of started) assert.ok(!line.includes(github.input));
 });
