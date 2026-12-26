@@ -174,8 +174,8 @@ function makeDrawing(vr) {
       : Math.max(0, 1 - (now - (st.shownAt || -Infinity)) / FADE_IN_MS);
 
   function drawMenuPanels(pv, at) {
-    if (!st.menu) return;
-    r.drawQuad(pv, panelMatrix(st.menu, st.menu.w, st.menu.h, ABOVE), menuTex);
+    if (st.ad) r.drawQuad(pv, panelMatrix(st.ad.at), vr.adTex);
+    if (st.menu) r.drawQuad(pv, panelMatrix(st.menu, st.menu.w, st.menu.h, ABOVE), menuTex);
     if (st.sheet) {
       const p = sheetPanel(st.menu, st.sheet);
       r.drawQuad(pv, panelMatrix(p, p.w, p.h, ABOVE), sheetTex);

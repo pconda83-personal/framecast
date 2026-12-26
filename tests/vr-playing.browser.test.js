@@ -208,7 +208,7 @@ test(
   async () => {
     const page = await startVR({ castHere: true });
     await page.evaluate(() => {
-      document.body.insertAdjacentHTML('beforeend', '<div class="ad-showing"></div>');
+      document.body.insertAdjacentHTML('beforeend', '<div id="movie_player" class="ad-showing"></div>');
     });
     const said = words =>
       page.waitForFunction(w => window.__xrvp.vrActive().peek().flash === w, { timeout: 20000 }, words);
@@ -228,7 +228,7 @@ test('ads: Skip ads off: an ad during the video plays in VR, and Skip is not pre
   await page.evaluate(() =>
     document.body.insertAdjacentHTML(
       'beforeend',
-      '<div class="ad-showing"></div><button class="ytp-skip-ad-button">Skip</button>',
+      '<div id="movie_player" class="ad-showing"></div><button class="ytp-skip-ad-button">Skip</button>',
     ),
   );
   await page.waitForFunction(() => window.__xrvp.vrActive().peek().flash === 'Ad: your video starts after it', {
@@ -238,6 +238,52 @@ test('ads: Skip ads off: an ad during the video plays in VR, and Skip is not pre
   assert.equal((await calls(page, 'skipadhere')).length, 0);
   await page.close();
 });
+
+for (const castHere of [true, false])
+  test(
+    `ads: the card in VR says how long is left; the trigger on Skip ad presses YouTube's Skip (${castHere ? 'your own Chrome' : 'Framecast Browser'})`,
+    { skip },
+    async () => {
+      const page = await startVR({ castHere, answers: { settings: { skipads: false } } });
+      const ask = castHere ? 'skipadhere' : 'skipad';
+      const ad = () => page.evaluate(() => window.__xrvp.vrActive().peek().ad);
+      assert.equal(await ad(), null, 'no ad: no card');
+      await page.evaluate(() => {
+        window.__session.inputSources.push({ handedness: 'right', targetRaySpace: { hand: true } });
+        document.body.insertAdjacentHTML('beforeend', '<div id="movie_player" class="ad-showing"></div>');
+      });
+      await page.waitForFunction(() => window.__xrvp.vrActive().peek().ad, { timeout: 20000 });
+      assert.match((await ad()).words, /^Ad · \d+ s left$/);
+      const trigger = at =>
+        page.evaluate(at => {
+          window.__handAt = at;
+          return new Promise(done =>
+            setTimeout(() => {
+              const e = Object.assign(new Event('select'), { inputSource: window.__session.inputSources[0] });
+              window.__session.dispatchEvent(e);
+              done(window.__xrvp.vrActive().peek().menu);
+            }, 300),
+          );
+        }, at);
+      const CARD = [0.5, -0.16, -0.4]; // the pretend head is at height 0
+      await press(page, 'hide');
+      assert.equal(await trigger(CARD), true, 'no Skip yet: the trigger opens the menu, as always');
+      assert.equal((await calls(page, ask)).length, 0);
+      await press(page, 'hide');
+      await page.evaluate(() =>
+        document.body.insertAdjacentHTML('beforeend', '<button class="ytp-skip-ad-button">Skip</button>'),
+      );
+      await page.waitForFunction(() => window.__xrvp.vrActive().peek().ad.skip, { timeout: 20000 });
+      assert.equal(await trigger([-0.5, -0.16, -0.4]), true, 'beside it: the menu');
+      assert.equal((await calls(page, ask)).length, 0);
+      await press(page, 'hide');
+      assert.equal(await trigger(CARD), false, 'on it: no menu');
+      assert.equal((await calls(page, ask)).length, 1, 'YouTube’s Skip, once');
+      await page.evaluate(() => (document.querySelector('.ad-showing').className = ''));
+      await page.waitForFunction(() => !window.__xrvp.vrActive().peek().ad, { timeout: 20000 });
+      await page.close();
+    },
+  );
 
 test(
   'Cast here: the ad plays in VR, and Skip is pressed through the app once YouTube offers it; never outside VR',

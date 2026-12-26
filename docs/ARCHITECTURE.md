@@ -262,6 +262,7 @@ flowchart LR
 | `page/quiet.js` | On the headset itself, the page stops drawing while you watch in VR |
 | `page/vr-start.js` | From the press to VR: is the headset there, asking Chrome, and starting again when VR is lost |
 | `page/vr-front.js` | Where the screen, the menu and messages are placed, and turning them to face you |
+| `page/vr-ad.js` | The card in VR while a YouTube ad plays: how long is left, and Skip ad once YouTube offers it |
 | `page/vr-video.js` | The video while in VR: its picture, sound and place, and changing to another one |
 | `page/vr-actions.js` | What each menu button and controller button does (`VR_ACTIONS`), passthrough included |
 | `page/vr-labels.js` | The labels beside your controllers |

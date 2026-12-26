@@ -31,6 +31,7 @@ const FILES = [
   'ads.js', // skips a YouTube ad when YouTube offers Skip
   'vr-start.js', // from your press to a VR session: is all ready, asking Chrome, starting again
   'vr-front.js', // in VR: which way is forward, where the menu sits, the short messages
+  'vr-ad.js', // in VR during an ad: how long is left, and Skip ad
   'vr-video.js', // the video in VR: starting it, copying its picture, when it dies
   'vr-actions.js', // what each button in VR does; passthrough
   'vr-labels.js', // the labels beside the controller buttons

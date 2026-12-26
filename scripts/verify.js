@@ -157,6 +157,7 @@ const IMPROVEMENTS = [
       'ads: Skip ads off: Cast in VR waits',
       'ads: Skip ads on: Cast in VR does not wait',
       'ads: Skip ads off: an ad during the video',
+      'ads: the card in VR says how long is left',
       'ads: the extension keeps your press',
       'ads: the app keeps your press',
     ],

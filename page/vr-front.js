@@ -46,6 +46,7 @@ function makeFront(vr) {
     vr.ref = vr.ref.getOffsetReferenceSpace(new XRRigidTransform(turn.position, turn.orientation));
     vlog('facing you: turned', Math.round(turn.degrees), 'degrees');
     if (st.toast) st.toast.at = null;
+    st.ad = null; // drawn again in front of you
     st.menu = null;
     const now = frame.getViewerPose(vr.ref);
     if (!now) return null;

@@ -18,7 +18,7 @@ function makeCastButton(panel) {
     if (v.mediaKeys && castHere) return castToBigScreen(v);
     logChoice(v);
     sayErr('');
-    if (adPlaying() && !(await askSkipForYou()) && !(await afterAd())) return;
+    if (adShowing() && !(await askSkipForYou()) && !(await afterAd())) return;
     go.disabled = true;
     go.textContent = 'Starting VR…';
     try {

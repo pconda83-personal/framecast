@@ -168,6 +168,11 @@ const VR_ACTIONS = {
     st.menu = st.sheet = null;
     return DONE;
   },
+  // Skip ad, on the card while an ad plays (page/vr-ad.js): presses YouTube's own Skip.
+  skipad: vr => {
+    pressSkip().then(gone => active && !gone && vr.say('Skip did not work: your video starts after the ad', 4000));
+    return DONE;
+  },
   more: vr => toggleSheet(vr, 'more'),
   leave: vr => toggleSheet(vr, 'leave'),
   formats: vr => toggleSheet(vr, 'formats'),

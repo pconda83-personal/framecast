@@ -59,7 +59,14 @@ function fakeXR() {
         transform: head,
       })),
     }),
-    getPose: space => (space && space.hand ? { transform: hand } : null),
+    // window.__handAt: [x, y, z], somewhere else for it, still pointing straight ahead.
+    getPose: space => {
+      if (!space || !space.hand) return null;
+      const [x, y, z] = window.__handAt || [0.2, 1.3, -0.4];
+      return {
+        transform: { ...hand, position: { x, y, z }, matrix: Float32Array.of(...hand.matrix.slice(0, 12), x, y, z, 1) },
+      };
+    },
   };
   class Session extends EventTarget {
     // A see-through (AR) session blends with your room; a plain VR one is opaque, like the real headset.

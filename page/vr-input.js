@@ -19,7 +19,7 @@ function makeInput(vr) {
   // the menu and move your hand; the picture follows it, 1:1. A short tap is a click.
   const grabs = new Map(); // controller -> { last: { az, el }, moved }
   let formatHold = null; // the trigger is held on Format: { src, at, opened }
-  const pointedAt = src => (st.menu ? st.hits.get(src) : null);
+  const pointedAt = src => st.hits.get(src);
 
   const startGrab = e => {
     if (!pointedAt(e.inputSource)) grabs.set(e.inputSource, { last: null, moved: 0 });
@@ -79,15 +79,17 @@ function makeInput(vr) {
     }
   }
 
-  // ---------- pointing at the menu ----------
+  // ---------- pointing at the menu, or at Skip ad ----------
   function point(frame, src) {
     const pose = src.targetRaySpace && frame.getPose(src.targetRaySpace, vr.ref);
     if (!pose) return;
     const m = pose.transform.matrix,
       from = [m[12], m[13], m[14]],
       along = [-m[8], -m[9], -m[10]];
-    // The open sheet first (it floats above the bar), then the bar.
-    const panels = [{ panel: st.menu, target: menuTarget }];
+    // The open sheet first (it floats above the bar), then the bar, then Skip ad.
+    const panels = [];
+    if (st.menu) panels.push({ panel: st.menu, target: menuTarget });
+    if (st.ad?.skip) panels.push({ panel: st.ad.at, target: () => ({ id: 'skipad' }) });
     if (st.sheet) panels.unshift({ panel: sheetPanel(st.menu, st.sheet), target: uv => sheetTarget(st.sheet, uv) });
     let hit = null;
     for (const { panel, target } of panels) {
@@ -245,9 +247,9 @@ function makeInput(vr) {
     drag(frame);
     st.pointer = null;
     st.hits = new Map(); // controller -> what it points at
-    st.rays = []; // a beam from each controller, while the menu shows
+    st.rays = []; // a beam from each controller, while there is something to press
     for (const src of session.inputSources) {
-      if (st.menu) point(frame, src);
+      if (st.menu || st.ad?.skip) point(frame, src);
       if (src.gamepad) handleGamepad(src, now);
     }
     checkHolds(now);

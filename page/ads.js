@@ -12,10 +12,9 @@
 const SKIP_AD = '.ytp-skip-ad-button, .ytp-ad-skip-button, .ytp-ad-skip-button-modern';
 
 // Settings → Skip ads. On (as it comes): the ad is cast like the video, and skipped as above. Off: Skip is left to
-// you, and Cast in VR waits until the ad is over (adOver, below). Only YouTube says that an ad is playing.
+// you (Skip ad in VR: page/vr-ad.js), and Cast in VR waits until the ad is over (adOver, below). Only YouTube says that an ad is playing.
 let skipForYou = true;
 const askSkipForYou = async () => (skipForYou = (await askApp('settings'))?.skipads !== false);
-const adPlaying = () => !!document.querySelector('.ad-showing');
 
 const AD_LOOK_MS = 250;
 const AD_CLEAR_LOOKS = 4; // no ad for this many looks in a row: YouTube often plays two, with a gap
@@ -31,9 +30,28 @@ async function adOver() {
     if (look % PRESS_LOOKS === 0) askApp('keeppress');
     await wait(AD_LOOK_MS);
     if (location.href !== href || Date.now() - began > AD_MOST_MS) return false;
-    clear = adPlaying() ? 0 : clear + 1;
+    clear = adShowing() ? 0 : clear + 1;
   }
   return true;
+}
+
+// YouTube's Skip button, once it is there to be pressed.
+const skipOffered = () => {
+  const button = document.querySelector(SKIP_AD);
+  return button && button.offsetParent ? button : null;
+};
+let skipBusy = false; // being pressed now, so it is never pressed twice
+// Has YouTube's Skip pressed, for you or because you pressed Skip ad in VR (page/vr-ad.js). True: it went away.
+async function pressSkip() {
+  const button = skipOffered();
+  if (!button || skipBusy) return false;
+  skipBusy = true;
+  const result = window.__xrvpApp
+    ? await (window.__xrvpCastHere ? askApp('skipadhere', button.className) : askApp('skipad', location.href))
+    : (button.click(), 'clicked here');
+  skipBusy = false;
+  vlog('ad: Skip offered:', result);
+  return result === 'skipped' || (result === 'pressed' && !button.offsetParent);
 }
 
 // Looks twice a second. After asking, it waits 1.5 s before asking again, so one Skip button is
@@ -49,23 +67,16 @@ function skipAds() {
     active.say(words, 5000);
   };
   setInterval(async () => {
-    if (!active || !adPlaying()) told = '';
+    if (!active || !adShowing()) told = '';
     else if (!skipForYou) tell('Ad: your video starts after it');
     else if (failed < 3) tell('Ad: skipped for you when it can be');
     if (!skipForYou) return;
-    const button = document.querySelector(SKIP_AD);
-    if (!button || !button.offsetParent) {
-      failed = 0;
-      return;
-    } // none, or not shown yet
+    if (!skipOffered()) return void (failed = 0);
     const here = window.__xrvpCastHere;
-    if (waiting || failed >= 3 || (here && !active)) return;
+    if (waiting || skipBusy || failed >= 3 || (here && !active)) return;
     waiting = true;
-    const result = window.__xrvpApp
-      ? await (here ? askApp('skipadhere', button.className) : askApp('skipad', location.href))
-      : (button.click(), 'clicked here');
-    if (here) failed = result === 'pressed' && !button.offsetParent ? 0 : failed + 1;
-    vlog('ad: Skip offered:', result);
+    const gone = await pressSkip();
+    if (here) failed = gone ? 0 : failed + 1;
     if (failed >= 3) tell('Ad: your video starts after it');
     setTimeout(() => {
       waiting = false;

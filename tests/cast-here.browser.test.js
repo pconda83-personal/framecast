@@ -796,7 +796,7 @@ async function castDuringAd(skipads) {
   await page.goto(chrome.base + '/video');
   await page.waitForFunction(() => document.querySelector('[data-xrvp]'), { timeout: 20000 });
   await page.evaluate(() => {
-    document.body.insertAdjacentHTML('beforeend', '<div class="ad-showing"></div>');
+    document.body.insertAdjacentHTML('beforeend', '<div id="movie_player" class="ad-showing"></div>');
     window.__go = document.querySelector('[data-xrvp]').shadowRoot.querySelector('.go');
     window.__xrvp.loading(false);
   });

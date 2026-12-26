@@ -56,6 +56,7 @@ function newVR(video, modeId, { session, arSupported, arBlocked, seeNow, roomNow
       hits: new Map(),
       rays: [],
       hover: null,
+      ad: null, // the card while an ad plays (page/vr-ad.js)
       toast: null, // the press message while the menu is hidden: { words, until, at }
     },
   };
@@ -175,6 +176,7 @@ const activeFrom = vr => ({
     toast: vr.st.toast && vr.st.toast.words,
     flash: vr.st.flash,
     dark: vr.st.dark,
+    ad: vr.st.ad && { words: vr.st.ad.words, skip: vr.st.ad.skip },
   }),
 });
 
@@ -204,7 +206,7 @@ async function runVR(video, modeId, start) {
     session.end().catch(() => {}); // never leave a blank VR session running
     throw e;
   }
-  Object.assign(vr, makeFront(vr));
+  Object.assign(vr, makeFront(vr), makeAdCard(vr));
   active = activeFrom(vr);
   const { followVideo, startWhenSteady, copyPicture } = makeVRVideo(vr);
   followVideo();
@@ -227,6 +229,7 @@ async function runVR(video, modeId, start) {
     handleInput(frame);
     if (!active) return;
     vr.tidyFront(pose.transform, performance.now());
+    vr.tidyAd(pose.transform, performance.now());
     draw(frame, pose, showVideo);
   }
   function onFrame(t, frame) {
