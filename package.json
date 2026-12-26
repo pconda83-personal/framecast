@@ -19,7 +19,7 @@
     "puppeteer-core": "^26.3.0"
   },
   "devDependencies": {
-    "@eslint/js": "^9.39.5",
+    "@eslint/js": "^10.0.1",
     "eslint": "^9.39.5",
     "globals": "^17.15.0",
     "postject": "^1.0.0-alpha.6",
