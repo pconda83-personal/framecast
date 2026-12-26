@@ -109,6 +109,23 @@ test('EMAIL: a long report is cut to a length that opens, your own words stay, a
   await page.close();
 });
 
+test('FULL REPORT: saves one file with both logs, shows it, and the email says to attach it', { skip }, async () => {
+  const downloads = path.join(tmp, 'Downloads');
+  fs.mkdirSync(downloads, { recursive: true });
+  const home = os.homedir;
+  os.homedir = () => tmp;
+  childProcess.spawn = () => ({ unref() {} });
+  const name = await act('savereport');
+  os.homedir = home;
+  childProcess.spawn = realSpawn;
+  assert.match(fs.readFileSync(path.join(downloads, name), 'utf8'), /Framecast's log[^]*SteamVR's log/);
+  const shown = opened.splice(0);
+  assert.deepEqual(shown[1], ['explorer.exe', ['/select,', path.join(downloads, name)]]);
+  const page = await openReport(shown[0][1][0]);
+  assert.ok((await page.$eval('#attach', p => p.innerText)).includes(name));
+  await page.close();
+});
+
 test('EMAIL: with no error, and for a question, the email still says which version', { skip }, async () => {
   const none = await openReport(errors.supportUrl(null));
   assert.match(await text(none), /^What happened:[^]*App: \d+\.\d+/);

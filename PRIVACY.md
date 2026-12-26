@@ -63,6 +63,8 @@ When something goes wrong, the app keeps a short record of the error on your PC 
 
 Nothing is sent automatically. If you click **Report it** or **Report a problem**, the app opens a page from your PC in your own Chrome, with an email to <support@framecastvr.com> and that record filled in. You can read and change all of it, and it is only sent if you press Send in your own email. Versions before 1.2.0-beta.3 open a GitHub issue form instead: that is only sent if you press Submit there, and a submitted issue is public.
 
+**Save full report** makes one text file in your Downloads folder, for you to attach to an email. Besides the record above it holds the end of Framecast's own log (what the app did, with site names) and of SteamVR's log (what SteamVR did). Before saving, the app removes full web addresses, private and adult sites, your Windows user name and folders, email and network addresses, and serial numbers. Names of programs SteamVR met can stay in it. You can read it first, and it goes nowhere unless you send it.
+
 ### Emailing support
 
 If you email <support@framecastvr.com>, Cloudflare forwards your message to our Gmail inbox, and we use it only to answer you and fix the problem. An AI assistant (Claude, made by Anthropic) may help us read and sort these emails. We may add the problem or idea to our public list on GitHub, in our own words, without your name, email address or any private site. If your email includes the details the app filled in, we may add the error message, its code (the "fingerprint") and the version numbers too.

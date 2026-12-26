@@ -36,7 +36,6 @@ If you review the code, start here. These are known, and help with any of them i
 - **Tested on one headset, by one person.** Steam Frame only.
 - **The browser tests are slow** (about five minutes), and a busy PC can make one time out. Run it again alone before believing it.
 - **Moderation is a word and site list, plus people's reports.** It misses new sites and words in other languages, and someone with several internet addresses could report a fine video off the lists. The owner can undo that.
-- **A problem report leaves out the VR log.** The email has the error, not what happened in the headset before it, so a black picture with no error says very little.
 - **No type checking.** Plain JavaScript with comments; types would catch some mistakes earlier.
 
 ## Making a change

@@ -6,6 +6,7 @@ const { spawn } = require('child_process');
 const { log } = require('./log');
 const autostart = require('./autostart');
 const errors = require('./errors');
+const { saveFullReport } = require('./full-report');
 const library = require('./library');
 const likes = require('./likes');
 const updates = require('./updates');
@@ -24,6 +25,11 @@ const KEPT_FOR = { usage: usage.FILE, sharelikes: likes.PENDING, errorlog: error
 const madePrivate = answer => {
   likes.takeBackPrivate().catch(() => {});
   return answer;
+};
+// The file, selected in File Explorer (or its folder, if there is no such file).
+const showInFolder = file => {
+  const show = fs.existsSync(file) ? ['/select,', file] : [path.dirname(file)];
+  spawn('explorer.exe', show, { detached: true, stdio: 'ignore' }).unref();
 };
 const errorGroup = fp => errors.groups().find(g => g.fp === fp);
 
@@ -91,6 +97,14 @@ const libraryActions = openInChrome => ({
     log('opened a question email');
     return 'ok';
   },
+  // Save full report: the same email, with a file to attach that also has the logs (app/full-report.js), selected in its folder.
+  savereport() {
+    const file = saveFullReport();
+    openInChrome(errors.supportUrl(errors.groups()[0] || null, 'problem', path.basename(file)));
+    showInFolder(file);
+    log('saved a full report');
+    return path.basename(file);
+  },
   copyreport(fp) {
     const g = errorGroup(fp);
     return g ? clipboard('write', errors.reportText(g)) : 'none';
@@ -98,8 +112,7 @@ const libraryActions = openInChrome => ({
   dismiss: fp => ok(() => errors.markHandled(fp)),
   // Settings → Error log → Open folder: the log, selected in File Explorer (or its folder, if it's empty).
   openlogs() {
-    const show = fs.existsSync(errors.FILE) ? ['/select,', errors.FILE] : [path.dirname(errors.FILE)];
-    return ok(() => spawn('explorer.exe', show, { detached: true, stdio: 'ignore' }).unref());
+    return ok(() => showInFolder(errors.FILE));
   },
   problem: arg => ok(() => usage.problem(arg?.kind, arg?.fix)), // counted for Help improve Framecast
 

@@ -161,7 +161,7 @@ flowchart LR
 | Record | What is in it | How we get it |
 |---|---|---|
 | `errors.jsonl` | Each failure once, with a fingerprint: same problem, same fingerprint | The person presses **Report it** and sends the email ([ERROR-TRIAGE.md](ERROR-TRIAGE.md)) |
-| `launcher.log` | Every step of a cast, and SteamVR's own lines about it ([VR-LOG.md](VR-LOG.md)) | **Not in the email.** The person has to attach the file |
+| `launcher.log` | Every step of a cast, and SteamVR's own lines about it ([VR-LOG.md](VR-LOG.md)) | **Save full report** makes one file with this, SteamVR's log and the problems, private details removed, for the person to attach (`app/full-report.js`) |
 
 Each press of the button gets four letters, such as `#k3f9`, written in both the extension's log and `launcher.log`, so
 one press can be followed through both.
@@ -201,6 +201,8 @@ flowchart LR
 | `Uninstall Framecast.bat` | Runs `app/uninstall.ps1` |
 | `app/channel.js` | Normal app or Beta (from `channel.json`, written by the build): name, data folder, port, helper, link type. See `docs/RELEASING.md` |
 | `app/errors.js` | Error reports: keeps failures in `errors.jsonl` (private details removed), the home page's "Report it" opens a filled-in email to support (`extension/report.html`). See `docs/ERROR-TRIAGE.md` |
+| `app/full-report.js` | Save full report: the problems, `launcher.log` and SteamVR's log in one file to attach |
+| `app/device-details.js` | Takes serial numbers, network addresses, folders and other apps out of SteamVR's log. Framecast Go uses it too |
 | `app/updates.js` | "Update available": asks GitHub Releases (at most every 12 hours) for a newer version of this channel; the home page links to it |
 | `app/starter.js` | What the exe runs: the app (`launcher.js`), the extension helper (`--native-host`) or a self-check (`--selftest`) |
 | `app/paths.js` | Where things are: app folder, data folder, Chrome's location |

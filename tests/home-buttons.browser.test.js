@@ -110,6 +110,8 @@ const BUTTONS = {
   },
   report: { calls: [['report', 'f1']] },
   copyreport: { calls: [['copyreport', 'f1']] },
+  savereport: { calls: [['savereport', null]] },
+  savefullreport: { calls: [['savereport', null]] },
   dismiss: { calls: [['dismiss', 'f1']] },
   reportproblem: { calls: [['report', null]] },
   troubleshoot: {

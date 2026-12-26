@@ -27,6 +27,7 @@ test('PRIVACY: a website can not read or change your history, favourites, likes 
     'mysites',
     'adult',
     'errors',
+    'savereport',
     'clearhistory',
     'unlock',
     'setpin',

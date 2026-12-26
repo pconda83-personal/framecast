@@ -177,6 +177,7 @@
       <p class="muted">Report it opens an email in your Chrome with the details filled in. You see everything before you press Send.
         It names sites, never full addresses, video titles or your Windows user name.</p>
       <button type="button" id="report">Report it</button> <button type="button" id="copyreport" class="alt">Copy report</button>
+      <button type="button" id="savereport" class="alt">Save full report</button>
       <button type="button" id="dismiss" class="alt">Dismiss</button>
       <p id="problemmsg" class="pmsg"></p>
     </div>
@@ -273,7 +274,8 @@
     <div class="card glass"><b>Good to know</b><span class="muted">SteamVR starts by itself when you open Framecast or press Cast in VR.
       Protected videos (Netflix, Disney+ and similar) can't be shown in VR. On YouTube, set Quality to the highest number first (2160p = 4K, 4320p = 8K).</span></div>
     <div class="card glass"><b>Something not working?</b><span class="muted">The troubleshooting guide says what to do for each problem, including the ones Framecast can't fix. Still stuck? Report it: an email opens in your Chrome with the newest error filled in.</span>
-      <div style="margin-top:10px;display:flex;gap:8px"><button type="button" id="troubleshoot">Troubleshooting guide</button><button type="button" id="reportproblem">Report a problem</button></div></div>
+      <div style="margin-top:10px;display:flex;gap:8px"><button type="button" id="troubleshoot">Troubleshooting guide</button><button type="button" id="reportproblem">Report a problem</button><button type="button" id="savefullreport" class="alt">Save full report</button></div>
+      <span class="muted" id="savedreport" role="status">VR black, or the picture wrong? Save full report makes one file with what led up to it, to attach to your email. You can read it first; nothing is sent by itself.</span></div>
   </section>
 
   <section id="settings" hidden>
@@ -788,6 +790,13 @@
   const support = action => () => { if (app) app(action); else open('https://framecastvr.com/#contact'); };
   $('reportproblem').addEventListener('click', support('report'));
   $('contactbug').addEventListener('click', support('report'));
+  const saveReport = says => async () => {
+    if (!app) return open('https://framecastvr.com/#contact');
+    const name = await app('savereport').catch(() => null);
+    says.textContent = name ? `Saved as “${name}”, and an email opened in your Chrome. Drag the file into it, then press Send.` : 'Could not save it. Use Report a problem instead.';
+  };
+  $('savereport').addEventListener('click', saveReport($('problemmsg')));
+  $('savefullreport').addEventListener('click', saveReport($('savedreport')));
   $('contactask').addEventListener('click', support('contact'));
   // Donate: the page opens in your own Chrome (where you're signed in to pay). Hidden until there's a page.
   const DONATE_URL = 'https://github.com/sponsors/pconda83-personal';   // GitHub Sponsors (also .github/FUNDING.yml)
