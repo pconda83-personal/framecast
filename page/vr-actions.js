@@ -12,11 +12,18 @@ const sizeScreen = (vr, by) => {
 const zoomAround = (vr, by) => {
   vr.view.zoom = between(0.4, vr.view.zoom * by, 2.5);
 };
-function seekBy(vr, seconds) {
-  const { video } = vr,
-    t = video.currentTime + seconds;
+// Every way to move through the video in VR ends here. Never during an ad: YouTube plays it in the same <video>, so
+// moving would jump past it, and only YouTube's own Skip may do that. Answers whether it moved.
+function seekTo(vr, t) {
+  const { video } = vr;
+  if (adShowing()) {
+    vr.say('Ad: you can move again after it');
+    return false;
+  }
   video.currentTime = Math.max(0, isFinite(video.duration) ? Math.min(video.duration - 0.5, t) : t);
+  return true;
 }
+const seekBy = (vr, seconds) => seekTo(vr, vr.video.currentTime + seconds);
 const passthroughNow = view => (view.see ? 'full' : view.room ? 'partial' : 'none');
 
 // auto: Framecast chose it, and may correct it; otherwise you did, and it's remembered.
@@ -109,10 +116,10 @@ const VR_ACTIONS = {
     if (video.paused) video.play().catch(() => {});
     else video.pause();
   },
-  back: vr => seekBy(vr, -10),
-  fwd: vr => seekBy(vr, 10),
-  bar: ({ video }, { frac }) => {
-    if (isFinite(video.duration)) video.currentTime = frac * video.duration;
+  back: vr => void seekBy(vr, -10),
+  fwd: vr => void seekBy(vr, 10),
+  bar: (vr, { frac }) => {
+    if (isFinite(vr.video.duration)) seekTo(vr, frac * vr.video.duration);
   },
   slower: ({ video }) => {
     video.playbackRate = between(0.5, video.playbackRate - 0.25, 2);

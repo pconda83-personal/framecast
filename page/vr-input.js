@@ -217,8 +217,7 @@ function makeInput(vr) {
   function skipStick(direction, now) {
     if (!repeats('skip', direction, now)) return;
     const step = skipStep(sticks.skip, now) * direction;
-    seekBy(vr, step);
-    vr.say(`${step > 0 ? '+' : '−'}${Math.abs(step)} s`);
+    if (seekBy(vr, step)) vr.say(`${step > 0 ? '+' : '−'}${Math.abs(step)} s`);
   }
   function volumeStick(direction, now) {
     if (!repeats('volume', direction, now, [VOLUME_EVERY, VOLUME_EVERY])) return;
