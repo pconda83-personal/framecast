@@ -2,7 +2,7 @@
 
 <h1 align="center">Framecast</h1>
 
-<p align="center"><b>Watch any web video in your VR headset.</b><br>
+<p align="center"><b>Watch most web videos in your VR headset.</b><br>
 Play a video in Chrome, click one button, and it's around you in SteamVR: flat, 3D, 180° or 360°.<br>
 Free and open source, for Windows and Steam Frame. Built around its controllers and passthrough, so it's for Steam Frame only.</p>
 

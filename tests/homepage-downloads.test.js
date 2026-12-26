@@ -23,6 +23,8 @@ test('downloads: Framecast itself is coming soon, and the Beta is a smaller link
 });
 
 test('the homepage says that protected sites do not play: beside what does, and in the questions', () => {
+  assert.match(html, /<h1[^>]*>Most web videos\./);
+  assert.doesNotMatch(html, /any web video/i, 'protected ones do not play');
   const plays = html.split('id="plays">')[1].split('</section>')[0];
   for (const words of ['YouTube', 'DeoVR', "aren't protected", 'Netflix', 'Disney+', "can't play"])
     assert.ok(plays.includes(words), words);
