@@ -107,6 +107,18 @@ test('a Beta release holds only Beta files; the normal app waits elsewhere until
   assert.match(upload, /gh run download "\$RUN" --name waiting --dir promote/, 'and is found again on the day');
 });
 
+test('the workflows name every action by its exact commit, so a changed one can not slip in', () => {
+  const folder = path.join(__dirname, '..', '.github', 'workflows');
+  const used = fs
+    .readdirSync(folder)
+    .flatMap(f => fs.readFileSync(path.join(folder, f), 'utf8').match(/uses: .+/g) || []);
+  assert.ok(used.length > 5);
+  assert.deepEqual(
+    used.filter(line => !/@[0-9a-f]{40}\b/.test(line)),
+    [],
+  );
+});
+
 test('asks the public API of this repository', () => {
   assert.match(updates.API, /^https:\/\/api\.github\.com\/repos\/[^/]+\/[^/]+\/releases\?per_page=30$/);
 });
