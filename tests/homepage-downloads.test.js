@@ -10,6 +10,7 @@ const card = id => html.split(`id="${id}">`)[1].split('</div>')[0];
 
 test('downloads: Framecast itself is coming soon, and the Beta is a smaller link under it, to that exact version', () => {
   const main = card('stable');
+  assert.match(main, /On your Windows PC · Beta/);
   assert.match(main, /<span class="btn soonbtn"[^>]*>Coming soon<\/span>/);
   assert.doesNotMatch(main, /<a class="btn/, 'one plain link, no second big button');
   assert.ok(main.indexOf('Coming soon') < main.indexOf('id="beta"'), 'the Beta comes below it');
