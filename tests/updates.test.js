@@ -50,6 +50,15 @@ test('the normal app is offered normal releases only; the Beta also newer Betas'
   assert.equal(pick(list, 'beta', '1.3.0-beta.1'), null);
 });
 
+test('a Beta after a release has the next number: Beta users hear of it, and never of the older release', () => {
+  const list = [rel('v1.4.0-beta.1'), rel('v1.3.0'), rel('v1.3.0-beta.8')];
+  assert.equal(pick(list, 'beta', '1.3.0-beta.8').version, '1.4.0-beta.1');
+  assert.equal(pick(list, 'beta', '1.4.0-beta.1'), null);
+  assert.equal(pick(list, 'production', '1.3.0'), null);
+  const workflow = fs.readFileSync(path.join(__dirname, '..', '.github', 'workflows', 'release.yml'), 'utf8');
+  assert.match(workflow, /is out already/, 'the release stops when the number is used');
+});
+
 test('asks GitHub at most every 12 hours; Skip and Off are remembered', async () => {
   let asked = 0;
   const getReleases = async () => {

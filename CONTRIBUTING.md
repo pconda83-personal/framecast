@@ -35,6 +35,8 @@ If you review the code, start here. These are known, and help with any of them i
 - **Tested on one headset, by one person.** Steam Frame only.
 - **The browser tests are slow** (about five minutes), and a busy PC can make one time out. Run it again alone before believing it.
 - **Moderation is a word and site list, plus people's reports.** It misses new sites and words in other languages, and someone with several internet addresses could report a fine video off the lists. The owner can undo that.
+- **The app's home page is one long file.** `app/start.html` holds its HTML, styles and script, with dense lines. It should be split next.
+- **In the Framecast Browser, a page you open may read video files from other sites**, because VR has to copy the picture (`app/video-access.js`). Only video, and only for the page itself, not what is embedded in it.
 - **No type checking.** Plain JavaScript with comments; types would catch some mistakes earlier.
 
 ## Making a change
