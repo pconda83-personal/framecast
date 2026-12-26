@@ -332,10 +332,9 @@ const QUIET = [
   'tests/home-buttons.browser.test.js',
   'tests/buttons.test.js',
   'tests/reconnect-vr.test.js',
-  'tests/skip-ad.test.js',
 ];
-// These two open several real Chrome windows each and timed out beside the rest (2026-12-24): after everything else.
-const LAST = ['tests/e2e.test.js', 'tests/restart-chrome.test.js'];
+// These open real Chrome windows and timed out beside the rest (2026-12-24, 2026-12-25): after everything else.
+const LAST = ['tests/e2e.test.js', 'tests/restart-chrome.test.js', 'tests/skip-ad.test.js'];
 const NODE_TEST = [
   '--test',
   '--test-reporter=tap',
