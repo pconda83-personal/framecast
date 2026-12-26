@@ -275,20 +275,20 @@ test(
     const { decide } = require('../scripts/counter');
     const url = 'https://deovr.com/video/1';
     try {
-      await call('/like', { key: 'a.com/video/1', url, title: 'Fine', install: id(1), on: true });
+      await call('/like', { key: 'deovr.com/video/1', url, title: 'Fine', install: id(1), on: true });
       await db.prepare(decide(url, 'blocked')).run();
       assert.deepEqual(titles(await call('/top')), []);
       await db.prepare(decide(url, 'ok')).run();
       for (const n of [1, 2, 3, 4])
-        await db.prepare("INSERT INTO reports VALUES ('a.com/video/1', ?, '2026-12-24')").bind(id(n)).run();
-      assert.deepEqual(titles(await call('/top')), ['a.com/video/1'], 'allowed by hand: reports no longer hide it');
+        await db.prepare("INSERT INTO reports VALUES ('deovr.com/video/1', ?, '2026-12-24')").bind(id(n)).run();
+      assert.deepEqual(titles(await call('/top')), ['deovr.com/video/1'], 'allowed by hand: reports no longer hide it');
       await db
         .prepare(
           "INSERT INTO videos (key, url, title, count, liked_at) VALUES ('old', 'https://deovr.com/o', 'A blockedtestword film', 9, 1)",
         )
         .run();
       for (const p of ['/top', '/recent'])
-        assert.deepEqual(titles(await call(p)), ['a.com/video/1'], 'kept from before the rule: ' + p);
+        assert.deepEqual(titles(await call(p)), ['deovr.com/video/1'], 'kept from before the rule: ' + p);
     } finally {
       await mf.dispose();
     }

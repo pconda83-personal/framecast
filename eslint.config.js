@@ -35,6 +35,7 @@ module.exports = [
       'scripts/site-check/*.js',
       'scripts/site-controllers/render.js',
       'tests/*.browser.test.js',
+      'tests/in-browser/*.js',
       'tests/e2e.test.js',
     ],
     languageOptions: { globals: { ...globals.node, ...globals.browser } },

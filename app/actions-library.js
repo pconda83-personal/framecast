@@ -73,7 +73,7 @@ const libraryActions = openInChrome => ({
   unmarkadult: arg => library.unmarkAdult(arg),
   markadultvideo: arg => madePrivate(library.markAdultVideo(arg, arg?.on !== false)), // one video: { name, url, on }
   isadult: arg => likes.isAdult(arg),
-  // The page carries an adult label, or YouTube says this video has an age limit (video: true) (page/panel.js).
+  // The page carries an adult label, or YouTube says this video has an age limit (video: true) (page/panel-page.js).
   // A labelled site is also hidden, as private; one video isn't. Neither can be liked, and an earlier like goes.
   detected(arg) {
     log('adult label found on', arg?.url);

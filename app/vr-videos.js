@@ -1,11 +1,32 @@
-// VR video websites and a short list of top-quality videos (checked 2026-12-03).
+// VR video websites and a short list of top-quality videos (checked 2026-12-03; the first group 2026-12-26).
 // Used by the app's start page; make-bookmarks.js turns the same lists into a Chrome bookmarks file.
 // Item: [name, url, note]
+var YT_LIST = 'https://www.youtube.com/playlist?list=';
 var VR_SITES = [
   {
-    group: 'DeoVR: the biggest free VR video library (up to 8K, streams in the browser)',
+    group: 'Best places to start: free, no sign-in',
     items: [
-      ['DeoVR home', 'https://deovr.com/', 'Free videos play right away; some are marked Premium'],
+      ['DeoVR', 'https://deovr.com/', 'The biggest free VR video library, up to 8K; some are marked Premium'],
+      [
+        'National Geographic 360°',
+        YT_LIST + 'PLivjPDlt6ApRq22sn082ZCC9893XtV8xc',
+        'Lions, Victoria Falls, the Okavango',
+      ],
+      ['AirPano: 8K aerial 360° travel', 'https://www.airpano.com/360video_list.php', 'Flights over famous places'],
+      ['BBC Earth: Seven Worlds in 360°', YT_LIST + 'PL50KW6aT4Ugyx3RNd89BI5_YbgH7R0owf', 'Up close with wildlife'],
+      [
+        'Explore POV: VR180 travel films',
+        'https://explorepov.com/vr',
+        'Press Begin. Its first film is free; more need its account',
+      ],
+      ['Red Bull 360°', YT_LIST + 'PLnuf8iyXggLElsb48lL_ml87k_RuK8AB-', 'Waterfalls by kayak, flying over Iguazu'],
+      ['Escape VR: 8K VR180 travel', 'https://www.youtube.com/@EscapeVR3D', 'Hikes and cities in sharp 3D'],
+      ['3D Cinema Online', 'https://www.3dstreaming.org/', 'Free side-by-side 3D videos, for Format → 3D SBS'],
+    ],
+  },
+  {
+    group: 'DeoVR, by subject',
+    items: [
       ['Top Picks', 'https://deovr.com/categories/top-picks-vr'],
       ['8K videos', 'https://deovr.com/categories/8k-vr'],
       ['Travel & Nature', 'https://deovr.com/categories/travel-nature-vr'],
@@ -28,21 +49,20 @@ var VR_SITES = [
         'Hand-picked 180°/360° films, channels and platforms',
       ],
       [
-        'AirPano: 8K aerial 360° travel',
-        'https://www.airpano.com/360video_list.php',
-        'Hundreds of 360° flights over famous places',
-      ],
-      [
         'YouTube VR (official channel)',
         'https://www.youtube.com/channel/UCzuqhhs6NWbgTzMuM09WKDQ',
         "YouTube's own pick of 180°/360° videos",
       ],
-      ['Escape VR: 8K VR180 travel', 'https://www.youtube.com/@EscapeVR3D', 'Hikes and cities in sharp 3D'],
       ['afarTV: live VR180 nature', 'https://www.youtube.com/@afartv', 'Volcanoes, auroras, wildlife, some live'],
       [
         'Hugh Hou: 8K 180°/360° showcases',
         'https://www.youtube.com/@hughhou/featured',
         'Camera tests and demo reels in top quality',
+      ],
+      [
+        'YouTube: search 360° videos',
+        'https://www.youtube.com/results?search_query=NASA+360+video&sp=EgJ4AQ%253D%253D',
+        "YouTube's own 360° filter; change the search words",
       ],
       ['AirPano 8K playlist', 'https://www.youtube.com/playlist?list=PLBIsvuObDf1ufPoqqGpmOyytdPHRUTvHf'],
     ],
@@ -74,11 +94,6 @@ var VR_SITES = [
   {
     group: '3D movies & trailers (like Avatar in the cinema): pick Format → 3D SBS',
     items: [
-      [
-        '3D Cinema Online (3dstreaming.org)',
-        'https://www.3dstreaming.org/',
-        'Free library of 8,000+ side-by-side 3D videos, no sign-up',
-      ],
       [
         '3DMTrailers',
         'https://www.youtube.com/channel/UCmox2bgR173KUmeh_iYjTRg/videos',

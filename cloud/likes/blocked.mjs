@@ -71,7 +71,7 @@ function isBlocked({ url, title } = {}) {
 }
 
 // Likes are shared from these sites only. A list of adult sites can never be complete, so a like from any other site
-// stays on your PC. Only sites that keep adult videos off, or say which ones are (YouTube: page/panel.js). Left out on
+// stays on your PC. Only sites that keep adult videos off, or say which ones are (YouTube: page/panel-page.js). Left out on
 // purpose: sites where anyone can post anything, with nothing to tell us its age limit.
 const SHARED_SITES = [
   'youtube.com',

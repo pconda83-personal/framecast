@@ -329,7 +329,7 @@ const SHEETS = {
         s => !s.stereo,
       ),
       row('rotate', 'Rotate 90°', s => (s.rot ? `${s.rot * 90}°` : ''), cx(0), 330, COL, { icon: 'rotate' }),
-      // Passthrough: one of three (page/vr-session.js)
+      // Passthrough: one of three (page/vr-actions.js)
       ...[
         ['none', 'None', () => ''],
         ['partial', 'Partial', s => (s.fills ? 'not in 360°' : 'room around video')],

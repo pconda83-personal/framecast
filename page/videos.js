@@ -149,8 +149,11 @@ function findSiteVRButton() {
 const isPreview = v => {
   const min = window.__xrvpMinClip ?? 30,
     w = v.getBoundingClientRect().width;
-  return (isFinite(v.duration) && v.duration > 0 && v.duration < min) || (w > 0 && w < 400);
+  return (isFinite(v.duration) && v.duration > 0 && v.duration < min) || (w > 0 && w < 400 && !drawnElsewhere(v, w));
 };
+// Some sites draw the picture themselves and keep the real video as a dot on the page (Explore POV: 2 pixels wide, its
+// picture 4320 high). Nobody shows a preview that small, or gives one that many pixels.
+const drawnElsewhere = (v, w) => w <= 10 && v.videoHeight >= 1080 && !v.muted;
 // YouTube's hover previews (they can be shown wider than 400 px).
 const hoverPreview = v => !!v.closest('#inline-preview-player, ytd-video-preview, #video-preview');
 const shownWide = v => v.getBoundingClientRect().width >= 400;

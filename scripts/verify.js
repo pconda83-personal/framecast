@@ -97,10 +97,11 @@ const IMPROVEMENTS = [
     ],
   ],
   [
-    'The website downloads Framecast and the Beta, and shows Framecast Go beside them',
+    'The website says Framecast is coming soon, downloads the Beta, shows Framecast Go beside it, and says what cannot play',
     [
-      'downloads: the Framecast card',
-      'downloads: the Beta card',
+      'downloads: Framecast itself is coming soon',
+      'the homepage says that protected sites do not play',
+      'the install page names the Beta',
       'downloads: every other Download button',
       'the homepage asks for both apps',
       'Framecast itself asks for Framecast Go',
@@ -134,6 +135,10 @@ const IMPROVEMENTS = [
   [
     'A video far too heavy for the headset steps down too, and never because the headset is off your head',
     ['best quality: 10 frames a second on your head'],
+  ],
+  [
+    'The first seconds of VR no longer lower the quality, and it climbs back once the video plays smoothly',
+    ['SHARED: best quality: the first seconds of VR'],
   ],
   [
     'Ads are cast, and Skip is pressed for you as soon as YouTube offers it, also from your own Chrome',

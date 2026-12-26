@@ -255,7 +255,7 @@ async function rememberSite(url, framecast) {
 // app starts SteamVR. Then you press play on the site, and Cast in VR on Framecast's panel.
 async function castHere(tab) {
   // Your press counts as a click on the page (for about 5 s) only if something is put in the page straight from it,
-  // before any wait. That click is what lets the player start VR at once (page/panel.js show).
+  // before any wait. That click is what lets the player start VR at once (page/panel-wait.js show).
   chrome.scripting.executeScript({ target: { tabId: tab.id }, func: () => {} }).catch(() => {});
   const origin = new URL(tab.url).origin;
   let allowed = false;
@@ -377,7 +377,7 @@ async function restorePlayers() {
 }
 
 // Back from the app: the page needed your own Chrome (why: 'robot' check, 'signin', 'age' check, or a
-// 'drm'-protected video; page/panel.js), so the app sent it here through back.html. It loads in this
+// 'drm'-protected video; page/panel-page.js), so the app sent it here through back.html. It loads in this
 // tab, and the button shows an amber ! saying what to do; pressing the button then sends it again.
 const SAY = {
   robot: 'Framecast: this site’s robot check loops in Framecast. Press this button to cast from this browser',
@@ -434,7 +434,7 @@ async function clearNotice(tab) {
 }
 chrome.tabs.onRemoved.addListener(id => chrome.storage.session.remove(noticeKey({ id }))); // a closed tab's notice goes too
 
-// Before VR (page/vr-session.js): is the app open, and is this extension as new as the one that came
+// Before VR (page/vr-start.js): is the app open, and is this extension as new as the one that came
 // with it? 'ok', 'noapp' or 'oldextension'. Only for an extension loaded from a folder (the Beta test
 // copy): Chrome doesn't reload those after an app update; the Web Store updates its own.
 async function ready() {

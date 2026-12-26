@@ -215,7 +215,7 @@ function makeAppAction({
       vrWatch().report('VR ended');
       return 'ok';
     },
-    // VR ended without the user leaving (SteamVR took it, page/vr-session.js recoverVR): start it again
+    // VR ended without the user leaving (SteamVR took it, page/vr-start.js recoverVR): start it again
     // on that page, as the app does for a new video (a real user gesture, which Chrome needs).
     vrrestart(_, page) {
       if (!page) return 'ok';
@@ -295,7 +295,7 @@ function makeAppAction({
       if (url) await openPage(url, { visible: true });
       return url ? 'ok' : 'bad url';
     },
-    // Your Chrome couldn't show the video (the site won't let it be read; page/panel.js): the Framecast Browser
+    // Your Chrome couldn't show the video (the site won't let it be read; page/panel-cast.js): the Framecast Browser
     // can, so the page opens there at that moment, in front, and casts from there. stay: don't send it back.
     async framecast(arg) {
       const url = webUrl(arg?.url);
@@ -325,7 +325,7 @@ function makeAppAction({
       watchAfterVR(url && { url, t: seconds(arg.t) });
       return 'ok';
     },
-    // Framecast's window lost its link to SteamVR (page/panel.js): only restarting this Chrome mends it.
+    // Framecast's window lost its link to SteamVR (page/panel-cast.js): only restarting this Chrome mends it.
     // The app starts again with the page (at arg.t) and this copy closes. If it was restarted just now, the
     // page says to close and reopen Framecast instead.
     restartwindow(arg) {
@@ -367,7 +367,7 @@ function makeAppAction({
       log('opened in normal Chrome:', siteOf(url));
       return 'ok';
     },
-    // The page needs your own Chrome (arg.why: robot check, sign-in, age check, protected video; page/panel.js):
+    // The page needs your own Chrome (arg.why: robot check, sign-in, age check, protected video; page/panel-page.js):
     // it goes back there, and the app goes home.
     async backtochrome(arg) {
       const url = webUrl(arg?.url);
@@ -384,7 +384,7 @@ function makeAppAction({
     async backtomine(arg) {
       const reasons = {
         robot: 'robot check',
-        stops: 'the site kept stopping its video', // page/panel.js
+        stops: 'the site kept stopping its video', // page/panel-page.js
         youtube: 'YouTube plays there', // a YouTube video you picked here, app/youtube.js
       };
       const { url: address, why: reason } = typeof arg === 'object' && arg ? arg : { url: arg };

@@ -8,7 +8,7 @@
 // Casting from your own Chrome: Windows presses it ('skipadhere'), and only while you're in VR. When
 // that fails 3 times on one ad, it stops trying: the ad plays on. Framecast Go presses it with Chromium's own
 // tools (its extension/skip-ad.js). In VR a line says what happens, so nobody hunts for a button.
-// These names must match SKIP_AD in app/actions.js (tests/page.browser.test.js checks it).
+// These names must match SKIP_AD in app/actions.js (tests/playing-well.browser.test.js checks it).
 const SKIP_AD = '.ytp-skip-ad-button, .ytp-ad-skip-button, .ytp-ad-skip-button-modern';
 
 // Looks twice a second. After asking, it waits 1.5 s before asking again, so one Skip button is

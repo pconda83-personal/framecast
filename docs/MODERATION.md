@@ -17,7 +17,7 @@ Likes are shared, so Like refuses an adult video (Favourite still works: only yo
 
 - its site, or a word in its title or address, is on the blocked list (`app/blocked.js`),
 - its site labels itself adult (the RTA label, or a rating of adult), or
-- YouTube says it has an age limit (`page/panel.js`).
+- YouTube says it has an age limit (`page/panel-page.js`).
 
 Found out after you liked it: the app takes the like back from the counter and un-likes it by itself (`app/likes.js` takeBackPrivate).
 

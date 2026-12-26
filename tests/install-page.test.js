@@ -14,7 +14,7 @@ test('INSTALL: three steps for each app, and the homepage leads there', () => {
 });
 
 test('INSTALL: Framecast is the same version as on the homepage', () => {
-  const [link] = /https:[^"]+\/Framecast-[\d.]+-windows\.zip/.exec(html);
+  const [link] = /https:[^"]+\/Framecast-(?:Beta-)?[\w.-]+-windows\.zip/.exec(html);
   assert.ok(read('index.html').includes(link), link);
 });
 

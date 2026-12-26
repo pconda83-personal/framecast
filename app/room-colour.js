@@ -4,7 +4,7 @@
 // Restarting VR see-through, the only way a web page has, switched the headset's camera off and on and flickered
 // for seconds (headset tests, 2026-12-24). With this, nothing restarts.
 //
-//   room    passthrough chosen: your room shows where the picture is green (page/vr-session.js draws it)
+//   room    passthrough chosen: your room shows where the picture is green (page/vr-draw.js draws it)
 //   off     None again, or VR ended: as it was before, so nothing touches the video or other VR websites
 //
 // Only while your room shows: set to magenta and on from the start, even at its strictest, it changed people's

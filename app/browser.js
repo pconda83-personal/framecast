@@ -111,11 +111,11 @@ async function run(browser, wanted, exe, welcome) {
     if (page) await openRequest(page, { kind: 'page', url, t: 0, ...extra });
   };
   // The page now open came from your own Chrome (the extension): if it needs you (a robot check,
-  // sign-in) it goes back there (page/panel.js asks 'fromchrome' as it loads).
+  // sign-in) it goes back there (page/panel-page.js asks 'fromchrome' as it loads).
   let fromChrome = false;
   // The request you sent from your Chrome, while it has the video's file address (the extension found
   // it there). If the page hits a robot check here, which you already passed in your Chrome, the app
-  // plays that file instead (page/panel.js asks 'robotfile'). Once per request.
+  // plays that file instead (page/panel-page.js asks 'robotfile'). Once per request.
   let sentWithFile = null;
   let lastFound = '',
     lastProbe = ''; // what the extension saw on the page you sent: file, stream, none or unreadable (+ what the player is made of)

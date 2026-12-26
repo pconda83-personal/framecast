@@ -150,7 +150,7 @@ async function ownChromeStart({ before = '' } = {}) {
 // Two buttons Framecast presses in your own Chrome, and no others: a page can't use this to press anything else.
 //   - YouTube's Skip, while you cast (page/ads.js).
 //   - Framecast's own Cast in VR, once for a video you just picked in Framecast (app/actions.js 'presscast').
-// YouTube has used three names for Skip; page/ads.js has the same ones (tests/page.browser.test.js checks it).
+// YouTube has used three names for Skip; page/ads.js has the same ones (tests/playing-well.browser.test.js checks it).
 const SKIP_CLASSES = ['ytp-skip-ad-button', 'ytp-ad-skip-button', 'ytp-ad-skip-button-modern'];
 const CAST_BUTTON = /^xrvp(beta)?-cast-[0-9a-f]{16}$/; // its id, made at random just before, so it can only be that one
 // className: the button's class, as the page read it.

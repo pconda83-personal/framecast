@@ -11,7 +11,7 @@ const goCard = html.split('id="go">')[1].split('</div>')[0];
 
 test('the homepage asks for both apps, side by side, and the menu leads there', () => {
   const downloads = html.split('<section id="download">')[1].split('</section>')[0];
-  assert.match(downloads, /Get both\./);
+  assert.match(downloads, /You can have both\./);
   assert.match(
     downloads,
     /1 · On your Windows PC[^]*<h3>Framecast<\/h3>[^]*2 · On your Steam Frame[^]*<h3>Framecast Go<\/h3>/,

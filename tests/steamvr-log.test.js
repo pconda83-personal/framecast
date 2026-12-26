@@ -6,6 +6,7 @@ const assert = require('node:assert/strict');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
+const pageScript = require('../page');
 
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'xrvp-steamvr-'));
 process.env.XRVP_LOG = path.join(dir, 'launcher.log'); // the app's log goes here, not the app folder
@@ -137,14 +138,11 @@ test("SteamVR's log is found next to Steam, from where vrcmd.exe is", () => {
 test('the player closes the SteamVR menu once, before VR starts, never again on a visibility change', () => {
   // Closing it after VR started made SteamVR switch the view twice, and closing it on every
   // "covered" made it switch over and over: both made the start flicker.
-  const src = fs.readFileSync(path.join(__dirname, '..', 'page', 'vr-session.js'), 'utf8');
+  const src = pageScript();
   // The one other place: the desktop Framecast itself opened for Chrome's passthrough question (NO MENU SWITCH test).
   assert.equal(src.match(/askApp\('hidedash'\)/g).length, 2);
   assert.equal(src.match(/if \(desktop\) askApp\('hidedash'\)/g).length, 1);
-  assert.ok(
-    src.indexOf("await askApp('hidedash')") < src.indexOf("requestSession('immersive-ar')"),
-    'closed before VR is asked for',
-  );
+  assert.ok(src.indexOf('await clearTheWay()') < src.indexOf('await askForVR('), 'closed before VR is asked for');
   assert.doesNotMatch(src, /The SteamVR menu is open/);
 });
 

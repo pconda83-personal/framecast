@@ -119,14 +119,18 @@ flowchart TB
     V["videos.js<br/>which video"] --> F["formats.js + look.js<br/>flat, 3D, 180° or 360°"]
   end
   subgraph ASK["2. On the page"]
-    PANEL["panel.js + bar.js<br/>Cast in VR panel, browser bar"]
+    PANEL["panel.js, panel-*.js, bar.js<br/>Cast in VR panel, browser bar"]
     HELP["steps.js, needs.js, no-vr.js<br/>what to do when it can't be cast"]
   end
   subgraph VR["3. In the headset"]
-    SESSION["vr-session.js<br/>starts VR, runs every frame"]
-    DRAW["renderer.js, math.js<br/>the video as a screen or sphere"]
-    MENU["vr-menu.js, controls.js, controllers.js<br/>menu, buttons, controllers"]
+    START["vr-start.js<br/>from the press to VR"]
+    SESSION["vr-session.js<br/>runs VR until it ends"]
+    PARTS["vr-video.js, vr-front.js, vr-actions.js<br/>the video, facing you, what buttons do"]
+    DRAW["vr-draw.js, renderer.js, math.js<br/>the video as a screen or sphere"]
+    MENU["vr-menu.js, vr-labels.js, vr-input.js, controls.js, controllers.js<br/>menu, buttons, controllers"]
     KEEP["steady.js, quality.js, recover.js, ads.js, captions.js<br/>keep it playing well"]
+    START --> SESSION
+    SESSION --> PARTS
     SESSION --> DRAW
     SESSION --> MENU
     SESSION --> KEEP
@@ -256,17 +260,30 @@ flowchart LR
 | `page/recover.js` | When the site's player dies in VR (YouTube's "Something went wrong"), opens the page again at that moment and restarts VR (the `reopen` action) |
 | `page/steady.js` | The video waits, paused, until VR runs smoothly, so the start doesn't flicker |
 | `page/quiet.js` | On the headset itself, the page stops drawing while you watch in VR |
-| `page/vr-session.js` | Starting VR, controllers, the frame loop |
+| `page/vr-start.js` | From the press to VR: is the headset there, asking Chrome, and starting again when VR is lost |
+| `page/vr-front.js` | Where the screen, the menu and messages are placed, and turning them to face you |
+| `page/vr-video.js` | The video while in VR: its picture, sound and place, and changing to another one |
+| `page/vr-actions.js` | What each menu button and controller button does (`VR_ACTIONS`), passthrough included |
+| `page/vr-labels.js` | The labels beside your controllers |
+| `page/vr-input.js` | Reads the controllers: pointing, presses, sticks, grabbing |
+| `page/vr-draw.js` | Draws one frame for each eye |
+| `page/vr-session.js` | One stay in VR: what the parts above share (`vr`), the frame loop, and the end |
 | `page/bar.js` | The browser bar on every page in the Framecast Browser: Back, Forward, Reload, the address, App home, how far the page has got, and the two-browsers tip |
 | `page/steps.js` | What to do when a page can't be cast: the next fix, what was tried, other ways, and where each happens |
 | `page/needs.js` | What a page needs that only your own Chrome can do: a robot check, signing in, your age, a protected video |
 | `page/no-vr.js` | Why VR didn't start, in words for the panel |
-| `page/panel.js` | The Cast in VR panel on the page, and site helpers (embedded players) |
+| `page/panel-look.js` | How the Cast in VR panel looks: its HTML and styles |
+| `page/panel-video.js` | Which video the panel is for, and taking over a site's player |
+| `page/panel-page.js` | What the panel knows about the page: an embedded player, a robot check, no video |
+| `page/panel-cast.js` | Cast in VR, from the button to the VR player |
+| `page/panel-wait.js` | Waiting for SteamVR, the headset or your click, and saying so |
+| `page/panel-auto.js` | Casting by itself, after a countdown |
+| `page/panel.js` | The panel itself: showing it, and its buttons |
 | `extension/` | The Chrome extension (Manifest V3): `background.js` sends the page you're on to the app (see `extension/README.md`), `relay.js` carries the player's questions to the app, `welcome.js` helps on first install, `report.js` fills in a problem report, `launch.html` (`launch.js`) is the fallback tab, `back.html` (`back.js`) brings a page back from the app when it needs your own Chrome, `channel.js` says which app to talk to |
 | `cloud/likes/` | The anonymous like counter (a Cloudflare Worker); not part of the app download |
 | `design/brand/` | The logo; `scripts/make-icons.js` makes every icon from it |
 | `scripts/` | Developer tools: `build-release.js`, `make-store-images.js`, `make-bookmarks.js`, `lint-page.js`, `make-exe.js` |
-| `tests/` | Automated tests (`npm test`); `*.browser.test.js` run in a hidden Chrome. `vr-buttons.browser.test.js` runs the real VR player against a pretend headset and presses every button |
+| `tests/` | Automated tests (`npm test`); `*.browser.test.js` run in a hidden Chrome. The `vr-*` ones run the real VR player against a pretend headset, and `vr-buttons.browser.test.js` presses every button. `tests/in-browser/` holds what they share |
 | `eslint.config.js` | Code checks (`npm run lint`) |
 | `.github/` | GitHub's **Checks** on every change (`workflows/ci.yml`), releases from version tags (`workflows/release.yml`), the pull request and error report forms |
 | `store/` | Chrome Web Store listing text and images |

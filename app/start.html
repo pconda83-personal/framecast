@@ -55,7 +55,7 @@
   video { width: 100%; border-radius: 16px; background: #000; display: none; }
 
   /* Tiles: sites and videos */
-  /* Shelves: a heading with "See all" on the right, then a row of cards. Sites are small (6 across),
+  /* Shelves: a heading with "See all" on the right, then a row of cards. Sites are small (4 across, 8 in all),
      Recommended and Top likes large (3 across), the rest 4 across. Cards never overlap: each sits in its own grid cell. */
   .shelf { display: flex; flex-direction: column; gap: 12px; }
   .shelf[hidden] { display: none; }
@@ -63,13 +63,17 @@
   .seeall { all: unset; cursor: pointer; color: var(--t2); font-size: 13px; font-weight: 600; }
   .seeall:hover { color: var(--t1); }
   .grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
-  .grid.small { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 14px; }
+  .grid.small { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
   .grid.big { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
   .tile { position: relative; display: block; min-width: 0; color: inherit; text-decoration: none; }
   .thumb { aspect-ratio: 16/9; border-radius: 14px; background: #1E3A8A center/cover; display: flex; align-items: center; justify-content: center;
            font-size: 30px; font-weight: 700; color: rgba(255,255,255,.9); box-shadow: 0 0 0 1px rgba(255,255,255,.08), 0 12px 28px -14px #000; transition: transform .15s; }
   .grid.small .thumb { font-size: 24px; border-radius: 12px; }
   .grid.big .thumb { border-radius: 18px; }
+  @media (max-width: 1150px) {   /* narrow window: the letter sits below the buttons, and a long site name gets a second line */
+    .grid.small .thumb { align-items: flex-end; padding-bottom: 8px; }
+    .grid.small .tile b { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+  }
   .tile b { display: block; margin-top: 8px; font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .tile small { display: block; color: var(--t2); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .tile:hover .thumb { transform: translateY(-2px); box-shadow: 0 0 0 2px var(--acc), 0 16px 30px -14px #000; }
@@ -553,14 +557,12 @@
     // Recommended: our picks only. Nothing private is ever recommended.
     fillOrSay('vrrec', VR_TOP.map(g => ({ ...g, items: pub(g.items) })), 'These are public picks. Turn off Only private to see them.');
     fillOrSay('vrtop', [{ group: 'Most liked', items: pub(liked) }, { group: '🔒 Private · your likes', items: myPrivateLikes.filter(([, u]) => !isSiteUrl(u)) }], adultOnly ? 'No private likes yet.' : 'No likes yet. Press 👍 on a video you enjoy.');
-    // Home: Continue watching (newest 4), 6 sites, 3 recommended, 3 most liked, 3 you liked lately.
+    // Home: Continue watching (newest 4), 8 sites, 3 recommended, 3 most liked, 3 you liked lately.
     // Never private, whatever the menu switches say: the note says where they are while Show private is on.
     $('privnote').hidden = !adultState.unlocked;
     const seen = historyList.map(h => [h.name, h.url]).reverse();
     fillShelf('homecont', seen, 4);
-    const sites = VR_SITES.flatMap(g => g.items), hosts = sites.map(([, u]) => hostOf(u));
-    const oneEach = sites.filter((x, i) => hosts.indexOf(hosts[i]) === i);   // a different site in each card first
-    fillShelf('homesites', [...oneEach, ...sites.filter(x => !oneEach.includes(x))], 6);
+    fillShelf('homesites', VR_SITES.flatMap(g => g.items), 8);   // the first group: the best places to start
     fillShelf('homerec', VR_TOP.flatMap(g => g.items), 3);
     fillShelf('hometop', liked, 3);
     fillShelf('homerecent', recentlyLiked.filter(v => !isSiteUrl(v.url)).map(v => [v.title, v.url]), 3);
