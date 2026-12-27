@@ -285,6 +285,7 @@ const IMPROVEMENTS = [
       'PASSTHROUGH: every video starts with none',
       'PASSTHROUGH: the first press fades',
       'PASSTHROUGH: SteamVR ending that VR',
+      'PASSTHROUGH on the headset itself',
       "ROOM COLOUR: SteamVR's setting is touched",
       'ROOM COLOUR: your own setting',
       'ROOM COLOUR: two browsers',

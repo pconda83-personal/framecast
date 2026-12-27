@@ -141,11 +141,15 @@ async function clearTheWay() {
 // Asks Chrome for VR. Plain VR, unless your room is wanted: a see-through (AR) session flickered between the room and the
 // video as it started (headset tests, 2026-12-05 and 2026-12-24). So every video starts in plain VR, and AR is only for
 // when you just pressed passthrough and VR restarts for it (page/vr-actions.js).
+// On the headset itself: once you used passthrough, the next videos start in AR too, with your room hidden behind the picture,
+// until Framecast Go is closed. Then passthrough is there at a press, with no restart, which took 7 seconds (2026-12-26).
 // Chrome asks once per site before VR (Allow or Block), and separately the first time you press passthrough,
 // only in your Computer Browser: the Framecast Browser allows both by itself (app/browser.js). A page can't ask Chrome
 // whether it will ask, so the site remembers the answers.
 const remember = key => localStorage.setItem(key, '1'),
   known = key => localStorage.getItem(key) === '1';
+const SEE_THROUGH = 'xrvpSeeThrough',
+  staysSeeThrough = () => ON_HEADSET && sessionStorage.getItem(SEE_THROUGH) === '1';
 async function askForVR(onAsk) {
   const seeNow = takeFlag('xrvpSeeNow'),
     roomNow = takeFlag('xrvpRoomNow');
@@ -157,10 +161,11 @@ async function askForVR(onAsk) {
   };
   let session = null,
     arBlocked = false;
-  if (arSupported && (seeNow || roomNow)) {
+  if (arSupported && (seeNow || roomNow || staysSeeThrough())) {
     hint(!known('xrvpARAllowed') && !known('xrvpARBlocked'));
     session = await askForSeeThrough(castHere);
     arBlocked = castHere && !session;
+    if (ON_HEADSET && session) sessionStorage.setItem(SEE_THROUGH, '1');
   }
   if (!session) {
     hint(!known('xrvpPlainAllowed'));

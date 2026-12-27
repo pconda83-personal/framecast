@@ -225,7 +225,8 @@ function doAction(vr, id, frac, quiet = false) {
 //   see-through session (vr.canSee)   the picture is left empty where your room shows
 //   room colour (vr.keyed)            plain VR, and SteamVR puts your room wherever the picture is green
 //                                     (app/room-colour.js). No restart, which flickered for seconds. False once SteamVR says no
-//   restart (vr.canSwitch)            VR ends and starts again see-through
+//   restart (vr.canSwitch)            VR ends and starts again see-through. Framecast Go does this once; its next videos
+//                                     start see-through (page/vr-start.js)
 const ROOM_WAIT_MS = 1000; // from SteamVR's yes until the video makes way for your room
 const PASS_WORDS = {
   none: 'No passthrough',

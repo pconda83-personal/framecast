@@ -3,6 +3,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { chrome, skip, pageScript, fakeXR, startVR, press, peek, calls, settle } = require('./in-browser/vr');
+const { waitOnTimer } = require('./in-browser/chrome');
 
 test(
   'VR starts plain (no room showing through at the start); Passthrough restarts it see-through, with Passthrough on',
@@ -299,6 +300,63 @@ test(
     await page.evaluate(() => Object.getPrototypeOf(window.__session).end.call(window.__session)); // not by our own end
     await page.waitForFunction(() => window.__calls.some(([a]) => a === 'vrrestart'), { timeout: 5000 });
     assert.equal(await page.evaluate(() => sessionStorage.getItem('xrvpRoomNow')), '1');
+    await page.close();
+  },
+);
+
+test(
+  'SHARED: PASSTHROUGH on the headset itself restarts VR once; later videos start with none, and switch at a press',
+  { skip },
+  async () => {
+    const page = waitOnTimer(await chrome.browser.newPage());
+    await page.setUserAgent('Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0');
+    await page.evaluateOnNewDocument(fakeXR);
+    await page.evaluateOnNewDocument(() => {
+      window.__xrvpCastHere = true;
+      window.__clicked = active =>
+        Object.defineProperty(navigator, 'userActivation', { configurable: true, value: { isActive: active } });
+      const gl = WebGL2RenderingContext.prototype,
+        real = gl.clearColor;
+      gl.clearColor = function (...c) {
+        window.__background = c.join();
+        return real.apply(this, c);
+      };
+    });
+    await page.evaluateOnNewDocument(pageScript);
+    const watch = async () => {
+      await page.goto(chrome.base + '/watch');
+      await page.waitForFunction(() => document.querySelector('video').readyState >= 2);
+      await page.evaluate(() => void window.__xrvp.enterVR(document.querySelector('video'), 'flat'));
+      await page.waitForFunction(() => window.__logs.some(l => /VR steady after/.test(l)), { timeout: 30000 });
+      await settle(100);
+    };
+    const sessions = () => page.evaluate(() => window.__sessions.join());
+    const passIs = want =>
+      page.waitForFunction(p => window.__xrvp.vrActive()?.peek().pass === p, { timeout: 20000 }, want);
+
+    await watch();
+    assert.equal(await sessions(), 'immersive-vr', 'plain until passthrough is chosen');
+    await page.evaluate(() => {
+      window.__clicked(true);
+      window.__xrvp.vrActive().press('pass:partial');
+    });
+    await passIs('partial');
+    assert.equal(await sessions(), 'immersive-vr,immersive-ar');
+    assert.equal((await calls(page, 'vragain')).length, 1, 'the browser gets its moment first');
+    assert.deepEqual(await calls(page, 'roomcolour'), [], 'only SteamVR on a PC can do that');
+
+    await watch(); // the next video
+    assert.equal(await sessions(), 'immersive-ar');
+    assert.equal((await peek(page)).pass, 'none');
+    assert.equal(await page.evaluate(() => window.__background), '0,0,0,1', 'your room is hidden');
+    await page.evaluate(() => {
+      window.__clicked(false); // the bumper is no click to the browser
+      window.__xrvp.onButton('fullpassthrough', true);
+    });
+    await passIs('partial');
+    await settle(100);
+    assert.equal(await page.evaluate(() => window.__background), '0,0,0,0');
+    assert.equal(await sessions(), 'immersive-ar', 'no restart');
     await page.close();
   },
 );

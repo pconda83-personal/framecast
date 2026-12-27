@@ -20,7 +20,7 @@ function newVR(video, modeId, { session, arSupported, arBlocked, seeNow, roomNow
     canSee,
     canSwitch: !canSee && arSupported && !arBlocked,
     arBlocked,
-    keyed: !canSee && arSupported,
+    keyed: !canSee && arSupported && !ON_HEADSET, // SteamVR does this only for a picture it streams from a PC
     roomOpen: false, // SteamVR shows it now: only while asked, as it can change colours in the video too
     // What you chose, remembered.
     labelsOn: localStorage.getItem('xrvpLabels') !== '0',
@@ -262,7 +262,8 @@ async function runVR(video, modeId, start) {
 // Passthrough pressed in plain VR: start again, see-through (page/vr-start.js askForVR reads the flag).
 function restartVR(vr) {
   sessionStorage.setItem('xrvpResume', '1'); // you were watching: keep playing
-  setTimeout(() => {
+  setTimeout(async () => {
+    if (ON_HEADSET) await askApp('vragain'); // Framecast Go: its browser needs a moment first
     enterVR(vr.video, vr.mode.id).catch(e => {
       vlog('VR restart failed:', e.message);
       vreport('vr restart', e);
