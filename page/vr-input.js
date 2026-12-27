@@ -172,7 +172,8 @@ function makeInput(vr) {
     const mine = active; // this session only: a next one starts its own
     while (active === mine) {
       const presses = await vr.app('buttonpresses').catch(() => null);
-      if (!Array.isArray(presses)) await wait(2000);
+      window.__xrvpButtons = Array.isArray(presses);
+      if (!window.__xrvpButtons) await wait(2000);
       else if (active === mine) for (const [action, down] of presses) window.__xrvp.onButton(String(action), !!down);
     }
   }
@@ -203,8 +204,9 @@ function makeInput(vr) {
       hand = src.handedness === 'left' ? 'left' : 'right';
     const down = i => !!pad.buttons[i]?.pressed;
     const [x, y] = pad.axes.length >= 4 ? [pad.axes[2], pad.axes[3]] : [pad.axes[0] || 0, pad.axes[1] || 0];
-    if (justPressed(hand + ' click', down(PAD.STICK))) onController('reset');
-    if (hand === 'left') return sizeStick(y, now);
+    if (justPressed(hand + ' click', down(PAD.STICK)))
+      onController(hand === 'left' && window.__xrvpAlone ? 'openmore' : 'reset');
+    if (hand === 'left') return window.__xrvpAlone && formatStick(x, y) ? undefined : sizeStick(y, now);
     if (justPressed('A', down(PAD.A))) {
       onController('play');
       vr.say(vr.video.paused ? '⏸ Paused' : '▶ Playing');
@@ -226,8 +228,20 @@ function makeInput(vr) {
     video.volume = between(0, Math.round((video.volume + direction * VOLUME_STEP) * 100) / 100, 1);
     vr.say(`🔊 ${Math.round(video.volume * 100)}%`);
   }
-  // Left stick up / down: larger / smaller, smoothly. Left / right does nothing, so a slip of the thumb can't turn the
-  // video (the D-pad turns it).
+  // Framecast Go, whose D-pad needs a helper that may not run: left stick right / left is the next / previous format, once a push. A push
+  // that began by changing the size never does it, so a slip of the thumb can't. Answers whether this push is for the format.
+  let push = null; // what the stick is doing until it is let go: 'size' or 'format'
+  function formatStick(x, y) {
+    if (Math.abs(x) <= 0.3 && Math.abs(y) <= 0.3) push = null;
+    else if (!push && Math.abs(y) > 0.3 && Math.abs(y) > Math.abs(x)) push = 'size';
+    else if (!push && Math.abs(x) > SIDEWAYS_ON && Math.abs(y) < 0.4) {
+      push = 'format';
+      vlog('control: left stick, format');
+      onController(x > 0 ? 'mode' : 'modeprev');
+    }
+    return push !== 'size';
+  }
+  // Left stick up / down: larger / smaller, smoothly. In Framecast left / right does nothing (the D-pad does more).
   function sizeStick(y, now) {
     if (Math.abs(y) <= 0.3) return;
     const onScreen = vr.mode.kind === 'screen';

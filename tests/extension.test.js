@@ -27,6 +27,7 @@ function loadExtension({
   answers = {},
   appExtension = '9.9.9',
   installType = 'development',
+  browser = 'Google Chrome',
 } = {}) {
   const injected = [],
     sent = [],
@@ -172,7 +173,10 @@ function loadExtension({
   const ext = f => fs.readFileSync(path.join(__dirname, '..', 'extension', f), 'utf8');
   const logs = []; // the extension's log lines ([Framecast] #ref what {details})
   const ctx = vm.createContext({
-    navigator: { userAgent: 'Chrome/143.0.0.0' },
+    navigator: {
+      userAgent: 'Chrome/143.0.0.0',
+      userAgentData: { brands: [{ brand: 'Chromium' }, { brand: browser }] },
+    },
     chrome,
     fetch,
     URL,
@@ -180,7 +184,7 @@ function loadExtension({
     setTimeout: startsIn ? setTimeout : () => {},
     console: { ...console, info: (...a) => logs.push(a.join(' ')) },
   });
-  ctx.importScripts = f => vm.runInContext(ext(f).replace('const CHANNEL', 'var CHANNEL'), ctx); // as a service worker does
+  ctx.importScripts = f => vm.runInContext(ext(f).replace(/^const /gm, 'var '), ctx); // as a service worker does
   vm.runInContext(ext('background.js') + '\n;this.__t = { openInFramecast };', ctx);
   return {
     ...ctx.__t,
@@ -230,6 +234,16 @@ test('right-click → Open this page in Framecast sends the page you are on, wit
     title: 'A video',
     protocol: 1,
   });
+});
+
+test('CHROME ONLY: in another browser the button and its menu send nothing, and open the page that says so', async () => {
+  for (const browser of ['Microsoft Edge', 'Brave', 'Opera']) {
+    const ext = loadExtension({ browser });
+    await ext.click(tab('https://a.com/watch'));
+    await ext.menuClick({ menuItemId: 'page' }, tab('https://a.com/watch'));
+    assert.deepEqual(plain(ext.tabs), [{ url: 'welcome.html' }, { url: 'welcome.html' }], browser);
+    assert.deepEqual([ext.sent, ext.asked, ext.injected], [[], [], []], browser);
+  }
 });
 
 test('a plain video file goes along, for the app to play if the page hits a robot check there', async () => {

@@ -57,7 +57,13 @@ const IMPROVEMENTS = [
   ],
   [
     'Release rules: tried in a headset, downloads that exist, and a counter whose database is ready',
-    ['RELEASE: a Beta', 'RELEASE: the homepage', 'RELEASE: a database', 'with nothing named, it runs'],
+    [
+      'RELEASE: a Beta',
+      'RELEASE: the homepage',
+      'RELEASE: a database',
+      'COUNTER: signs in',
+      'with nothing named, it runs',
+    ],
   ],
   [
     'Chrome Web Store: the store extension can reach the app, and says what it does with your data',
@@ -67,6 +73,8 @@ const IMPROVEMENTS = [
       'the welcome page says what the button reads',
     ],
   ],
+  ['Google Chrome only: the app, the extension, the homepage and the README', ['CHROME ONLY:']],
+  ['A very long word from a website does not freeze a report', ['a very long word from a website']],
   [
     'The homepage address is framecastvr.com everywhere',
     [
@@ -247,6 +255,14 @@ const IMPROVEMENTS = [
       'After a crash Windows still names the old Steam',
     ],
   ],
+  [
+    'Sound but no picture, or VR that crawls: it says so, and the log says how the picture is stored',
+    ['sound but no picture', 'picture format', 'VR that crawls'],
+  ],
+  [
+    'Framecast Go: a stick for the format, words about sign-in that fit, and YouTube frames opened on YouTube',
+    ['controls in Framecast Go', 'in Framecast Go a page that wants', '3D Cinema Online and AirPano go to YouTube'],
+  ],
   ['Steam closed: the panel says so', ['the panel says Steam is the problem']],
   ["Pressing Cast in VR early doesn't stop the waiting", ['pressed while waiting for the headset']],
   [
@@ -270,6 +286,8 @@ const IMPROVEMENTS = [
       'PASSTHROUGH: partial shows your room',
       'PASSTHROUGH: every video starts with none',
       'PASSTHROUGH: the first press fades',
+      'PASSTHROUGH: SteamVR ending that VR',
+      'PASSTHROUGH on the headset itself',
       "ROOM COLOUR: SteamVR's setting is touched",
       'ROOM COLOUR: your own setting',
       'ROOM COLOUR: two browsers',
@@ -372,10 +390,9 @@ async function main() {
     .filter(f => !QUIET.includes(f) && !LAST.includes(f));
   const lint = Promise.all([run(['node_modules/eslint/bin/eslint.js', '.']), run(['scripts/lint-page.js'])]);
   const parts = await Promise.all([1, 2, 3].map(i => run([...NODE_TEST, `--test-shard=${i}/3`, ...files])));
-  const [builtRun, ...quiet] = await Promise.all([
-    built ? run([...NODE_TEST, 'tests/e2e.test.js'], { XRVP_E2E_ROOT: built }) : null,
-    ...QUIET.map(f => run([...NODE_TEST, f])),
-  ]);
+  const quiet = await Promise.all(QUIET.map(f => run([...NODE_TEST, f])));
+  // On its own: Chrome forgets a click after 5 seconds, and beside other tests the built copy once took longer than that.
+  const builtRun = built ? await run([...NODE_TEST, 'tests/e2e.test.js'], { XRVP_E2E_ROOT: built }) : null;
   parts.push(...quiet, ...(await Promise.all(LAST.map(f => run([...NODE_TEST, f])))));
   const linted = (await lint).every(r => r.code === 0);
   const all = parts.flatMap(p => results(p.out));

@@ -5,27 +5,42 @@
 // Per hand, top to bottom as the buttons sit. part: the controller model's piece the label points at
 // (app/controller-models.js). icon: the VR menu's icon for the same job (page/vr-menu.js), shown on
 // the label. Trigger and grip are the same on both hands.
+// helper: Chrome keeps this button to itself, so it works only with the app's helper (HELPER_ACTIONS below).
+// alone: what it does in Framecast Go, which has its own helper (headset/buttons.py there); null: nothing.
 const POINT = [
   { key: 'Trigger', part: 'trigger', does: 'Point and click' },
   { key: 'Grip', part: 'button_grip', does: 'Hold to look around' },
 ];
 const CONTROLS = {
   right: [
-    { key: 'Y', part: 'button_y', does: 'Favourite', icon: 'fav' },
+    { key: 'Y', part: 'button_y', does: 'Favourite', icon: 'fav', helper: true },
     { key: 'B', part: 'button_b', does: 'Show / hide menu · hold: leave VR' },
-    { key: 'X', part: 'button_x', does: 'Like', icon: 'like' },
+    { key: 'X', part: 'button_x', does: 'Like', icon: 'like', helper: true, alone: null },
     { key: 'A', part: 'button_a', does: 'Play / pause', icon: 'play' },
     { key: 'Stick', part: 'thumbstick', does: '↑↓ volume · ←→ 10 s · click: reset view' },
-    { key: 'Bumper', part: 'bumper', does: 'Show / hide menu · hold: leave VR' },
+    { key: 'Bumper', part: 'bumper', does: 'Show / hide menu · hold: leave VR', helper: true },
     ...POINT,
   ],
   left: [
-    { key: 'D-pad', part: 'dpad', does: '←→ turn 90° · ↑↓ format' },
-    { key: 'Stick', part: 'thumbstick', does: '↑↓ larger / smaller screen · click: reset' },
-    { key: 'Bumper', part: 'bumper', does: 'Passthrough: none, partial, full' },
+    { key: 'D-pad', part: 'dpad', does: '←→ turn 90° · ↑↓ format', helper: true },
+    {
+      key: 'Stick',
+      part: 'thumbstick',
+      does: '↑↓ larger / smaller screen · click: reset',
+      alone: '↑↓ size · ←→ format · click: passthrough',
+    },
+    { key: 'Bumper', part: 'bumper', does: 'Passthrough: none, partial, full', helper: true },
     ...POINT,
   ],
 };
+// Framecast Go (window.__xrvpAlone) shows labels only for the buttons that work there: the helper's once it answers
+// (window.__xrvpButtons, page/vr-input.js).
+const controlsOf = hand =>
+  globalThis.__xrvpAlone
+    ? CONTROLS[hand]
+        .filter(c => c.alone !== null && (!c.helper || globalThis.__xrvpButtons))
+        .map(c => ({ ...c, does: c.alone || c.does }))
+    : CONTROLS[hand];
 const CONTROL_PARTS = [
   ...new Set(
     Object.values(CONTROLS)
@@ -68,6 +83,7 @@ const REPEAT_FIRST = 500,
 const VOLUME_STEP = 0.05,
   VOLUME_EVERY = 120;
 const STICK_ON = 0.6; // how far the stick must be pushed
+const SIDEWAYS_ON = 0.8; // and the left one, to change the format: hard, and clearly sideways
 
 // The stick's job this frame. was: what it did last frame { dir, since, last }; returns
 // { fire: bool, step } and the new state. Pure, for tests.
@@ -82,6 +98,11 @@ const skipStep = (state, now) => (now - state.since >= FASTER_AFTER ? FAST_STEP 
 
 // The page's Controls list rows: [key, what it does], per hand.
 const HELP_SECTIONS = [
-  { title: 'Right controller', rows: CONTROLS.right.map(c => [c.key, c.does]) },
-  { title: 'Left controller', rows: CONTROLS.left.filter(c => !POINT.includes(c)).map(c => [c.key, c.does]) },
+  { title: 'Right controller', rows: controlsOf('right').map(c => [c.key, c.does]) },
+  {
+    title: 'Left controller',
+    rows: controlsOf('left')
+      .filter(c => !POINT.some(p => p.key === c.key))
+      .map(c => [c.key, c.does]),
+  },
 ];

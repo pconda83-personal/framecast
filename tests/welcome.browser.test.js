@@ -12,7 +12,7 @@ let puppeteer = null;
 try {
   puppeteer = require('puppeteer-core');
 } catch {}
-const skip = !exe || !puppeteer ? 'needs Chrome (or Edge) and npm install' : false;
+const skip = !exe || !puppeteer ? 'needs Google Chrome and npm install' : false;
 if (skip && process.env.CI) throw new Error('Welcome page tests: ' + skip);
 
 const WELCOME = pathToFileURL(path.join(__dirname, '..', 'extension', 'welcome.html')).href;
@@ -96,6 +96,33 @@ test(
       'checked once, then started',
     );
     await page.close();
+  },
+);
+
+test(
+  'CHROME ONLY: in another browser the welcome page says to use Google Chrome, and shows no steps',
+  { skip },
+  async () => {
+    const seen = async brand => {
+      const page = await browser.newPage();
+      if (brand)
+        await page.evaluateOnNewDocument(b => {
+          Object.defineProperty(navigator, 'userAgentData', {
+            value: { brands: [{ brand: 'Chromium' }, { brand: b }] },
+          });
+        }, brand);
+      await page.goto(WELCOME);
+      const r = await page.evaluate(() => ({
+        told: document.getElementById('otherbrowser').getBoundingClientRect().height > 0,
+        steps: [...document.querySelectorAll('.step')].filter(s => s.getBoundingClientRect().height > 0).length,
+      }));
+      await page.close();
+      return r;
+    };
+    assert.deepEqual(await seen('Microsoft Edge'), { told: true, steps: 0 });
+    const chrome = await seen(); // this real Google Chrome, as it names itself
+    assert.equal(chrome.told, false);
+    assert.ok(chrome.steps >= 4);
   },
 );
 

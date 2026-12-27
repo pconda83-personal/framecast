@@ -4,6 +4,7 @@
 // One part of the page script: page/index.js joins the parts, in order, into one function.
 
 // What can go wrong on a page, and the fixes to offer, best first.
+// why: the reason, shown under the title. alone: the same for Framecast Go, where there is no Computer Browser.
 const PROBLEMS = {
   broken: {
     chip: 'Video error',
@@ -17,16 +18,24 @@ const PROBLEMS = {
     why: 'This page may list videos instead of playing one.',
     fixes: ['pick', 'reload', 'chrome', 'back'],
   },
+  nopicture: {
+    chip: 'No picture',
+    title: 'This video has sound, but no picture',
+    why: 'It’s stored in a format this browser can’t show. Another quality in the site’s player, or another video, may work.',
+    fixes: ['pick', 'chrome', 'back'],
+  },
   signin: {
     chip: 'Sign-in needed',
     title: 'This video wants you to sign in',
     why: 'You’re probably signed in already in your Computer Browser.',
+    alone: 'Sign in on this page, then play the video. Not every site lets you watch without an account.',
     fixes: ['chrome', 'here', 'back'],
   },
   age: {
     chip: 'Age check',
     title: 'This site wants to confirm your age',
     why: 'Your Computer Browser may have done that already.',
+    alone: 'Answer it on this page, then play the video.',
     fixes: ['chrome', 'here', 'back'],
   },
   // A robot check loops in Framecast's window (the site can tell a program drives it), so the one way
@@ -35,12 +44,14 @@ const PROBLEMS = {
     chip: 'Robot check',
     title: 'This site is checking you’re human',
     why: 'It won’t pass in the Framecast Browser. Open it in your Computer Browser, play the video there, then press the Framecast button.',
+    alone: 'Do the check on this page. If it keeps coming back, try another site.',
     fixes: ['mine'],
   },
   drm: {
     chip: 'Protected video',
     title: 'This video is protected',
     why: 'Framecast’s player can’t draw protected videos, but you can watch it full screen on SteamVR’s desktop view.',
+    alone: 'Framecast Go can’t show protected videos. Try another video.',
     fixes: ['bigscreen', 'chrome', 'back'],
   },
 };
@@ -79,7 +90,7 @@ const FIXES = {
     where: 'here',
     sub: 'Full screen, in your headset on SteamVR’s desktop view.',
     done: 'Watching on the big screen',
-    when: () => window.__xrvpCastHere,
+    when: () => window.__xrvpCastHere && !window.__xrvpAlone,
     run: () => watchBigScreen(),
   },
   plain: {
@@ -141,7 +152,7 @@ function watchBigScreen(v) {
 // Where a fix happens, as a small tag: a blue square for here, a window for your Computer Browser.
 // In Cast here, "here" is your Computer Browser.
 const whereTag = w =>
-  !w
+  !w || window.__xrvpAlone
     ? ''
     : `<span class="where"><span class="wt ${w}"></span>${
         w === 'chrome' || window.__xrvpCastHere ? 'In Computer Browser' : 'In Framecast Browser'
@@ -175,7 +186,8 @@ function makeSteps(box) {
     if (!showing) return;
     // Fixes not tried yet, one at a time. In Cast here you're already in your Computer Browser: none sends you there.
     const P = PROBLEMS[p],
-      left = P.fixes.filter(
+      fixes = window.__xrvpAlone ? [...new Set([...P.fixes, 'here', 'back'])] : P.fixes,
+      left = fixes.filter(
         k =>
           !s.tried.includes(k) &&
           (!FIXES[k].when || FIXES[k].when()) &&
@@ -183,10 +195,11 @@ function makeSteps(box) {
       );
     const next = left[0] || 'report',
       F = FIXES[next],
+      where = whereTag(F.where),
       step = s.tried.length + 1;
     box.innerHTML =
-      html(`<div class="sp-head"><span class="warnicon">!</span><div><b>${P.title}</b><div class="sp-why">${P.why}</div></div></div>
-        <div class="sp-where">${left.length ? 'STEP ' + step : 'LAST STEP'} · ${whereTag(F.where)}</div>
+      html(`<div class="sp-head"><span class="warnicon">!</span><div><b>${P.title}</b><div class="sp-why">${(window.__xrvpAlone && P.alone) || P.why}</div></div></div>
+        <div class="sp-where">${left.length ? 'STEP ' + step : 'LAST STEP'}${where && ' · ' + where}</div>
         <button class="sp-next">${F.label}</button>${F.sub ? `<div class="sp-sub">${F.sub}</div>` : ''}
         <div class="sp-tried">${s.said.map(t => `<div>✓ ${t}</div>`).join('')}</div>`);
     box.querySelector('.sp-next').addEventListener('click', () => tryFix(next, p));

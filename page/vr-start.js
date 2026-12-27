@@ -26,17 +26,25 @@ const takeFlag = key => {
   return on;
 };
 
+// The next VR on this page starts with your room showing: 'partial', 'full', or 'none' for not.
+const showRoomNext = want => {
+  if (want !== 'none') sessionStorage.setItem(want === 'partial' ? 'xrvpRoomNow' : 'xrvpSeeNow', '1');
+};
+
 // VR ended without you leaving: SteamVR took it. On the Steam Frame every ⧉ press does (its own
 // passthrough, going on and going off), so VR starts again each time, and the second ⧉ brings the
 // video back. Not a fourth time within a minute: then something is wrong, and the page's Cast in VR
 // is there to start again.
 let lost = []; // when SteamVR ended VR, in the last minute
-function recoverVR() {
+function recoverVR(vr) {
   const now = performance.now();
   lost = lost.filter(t => now - t < 60000);
   if (lost.length >= 3) return vlog('VR ended without you leaving, 4 times in a minute: not starting it again');
   lost.push(now);
   vlog('VR ended without you leaving (SteamVR took it): starting it again');
+  // Your room was showing: it must again. On the Steam Frame SteamVR ends the first VR within a second, so without this
+  // passthrough never came on there (2026-12-26).
+  if (vr.canSee) showRoomNext(passthroughNow(vr.view));
   sessionStorage.setItem('xrvpResume', '1'); // you were watching: keep playing (page/vr-video.js)
   askApp('vrrestart');
 }
@@ -131,8 +139,10 @@ async function clearTheWay() {
 }
 
 // Asks Chrome for VR. Plain VR, unless your room is wanted: a see-through (AR) session flickered between the room and the
-// video as it started (headset tests, 2026-12-05 and 2026-12-24). So every video starts in plain VR, and AR is only for
-// when you just pressed passthrough and VR restarts for it (page/vr-actions.js).
+// video as it started (headset tests, 2026-12-05 and 2026-12-24). So from a PC every video starts in plain VR, and AR is
+// only for when you just pressed passthrough and VR restarts for it (page/vr-actions.js).
+// On the headset itself, where that restart took 3 seconds, every video starts in AR, with your room hidden behind the
+// picture: passthrough is there at the first press. It started smoothly there (headset, 2026-12-26).
 // Chrome asks once per site before VR (Allow or Block), and separately the first time you press passthrough,
 // only in your Computer Browser: the Framecast Browser allows both by itself (app/browser.js). A page can't ask Chrome
 // whether it will ask, so the site remembers the answers.
@@ -142,16 +152,17 @@ async function askForVR(onAsk) {
   const seeNow = takeFlag('xrvpSeeNow'),
     roomNow = takeFlag('xrvpRoomNow');
   const arSupported = !known('xrvpNoAR') && (await navigator.xr.isSessionSupported('immersive-ar').catch(() => false));
+  vlog('passthrough can be shown here:', arSupported ? 'yes' : 'no');
   const castHere = !!window.__xrvpCastHere;
   const hint = first => {
     if (castHere && first) onAsk('Chrome asks once for this site: choose Allow.');
   };
   let session = null,
     arBlocked = false;
-  if (arSupported && (seeNow || roomNow)) {
-    hint(!known('xrvpARAllowed') && !known('xrvpARBlocked'));
+  if (arSupported && (seeNow || roomNow || ON_HEADSET)) {
+    hint(!ON_HEADSET && !known('xrvpARAllowed') && !known('xrvpARBlocked')); // Framecast Go's browser allows it by itself
     session = await askForSeeThrough(castHere);
-    arBlocked = castHere && !session;
+    arBlocked = castHere && !session && (seeNow || roomNow); // refused before you asked: a press tries once more
   }
   if (!session) {
     hint(!known('xrvpPlainAllowed'));
@@ -169,7 +180,7 @@ async function askForVR(onAsk) {
 async function askForSeeThrough(castHere) {
   let desktop = false; // your desktop is open in the headset, for Chrome's question
   const asking =
-    castHere && !known('xrvpARAllowed')
+    castHere && !ON_HEADSET && !known('xrvpARAllowed')
       ? setTimeout(() => {
           desktop = true;
           askApp('backtotab');

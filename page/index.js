@@ -19,6 +19,8 @@ const FILES = [
   'videos.js', // finding the video on the page; a site's own VR button
   'math.js', // 3D math helpers, panel hit-testing
   'quiet.js', // on the headset itself, the page stops drawing during VR
+  'picture-file.js', // reads from a video file how its picture is stored
+  'picture.js', // how the video's picture is stored, and whether this browser can show it
   'renderer.js', // WebGL: the video as a screen or a 180/360 sphere
   'controllers.js', // your controllers, drawn in VR
   'controls.js', // what each controller button does (one table for all of it)
@@ -33,6 +35,7 @@ const FILES = [
   'vr-front.js', // in VR: which way is forward, where the menu sits, the short messages
   'vr-ad.js', // in VR during an ad: how long is left, and Skip ad
   'vr-video.js', // the video in VR: starting it, copying its picture, when it dies
+  'vr-trouble.js', // in VR: says when there is no picture or VR crawls
   'vr-actions.js', // what each button in VR does; passthrough
   'vr-labels.js', // the labels beside the controller buttons
   'vr-input.js', // your controllers: pointing, dragging, buttons and sticks

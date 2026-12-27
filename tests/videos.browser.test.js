@@ -209,6 +209,31 @@ test(
   },
 );
 
+// 3D Cinema Online plays its videos in a YouTube frame, out of the player's reach (headset, 2026-12-26).
+test('taking over a site’s player: 3D Cinema Online and AirPano go to YouTube by themselves', { skip }, async () => {
+  const frame =
+    '<iframe src="https://www.youtube.com/embed/9xiHPKzYSgo" allow="autoplay" width="900" height="500"></iframe>';
+  for (const [address, goes] of [
+    ['https://www.3dstreaming.org/?v=9xiHPKzYSgo', true],
+    ['https://www.airpano.com/360video/somewhere/', true],
+    ['https://www.example.com/', false],
+  ]) {
+    const page = await chrome.browser.newPage();
+    await page.evaluateOnNewDocument(pageScript);
+    await page.setRequestInterception(true);
+    const asked = [];
+    page.on('request', r => {
+      const main = r.isNavigationRequest() && r.frame() === page.mainFrame();
+      if (main) asked.push(r.url());
+      return main && r.url() === address ? r.respond({ contentType: 'text/html', body: frame }) : r.abort();
+    });
+    await page.goto(address);
+    for (let i = 0; i < 40 && asked.length < 2; i++) await new Promise(r => setTimeout(r, 100));
+    assert.deepEqual(asked.slice(1), goes ? ['https://www.youtube.com/watch?v=9xiHPKzYSgo'] : [], address);
+    await page.close();
+  }
+});
+
 test('taking over a site’s player: a YouTube player in the page opens on YouTube itself', { skip }, async () => {
   const page = await open('/ytembed', { panel: true });
   await waitPanel(page, () =>

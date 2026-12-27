@@ -400,6 +400,63 @@ test(
   },
 );
 
+// Its D-pad can't be read there, so changing the format did nothing (headset, 2026-12-26).
+test(
+  'controls in Framecast Go: left stick →← changes the format, once a push, and never while sizing; labels name only what works',
+  { skip },
+  async () => {
+    const page = await startVR();
+    await addHand(page, 'left');
+    await page.evaluate(() => {
+      window.__xrvpAlone = true;
+    });
+    const mode = async () => (await peek(page)).mode;
+    const [first, width] = [await mode(), (await peek(page)).width];
+    await hold(page, 'left', { x: 1 }, 700);
+    const next = await mode();
+    assert.notEqual(next, first, 'right: the next format');
+    assert.equal(
+      await page.evaluate(() => window.__logs.filter(l => /control: left stick, format/.test(l)).length),
+      1,
+      'held: still one change',
+    );
+    await hold(page, 'left', { x: -1, y: 0.35 });
+    assert.equal(await mode(), first, 'left: back again');
+    assert.equal((await peek(page)).width, width, 'the size stayed');
+    await page.evaluate(() => {
+      window.__pads.left.axes[3] = -1;
+    });
+    await settle(100);
+    await hold(page, 'left', { x: 1, y: 0 });
+    assert.equal(await mode(), first, 'a push that began as a size change stays one');
+    assert.ok((await peek(page)).width > width, 'which it made');
+    await page.evaluate(() => window.__xrvp.vrActive().press('reset'));
+    await hold(page, 'left', { buttons: [3] });
+    assert.equal((await peek(page)).sheet, 'more', 'clicked: More opens, where Passthrough is');
+    const keys = await page.evaluate(() =>
+      ['right', 'left'].map(hand =>
+        window.__xrvp.controlsOf(hand).map(c => c.key + (/format/.test(c.does) ? ' format' : '')),
+      ),
+    );
+    assert.deepEqual(keys, [
+      ['B', 'A', 'Stick', 'Trigger', 'Grip'],
+      ['Stick format', 'Trigger', 'Grip'],
+    ]);
+    // Its own helper runs (window.__xrvpButtons): the rest too, but not X, since it shares no likes.
+    assert.deepEqual(
+      await page.evaluate(() => {
+        window.__xrvpButtons = true;
+        return ['right', 'left'].map(hand => window.__xrvp.controlsOf(hand).map(c => c.key));
+      }),
+      [
+        ['Y', 'B', 'A', 'Stick', 'Bumper', 'Trigger', 'Grip'],
+        ['D-pad', 'Stick', 'Bumper', 'Trigger', 'Grip'],
+      ],
+    );
+    await page.close();
+  },
+);
+
 test(
   'controls: the helper buttons (X, Y, bumpers, D-pad) do their jobs; the helper runs only during VR',
   { skip },

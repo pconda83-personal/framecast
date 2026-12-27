@@ -181,6 +181,11 @@ const VR_ACTIONS = {
     return DONE;
   },
   more: vr => toggleSheet(vr, 'more'),
+  // Framecast Go's left stick, clicked: More, where Passthrough is.
+  openmore: vr => {
+    toggleSheet(vr, 'more');
+    vr.showMenu();
+  },
   leave: vr => toggleSheet(vr, 'leave'),
   formats: vr => toggleSheet(vr, 'formats'),
   stay: ({ st }) => {
@@ -220,6 +225,7 @@ function doAction(vr, id, frac, quiet = false) {
 //   room colour (vr.keyed)            plain VR, and SteamVR puts your room wherever the picture is green
 //                                     (app/room-colour.js). No restart, which flickered for seconds. False once SteamVR says no
 //   restart (vr.canSwitch)            VR ends and starts again see-through
+// Framecast Go starts every video see-through, your room hidden behind the picture (page/vr-start.js), so it needs no restart.
 const ROOM_WAIT_MS = 1000; // from SteamVR's yes until the video makes way for your room
 const PASS_WORDS = {
   none: 'No passthrough',
@@ -259,10 +265,11 @@ function passthrough(vr, want, quiet) {
   if (!vr.canSwitch) return sayOnly("Passthrough isn't available on this headset");
   // Pressing a VR button counts as a click, so Chrome lets VR start again, and the video carries on from where it is. In
   // your own Chrome only a click does, and Chrome never sees the bumper: ending VR for it would leave you outside, unless
-  // you pulled the trigger just before.
-  if (quiet && window.__xrvpCastHere && navigator.userActivation && !navigator.userActivation.isActive)
+  // you pulled the trigger just before. (Framecast Go's extension passes the press on: vragain in its background.js.)
+  const passedOn = ON_HEADSET || !window.__xrvpCastHere;
+  if (quiet && !passedOn && navigator.userActivation && !navigator.userActivation.isActive)
     return sayOnly('Passthrough: pull the trigger, then choose it in More');
-  sessionStorage.setItem(want === 'partial' ? 'xrvpRoomNow' : 'xrvpSeeNow', '1');
+  showRoomNext(want);
   vlog('restarting VR see-through for', want, 'passthrough');
   fadeOut(vr);
   return DONE;

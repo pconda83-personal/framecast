@@ -1,4 +1,5 @@
-// The owner's tool for the like counter (cloud/likes), from this PC. It uses your Cloudflare sign-in (npx wrangler login):
+// The owner's tool for the like counter (cloud/likes), from this PC. It uses your Cloudflare sign-in, and opens Cloudflare's
+// page to sign in when there is none:
 //   node scripts/counter.js list             the videos people reported and blocked ones; those waiting for you come first
 //   node scripts/counter.js block <link>     keep this video off every list
 //   node scripts/counter.js allow <link>     list it (again), whatever the reports or the blocked list say, for good
@@ -27,6 +28,26 @@ function run(program, args, input) {
 }
 const WRANGLER = path.join(DIR, 'node_modules', 'wrangler', 'bin', 'wrangler.js');
 const wrangler = (...args) => run(process.execPath, [WRANGLER, ...args]);
+
+// Signs in to Cloudflare first when nobody is: its page opens, you press Allow. One program's sign-in can be invisible to
+// another: one made inside the Claude app isn't seen by your own PowerShell (26 December 2026).
+const openLogin = () => spawnSync(process.execPath, [WRANGLER, 'login'], { cwd: DIR, stdio: 'inherit' });
+function signIn(start = run, login = openLogin) {
+  const signedIn = () => {
+    try {
+      return JSON.parse(start(process.execPath, [WRANGLER, 'whoami', '--json'])).loggedIn;
+    } catch {
+      return false; // wrangler fails when nobody is signed in
+    }
+  };
+  if (signedIn()) return;
+  console.log(
+    'Sign in to Cloudflare: press Allow on the page that opens in your browser. Then this carries on by itself.',
+  );
+  login();
+  if (!signedIn()) throw new Error('Not signed in to Cloudflare, so nothing was changed. Run this again to retry.');
+}
+
 const query = sql =>
   JSON.parse(wrangler('d1', 'execute', 'framecast', '--remote', '--json', '--command', sql))[0].results;
 
@@ -87,7 +108,9 @@ function review(videos, reportsToHide) {
     .map(v => `${v.reports} reports  ${v.state}  ${v.title}\n    ${v.url}`);
 }
 
+const COMMANDS = ['list', 'block', 'allow', 'undo', 'check', 'deploy', 'new-key'];
 async function main([what, link]) {
+  if (COMMANDS.includes(what)) signIn();
   if (what === 'list') {
     const { REPORTS_TO_HIDE, REPORT_COUNTS } = await import('../cloud/likes/reports.mjs');
     const videos = query(
@@ -121,5 +144,9 @@ async function main([what, link]) {
   console.log('Use: list, block, allow, undo, check, deploy or new-key (see the top of this file)');
   process.exitCode = 1;
 }
-if (require.main === module) main(process.argv.slice(2));
-module.exports = { columns, missing, decide, review, newKey };
+if (require.main === module)
+  main(process.argv.slice(2)).catch(e => {
+    console.error(e.message);
+    process.exitCode = 1;
+  });
+module.exports = { columns, missing, decide, review, newKey, signIn };

@@ -26,13 +26,13 @@ const steamVRLog = () => findServerLog(require('./steamvr').findVrcmd());
 // The lines worth keeping, each turned into a short sentence. Program paths and Chrome's command
 // line (it holds the user's folder name) are left out. Anything else returns null and is skipped.
 const RULES = [
-  [/New Connect message from .*\\(chrome|msedge)\.exe \(VRApplication_(\w+)\)/, m => `${m[1]} connected as ${m[2]}`],
+  [/New Connect message from .*\\(chrome)\.exe \(VRApplication_(\w+)\)/, m => `${m[1]} connected as ${m[2]}`],
   [/New Connect message from .*\\vrcmd\.exe .*\(Args: ([^)]*)\)/, m => `vrcmd ${m[1].trim()}`],
   [
     /Changing app type for \d+: (\w+): Transition from VRApplication_(\w+) to VRApplication_(\w+)/,
     m => `${m[1]}: ${m[2]} -> ${m[3]}`,
   ],
-  [/Process \d+: (chrome|msedge) disconnected/, m => `${m[1]} disconnected`],
+  [/Process \d+: (chrome) disconnected/, m => `${m[1]} disconnected`],
   [
     /NoMoreSceneAppTransition because .* (?:exited after|ran for only) ([\d.]+) seconds/,
     m => `VR app ended after ${Math.round(m[1])} s`,

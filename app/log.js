@@ -26,10 +26,12 @@ let current = '';
 const forRequest = ref => {
   current = ref || '';
 };
+// A website can send words of any length, and taking private details out of a report is slow on very long ones.
+const LONGEST = 8000;
 const log = (...a) =>
   fs.appendFileSync(
     LOG,
-    `[${new Date().toISOString()}] ${current ? '#' + current + ' ' : ''}${siteOnly(a.join(' '))}\n`,
+    `[${new Date().toISOString()}] ${current ? '#' + current + ' ' : ''}${siteOnly(a.join(' ')).slice(0, LONGEST)}\n`,
   );
 
 module.exports = { log, forRequest, currentRef: () => current, siteOnly, LOG };

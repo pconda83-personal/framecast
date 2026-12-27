@@ -15,7 +15,7 @@ let puppeteer = null;
 try {
   puppeteer = require('puppeteer-core');
 } catch {}
-const skip = !exe || !puppeteer ? 'needs Chrome (or Edge) and npm install' : false;
+const skip = !exe || !puppeteer ? 'needs Google Chrome and npm install' : false;
 if (skip && process.env.CI) throw new Error('App home button tests: ' + skip);
 
 const START = path.join(__dirname, '..', 'app', 'start.html');

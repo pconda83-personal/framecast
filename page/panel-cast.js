@@ -18,6 +18,10 @@ function makeCastButton(panel) {
     if (v.mediaKeys && castHere) return castToBigScreen(v);
     logChoice(v);
     sayErr('');
+    if (!v.videoWidth && !(await hasPicture(v))) {
+      vlog('not starting VR: sound, but no picture');
+      return panel.refresh(); // the panel says why (page/steps.js)
+    }
     if (adShowing() && !(await askSkipForYou()) && !(await afterAd())) return;
     go.disabled = true;
     go.textContent = 'Starting VR…';
@@ -60,6 +64,7 @@ function makeCastButton(panel) {
     const { layout, sbs, tb, wrap = {} } = pictureLayout(v),
       alike = n => n && n.toFixed(2);
     vlog('format', format.value, 'picture', layout, 'sbs', alike(sbs), 'tb', alike(tb), 'wrap', JSON.stringify(wrap));
+    pictureFormat(v).then(stored => vlog('picture stored as', stored));
   }
 
   // A protected video in your Computer Browser: Framecast's player can't draw it, so the big screen.

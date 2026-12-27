@@ -316,6 +316,25 @@ test('the Cast in VR panel: no video, an embedded player, a robot check', { skip
   await page.close();
 });
 
+// Framecast Go said nothing on a page that wanted a sign-in (headset, 2026-12-26), and it has no Computer Browser to offer.
+test('in Framecast Go a page that wants a sign-in or a check says so, with no word of a PC', { skip }, async () => {
+  for (const address of ['/login', '/robot']) {
+    const page = await chrome.browser.newPage();
+    await page.evaluateOnNewDocument(`window.__xrvpAlone = window.__xrvpCastHere = true;${pageScript}`);
+    await page.goto(chrome.base + address);
+    await waitSteps(page);
+    const panel = await page.evaluate(() => {
+      const host = document.querySelector('[data-xrvp]');
+      return { shown: host.style.display !== 'none', words: host.shadowRoot.querySelector('.steps').textContent };
+    });
+    assert.equal(panel.shown, true, address);
+    assert.match(panel.words, /on this page/);
+    assert.match(panel.words, /I’ll do it here/);
+    assert.doesNotMatch(panel.words, /Computer Browser|Framecast Browser/);
+    await page.close();
+  }
+});
+
 test(
   'a page from your own Chrome that wants a sign-in goes back there; one opened in the app stays',
   { skip },

@@ -4,7 +4,7 @@ const assert = require('node:assert/strict');
 const fs = require('fs');
 const path = require('path');
 const { report, alert, LIKES_ALERT } = require('../scripts/daily-report');
-const { newKey } = require('../scripts/counter');
+const { newKey, signIn } = require('../scripts/counter');
 
 const day = (over = {}) => ({
   day: '2026-12-04',
@@ -83,4 +83,21 @@ test('PRIVATE: a new key for the daily report goes to the counter and the privat
   assert.match(counter.line, /secret put STATS_KEY$/);
   assert.match(firstReport.line, /workflow run daily-report\.yml --repo \S+\/framecast-go$/);
   for (const { line } of started) assert.ok(!line.includes(github.input));
+});
+
+test('COUNTER: signs in to Cloudflare first when nobody is, and changes nothing without it', () => {
+  let signedIn = false,
+    logins = 0;
+  const wrangler = () => {
+    if (!signedIn) throw new Error('{"loggedIn":false}');
+    return '{"loggedIn":true}';
+  };
+  assert.throws(() => signIn(wrangler, () => logins++), /nothing was changed/, 'the page was closed');
+  signIn(wrangler, () => {
+    logins++;
+    signedIn = true;
+  });
+  assert.equal(logins, 2);
+  signIn(wrangler, () => logins++);
+  assert.equal(logins, 2, 'signed in already: no page opens');
 });

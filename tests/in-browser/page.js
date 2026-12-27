@@ -1,7 +1,7 @@
 // Little web pages with Framecast's page script (page/) on them, in a hidden Chrome. Not a test itself.
 const fs = require('fs');
 const path = require('path');
-const { skip, startChrome } = require('./chrome');
+const { skip, startChrome, waitOnTimer } = require('./chrome');
 const pageScript = require('../../page')();
 
 // Little pages served from this PC; the app folder too, for start.html.
@@ -60,6 +60,9 @@ const PAGES = {
   '/twovideos':
     '<title>A film</title><body><div id="movie_player"><video id="main" src="/clip.webm" autoplay muted playsinline width="1280" height="720"></video></div>' +
     '<video id="ghost" src="/clip.webm" autoplay muted playsinline style="width:0;height:0"></video></body>',
+  // Its picture is stored in a way Chrome can't show (MPEG-4 Part 2), so Chrome plays the sound alone.
+  '/soundonly':
+    '<title>A film</title><body><video src="/sound-only.mp4" playsinline width="1280" height="720"></video></body>',
   '/preview':
     '<title>Previews</title><body><video src="/clip.webm" muted autoplay loop playsinline width="300" height="250"></video></body>',
 };
@@ -88,6 +91,10 @@ const chrome = startChrome((req, res) => {
     res.writeHead(200, { 'Content-Type': 'text/html' });
     return res.end(PAGES[u.pathname]);
   }
+  if (u.pathname === '/sound-only.mp4') {
+    res.writeHead(200, { 'Content-Type': 'video/mp4' });
+    return res.end(fs.readFileSync(path.join(__dirname, '..', 'fixtures', 'sound-only.mp4')));
+  }
   if (u.pathname === '/clip.webm') {
     res.writeHead(200, { 'Content-Type': 'video/webm' });
     return res.end(fs.readFileSync(path.join(__dirname, '..', 'fixtures', 'flat-62s.webm')));
@@ -103,7 +110,7 @@ const chrome = startChrome((req, res) => {
 
 // A page with the page script added, like the app does. panel: show the Cast in VR panel.
 async function open(pathName, { panel = false } = {}) {
-  const page = await chrome.browser.newPage();
+  const page = waitOnTimer(await chrome.browser.newPage());
   page.on('pageerror', e => {
     throw e;
   });

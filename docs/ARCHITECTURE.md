@@ -259,6 +259,9 @@ flowchart LR
 | `page/quality.js` | Asks YouTube for its best quality while in VR |
 | `page/recover.js` | When the site's player dies in VR (YouTube's "Something went wrong"), opens the page again at that moment and restarts VR (the `reopen` action) |
 | `page/steady.js` | The video waits, paused, until VR runs smoothly, so the start doesn't flicker |
+| `page/picture-file.js` | Reads from a video file how its picture is stored (H.264, H.265). Framecast Go's background runs it too |
+| `page/picture.js` | Whether this browser can show the video's picture, asked before VR; and the format, for the log |
+| `page/vr-trouble.js` | In VR: says so when there is no picture or VR crawls, and logs what may explain it |
 | `page/quiet.js` | On the headset itself, the page stops drawing while you watch in VR |
 | `page/vr-start.js` | From the press to VR: is the headset there, asking Chrome, and starting again when VR is lost |
 | `page/vr-front.js` | Where the screen, the menu and messages are placed, and turning them to face you |
@@ -280,7 +283,7 @@ flowchart LR
 | `page/panel-wait.js` | Waiting for SteamVR, the headset or your click, and saying so |
 | `page/panel-auto.js` | Casting by itself, after a countdown |
 | `page/panel.js` | The panel itself: showing it, and its buttons |
-| `extension/` | The Chrome extension (Manifest V3): `background.js` sends the page you're on to the app (see `extension/README.md`), `relay.js` carries the player's questions to the app, `welcome.js` helps on first install, `report.js` fills in a problem report, `launch.html` (`launch.js`) is the fallback tab, `back.html` (`back.js`) brings a page back from the app when it needs your own Chrome, `channel.js` says which app to talk to |
+| `extension/` | The Chrome extension (Manifest V3): `background.js` sends the page you're on to the app (see `extension/README.md`), `relay.js` carries the player's questions to the app, `welcome.js` helps on first install, `report.js` fills in a problem report, `launch.html` (`launch.js`) is the fallback tab, `back.html` (`back.js`) brings a page back from the app when it needs your own Chrome, `channel.js` says which app to talk to, `google-chrome.js` spots other browsers, where the button only says that Framecast needs Google Chrome |
 | `cloud/likes/` | The anonymous like counter (a Cloudflare Worker); not part of the app download |
 | `design/brand/` | The logo; `scripts/make-icons.js` makes every icon from it |
 | `scripts/` | Developer tools: `build-release.js`, `make-store-images.js`, `make-bookmarks.js`, `lint-page.js`, `make-exe.js` |
@@ -304,7 +307,7 @@ flowchart LR
 | `%LOCALAPPDATA%\Framecast\update-check.json` | Last update check, a skipped version, update check on/off |
 | `%LOCALAPPDATA%\Framecast\setup.json` | What setup did, so it only runs again when something changes |
 | `launcher.log` (app folder) | The log, for troubleshooting |
-| Registry, current user only | Extension helper (Chrome; Edge is allowed but not tested), `framecast://` link, Installed apps entry |
+| Registry, current user only | Extension helper (Google Chrome only), `framecast://` link, Installed apps entry |
 
 ## Safety rules the design keeps
 

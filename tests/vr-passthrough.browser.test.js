@@ -3,6 +3,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { chrome, skip, pageScript, fakeXR, startVR, press, peek, calls, settle } = require('./in-browser/vr');
+const { waitOnTimer } = require('./in-browser/chrome');
 
 test(
   'VR starts plain (no room showing through at the start); Passthrough restarts it see-through, with Passthrough on',
@@ -290,3 +291,89 @@ test('Cast here, before VR: the app closed or an old extension stops VR, saying 
   assert.equal(await page.evaluate(() => window.__sessions.length), 0, 'VR never started');
   await page.close();
 });
+
+test(
+  'PASSTHROUGH: SteamVR ending that VR does not lose it: the next start shows your room again',
+  { skip },
+  async () => {
+    const page = await startVR({ castHere: true, room: true, arAllowed: true });
+    await page.evaluate(() => Object.getPrototypeOf(window.__session).end.call(window.__session)); // not by our own end
+    await page.waitForFunction(() => window.__calls.some(([a]) => a === 'vrrestart'), { timeout: 5000 });
+    assert.equal(await page.evaluate(() => sessionStorage.getItem('xrvpRoomNow')), '1');
+    await page.close();
+  },
+);
+
+test(
+  'SHARED: PASSTHROUGH on the headset itself: every video starts with none, and the first press shows your room at once',
+  { skip },
+  async () => {
+    const page = waitOnTimer(await chrome.browser.newPage());
+    await page.setUserAgent('Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0');
+    await page.evaluateOnNewDocument(fakeXR);
+    await page.evaluateOnNewDocument(() => {
+      window.__xrvpCastHere = true;
+      window.__clicked = active =>
+        Object.defineProperty(navigator, 'userActivation', { configurable: true, value: { isActive: active } });
+      const gl = WebGL2RenderingContext.prototype,
+        real = gl.clearColor;
+      gl.clearColor = function (...c) {
+        window.__background = c.join();
+        return real.apply(this, c);
+      };
+    });
+    await page.evaluateOnNewDocument(pageScript);
+    const watch = async () => {
+      await page.goto(chrome.base + '/watch');
+      await page.waitForFunction(() => document.querySelector('video').readyState >= 2);
+      await page.evaluate(() => void window.__xrvp.enterVR(document.querySelector('video'), 'flat'));
+      await page.waitForFunction(() => window.__logs.some(l => /VR steady after/.test(l)), { timeout: 30000 });
+      await settle(100);
+    };
+    const sessions = () => page.evaluate(() => window.__sessions.join());
+    const passIs = want =>
+      page.waitForFunction(p => window.__xrvp.vrActive()?.peek().pass === p, { timeout: 20000 }, want);
+
+    const bumper = () => page.evaluate(() => window.__xrvp.onButton('fullpassthrough', true));
+    await watch();
+    assert.equal(await sessions(), 'immersive-ar');
+    assert.equal((await peek(page)).pass, 'none');
+    assert.equal(await page.evaluate(() => window.__background), '0,0,0,1', 'your room is hidden');
+    await page.evaluate(() => window.__clicked(false)); // the bumper is no click to the browser
+    await bumper();
+    await passIs('partial');
+    await settle(100);
+    assert.equal(await page.evaluate(() => window.__background), '0,0,0,0');
+    // Three stages, and with a 360° video two.
+    await bumper();
+    await passIs('full');
+    await bumper();
+    await passIs('none');
+    await press(page, 'fmt:360tb');
+    await bumper();
+    await passIs('full');
+    await bumper();
+    await passIs('none');
+    assert.equal(await sessions(), 'immersive-ar', 'no restart');
+    assert.deepEqual(await calls(page, 'roomcolour'), [], 'only SteamVR on a PC can do that');
+    assert.deepEqual(await calls(page, 'backtotab'), [], 'nothing opens over the video');
+
+    // Not allowed there: plain VR. A press then restarts VR, and needs no trigger.
+    await page.evaluateOnNewDocument(() => {
+      const real = navigator.xr.requestSession;
+      let refused = false;
+      navigator.xr.requestSession = function (kind, ...more) {
+        if (kind !== 'immersive-ar' || refused) return real.call(this, kind, ...more);
+        refused = true;
+        return Promise.reject(new Error('blocked'));
+      };
+    });
+    await watch();
+    assert.equal(await sessions(), 'immersive-vr');
+    await page.evaluate(() => window.__clicked(false));
+    await bumper();
+    await passIs('partial');
+    assert.equal(await sessions(), 'immersive-vr,immersive-ar');
+    await page.close();
+  },
+);

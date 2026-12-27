@@ -11,6 +11,7 @@
 // How the parts fit: extension/README.md.
 
 importScripts('channel.js'); // CHANNEL: which app to talk to (the normal app or the Beta)
+importScripts('google-chrome.js'); // inGoogleChrome
 
 const isWeb = u => /^https?:\/\//i.test(u || '');
 
@@ -229,6 +230,7 @@ function flash(tab, kind, title) {
 chrome.action.onClicked.addListener(tab => clickButton(tab));
 async function clickButton(tab) {
   tab.ref = newRef();
+  if (!inGoogleChrome()) return needsChrome(tab);
   log(tab, 'button clicked', { site: site(tab.url) });
   // Every web page casts from this tab (Cast here). Sites stop or block videos in a browser a program
   // runs, as Framecast's own window is (YouTube stops after about a minute; robot checks loop).
@@ -236,6 +238,12 @@ async function clickButton(tab) {
   // that wouldn't let this browser read its video last time (castHere sends it there).
   if (isWeb(tab.url)) return castHere(tab);
   return openInFramecast(tab);
+}
+
+// Another browser: the welcome page says to use Google Chrome.
+function needsChrome(tab) {
+  log(tab, 'not Google Chrome: opening the welcome page, which says so');
+  return chrome.tabs.create({ url: 'welcome.html' });
 }
 
 // Which browser casts each site. Every site casts from this one (Cast here), except those that block
@@ -581,6 +589,7 @@ chrome.runtime.onInstalled.addListener(({ reason }) => {
 chrome.contextMenus.onClicked.addListener((info, tab) => {
   tab.ref = newRef();
   log(tab, 'right-click menu', { item: info.menuItemId, site: site(tab.url) });
+  if (!inGoogleChrome()) return needsChrome(tab);
   if (info.menuItemId === 'link') return openInFramecast(tab, info.linkUrl);
   if (info.menuItemId === 'home') return home(tab);
   if (info.menuItemId === 'allsites') return chrome.tabs.create({ url: 'welcome.html#allsites' });

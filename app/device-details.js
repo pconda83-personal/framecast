@@ -4,8 +4,9 @@
 function hideDeviceDetails(text) {
   const apps = new Map();
   const appNumber = id => apps.get(id) || apps.set(id, apps.size + 1).get(id);
+  // (?<!…): starts at the first letter of a word only. Trying every letter took seconds for a very long one.
   return String(text)
-    .replace(/[\w.+-]+@[\w-]+\.[\w.]+/g, '<email>')
+    .replace(/(?<![\w.+-])[\w.+-]+@[\w-]+\.[\w.]+/g, '<email>')
     .replace(/\b(?:[0-9a-f]{2}[:-]){5}[0-9a-f]{2}\b/gi, '<device>')
     .replace(/\b(?!127\.0\.0\.1\b|0\.0\.)\d{1,3}(?:\.\d{1,3}){3}\b/g, '<address>')
     .replace(/\b[A-Z]:([\\/])(?:[^\\/"'<>|:\r\n]+\1)+/gi, '<folder>/') // the file's own name stays

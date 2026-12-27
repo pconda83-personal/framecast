@@ -27,7 +27,7 @@ let puppeteer = null,
 try {
   puppeteer = require('puppeteer-core');
 } catch {}
-const skip = !exe || !puppeteer ? 'needs Chrome (or Edge) and npm install' : false;
+const skip = !exe || !puppeteer ? 'needs Google Chrome and npm install' : false;
 if (skip && process.env.CI) throw new Error('Report page tests: ' + skip);
 test.before(async () => {
   if (!skip) browser = await puppeteer.launch({ executablePath: exe, headless: true, args: ['--no-first-run'] });
