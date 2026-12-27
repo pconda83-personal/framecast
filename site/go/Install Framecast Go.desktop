@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Install Framecast Go
+Comment=VR videos on your Steam Frame, no PC needed
+Icon=system-software-install
+Terminal=true
+Exec=bash -c "curl -fsSL https://framecastvr.com/go/install.sh | bash; echo; read -r -p 'Press Enter to close this window.'"
+Categories=AudioVideo;

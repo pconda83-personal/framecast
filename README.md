@@ -41,8 +41,7 @@ Nothing else: the download includes everything. The short version, for both apps
    - drag the highlighted `extension` folder onto the page,
    - click the puzzle-piece icon in Chrome's toolbar and **pin** Framecast so its button is always visible.
 
-**On the headset too:** Framecast Go is a separate free app that plays VR videos on the Steam Frame with no PC. It uses this same player. It's in Beta too, not open for download yet;
-[framecastvr.com](https://framecastvr.com/#go) says when you can get it.
+**On the headset too:** Framecast Go is a separate free app that plays VR videos on the Steam Frame with no PC. It uses this same player. It's in Beta too: [install it in three steps](https://framecastvr.com/install).
 
 That's it. Keep the folder where it is (if you move it, start Framecast once from the new place).
 
