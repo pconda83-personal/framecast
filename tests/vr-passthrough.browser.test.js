@@ -337,11 +337,11 @@ test(
     await watch();
     assert.equal(await sessions(), 'immersive-vr', 'plain until passthrough is chosen');
     await page.evaluate(() => {
-      window.__clicked(true);
-      window.__xrvp.vrActive().press('pass:partial');
+      window.__clicked(false); // the bumper is no click to the browser
+      window.__xrvp.onButton('fullpassthrough', true);
     });
     await passIs('partial');
-    assert.equal(await sessions(), 'immersive-vr,immersive-ar');
+    assert.equal(await sessions(), 'immersive-vr,immersive-ar', 'the first press is enough: no trigger needed');
     assert.equal((await calls(page, 'vragain')).length, 1, 'the browser gets its moment first');
     assert.deepEqual(await calls(page, 'roomcolour'), [], 'only SteamVR on a PC can do that');
 
@@ -357,6 +357,21 @@ test(
     await settle(100);
     assert.equal(await page.evaluate(() => window.__background), '0,0,0,0');
     assert.equal(await sessions(), 'immersive-ar', 'no restart');
+    // Off or on, no more: on with a 360° video is your room only.
+    const bumper = () => page.evaluate(() => window.__xrvp.onButton('fullpassthrough', true));
+    await bumper();
+    await passIs('none');
+    await press(page, 'fmt:360tb');
+    await bumper();
+    await passIs('full');
+    await bumper();
+    await passIs('none');
+    await press(page, 'pass:on');
+    await passIs('full');
+    await press(page, 'pass:none');
+    await press(page, 'fmt:flat');
+    await press(page, 'pass:on');
+    await passIs('partial');
     await page.close();
   },
 );

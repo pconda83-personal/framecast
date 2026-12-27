@@ -29,7 +29,13 @@ const CONTROLS = {
       does: '↑↓ larger / smaller screen · click: reset',
       alone: '↑↓ size · ←→ format · click: passthrough',
     },
-    { key: 'Bumper', part: 'bumper', does: 'Passthrough: none, partial, full', helper: true },
+    {
+      key: 'Bumper',
+      part: 'bumper',
+      does: 'Passthrough: none, partial, full',
+      helper: true,
+      alone: 'Passthrough: on / off',
+    },
     ...POINT,
   ],
 };

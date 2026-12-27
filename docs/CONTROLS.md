@@ -38,7 +38,7 @@ That's all: other buttons reach Framecast only if they're bound to one of these 
 | Stick ←→ | Stick | Nothing (changed 2026-12-13): a slip of the thumb turned the video. The D-pad turns it now. In Framecast Go: a firm push → / ← is the next / previous format, once a push |
 | Stick ↑↓ | Stick | Larger / smaller screen (zoom, in 180° / 360°) |
 | Stick click | Stick | Reset (same as right). In Framecast Go, which can't read the bumper: opens More, where Passthrough is |
-| Bumper | Bumper | Passthrough: none, partial (your room around the video), full (only your room), and round (as Passthrough in More). With 360° video: none, full |
+| Bumper | Bumper | Passthrough: none, partial (your room around the video), full (only your room), and round (as Passthrough in More). With 360° video: none, full. In Framecast Go: on, off (on is your room around the video; with 360° only your room) |
 | Trigger, grip | Trigger, grip | Same as right |
 
 ### Empty by default: bind in SteamVR to use
