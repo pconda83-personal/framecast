@@ -17,7 +17,7 @@ const { profileBusy } = require('../app/browser');
 const { closeLeftoverWindow, ownChromeStart } = require('../app/windows');
 
 const exe = findBrowser();
-const skip = process.platform !== 'win32' ? 'Windows only' : !exe ? 'needs Chrome (or Edge)' : false;
+const skip = process.platform !== 'win32' ? 'Windows only' : !exe ? 'needs Google Chrome' : false;
 const wait = ms => new Promise(r => setTimeout(r, ms));
 // quoted: the folder in quotes, as Chrome writes it when it restarts itself (after an update)
 const startChrome = (dir, quoted) =>

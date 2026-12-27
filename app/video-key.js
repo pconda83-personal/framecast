@@ -27,7 +27,7 @@ function videoKey(url) {
     .sort()
     .map(([k, v]) => k + '=' + v)
     .join('&');
-  return host + u.pathname.replace(/\/+$/, '') + (query ? '?' + query : '');
+  return host + u.pathname.replace(/(?<!\/)\/+$/, '') + (query ? '?' + query : '');
 }
 
 // Words about quality or format: the same video is often uploaded as "8K", "VR180", "4K 60fps"...

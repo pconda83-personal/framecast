@@ -92,8 +92,9 @@ function canBeShared({ url, title } = {}) {
 }
 
 // Takes the names of blocked sites out of a text, such as an error report.
+// (?<!…): starts at the first letter of a word only. Trying every letter took a second for a word of 20,000.
 const hideBlockedSites = (text, instead) =>
-  String(text).replace(/[\w-]+(?:\.[\w-]+)+/g, name => (isBlockedSite(name) ? instead : name));
+  String(text).replace(/(?<![\w-])[\w-]+(?:\.[\w-]+)+/g, name => (isBlockedSite(name) ? instead : name));
 
 if (typeof module !== 'undefined')
   module.exports = {

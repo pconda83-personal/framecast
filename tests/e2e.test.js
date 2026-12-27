@@ -52,7 +52,7 @@ const until = async (check, what, ms = 20000) => {
 };
 
 let skip =
-  process.platform !== 'win32' ? 'Windows only' : !exe || !puppeteer ? 'needs Chrome (or Edge) and npm install' : false;
+  process.platform !== 'win32' ? 'Windows only' : !exe || !puppeteer ? 'needs Google Chrome and npm install' : false;
 if (skip && process.env.CI && process.platform === 'win32') throw new Error('End-to-end test: ' + skip);
 
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'xrvp-e2e-'));

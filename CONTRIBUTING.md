@@ -37,6 +37,7 @@ If you review the code, start here. These are known, and help with any of them i
 - **Moderation is a word and site list, plus people's reports.** It misses new sites and words in other languages, and someone with several internet addresses could report a fine video off the lists. The owner can undo that.
 - **The app's home page is one long file.** `app/start.html` holds its HTML, styles and script, with dense lines. It should be split next.
 - **In the Framecast Browser, a page you open may read video files from other sites**, because VR has to copy the picture (`app/video-access.js`). Only video, and only for the page itself, not what is embedded in it.
+- **Seven long functions.** ESLint's `complexity` rule counts more than 20 branches in them, such as `main` in `launcher.js` and `openRequest` in `app/browser.js`. They are tested, and worth splitting.
 - **No type checking.** Plain JavaScript with comments; types would catch some mistakes earlier.
 
 ## Making a change

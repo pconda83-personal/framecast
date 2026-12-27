@@ -16,6 +16,8 @@
   .step h2 { margin: 3px 0 6px; font-size: 19px; }
   .step .button { margin-top: 12px; height: 44px; font-size: 16px; padding: 0 22px; }
   .ok { color: #6EE7B7; font-weight: 600; }
+  [hidden] { display: none !important; }
+  #otherbrowser { margin: 0; padding: 14px 18px; border-radius: 12px; background: #7C2D12; color: #fff; }
   .note { border-top: 1px solid rgba(255,255,255,.18); padding-top: 18px; }
 </style>
 </head>
@@ -26,6 +28,8 @@
       <img src="icon128.png" alt="">
       <div><h1>Welcome to Framecast</h1><p class="muted">Press this button on a video page to watch it in your headset. You need the Framecast app open on this PC.</p></div>
     </div>
+
+    <p id="otherbrowser" role="alert" hidden><b>Framecast works in Google Chrome only.</b> This is another browser. Open Google Chrome and add Framecast there.</p>
 
     <!-- What the button reads and where it goes, said before it is ever used (the Chrome Web Store asks for this) -->
     <p class="muted" id="yourdata"><b>What it reads.</b> When you press the button, Framecast reads that page’s address, title and video, and passes them to the Framecast app on this PC. If you press Like, the app sends that video’s address and title to our anonymous like counter; private videos are never sent. The app also sends an anonymous daily usage count, which you can turn off in its Settings. <a href="https://framecastvr.com/privacy.html" target="_blank" rel="noopener">Privacy policy</a></p>
@@ -72,6 +76,7 @@
     <p class="muted small note"><b>Framecast only links to videos.</b> It opens the site's own page and shows it in VR; it doesn't host, copy or download anything.</p>
   </main>
   <script src="channel.js"></script>
+  <script src="google-chrome.js"></script>
   <script src="welcome.js"></script>
 </body>
 </html>

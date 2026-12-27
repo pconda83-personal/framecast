@@ -284,6 +284,7 @@ flowchart LR
 | `page/panel-auto.js` | Casting by itself, after a countdown |
 | `page/panel.js` | The panel itself: showing it, and its buttons |
 | `extension/` | The Chrome extension (Manifest V3): `background.js` sends the page you're on to the app (see `extension/README.md`), `relay.js` carries the player's questions to the app, `welcome.js` helps on first install, `report.js` fills in a problem report, `launch.html` (`launch.js`) is the fallback tab, `back.html` (`back.js`) brings a page back from the app when it needs your own Chrome, `channel.js` says which app to talk to |
+| `google-chrome.js` | Is this Google Chrome? In any other browser the button only says that Framecast needs it |
 | `cloud/likes/` | The anonymous like counter (a Cloudflare Worker); not part of the app download |
 | `design/brand/` | The logo; `scripts/make-icons.js` makes every icon from it |
 | `scripts/` | Developer tools: `build-release.js`, `make-store-images.js`, `make-bookmarks.js`, `lint-page.js`, `make-exe.js` |
@@ -307,7 +308,7 @@ flowchart LR
 | `%LOCALAPPDATA%\Framecast\update-check.json` | Last update check, a skipped version, update check on/off |
 | `%LOCALAPPDATA%\Framecast\setup.json` | What setup did, so it only runs again when something changes |
 | `launcher.log` (app folder) | The log, for troubleshooting |
-| Registry, current user only | Extension helper (Chrome; Edge is allowed but not tested), `framecast://` link, Installed apps entry |
+| Registry, current user only | Extension helper (Google Chrome only), `framecast://` link, Installed apps entry |
 
 ## Safety rules the design keeps
 

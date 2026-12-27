@@ -6,7 +6,7 @@ const assert = require('node:assert/strict');
 const { findBrowser } = require('../app/paths');
 const { isYouTubeVideo, makeHandOver } = require('../app/youtube');
 const exe = findBrowser();
-const skip = exe ? false : 'needs Chrome (or Edge)';
+const skip = exe ? false : 'needs Google Chrome';
 
 const WATCH = 'https://www.youtube.com/watch?v=aaaaaaaaaaa';
 

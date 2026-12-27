@@ -46,11 +46,7 @@ const ask = (where, body) =>
 const file = path.join(tmp, 'Framecast', 'instance.json');
 const alive = p => p.exitCode === null;
 const skip =
-  process.platform !== 'win32'
-    ? 'Windows only'
-    : require('../app/paths').findBrowser()
-      ? false
-      : 'needs Chrome (or Edge)';
+  process.platform !== 'win32' ? 'Windows only' : require('../app/paths').findBrowser() ? false : 'needs Google Chrome';
 test.after(async () => {
   for (const p of started) if (alive(p)) p.kill();
   await wait(300);

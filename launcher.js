@@ -1,5 +1,5 @@
 // Framecast: the app's entry point.
-// Opens a dedicated Chrome/Edge window and adds the "Cast in VR" panel (the page script in page/)
+// Opens a dedicated Chrome window and adds the "Cast in VR" panel (the page script in page/)
 // to every page it shows. The work is in app/:
 //   paths.js     where things are          instance.js  single instance, local ports
 //   log.js       launcher.log              requests.js  checking links passed in
@@ -93,7 +93,7 @@ async function main() {
     }
 
   const exe = findBrowser();
-  if (!exe) throw new Error('Chrome or Edge not found.');
+  if (!exe) throw new Error('Google Chrome not found. Framecast needs it: https://www.google.com/chrome');
   const { background: stayReady } = require('./app/library').settings();
   if (!process.env.XRVP_TEST)
     await require('./app/autostart')

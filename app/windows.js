@@ -61,7 +61,7 @@ const OWN_CHROME =
 `;
 
 // Close the app's own Chrome window left open by an app that stopped (it crashed or was ended), so a
-// new start can use the profile again. Only Chrome/Edge started with our profile folder is closed;
+// new start can use the profile again. Only a Chrome started with our profile folder is closed;
 // your normal Chrome is never touched. The folder goes in through an environment variable, not the command.
 // Quotes are ignored: Chrome writes the folder in quotes when it restarts itself (after an update).
 // Windows can take a while to finish closing it (almost a minute on a very busy PC, 2026-12-24), and the profile
@@ -73,7 +73,7 @@ async function closeLeftoverWindow(ms = 60000, { before = '' } = {}) {
     BROWSERS +
     [
       'while ($true) {', // ended by the time limit below
-      "  $mine = @(Browsers \"Name='chrome.exe' OR Name='msedge.exe'\" | Where-Object { ($_.CommandLine -replace '\"', '') -like ('*--user-data-dir=' + $env:XRVP_PROFILE + '*') })",
+      "  $mine = @(Browsers \"Name='chrome.exe'\" | Where-Object { ($_.CommandLine -replace '\"', '') -like ('*--user-data-dir=' + $env:XRVP_PROFILE + '*') })",
       '  if (-not $mine.Count) { exit 0 }',
       '  $mine | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }',
       '  for ($i = 0; $i -lt 25 -and (Get-Process -Id $mine.ProcessId -ErrorAction SilentlyContinue); $i++) { Start-Sleep -Milliseconds 200 }',

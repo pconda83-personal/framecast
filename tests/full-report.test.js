@@ -64,6 +64,15 @@ test('full report: times, versions and measurements are not taken for private de
   assert.equal(hideDeviceDetails(line), line);
 });
 
+test('full report: a very long word from a website does not freeze the app', () => {
+  // One log line per kind of text the patterns once tried letter by letter: seconds each.
+  for (const word of ['a', 'a.', '-', 'a@']) log(word.repeat(100000));
+  const began = performance.now();
+  fullReport({ steamvr: null });
+  hideDeviceDetails('a'.repeat(200000));
+  assert.ok(performance.now() - began < 3000, `took ${Math.round(performance.now() - began)} ms`);
+});
+
 test('full report: a long log is cut to its end, quickly', () => {
   fs.writeFileSync(
     steamvr,

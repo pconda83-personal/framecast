@@ -62,6 +62,12 @@ document.getElementById('startapp').addEventListener('click', async () => {
 if (CHANNEL.name.includes('Beta')) document.querySelector('#getapp a').href = 'https://framecastvr.com/#beta';
 checkApp();
 
+// Another browser than Google Chrome (google-chrome.js): only that is said, no steps.
+if (!inGoogleChrome()) {
+  document.getElementById('otherbrowser').hidden = false;
+  for (const step of document.querySelectorAll('.step')) step.hidden = true;
+}
+
 // Step 3: Framecast on all sites, so Chrome doesn't ask on each new one (background.js castHere asks
 // per site otherwise). Chrome asks you here, on your click.
 const ALL_SITES = { origins: ['https://*/*', 'http://*/*'] };

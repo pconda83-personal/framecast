@@ -73,6 +73,8 @@ const IMPROVEMENTS = [
       'the welcome page says what the button reads',
     ],
   ],
+  ['Google Chrome only: the app, the extension, the homepage and the README', ['CHROME ONLY:']],
+  ['A very long word from a website does not freeze a report', ['a very long word from a website']],
   [
     'The homepage address is framecastvr.com everywhere',
     [

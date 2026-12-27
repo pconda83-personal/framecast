@@ -23,7 +23,8 @@ test('ACTIONS: every button the player and App home press exists in the app', ()
   const files = [...fs.readdirSync(path.join(ROOT, 'page')).map(f => 'page/' + f), 'app/start.html'];
   const names = new Set(files.filter(f => /\.(js|html)$/.test(f)).flatMap(asked));
   assert.ok(names.size > 30, `found only ${names.size}: has the way pages ask changed?`);
-  const byExtension = ['log', 'ready', 'videoformat']; // answered by extension/background.js, before the app; the last by Framecast Go's
+  // Answered by extension/background.js, before the app; the last two only by Framecast Go's.
+  const byExtension = ['log', 'ready', 'videoformat', 'vragain'];
   assert.deepEqual(
     [...names].filter(n => !act.known.includes(n) && !byExtension.includes(n)),
     [],

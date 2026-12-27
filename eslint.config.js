@@ -19,7 +19,7 @@ module.exports = [
   },
   {
     files: ['extension/background.js', 'extension/launch.js', 'extension/welcome.js'],
-    languageOptions: { globals: { CHANNEL: 'readonly' } },
+    languageOptions: { globals: { CHANNEL: 'readonly', inGoogleChrome: 'readonly' } },
   },
   { files: ['extension/background.js'], languageOptions: { globals: { importScripts: 'readonly' } } },
   // Node files that hand functions to Chrome to run in a page (puppeteer's page.evaluate).

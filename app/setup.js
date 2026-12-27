@@ -86,7 +86,7 @@ function setup({ force = false } = {}) {
     bat,
     EXE ? `@echo off\r\n"${EXE}" --native-host %*\r\n` : `@echo off\r\n"${node}" "%~dp0native-host.js" %*\r\n`,
   );
-  // Registry (current user only): the helper for Chrome and Edge, then the links
+  // Registry (current user only): the helper for Chrome, then the links
   for (const host of HOSTS) {
     const hostJson = path.join(APP, host + '.json');
     fs.writeFileSync(
@@ -103,9 +103,7 @@ function setup({ force = false } = {}) {
         2,
       ),
     );
-    for (const browser of ['Google\\Chrome', 'Microsoft\\Edge']) {
-      reg(`HKCU\\Software\\${browser}\\NativeMessagingHosts\\${host}`, '/ve', '/t', 'REG_SZ', '/d', hostJson);
-    }
+    reg(`HKCU\\Software\\Google\\Chrome\\NativeMessagingHosts\\${host}`, '/ve', '/t', 'REG_SZ', '/d', hostJson);
   }
   for (const scheme of SCHEMES) {
     const key = 'HKCU\\Software\\Classes\\' + scheme;

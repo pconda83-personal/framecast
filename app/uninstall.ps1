@@ -29,7 +29,7 @@ Write-Host '  - closed the app'
 
 # 2. Registry entries: extension helper, framecast:// link, Installed apps entry, plus the helper and link
 #    under the old name (XR Video Player), which the app also registers so an old extension can start it
-"HKCU:\Software\Google\Chrome\NativeMessagingHosts\$hostName",
+"HKCU:\Software\Google\Chrome\NativeMessagingHosts\$hostName",   # Edge: versions up to 1.4.0-beta.1 added it there too
 "HKCU:\Software\Microsoft\Edge\NativeMessagingHosts\$hostName",
 "HKCU:\Software\Classes\$scheme",
 "HKCU:\Software\Google\Chrome\NativeMessagingHosts\com.$($old[0])",
