@@ -172,7 +172,8 @@ function makeInput(vr) {
     const mine = active; // this session only: a next one starts its own
     while (active === mine) {
       const presses = await vr.app('buttonpresses').catch(() => null);
-      if (!Array.isArray(presses)) await wait(2000);
+      window.__xrvpButtons = Array.isArray(presses);
+      if (!window.__xrvpButtons) await wait(2000);
       else if (active === mine) for (const [action, down] of presses) window.__xrvp.onButton(String(action), !!down);
     }
   }
@@ -227,7 +228,7 @@ function makeInput(vr) {
     video.volume = between(0, Math.round((video.volume + direction * VOLUME_STEP) * 100) / 100, 1);
     vr.say(`🔊 ${Math.round(video.volume * 100)}%`);
   }
-  // Framecast Go, where the D-pad can't be read: left stick right / left is the next / previous format, once a push. A push
+  // Framecast Go, whose D-pad needs a helper that may not run: left stick right / left is the next / previous format, once a push. A push
   // that began by changing the size never does it, so a slip of the thumb can't. Answers whether this push is for the format.
   let push = null; // what the stick is doing until it is let go: 'size' or 'format'
   function formatStick(x, y) {

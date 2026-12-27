@@ -35,7 +35,7 @@ That's all: other buttons reach Framecast only if they're bound to one of these 
 
 | Slot | Steam Frame button | Job |
 |---|---|---|
-| Stick ←→ | Stick | Nothing (changed 2026-12-13): a slip of the thumb turned the video. The D-pad turns it now. In Framecast Go, which can't read the D-pad: a firm push → / ← is the next / previous format, once a push |
+| Stick ←→ | Stick | Nothing (changed 2026-12-13): a slip of the thumb turned the video. The D-pad turns it now. In Framecast Go: a firm push → / ← is the next / previous format, once a push |
 | Stick ↑↓ | Stick | Larger / smaller screen (zoom, in 180° / 360°) |
 | Stick click | Stick | Reset (same as right). In Framecast Go, which can't read the bumper: opens More, where Passthrough is |
 | Bumper | Bumper | Passthrough: none, partial (your room around the video), full (only your room), and round (as Passthrough in More). With 360° video: none, full |
@@ -105,6 +105,9 @@ So the plan changes:
 - Menu ☰ and View ⧉ can be used too.
 - The bumpers are free for a job.
 - SteamVR's binding screen can list Framecast under its own name, with our defaults, for users to customise.
+
+Framecast Go reads the same buttons on the headset itself, with its own helper (2026-12-26, not yet tried in the headset). It
+uses this app's `actions.json` and bindings, so a change here changes both. X does nothing there: it shares no likes.
 
 ## Agreed after the experiment (2026-12-05)
 

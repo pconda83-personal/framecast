@@ -442,6 +442,17 @@ test(
       ['B', 'A', 'Stick', 'Trigger', 'Grip'],
       ['Stick format', 'Trigger', 'Grip'],
     ]);
+    // Its own helper runs (window.__xrvpButtons): the rest too, but not X, since it shares no likes.
+    assert.deepEqual(
+      await page.evaluate(() => {
+        window.__xrvpButtons = true;
+        return ['right', 'left'].map(hand => window.__xrvp.controlsOf(hand).map(c => c.key));
+      }),
+      [
+        ['Y', 'B', 'A', 'Stick', 'Bumper', 'Trigger', 'Grip'],
+        ['D-pad', 'Stick', 'Bumper', 'Trigger', 'Grip'],
+      ],
+    );
     await page.close();
   },
 );

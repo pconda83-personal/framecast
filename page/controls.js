@@ -6,7 +6,7 @@
 // (app/controller-models.js). icon: the VR menu's icon for the same job (page/vr-menu.js), shown on
 // the label. Trigger and grip are the same on both hands.
 // helper: Chrome keeps this button to itself, so it works only with the app's helper (HELPER_ACTIONS below).
-// alone: what it does in Framecast Go, which has no helper.
+// alone: what it does in Framecast Go, which has its own helper (headset/buttons.py there); null: nothing.
 const POINT = [
   { key: 'Trigger', part: 'trigger', does: 'Point and click' },
   { key: 'Grip', part: 'button_grip', does: 'Hold to look around' },
@@ -15,7 +15,7 @@ const CONTROLS = {
   right: [
     { key: 'Y', part: 'button_y', does: 'Favourite', icon: 'fav', helper: true },
     { key: 'B', part: 'button_b', does: 'Show / hide menu · hold: leave VR' },
-    { key: 'X', part: 'button_x', does: 'Like', icon: 'like', helper: true },
+    { key: 'X', part: 'button_x', does: 'Like', icon: 'like', helper: true, alone: null },
     { key: 'A', part: 'button_a', does: 'Play / pause', icon: 'play' },
     { key: 'Stick', part: 'thumbstick', does: '↑↓ volume · ←→ 10 s · click: reset view' },
     { key: 'Bumper', part: 'bumper', does: 'Show / hide menu · hold: leave VR', helper: true },
@@ -33,10 +33,13 @@ const CONTROLS = {
     ...POINT,
   ],
 };
-// Framecast Go (window.__xrvpAlone) shows labels only for the buttons that work there.
+// Framecast Go (window.__xrvpAlone) shows labels only for the buttons that work there: the helper's once it answers
+// (window.__xrvpButtons, page/vr-input.js).
 const controlsOf = hand =>
   globalThis.__xrvpAlone
-    ? CONTROLS[hand].filter(c => !c.helper).map(c => ({ ...c, does: c.alone || c.does }))
+    ? CONTROLS[hand]
+        .filter(c => c.alone !== null && (!c.helper || globalThis.__xrvpButtons))
+        .map(c => ({ ...c, does: c.alone || c.does }))
     : CONTROLS[hand];
 const CONTROL_PARTS = [
   ...new Set(
