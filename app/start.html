@@ -349,6 +349,7 @@
     u = (u || '').trim();
     if (!u) return;
     if (!/^[a-z]+:\/\//i.test(u)) u = 'https://' + u;
+    if (!/^(https?|file):/i.test(u)) { $('pmsg').textContent = 'That isn’t a web address. Try one like youtube.com.'; return; }
     if (app && prefs.straight) app('play', u);
     else location.href = u;
   };

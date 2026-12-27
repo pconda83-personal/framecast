@@ -24,6 +24,17 @@ test('a link from outside the app waits for you to click Open', { skip }, async 
   await page.close();
 });
 
+test('the address box opens web addresses only, never code', { skip }, async () => {
+  const page = await chrome.browser.newPage();
+  await page.goto(chrome.base + '/app/start.html');
+  await page.type('#url', 'javascript://x/%0awindow.ran=1');
+  await page.click('#f .btn:not(.alt)');
+  await new Promise(r => setTimeout(r, 300));
+  assert.equal(await page.evaluate(() => window.ran), undefined);
+  assert.match(await page.$eval('#pmsg', e => e.textContent), /web address/);
+  await page.close();
+});
+
 test(
   'the home page shows a problem the app noticed, and Report it asks the app to open the form',
   { skip },

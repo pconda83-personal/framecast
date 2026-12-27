@@ -15,7 +15,7 @@ function videoKey(url) {
   }
   const host = u.hostname.toLowerCase().replace(/^(www|m)\./, '');
   if (host === 'youtu.be') return 'youtube:' + u.pathname.slice(1, 12);
-  if (host.endsWith('youtube.com')) {
+  if (/(^|\.)youtube\.com$/.test(host)) {
     const id = u.searchParams.get('v') || (u.pathname.match(/^\/(shorts|embed|live)\/([\w-]{11})/) || [])[2];
     if (id) return 'youtube:' + id;
     if (u.pathname === '/playlist' && u.searchParams.get('list'))
