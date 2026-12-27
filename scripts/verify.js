@@ -390,10 +390,9 @@ async function main() {
     .filter(f => !QUIET.includes(f) && !LAST.includes(f));
   const lint = Promise.all([run(['node_modules/eslint/bin/eslint.js', '.']), run(['scripts/lint-page.js'])]);
   const parts = await Promise.all([1, 2, 3].map(i => run([...NODE_TEST, `--test-shard=${i}/3`, ...files])));
-  const [builtRun, ...quiet] = await Promise.all([
-    built ? run([...NODE_TEST, 'tests/e2e.test.js'], { XRVP_E2E_ROOT: built }) : null,
-    ...QUIET.map(f => run([...NODE_TEST, f])),
-  ]);
+  const quiet = await Promise.all(QUIET.map(f => run([...NODE_TEST, f])));
+  // On its own: Chrome forgets a click after 5 seconds, and beside other tests the built copy once took longer than that.
+  const builtRun = built ? await run([...NODE_TEST, 'tests/e2e.test.js'], { XRVP_E2E_ROOT: built }) : null;
   parts.push(...quiet, ...(await Promise.all(LAST.map(f => run([...NODE_TEST, f])))));
   const linted = (await lint).every(r => r.code === 0);
   const all = parts.flatMap(p => results(p.out));
