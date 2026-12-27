@@ -79,9 +79,9 @@ test('PRIVATE: a new key for the daily report goes to the counter and the privat
   const [github, counter, firstReport] = started;
   assert.match(github.input, /^[0-9a-f]{64}$/);
   assert.equal(counter.input, github.input, 'both hold the same key');
-  assert.match(github.line, /secret set STATS_KEY --repo \S+\/framecast-go$/);
+  assert.match(github.line, /secret set STATS_KEY --repo \S+\/framecast-go-private$/);
   assert.match(counter.line, /secret put STATS_KEY$/);
-  assert.match(firstReport.line, /workflow run daily-report\.yml --repo \S+\/framecast-go$/);
+  assert.match(firstReport.line, /workflow run daily-report\.yml --repo \S+\/framecast-go-private$/);
   for (const { line } of started) assert.ok(!line.includes(github.input));
 });
 

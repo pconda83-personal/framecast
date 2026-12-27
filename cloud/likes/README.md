@@ -35,7 +35,7 @@ Reported videos and the owner's decisions: [docs/MODERATION.md](../../docs/MODER
 ## The daily report
 
 How much Framecast is used is private. The job that reads `/stats` every morning is in the owner's private repository,
-`framecast-go`. It runs `scripts/daily-report.js` from here and posts the numbers, never a video's name, on a "Daily report"
+`framecast-go-private`. It runs `scripts/daily-report.js` from here and posts the numbers, never a video's name, on a "Daily report"
 issue there, which GitHub emails to the owner. If likes come near the limit you set, or the day used most of D1's free
 daily writes, it opens a `limit-alert` issue there.
 
