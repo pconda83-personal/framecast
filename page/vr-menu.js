@@ -310,17 +310,6 @@ const COL = 452,
   GAP = 32,
   cx = i => 40 + i * (COL + GAP);
 const sizeText = s => `${Math.round((s.kind === 'sphere' ? s.zoom : s.size || 1) * 100)}%`;
-// Passthrough (page/vr-actions.js): one of three; in Framecast Go, off or on.
-const PASS_CHOICES = ON_HEADSET
-  ? [
-      ['none', 'Off', () => ''],
-      ['on', 'On', s => (s.fills ? 'video hidden' : 'room around video')],
-    ]
-  : [
-      ['none', 'None', () => ''],
-      ['partial', 'Partial', s => (s.fills ? 'not in 360°' : 'room around video')],
-      ['full', 'Full', () => 'video hidden'],
-    ];
 const SHEETS = {
   more: {
     w: 1532,
@@ -340,11 +329,16 @@ const SHEETS = {
         s => !s.stereo,
       ),
       row('rotate', 'Rotate 90°', s => (s.rot ? `${s.rot * 90}°` : ''), cx(0), 330, COL, { icon: 'rotate' }),
-      ...PASS_CHOICES.map(([id, label, value], i) =>
+      // Passthrough: one of three (page/vr-actions.js)
+      ...[
+        ['none', 'None', () => ''],
+        ['partial', 'Partial', s => (s.fills ? 'not in 360°' : 'room around video')],
+        ['full', 'Full', () => 'video hidden'],
+      ].map(([id, label, value], i) =>
         row('pass:' + id, label, value, cx(1), 90 + i * 77, COL, {
           h: 66,
           r: 24,
-          on: s => s.pass === id || (id === 'on' && s.pass !== 'none'),
+          on: s => s.pass === id,
           off: s => id !== 'none' && (!s.canSee || (id === 'partial' && s.fills)),
         }),
       ),

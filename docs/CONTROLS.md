@@ -38,7 +38,7 @@ That's all: other buttons reach Framecast only if they're bound to one of these 
 | Stick ←→ | Stick | Nothing (changed 2026-12-13): a slip of the thumb turned the video. The D-pad turns it now. In Framecast Go: a firm push → / ← is the next / previous format, once a push |
 | Stick ↑↓ | Stick | Larger / smaller screen (zoom, in 180° / 360°) |
 | Stick click | Stick | Reset (same as right). In Framecast Go, which can't read the bumper: opens More, where Passthrough is |
-| Bumper | Bumper | Passthrough: none, partial (your room around the video), full (only your room), and round (as Passthrough in More). With 360° video: none, full. In Framecast Go: on, off (on is your room around the video; with 360° only your room) |
+| Bumper | Bumper | Passthrough: none, partial (your room around the video), full (only your room), and round (as Passthrough in More). With 360° video: none, full |
 | Trigger, grip | Trigger, grip | Same as right |
 
 ### Empty by default: bind in SteamVR to use
@@ -117,5 +117,5 @@ Every Frame button except Steam reaches Framecast through the helper, so these w
 - **View ⧉** (left): the labels on the controllers, on / off (also in More). *Changed 2026-12-05: ⧉ is SteamVR's (it ended VR even when bound to Framecast); labels only in More.*
 - **Bumpers:** *since 2026-12-05:* left: full passthrough (the video hidden); right: *since 2026-12-23:* show / hide the menu; hold: the Leave VR menu (same as B).
   *Since 2026-12-24:* passthrough is one of three, in More and on the left bumper: **None**, which every video starts with; **Partial**, your room around the video (2D and 180°; a 360° video fills the view); **Full**, only your room. Not remembered.
-  Every video starts in plain VR (starting see-through made the first seconds flicker). The first passthrough in each VR session fades to black and restarts VR see-through, about half a second. In your Computer Browser, Chrome lets VR restart only just after a click, and the bumper isn't one: if you haven't just pulled the trigger, it says to choose it in More. Chrome asks about passthrough once per site, on the computer screen, which the headset then shows. If you chose Block, plain VR comes back and says how to allow it.
+  Framecast Go starts every video see-through, your room hidden behind it, so the first press is instant. From a PC every video starts in plain VR (starting see-through made the first seconds flicker). The first passthrough in each VR session fades to black and restarts VR see-through, about half a second. In your Computer Browser, Chrome lets VR restart only just after a click, and the bumper isn't one: if you haven't just pulled the trigger, it says to choose it in More. Chrome asks about passthrough once per site, on the computer screen, which the headset then shows. If you chose Block, plain VR comes back and says how to allow it.
 - **Leave VR → Computer Browser** (*2026-12-14*): when you cast from your own Chrome, the tile brings back that tab (it said Framecast Browser and did nothing).

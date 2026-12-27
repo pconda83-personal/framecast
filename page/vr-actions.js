@@ -165,11 +165,7 @@ const VR_ACTIONS = {
   screenmode: vr => nextScreenMode(vr),
   passnext: (vr, { quiet }) => {
     // The left bumper steps through them; More has a button for each.
-    const order = ON_HEADSET
-      ? ['none', roomFor(vr)]
-      : vr.mode.fov === 360
-        ? ['none', 'full']
-        : ['none', 'partial', 'full'];
+    const order = vr.mode.fov === 360 ? ['none', 'full'] : ['none', 'partial', 'full'];
     return passthrough(vr, order[(order.indexOf(passthroughNow(vr.view)) + 1) % order.length], quiet);
   },
   pass: (vr, { value, quiet }) => passthrough(vr, value, quiet),
@@ -223,34 +219,26 @@ function doAction(vr, id, frac, quiet = false) {
 // One of three (the founder's choice, 2026-12-24): none, which every video starts with; partial, your room around the
 // video (2D and 180° only: a 360° video fills the view); full, only your room, the video hidden.
 // view.room is partial, view.see is full; never both.
-// In Framecast Go it is on or off (founder, 2026-12-26): on is your room around the video, or only your room with 360°.
 //
 // How your room gets there, best first:
 //   see-through session (vr.canSee)   the picture is left empty where your room shows
 //   room colour (vr.keyed)            plain VR, and SteamVR puts your room wherever the picture is green
 //                                     (app/room-colour.js). No restart, which flickered for seconds. False once SteamVR says no
-//   restart (vr.canSwitch)            VR ends and starts again see-through. Framecast Go does this once; its next videos
-//                                     start see-through (page/vr-start.js)
+//   restart (vr.canSwitch)            VR ends and starts again see-through
+// Framecast Go starts every video see-through, your room hidden behind the picture (page/vr-start.js), so it needs no restart.
 const ROOM_WAIT_MS = 1000; // from SteamVR's yes until the video makes way for your room
 const PASS_WORDS = {
   none: 'No passthrough',
   partial: 'Partial passthrough: your room around the video',
   full: 'Full passthrough: video hidden',
 };
-const PASS_WORDS_ALONE = {
-  none: 'Passthrough off',
-  partial: 'Passthrough on: your room around the video',
-  full: 'Passthrough on: the 360° video is hidden',
-};
-const roomFor = vr => (vr.mode.fov === 360 ? 'full' : 'partial'); // what On shows
 // Asks the app for SteamVR's room colour: 'room' or 'off'. True when it's done.
 const roomColour = async want => {
   const m = /Chrome\/(\d+)/.exec(navigator.userAgent);
   return (await askApp('roomcolour', { want, chrome: m ? +m[1] : 0 })) === true;
 };
 
-function passthrough(vr, asked, quiet) {
-  const want = asked === 'on' ? roomFor(vr) : asked;
+function passthrough(vr, want, quiet) {
   const { st, view } = vr;
   const sayOnly = words => {
     vr.say(words);
@@ -267,7 +255,7 @@ function passthrough(vr, asked, quiet) {
   if (vr.canSee || vr.keyed) {
     view.room = want === 'partial';
     view.see = want === 'full';
-    if (quiet) vr.say((ON_HEADSET ? PASS_WORDS_ALONE : PASS_WORDS)[want]);
+    if (quiet) vr.say(PASS_WORDS[want]);
     return undefined;
   }
   if (vr.arBlocked)
