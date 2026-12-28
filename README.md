@@ -14,7 +14,7 @@ Free and open source, for Windows and Steam Frame. Built around its controllers 
 
 - **One click from Chrome.** Watching a video on YouTube or another site? Click the Framecast button and it opens in your headset, at the same moment.
 - **Finds the format for you.** Flat, 3D side-by-side or top-bottom, 180° and 360°: it looks at the picture and picks. You can always change it.
-- **Made for the headset.** A menu you point at with your controller, labels on your controllers if you want them, grab and drag to look around, and your room around the video if your headset can show it.
+- **Made for the headset.** A menu you point at with your controller, tips on your controllers that you can turn off, grab and drag to look around, and your room around the video if your headset can show it.
 - **Sharp, with subtitles, without the wait.** On YouTube it asks for the best quality the video has, skips an ad as soon as YouTube offers Skip (or waits for it to end: Settings → Skip ads), and shows the subtitles under the picture (More → Subtitles).
 - **Your own VR library.** Top VR videos and sites to start with, Favourites, History and likes, with no account. The same video is never listed twice.
 - **Private stays private.** Videos you make private are hidden behind your PIN and never shared.
@@ -52,7 +52,7 @@ That's it. Keep the folder where it is (if you move it, start Framecast once fro
 **From the headset:** open SteamVR's Desktop view, find a video in Framecast (Sites, Recommended, Favourites) or in Chrome, and press **Cast in VR**.
 
 **In VR:** pull the trigger to show the menu, point and pull to press a button. Hold **Format** to pick from every format.
-**More** holds the settings (size, 3D depth, rotate, room, speed) and **Controls** lists every control; **Pin on controllers** puts labels on your controllers. **✕** takes you back to the app home or to Chrome.
+**More** holds the settings (size, 3D depth, rotate, room, speed) and **Controls** lists every control; the right bumper (or **Controllers** there) steps through your controllers: with tips, plain, hidden. **✕** takes you back to the app home or to Chrome.
 
 ![The player in the headset: the More settings above the player bar (format, previous, play, next, More, leave)](docs/images/vr-menu.png)
 

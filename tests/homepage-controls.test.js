@@ -67,6 +67,17 @@ test('every button is in the picture and in the phone list', () => {
   }
 });
 
+test("the app's Help page lists the same buttons, in the app's own words", () => {
+  const help = read('app', 'start.html').match(/In VR \(controllers\)<\/b><table>([\s\S]*?)<\/table>/)[1];
+  const rows = [...help.matchAll(/<tr><td>(.*?)<\/td><td>(.*?)<\/td><\/tr>/g)].map(m => [m[1], m[2]]);
+  const side = hand => hand[0].toUpperCase() + hand.slice(1);
+  const same = c => ['Trigger', 'Grip'].includes(c.key); // on both hands: listed once
+  const app = Object.entries(CONTROLS).flatMap(([hand, all]) =>
+    all.map(c => [same(c) ? c.key : `${side(hand)} ${c.key}`, c.does]),
+  );
+  assert.deepEqual(Object.fromEntries(rows), Object.fromEntries(app));
+});
+
 test('the buttons with no job in Framecast (⧉ and ☰) have no label', () =>
   assert.doesNotMatch(svg + list.join(''), /⧉|☰|Labels on/));
 
