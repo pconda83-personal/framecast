@@ -21,6 +21,7 @@ const {
   EXT_PORT,
   PROTOCOL,
   extensionOrigin,
+  runningExtension,
   rememberExtension,
   castHereAction,
 } = require('../app/instance');
@@ -161,6 +162,10 @@ test('a second launch hands its link to the running app, and the ports check who
       200,
       'as the extension asks it',
     );
+    // It says which version Chrome runs, kept for after an update (app/reload-extension.js); nonsense isn't
+    await post(EXT_PORT, '/ping', { version: '1.2.3' }, 'chrome-extension://' + extensionId());
+    await post(EXT_PORT, '/ping', { version: '<x>' }, 'chrome-extension://' + extensionId());
+    assert.equal(runningExtension().version, '1.2.3');
     assert.equal(await post(EXT_PORT, '/ping', {}, 'https://evil.com'), 403, 'not a website');
     // That request had no version (an older extension): the log says to update the older one
     assert.match(logText(), /extension and app versions differ: extension old/);

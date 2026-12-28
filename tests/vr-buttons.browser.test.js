@@ -173,13 +173,12 @@ const CHECKS = {
     await press(page, 'subs');
     assert.equal((await peek(page)).subs, false);
   },
-  async labels(page) {
-    // the tag on the player and More → Labels: On / Off, remembered
-    const was = (await peek(page)).labels;
-    await press(page, 'labels');
-    assert.equal((await peek(page)).labels, !was);
-    assert.equal(await page.evaluate(() => localStorage.getItem('xrvpLabels')), was ? '0' : '1');
-    await press(page, 'labels');
+  async hands(page) {
+    // the tag on the player and More → Controllers: with tips, plain, hidden, and round
+    for (const want of ['plain', 'hidden', 'tips']) {
+      await press(page, 'hands');
+      assert.equal((await peek(page)).hands, want);
+    }
   },
   async screenmode(page) {
     // More → Screen: Normal → Lying down → Locked → Normal, remembered
@@ -222,7 +221,7 @@ async function allButtons(page) {
     const ids = [
       ...X.BUTTONS.map(b => b.id),
       ...Object.keys(X.SHEETS).flatMap(k => X.sheetItems(k).map(b => b.id)),
-      'labels',
+      'hands',
       'bar',
     ];
     return [...new Set(ids)];
@@ -522,22 +521,21 @@ test(
       }, steps);
     const chromeClick = () => together('click');
     const room = (await peek(page)).room;
-    await together('down', 'up', 'click');
-    await settle(50);
-    assert.equal((await peek(page)).menu, true, 'right bumper: shows the menu, and its click does not hide it again');
-    await together('down', 'up', 'click');
-    await settle(50);
-    assert.equal((await peek(page)).menu, false, 'right bumper again: hides it');
-    assert.equal((await peek(page)).room, room, 'the room behind the video is left alone');
+    const bumperGives = async (want, ...steps) => {
+      await together(...steps);
+      await settle(50);
+      const s = await peek(page);
+      assert.deepEqual([s.hands, s.menu], [want, false], 'right bumper: the controllers change, and no menu shows');
+    };
+    await bumperGives('plain', 'down', 'up', 'click');
+    await bumperGives('hidden', 'down', 'up', 'click');
     await settle(1100);
-    await together('click', 'down', 'up');
-    await settle(50);
-    assert.equal((await peek(page)).menu, true, 'its click arriving first (your own Chrome): the menu still shows');
+    await bumperGives('tips', 'click', 'down', 'up'); // its click arriving first (your own Chrome)
+    assert.equal((await peek(page)).room, room, 'the room behind the video is left alone');
     await btn('menu');
     await settle(1500);
-    await together('click', 'up', 'click');
-    await settle(50);
-    assert.equal((await peek(page)).sheet, 'leave', 'right bumper held: Leave VR stays open when you let go');
+    assert.equal((await peek(page)).sheet, null, 'held: nothing more. Leaving VR is B');
+    await btn('menu', false);
     await btn('fullpassthrough');
     await btn('fullpassthrough', false);
     await btn('fullpassthrough'); // its "let go" never arrives

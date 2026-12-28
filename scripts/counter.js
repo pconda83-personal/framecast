@@ -17,7 +17,7 @@ const { isBlocked } = require('../app/blocked');
 
 const DIR = path.join(__dirname, '..', 'cloud', 'likes');
 // The private repository whose daily job reads the counter's numbers (its .github/workflows/daily-report.yml).
-const REPORTS_REPO = 'pconda83-personal/framecast-go';
+const REPORTS_REPO = 'pconda83-personal/framecast-go-private';
 const quote = s => `'${String(s).replace(/'/g, "''")}'`;
 
 // Runs a program and gives back what it printed. A secret goes in as `input`, so it is never part of a command line.

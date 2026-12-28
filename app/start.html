@@ -172,8 +172,8 @@
     </div>
     <div id="update" class="card glass" style="display:none">
       <b id="updatewhat">Update available</b>
-      <p class="muted">Download opens the release page on GitHub in your Chrome. Unzip the new version and start it: it takes over and your settings stay.</p>
-      <button type="button" id="updatego">Download</button> <button type="button" id="updateskip" class="alt">Skip this version</button>
+      <p class="muted" id="updatesay" role="status"></p>
+      <button type="button" id="updatego">Update now</button> <button type="button" id="updatepage" class="alt">See what’s new</button> <button type="button" id="updateskip" class="alt">Skip this version</button>
     </div>
     <div id="problem" class="card glass" role="alert" style="display:none">
       <b>Something went wrong</b>
@@ -265,12 +265,17 @@
   <section id="help" hidden>
     <h1>Help</h1>
     <div class="card glass"><b>In VR (controllers)</b><table>
-      <tr><td>Point + trigger</td><td>Press a button on the player bar</td></tr>
-      <tr><td>Left stick left / right</td><td>Back / forward 10 seconds</td></tr>
-      <tr><td>Left stick up / down</td><td>Zoom (180° / 360°) or screen size</td></tr>
-      <tr><td>Right stick</td><td>Turn and tilt the view (180° / 360°)</td></tr>
-      <tr><td>Click right stick</td><td>Face the front of the video again</td></tr>
-      <tr><td>Hold trigger or grip + move</td><td>Grab the picture and drag it</td></tr></table></div>
+      <tr><td>Right Y</td><td>Favourite</td></tr>
+      <tr><td>Right B</td><td>Show / hide menu · hold: leave VR</td></tr>
+      <tr><td>Right X</td><td>Like</td></tr>
+      <tr><td>Right A</td><td>Play / pause</td></tr>
+      <tr><td>Right Stick</td><td>↑↓ volume · ←→ 10 s · click: reset view</td></tr>
+      <tr><td>Right Bumper</td><td>Controllers: tips, plain, hidden</td></tr>
+      <tr><td>Left D-pad</td><td>←→ turn 90° · ↑↓ format</td></tr>
+      <tr><td>Left Stick</td><td>↑↓ larger / smaller screen · click: reset</td></tr>
+      <tr><td>Left Bumper</td><td>Passthrough: none, partial, full</td></tr>
+      <tr><td>Trigger</td><td>Point and click</td></tr>
+      <tr><td>Grip</td><td>Hold to look around</td></tr></table></div>
     <div class="card glass"><b>Two browsers</b><span class="muted">Framecast opens videos in the Framecast Browser, separate from your Computer Browser.</span>
       <table style="margin-top:8px"><tr><td><b>Framecast Browser</b></td><td>✓ Casts to your headset · ✗ Not signed in to your sites</td></tr>
         <tr><td><b>Computer Browser</b></td><td>✓ Signed in to your sites · ✓ Has the Framecast button to cast from</td></tr></table>
@@ -349,6 +354,7 @@
     u = (u || '').trim();
     if (!u) return;
     if (!/^[a-z]+:\/\//i.test(u)) u = 'https://' + u;
+    if (!/^(https?|file):/i.test(u)) { $('pmsg').textContent = 'That isn’t a web address. Try one like youtube.com.'; return; }
     if (app && prefs.straight) app('play', u);
     else location.href = u;
   };
@@ -759,13 +765,36 @@
         $('updatebox').appendChild(b);
       }
       if (!s.latest) { $('update').style.display = 'none'; return; }
+      $('updatego').style.display = s.latest.file ? '' : 'none';
+      $('updatesay').textContent = s.problem
+        ? `The last update didn’t go in, so you still have the old version (${s.problem}). Restart your PC and try again.`
+        : s.latest.file
+          ? 'Framecast downloads it, closes and opens again by itself. Your favourites and settings stay. Leave VR first.'
+          : 'Press See what’s new to get it from its release page.';
       $('updatewhat').textContent = `⬆ Update available: ${s.latest.beta ? 'Beta ' : ''}${s.latest.version} (you have ${s.current})`;
       $('update').style.display = 'block';
     };
     const s = await app('update').catch(() => null);
     if (!s) return;
     render(s);
-    $('updatego').addEventListener('click', () => app('openupdate'));
+    $('updatepage').addEventListener('click', () => app('openupdate'));
+    // Update now (app/self-update.js): how far it is, until Framecast closes and the new version opens.
+    $('updatego').addEventListener('click', async () => {
+      const buttons = ['updatego', 'updateskip'].map($);
+      const say = text => { $('updatesay').textContent = text; };
+      buttons.forEach(b => { b.disabled = true; });
+      say('Downloading…');
+      const watch = setInterval(async () => {
+        const p = await app('updateprogress').catch(() => null);
+        if (p && p.step === 'download') say(`Downloading… ${p.percent}%`);
+        if (p && p.step === 'check') say('Checking the download…');
+      }, 500);
+      const answer = await app('installupdate').catch(e => e.message);
+      clearInterval(watch);
+      if (answer === 'restarting') { setTimeout(() => say('Framecast closes now and opens again in a few seconds.'), 0); return; }
+      say(`That didn’t work, and nothing was changed: ${answer}. Try again, or press See what’s new to get it by hand.`);
+      buttons.forEach(b => { b.disabled = false; });
+    });
     $('updateskip').addEventListener('click', async () => {
       const now = await app('update');
       if (now.latest) await app('skipupdate', now.latest.version);

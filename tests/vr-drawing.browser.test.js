@@ -4,7 +4,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('fs');
 const path = require('path');
-const { chrome, skip, pageScript, waitOnTimer, startVR, press, calls } = require('./in-browser/vr');
+const { chrome, skip, pageScript, waitOnTimer, startVR, press, calls, settle } = require('./in-browser/vr');
 
 test('your controllers are drawn in VR all the time, and not in Passthrough', { skip }, async () => {
   const page = await startVR();
@@ -125,6 +125,71 @@ test("the controllers that come with Framecast (Valve's CAD) are drawn in VR, bo
 });
 
 // During VR the headset doesn't draw the page, so nothing here may wait for that, as an <img>'s decode() can.
+test(
+  'HANDS: every video starts with tips; the right bumper takes them off, then hides the controllers',
+  { skip },
+  async () => {
+    const read = f => JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'extension', 'controllers', f), 'utf8'));
+    const right = read('right.json');
+    const page = await startVR({ models: { right } });
+    await page.evaluate(() => {
+      window.__session.inputSources.push({
+        handedness: 'right',
+        targetRaySpace: { hand: true },
+        gripSpace: { hand: true },
+      });
+    });
+    await page.waitForFunction(() => window.__logs.some(l => /controller model right ready/.test(l)), {
+      timeout: 20000,
+    });
+    // What one second of drawing has: the controller itself, and flat pictures (its tips and their lines).
+    const seen = () =>
+      page.evaluate(
+        count =>
+          new Promise(r => {
+            const gl2 = WebGL2RenderingContext.prototype,
+              { drawElements, clear } = gl2;
+            let models = 0,
+              flat = 0,
+              frames = 0;
+            gl2.drawElements = function (mode, n) {
+              if (this.isEnabled(this.DEPTH_TEST)) models += n === count;
+              else flat++;
+              return drawElements.apply(this, arguments);
+            };
+            gl2.clear = function () {
+              frames++;
+              return clear.apply(this, arguments);
+            };
+            setTimeout(() => {
+              Object.assign(gl2, { drawElements, clear });
+              r({ controller: models > 0, flat: Math.round(flat / frames) });
+            }, 1000);
+          }),
+        right.count,
+      );
+    const bumper = async () => {
+      await page.evaluate(() => [true, false].forEach(down => window.__xrvp.onButton('menu', down)));
+      await settle(2500); // its message has gone again
+    };
+    const tips = await seen();
+    await bumper();
+    const plain = await seen();
+    await bumper();
+    const hidden = await seen();
+    await bumper();
+    const again = await seen();
+    assert.deepEqual(
+      [tips.controller, plain.controller, hidden.controller, again.controller],
+      [true, true, false, true],
+    );
+    assert.ok(tips.flat >= plain.flat + 8, `a tip and a line for each button: ${tips.flat}, without ${plain.flat}`);
+    assert.ok(Math.abs(hidden.flat - plain.flat) <= 1); // an average, of frames cut off at both ends
+    assert.ok(again.flat >= plain.flat + 8);
+    await page.close();
+  },
+);
+
 test('SHARED: the real controllers come even when the page is not drawn, the right way up', { skip }, async () => {
   const page = waitOnTimer(await chrome.browser.newPage());
   await page.evaluateOnNewDocument(pageScript);

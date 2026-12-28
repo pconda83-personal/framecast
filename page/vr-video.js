@@ -40,10 +40,25 @@ function makeVRVideo(vr) {
     if (video.requestVideoFrameCallback) video.requestVideoFrameCallback(() => onVideoFrame(video));
   }
 
+  // Many sites start their videos muted. You pressed Cast to watch it, so it has sound, from the first second.
+  function soundOn(video) {
+    if (!video.muted && video.volume > 0) return;
+    vlog('sound: it was', video.muted ? 'muted' : 'at 0%', '- turned on');
+    document.getElementById('movie_player')?.unMute?.(); // YouTube keeps its own switch, and would put the video's back
+    unmute(video);
+    video.volume ||= 0.5;
+  }
   const playOrAsk = then =>
     vr.video.play().then(then, e => {
       vlog('the video did not start by itself:', e.message);
       if (!active) return;
+      // Chrome plays some videos only without sound until you press something: better that than none.
+      if (e.name === 'NotAllowedError' && !vr.video.muted) {
+        vr.video.muted = true;
+        vr.flash('Sound is off: push the right stick up', 6000);
+        playOrAsk(then);
+        return;
+      }
       vr.showMenu();
       vr.flash('Press A or ▶ to play', 6000);
     });
@@ -69,6 +84,7 @@ function makeVRVideo(vr) {
     frames.fresh = true;
     vrlog.setVideo(video);
     followVideo();
+    soundOn(video);
     playOrAsk(hideMenuIfIdle);
   }
 
@@ -151,6 +167,7 @@ function makeVRVideo(vr) {
     const reloaded = takeFlag('xrvpReloaded'); // VR restarted to reload a stopped video
     const wasPlaying = !vr.video.paused;
     vr.video.pause();
+    if (!vr.resume) soundOn(vr.video); // after a restart: as you left it
     return makeSteadyStart(
       () => session.visibilityState === 'visible',
       ms => {

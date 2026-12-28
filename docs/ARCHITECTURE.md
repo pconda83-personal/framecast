@@ -155,6 +155,7 @@ flowchart LR
   LIB -- "only when you press Like or Report,<br/>never an adult video" --> COUNT["Like counter<br/>cloud/likes"]
   USE["usage.js<br/>how many videos, never which"] -- "once a day,<br/>can be turned off" --> COUNT
   UPD["updates.js"] -- "is there a newer version?<br/>can be turned off" --> GH["GitHub Releases"]
+  SELF["self-update.js"] -- "only when you press Update now" --> GH
   ERR -- "only if you press Send<br/>in your own email" --> MAIL["support@framecastvr.com"]
 ```
 
@@ -207,7 +208,9 @@ flowchart LR
 | `app/errors.js` | Error reports: keeps failures in `errors.jsonl` (private details removed), the home page's "Report it" opens a filled-in email to support (`extension/report.html`). See `docs/ERROR-TRIAGE.md` |
 | `app/full-report.js` | Save full report: the problems, `launcher.log` and SteamVR's log in one file to attach |
 | `app/device-details.js` | Takes serial numbers, network addresses, folders and other apps out of SteamVR's log. Framecast Go uses it too |
-| `app/updates.js` | "Update available": asks GitHub Releases (at most every 12 hours) for a newer version of this channel; the home page links to it |
+| `app/updates.js` | "Update available": asks GitHub Releases (at most every 12 hours) for a newer version of this channel; the home page offers it |
+| `app/self-update.js` | The home page's **Update now**: downloads the release, checks its fingerprint and that it starts, then the new exe swaps the files once the old app has closed (or puts them back) |
+| `app/reload-extension.js` | After an update: opens the extension's `updated.html` in your Chrome, which makes Chrome read the extension's folder again |
 | `app/starter.js` | What the exe runs: the app (`launcher.js`), the extension helper (`--native-host`) or a self-check (`--selftest`) |
 | `app/paths.js` | Where things are: app folder, data folder, Chrome's location |
 | `app/log.js` | `launcher.log`: site names only, never full addresses; kept small |
@@ -283,7 +286,7 @@ flowchart LR
 | `page/panel-wait.js` | Waiting for SteamVR, the headset or your click, and saying so |
 | `page/panel-auto.js` | Casting by itself, after a countdown |
 | `page/panel.js` | The panel itself: showing it, and its buttons |
-| `extension/` | The Chrome extension (Manifest V3): `background.js` sends the page you're on to the app (see `extension/README.md`), `relay.js` carries the player's questions to the app, `welcome.js` helps on first install, `report.js` fills in a problem report, `launch.html` (`launch.js`) is the fallback tab, `back.html` (`back.js`) brings a page back from the app when it needs your own Chrome, `channel.js` says which app to talk to, `google-chrome.js` spots other browsers, where the button only says that Framecast needs Google Chrome |
+| `extension/` | The Chrome extension (Manifest V3): `background.js` sends the page you're on to the app (see `extension/README.md`), `relay.js` carries the player's questions to the app, `welcome.js` helps on first install, `report.js` fills in a problem report, `launch.html` (`launch.js`) is the fallback tab, `back.html` (`back.js`) brings a page back from the app when it needs your own Chrome, `updated.html` (`updated.js`) reads the extension's folder again after an update, `channel.js` says which app to talk to, `google-chrome.js` spots other browsers, where the button only says that Framecast needs Google Chrome |
 | `cloud/likes/` | The anonymous like counter (a Cloudflare Worker); not part of the app download |
 | `design/brand/` | The logo; `scripts/make-icons.js` makes every icon from it |
 | `scripts/` | Developer tools: `build-release.js`, `make-store-images.js`, `make-bookmarks.js`, `lint-page.js`, `make-exe.js` |

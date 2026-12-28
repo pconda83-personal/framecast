@@ -101,7 +101,8 @@ const clickDialog = (page, label) =>
 
 // Each button: what to do, and what the app should be asked. (calls: [action, arg] in order)
 const BUTTONS = {
-  updatego: { calls: [['openupdate', null]] },
+  updatepage: { calls: [['openupdate', null]] },
+  updatego: { first: ['installupdate', null] },
   updateskip: {
     calls: [
       ['update', null],

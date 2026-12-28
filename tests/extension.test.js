@@ -10,6 +10,7 @@ const vm = require('vm');
 // `appOpen` whether the app answers; `reply` what answers on the app's port (another program there
 // answers something else); `answers` the app's answers to the player's questions (else 'answer:<action>').
 // startsIn: the app is closed, and the helper starts it: it answers after this many ms.
+// inFolder: the version in the folder Chrome loaded this one from.
 // appExtension: the extension version that came with the app (its /ping); installType: how this one was installed.
 function loadExtension({
   time = 0,
@@ -27,6 +28,7 @@ function loadExtension({
   answers = {},
   appExtension = '9.9.9',
   installType = 'development',
+  inFolder = appExtension,
   browser = 'Google Chrome',
 } = {}) {
   const injected = [],
@@ -38,7 +40,9 @@ function loadExtension({
     asked = [],
     actions = [],
     args = [],
-    focused = [];
+    focused = [],
+    pinged = [], // what it told the app about itself
+    later = []; // what it put off with a timer
   const local = {};
   let click, message, installed, menuClick; // the toolbar button's, the messages', install's and the right-click menu's handlers
   const menus = []; // the right-click menu's items
@@ -73,6 +77,7 @@ function loadExtension({
         },
       },
       getURL: p => 'chrome-extension://id/' + p,
+      reload: () => reloaded.push('extension'),
       sendNativeMessage: async (host, m) => {
         helper.push(m);
         if (startsIn) {
@@ -158,8 +163,10 @@ function loadExtension({
   const fetch = async (url, opts) => {
     if (url.endsWith('/ping')) {
       if (!appOpen) throw new Error('closed');
+      pinged.push(JSON.parse(opts.body));
       return { json: async () => ({ app: 'framecast', extension: appExtension }) };
     }
+    if (url.endsWith('/manifest.json')) return { json: async () => ({ version: inFolder }) };
     if (url.endsWith('/action')) {
       const b = JSON.parse(opts.body);
       actions.push(b.action);
@@ -181,7 +188,7 @@ function loadExtension({
     fetch,
     URL,
     URLSearchParams,
-    setTimeout: startsIn ? setTimeout : () => {},
+    setTimeout: startsIn ? setTimeout : f => later.push(f),
     console: { ...console, info: (...a) => logs.push(a.join(' ')) },
   });
   ctx.importScripts = f => vm.runInContext(ext(f).replace(/^const /gm, 'var '), ctx); // as a service worker does
@@ -198,6 +205,8 @@ function loadExtension({
     badge,
     registered,
     reloaded,
+    later,
+    pinged,
     asked,
     actions,
     args,
@@ -532,7 +541,7 @@ test("Cast here, before VR: ready says whether the app is open and this extensio
   assert.equal(await ready({}), 'ok');
   assert.equal(await ready({ appOpen: false }), 'noapp');
   assert.equal(
-    await ready({ appExtension: '9.10.0.0' }),
+    await ready({ appExtension: '9.10.0.0', inFolder: '9.9.9' }),
     'oldextension',
     'compared as numbers: 9.9.9 is older than 9.10',
   );
@@ -544,6 +553,23 @@ test("Cast here, before VR: ready says whether the app is open and this extensio
     'from the Web Store: Chrome updates it itself',
   );
   assert.equal(await ready({ appExtension: null }), 'ok', "an app that doesn't say");
+});
+
+test('UPDATE: the app was updated in its folder: the extension reads the folder again by itself, once the page has its answer', async () => {
+  const t = tab('https://a.com/v');
+  const ext = loadExtension({ appExtension: '9.10.0' });
+  await ext.click(t);
+  assert.equal(await ext.ask({ type: 'ask', action: 'ready' }, t), 'reloading');
+  assert.deepEqual(plain(ext.pinged.at(-1)), { version: '9.9.9' }, 'the app hears which one Chrome runs');
+  assert.ok(!ext.reloaded.includes('extension'), 'not before the page knows');
+  for (const f of ext.later) f();
+  assert.ok(ext.reloaded.includes('extension'));
+
+  const other = loadExtension({ appExtension: '9.10.0', inFolder: '9.9.9' });
+  await other.click(t);
+  await other.ask({ type: 'ask', action: 'ready' }, t);
+  for (const f of other.later) f();
+  assert.ok(!other.reloaded.includes('extension'), 'an old folder: reading it again would change nothing');
 });
 
 test('Cast here: Leave VR → Computer Browser brings this tab to the front, then asks the app for the desktop view', async () => {

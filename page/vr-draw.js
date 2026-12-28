@@ -91,7 +91,7 @@ function menuState(vr) {
     flash: st.flash,
     title: vr.page.title,
     rate: video.playbackRate,
-    labels: vr.labelsOn,
+    hands: vr.hands,
     screenMode: vr.screenMode,
     adult18: vr.adult18,
     size: vr.screen.width / SCREEN_WIDTH,
@@ -147,10 +147,10 @@ function makeDrawing(vr) {
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
   }
 
-  // Your controllers (page/controllers.js), always; not in full passthrough, where you see the real ones.
+  // Your controllers (page/controllers.js), unless you hid them; not in full passthrough, where you see the real ones.
   function handsNow(frame) {
     const hands = [];
-    if (view.see) return hands;
+    if (view.see || vr.hands === 'hidden') return hands;
     for (const src of session.inputSources) {
       const pose = src.targetRaySpace && frame.getPose(src.targetRaySpace, vr.ref),
         real = vr.controllers[src.handedness];
@@ -202,7 +202,7 @@ function makeDrawing(vr) {
     clear();
     const p = pose.transform.position,
       at = [p.x, p.y, p.z];
-    const callouts = vr.labelsOn ? labels(frame, p) : { quads: [], lines: [] },
+    const callouts = vr.hands === 'tips' ? labels(frame, p) : { quads: [], lines: [] },
       hands = handsNow(frame),
       words = wordsNow(now, at);
     st.dark = darkness(now);

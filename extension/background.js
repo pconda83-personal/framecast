@@ -443,14 +443,16 @@ async function clearNotice(tab) {
 chrome.tabs.onRemoved.addListener(id => chrome.storage.session.remove(noticeKey({ id }))); // a closed tab's notice goes too
 
 // Before VR (page/vr-start.js): is the app open, and is this extension as new as the one that came
-// with it? 'ok', 'noapp' or 'oldextension'. Only for an extension loaded from a folder (the Beta test
-// copy): Chrome doesn't reload those after an app update; the Web Store updates its own.
+// with it? 'ok', 'noapp', 'reloading' or 'oldextension'. Only for an extension loaded from a folder (the Beta test
+// copy): Chrome doesn't read those again after an app update, so this does; the Web Store updates its own.
+// 'oldextension': its folder has the old one too, so the new app is in another folder.
 async function ready() {
   let app = null;
+  const mine = chrome.runtime.getManifest().version;
   // POST: Chrome sends no Origin with an extension's GET, and the app answers only our extension's Origin.
   while (!app) {
     try {
-      app = await (await fetch(APP + '/ping', { method: 'POST' })).json();
+      app = await (await fetch(APP + '/ping', { method: 'POST', body: JSON.stringify({ version: mine }) })).json();
     } catch {
       if (Date.now() >= startingUntil) return 'noapp';
       await new Promise(r => setTimeout(r, 150));
@@ -465,14 +467,16 @@ async function ready() {
     for (let i = 0; i < 4; i++) if ((a[i] || 0) !== (b[i] || 0)) return (a[i] || 0) < (b[i] || 0);
     return false;
   };
-  const mine = chrome.runtime.getManifest().version;
   if (
     app.extension &&
     older(parts(mine), parts(app.extension)) &&
     (await chrome.management.getSelf()).installType === 'development'
   ) {
-    log(null, "cast here: the extension is older than the app's", { extension: mine, app: app.extension });
-    return 'oldextension';
+    const { version: inFolder } = await (await fetch(chrome.runtime.getURL('manifest.json'))).json();
+    log(null, "cast here: the extension is older than the app's", { extension: mine, app: app.extension, inFolder });
+    if (older(parts(inFolder), parts(app.extension))) return 'oldextension';
+    setTimeout(() => chrome.runtime.reload(), 500); // once this answer has reached the page
+    return 'reloading';
   }
   return 'ok';
 }

@@ -18,7 +18,7 @@ const CONTROLS = {
     { key: 'X', part: 'button_x', does: 'Like', icon: 'like', helper: true, alone: null },
     { key: 'A', part: 'button_a', does: 'Play / pause', icon: 'play' },
     { key: 'Stick', part: 'thumbstick', does: '↑↓ volume · ←→ 10 s · click: reset view' },
-    { key: 'Bumper', part: 'bumper', does: 'Show / hide menu · hold: leave VR', helper: true },
+    { key: 'Bumper', part: 'bumper', does: 'Controllers: tips, plain, hidden', helper: true },
     ...POINT,
   ],
   left: [
@@ -57,7 +57,7 @@ const PAD = { A: 4, B: 5, STICK: 3 };
 const HELPER_ACTIONS = {
   like: 'like',
   favourite: 'fav',
-  menu: 'menuhold',
+  menu: 'hands', // its name in SteamVR's bindings, from when it did the same as B
   fullpassthrough: 'passnext', // its name in SteamVR's bindings, from when it was full only
   rotateleft: 'rotl',
   rotateright: 'rotr',
@@ -65,7 +65,7 @@ const HELPER_ACTIONS = {
   formatprev: 'modeprev',
 };
 
-// Holding B or the right bumper this long opens the Leave VR menu; a shorter press shows / hides the menu.
+// Holding B this long opens the Leave VR menu; a shorter press shows / hides the menu.
 const HOLD_MS = 800;
 // Chrome's click that comes with a bumper press arrives up to about 0.4 s after it: clicks this soon are ignored.
 const BUMPER_CLICK_MS = 1000;

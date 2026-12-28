@@ -39,7 +39,7 @@ function post(info, request, more = {}) {
     req.end(body);
   });
 }
-const readInstance = file => {
+const readJSONFile = file => {
   try {
     return JSON.parse(fs.readFileSync(file, 'utf8'));
   } catch {
@@ -52,7 +52,7 @@ const readInstance = file => {
 // and this launch waits for it to go, then resolves false so it starts as the app itself.
 // onlyQuiet: only takes the place of one without a window.
 async function handOver(request, { onlyQuiet = false } = {}) {
-  const info = readInstance(INSTANCE);
+  const info = readJSONFile(INSTANCE);
   if (!info || (onlyQuiet && !info.quiet)) return false;
   // Framecast without a window (app/background.js): it takes a cast from your Chrome; for the rest the window opens instead of it.
   if (info.quiet && !(request && request.kind === 'casthere')) {
@@ -74,7 +74,7 @@ async function handOver(request, { onlyQuiet = false } = {}) {
 async function closeOtherChannels() {
   for (const other of Object.values(CHANNELS)) {
     if (other.id === CHANNEL.id) continue;
-    const info = readInstance(path.join(process.env.LOCALAPPDATA || ROOT, other.data, 'instance.json'));
+    const info = readJSONFile(path.join(process.env.LOCALAPPDATA || ROOT, other.data, 'instance.json'));
     if (info && (await post(info, null)) === 409) {
       log(other.name, 'was open: it closes so only one Framecast runs');
       await gone(info.pid);
@@ -87,7 +87,7 @@ async function whatIsOpen() {
   let found = '';
   for (const c of Object.values(CHANNELS)) {
     const file = c.id === CHANNEL.id ? INSTANCE : path.join(process.env.LOCALAPPDATA || ROOT, c.data, 'instance.json');
-    const info = readInstance(file);
+    const info = readJSONFile(file);
     if (!info || (await post({ ...info, token: '' }, null)) !== 403) continue; // refused: it's there
     if (!info.quiet) return 'window';
     found = 'quiet';
@@ -196,14 +196,16 @@ const ALLOWED_ORIGINS = new Set(
 // pages (back.html). Kept in DATA/extension.json so it survives a restart; the native helper
 // (app/native-host.js) saves it too when the extension starts a closed app.
 const EXT_FILE = path.join(DATA, 'extension.json');
-let lastExtension = null;
-function rememberExtension(origin) {
-  if (!ALLOWED_ORIGINS.has(origin) || origin === lastExtension) return;
+let lastExtension = null,
+  lastVersion = ''; // the one your Chrome runs, which /ping says: after an update it may still be the old one
+function rememberExtension(origin, version = lastVersion) {
+  if (!ALLOWED_ORIGINS.has(origin) || (origin === lastExtension && version === lastVersion)) return;
+  if (origin !== lastExtension) log('pages go back to extension', origin.replace('chrome-extension://', ''));
   lastExtension = origin;
-  log('pages go back to extension', origin.replace('chrome-extension://', ''));
+  lastVersion = version;
   try {
     fs.mkdirSync(DATA, { recursive: true });
-    fs.writeFileSync(EXT_FILE, JSON.stringify({ origin }));
+    fs.writeFileSync(EXT_FILE, JSON.stringify({ origin, version }));
   } catch (e) {
     log('could not save which extension:', e.message);
   }
@@ -215,6 +217,8 @@ function extensionOrigin() {
     } catch {}
   return ALLOWED_ORIGINS.has(lastExtension) ? lastExtension : null;
 }
+// { origin, version } of the extension your Chrome runs, as far as the app knows (app/reload-extension.js).
+const runningExtension = () => readJSONFile(EXT_FILE) || {};
 // Cast here (the player in a tab of your Computer Browser) asks the app through the extension. Any
 // script on that website could send these too, so only this short list is answered: nothing that
 // changes your library, likes or private marks, and nothing that opens anything.
@@ -266,7 +270,10 @@ function listenForExtension(onOpen, onAction = async () => null) {
       return res.end();
     }
     if ((req.method === 'POST' || req.method === 'GET') && req.url === '/ping') {
-      // the extension POSTs: Chrome leaves Origin out of its GETs
+      // the extension POSTs its version: Chrome leaves Origin out of its GETs
+      readJSON(req, ({ version }) => {
+        if (/^[\d.]{1,20}$/.test(version)) rememberExtension(origin, version);
+      });
       res.writeHead(200, { ...cors, 'Content-Type': 'application/json' });
       const latest = require('./updates').known(); // a newer app on GitHub: the card shows it
       return res.end(
@@ -358,6 +365,7 @@ module.exports = {
   closeOtherChannels,
   listen,
   extensionOrigin,
+  runningExtension,
   rememberExtension,
   forgetInstance,
   EXT_PORT,

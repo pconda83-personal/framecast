@@ -116,8 +116,8 @@ const libraryActions = openInChrome => ({
   },
   problem: arg => ok(() => usage.problem(arg?.kind, arg?.fix)), // counted for Help improve Framecast
 
-  // Updates (app/updates.js): is there a newer version? Download opens its GitHub release page in your
-  // own Chrome; nothing is downloaded or installed by the app.
+  // Updates (app/updates.js): is there a newer version? openupdate: its GitHub release page, in your own Chrome.
+  // Installing it is app/actions.js 'installupdate'.
   update: () => updates.status(),
   async openupdate() {
     const { latest } = await updates.status();

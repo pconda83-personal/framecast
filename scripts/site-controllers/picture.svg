@@ -45,8 +45,8 @@
 <text x="1528" y="293" text-anchor="end" class="tt">Play / pause</text>
 <text x="1231" y="173" class="bt">A</text>
 <rect x="1456" y="32" width="72" height="24" rx="12" class="badge"/><text x="1492" y="49" class="bt xs2">BUMPER</text>
-<text x="1528" y="77" text-anchor="end" class="tt">Show / hide menu</text>
-<text x="1528" y="100" text-anchor="end" class="t2">hold: leave VR</text>
+<text x="1528" y="77" text-anchor="end" class="tt">Controllers</text>
+<text x="1528" y="100" text-anchor="end" class="t2">tips, plain, hidden</text>
 <text x="369" y="846" class="hd">LEFT</text>
 <text x="1231" y="846" class="hd">RIGHT · RUNS THE PLAYER</text>
 <text x="800" y="846" text-anchor="middle" class="cr">Controller model © Valve, CC BY-NC-SA 4.0 · not affiliated with Valve</text>

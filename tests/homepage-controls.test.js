@@ -30,9 +30,9 @@ const SITE = {
     ['Volume', 'Back / forward 10 s'],
   ],
   'right Bumper': [
-    'Show / hide menu · hold: leave VR',
-    ['Show / hide menu', 'hold: leave VR'],
-    ['<kbd>Bumper</kbd></dt><dd>Show / hide the menu · hold: leave VR'],
+    'Controllers: tips, plain, hidden',
+    ['Controllers', 'tips, plain, hidden'],
+    ['<kbd>Bumper</kbd></dt><dd>Controllers: with tips, plain or hidden'],
   ],
   'right Trigger': ['Point and click', ['Point and click'], ['Point and click']],
   'right Grip': ['Hold to look around', ['Hold to look around'], ['Hold and move to look around']],
@@ -67,6 +67,24 @@ test('every button is in the picture and in the phone list', () => {
   }
 });
 
+test('phones get the picture too, with its credit, above the list', () => {
+  const figure = html.match(/<figure class="ctrl-phone[\s\S]*?<\/figure>/)[0];
+  assert.match(figure, /src="img\/controllers\.webp"[\s\S]*© Valve, CC BY-NC-SA 4\.0/);
+  assert.ok(html.indexOf(figure) < html.indexOf('id="controls"'));
+  assert.match(html, /max-width: 760px\) \{[^\n]*\.ctrl-phone \{ display: block; \}/);
+});
+
+test("the app's Help page lists the same buttons, in the app's own words", () => {
+  const help = read('app', 'start.html').match(/In VR \(controllers\)<\/b><table>([\s\S]*?)<\/table>/)[1];
+  const rows = [...help.matchAll(/<tr><td>(.*?)<\/td><td>(.*?)<\/td><\/tr>/g)].map(m => [m[1], m[2]]);
+  const side = hand => hand[0].toUpperCase() + hand.slice(1);
+  const same = c => ['Trigger', 'Grip'].includes(c.key); // on both hands: listed once
+  const app = Object.entries(CONTROLS).flatMap(([hand, all]) =>
+    all.map(c => [same(c) ? c.key : `${side(hand)} ${c.key}`, c.does]),
+  );
+  assert.deepEqual(Object.fromEntries(rows), Object.fromEntries(app));
+});
+
 test('the buttons with no job in Framecast (⧉ and ☰) have no label', () =>
   assert.doesNotMatch(svg + list.join(''), /⧉|☰|Labels on/));
 
@@ -77,7 +95,7 @@ test("the picture is the one render.js made from Valve's CAD, and it credits Val
   assert.match(
     html.match(/<footer>[\s\S]*<\/footer>/)[0],
     /© Valve, <a href="https:\/\/creativecommons\.org\/licenses\/by-nc-sa\/4\.0\/">/,
-    "phones hide the picture, so the page's end says it too",
+    "the page's end says it too",
   );
   assert.ok(fs.statSync(path.join(__dirname, '..', 'site', 'img', 'controllers.webp')).size > 20000);
 });

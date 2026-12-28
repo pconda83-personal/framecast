@@ -15,6 +15,10 @@ test('every kind of YouTube link to one video gives one key', () => {
     assert.equal(videoKey(u), 'youtube:abcdefghijk', u);
 });
 
+test('a site whose name only ends in youtube.com is not YouTube', () => {
+  assert.equal(videoKey('https://notyoutube.com/watch?v=abcdefghijk'), 'notyoutube.com/watch?v=abcdefghijk');
+});
+
 test('other sites: same page and video, same key; tracking and start times do not count', () => {
   assert.equal(videoKey('https://vimeo.com/123456?share=copy'), 'vimeo:123456');
   assert.equal(videoKey('https://www.deovr.com/abc123/?utm_source=x'), videoKey('https://deovr.com/abc123'));

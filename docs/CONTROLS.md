@@ -28,7 +28,7 @@ That's all: other buttons reach Framecast only if they're bound to one of these 
 | Stick ↑↓ | Stick | Volume |
 | Stick click | Stick | Reset: face front, normal size and tilt |
 | Trigger | Trigger | Point and click; with the menu hidden, show it |
-| Bumper | Bumper | Show / hide the menu; hold: the Leave menu (same as B) |
+| Bumper | Bumper | Your controllers: with tips (how every video starts), without tips, hidden, and round. Pointing still works while they're hidden |
 | Grip (hold and move) | Grip | Drag: look around, or move the screen |
 
 ### Left hand (works out of the box)
@@ -113,9 +113,9 @@ uses this app's `actions.json` and bindings, so a change here changes both. X do
 
 Every Frame button except Steam reaches Framecast through the helper, so these work out of the box:
 - **X** 👍 like, **Y** ♡ favourite, **D-pad** (←→ turn 90°, ↑↓ format; *changed 2026-12-13*, it was ← start again / previous, → next).
-- **Menu ☰** (right): *since 2026-12-23:* no job. The founder believes SteamVR uses it (not confirmed: SteamVR's own Frame settings file doesn't list it). The right bumper does its old job.
+- **Menu ☰** (right): *since 2026-12-23:* no job. The founder believes SteamVR uses it (not confirmed: SteamVR's own Frame settings file doesn't list it). The right bumper did its old job until 2026-12-27.
 - **View ⧉** (left): the labels on the controllers, on / off (also in More). *Changed 2026-12-05: ⧉ is SteamVR's (it ended VR even when bound to Framecast); labels only in More.*
-- **Bumpers:** *since 2026-12-05:* left: full passthrough (the video hidden); right: *since 2026-12-23:* show / hide the menu; hold: the Leave VR menu (same as B).
+- **Bumpers:** *since 2026-12-05:* left: full passthrough (the video hidden); right: *since 2026-12-23:* show / hide the menu; hold: the Leave VR menu (same as B). *Since 2026-12-27:* the controllers with tips, without, or hidden (the founder: two buttons for one job was a waste).
   *Since 2026-12-24:* passthrough is one of three, in More and on the left bumper: **None**, which every video starts with; **Partial**, your room around the video (2D and 180°; a 360° video fills the view); **Full**, only your room. Not remembered.
   Framecast Go starts every video see-through, your room hidden behind it, so the first press is instant. From a PC every video starts in plain VR (starting see-through made the first seconds flicker). The first passthrough in each VR session fades to black and restarts VR see-through, about half a second. In your Computer Browser, Chrome lets VR restart only just after a click, and the bumper isn't one: if you haven't just pulled the trigger, it says to choose it in More. Chrome asks about passthrough once per site, on the computer screen, which the headset then shows. If you chose Block, plain VR comes back and says how to allow it.
 - **Leave VR → Computer Browser** (*2026-12-14*): when you cast from your own Chrome, the tile brings back that tab (it said Framecast Browser and did nothing).

@@ -271,6 +271,8 @@ footer a { color: var(--t2); text-decoration: none; }
   font: inherit; font-size: 14px; text-align: center; }
 .ctrls dd { margin: 0; color: var(--t2, #cfd3dc); }
 .ctrl-card { margin-top: 40px; padding: 24px; }
+.ctrl-phone { display: none; margin: 32px 0 0; } .ctrl-phone img { width: 100%; height: auto; display: block; }
+.ctrl-phone figcaption { margin-top: 10px; color: var(--t3); font-size: 11px; }
 .ctrl-pic { width: 100%; height: auto; display: block; }
 .ctrl-pic .bt { fill: #fff; font: 800 20px Inter, system-ui, sans-serif; text-anchor: middle; }
 .ctrl-pic .sm { font-size: 16px; } .ctrl-pic .xs { font-size: 11px; } .ctrl-pic .xs2 { font-size: 13px; letter-spacing: .06em; }
@@ -288,7 +290,7 @@ footer a { color: var(--t2); text-decoration: none; }
     .ctrl-pic .bump { fill: none; stroke: #4A82FB; stroke-width: 20; stroke-linecap: round; }
 .ctrl-pic .cr { fill: rgba(236,239,245,.6); font: 400 14px Inter, system-ui, sans-serif; }
 .ctrls { display: none; }   /* the lists: on phones, where the picture would be too small */
-@media (max-width: 760px) { .ctrl-card { display: none; } .ctrls { display: grid; grid-template-columns: 1fr; } }
+@media (max-width: 760px) { .ctrl-card { display: none; } .ctrl-phone { display: block; } .ctrls { display: grid; grid-template-columns: 1fr; } }
 </style>
 </head>
 <body>
@@ -354,7 +356,7 @@ footer a { color: var(--t2); text-decoration: none; }
         <h3><img class="name" src="img/name.webp" alt="Framecast"></h3>
         <p class="muted"><b>Best picture.</b> Your PC is more powerful than the headset, so it can handle heavier, sharper videos. Click once in Chrome and the video opens in your headset.</p>
         <span class="btn soonbtn" role="note">Coming soon</span>
-        <p class="betalink" id="beta">Can't wait? <a href="https://github.com/pconda83-personal/framecast/releases/download/v1.4.0-beta.2/Framecast-Beta-1.4.0-beta.2-windows.zip">Download the Beta</a> to help test it. Some things may not work yet. <span class="quiet">Version 1.4.0-beta.2 · Windows 10 or 11 with SteamVR</span></p>
+        <p class="betalink" id="beta">Can't wait? <a href="https://github.com/pconda83-personal/framecast/releases/download/v1.4.0-beta.3/Framecast-Beta-1.4.0-beta.3-windows.zip">Download the Beta</a> to help test it. Some things may not work yet. <span class="quiet">Version 1.4.0-beta.3 · Windows 10 or 11 with SteamVR</span></p>
       </div>
       <div class="glass way reveal d1" id="go">
         <span class="state soon">2 · On your Steam Frame · Beta</span>
@@ -433,7 +435,7 @@ footer a { color: var(--t2); text-decoration: none; }
       <div class="glass feature reveal d1"><div class="ic">🏠</div><h3>See your room</h3><p>Passthrough shows your real room around the screen, so you can find your drink without taking the headset off.</p></div>
       <div class="glass feature reveal d2"><div class="ic">🎚️</div><h3>Size, depth, rotate</h3><p>Make the screen huge, tune the 3D depth until it feels right, and turn videos that were filmed sideways.</p></div>
       <div class="glass feature reveal"><div class="ic">🔦</div><h3>Point with a beam</h3><p>A soft beam from each controller shows exactly what you're pointing at, and turns blue over a button.</p></div>
-      <div class="glass feature reveal d1"><div class="ic">🏷️</div><h3>Labels on your controllers</h3><p>Pin small labels to your controllers that say what each button does right now.</p></div>
+      <div class="glass feature reveal d1"><div class="ic">🏷️</div><h3>Tips on your controllers</h3><p>Every video starts with small tips that say what each button does. Press the right bumper for plain controllers, and again to hide them.</p></div>
       <div class="glass feature reveal d2"><div class="ic">👍</div><h3>Likes and favourites</h3><p>Like a video and it helps others find it in Most liked. Favourites and History stay on your PC.</p></div>
     </div>
     <div class="center reveal" style="margin-top:44px"><a class="btn" href="#download">Get Framecast</a></div>
@@ -508,12 +510,14 @@ footer a { color: var(--t2); text-decoration: none; }
 <text x="1528" y="293" text-anchor="end" class="tt">Play / pause</text>
 <text x="1231" y="173" class="bt">A</text>
 <rect x="1456" y="32" width="72" height="24" rx="12" class="badge"/><text x="1492" y="49" class="bt xs2">BUMPER</text>
-<text x="1528" y="77" text-anchor="end" class="tt">Show / hide menu</text>
-<text x="1528" y="100" text-anchor="end" class="t2">hold: leave VR</text>
+<text x="1528" y="77" text-anchor="end" class="tt">Controllers</text>
+<text x="1528" y="100" text-anchor="end" class="t2">tips, plain, hidden</text>
 <text x="369" y="846" class="hd">LEFT</text>
 <text x="1231" y="846" class="hd">RIGHT · RUNS THE PLAYER</text>
 <text x="800" y="846" text-anchor="middle" class="cr">Controller model © Valve, CC BY-NC-SA 4.0 · not affiliated with Valve</text>
 </svg></div>
+    <!-- Phones: the same picture without its labels, too small to read there; the list below has them. -->
+    <figure class="ctrl-phone reveal d2"><img src="img/controllers.webp" width="1600" height="860" loading="lazy" alt="The two Steam Frame controllers"><figcaption>Controller model © Valve, CC BY-NC-SA 4.0 · not affiliated with Valve</figcaption></figure>
     <div class="ctrls reveal d3" id="controls">
       <div class="glass"><h3>Right controller</h3><p class="sub">Runs the player</p><dl>
         <dt><kbd>A</kbd></dt><dd>Play / pause</dd>
@@ -524,7 +528,7 @@ footer a { color: var(--t2); text-decoration: none; }
         <dt><kbd>Stick ↑ ↓</kbd></dt><dd>Volume</dd>
         <dt><kbd>Trigger</kbd></dt><dd>Point and click</dd>
         <dt><kbd>Grip</kbd></dt><dd>Hold and move to look around</dd>
-        <dt><kbd>Bumper</kbd></dt><dd>Show / hide the menu · hold: leave VR</dd>
+        <dt><kbd>Bumper</kbd></dt><dd>Controllers: with tips, plain or hidden</dd>
       </dl></div>
       <div class="glass"><h3>Left controller</h3><p class="sub">Fixes the picture</p><dl>
         <dt><kbd>D-pad ← →</kbd></dt><dd>Turn 90° (sideways phone videos)</dd>
