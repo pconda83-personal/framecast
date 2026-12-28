@@ -271,6 +271,8 @@ footer a { color: var(--t2); text-decoration: none; }
   font: inherit; font-size: 14px; text-align: center; }
 .ctrls dd { margin: 0; color: var(--t2, #cfd3dc); }
 .ctrl-card { margin-top: 40px; padding: 24px; }
+.ctrl-phone { display: none; margin: 32px 0 0; } .ctrl-phone img { width: 100%; height: auto; display: block; }
+.ctrl-phone figcaption { margin-top: 10px; color: var(--t3); font-size: 11px; }
 .ctrl-pic { width: 100%; height: auto; display: block; }
 .ctrl-pic .bt { fill: #fff; font: 800 20px Inter, system-ui, sans-serif; text-anchor: middle; }
 .ctrl-pic .sm { font-size: 16px; } .ctrl-pic .xs { font-size: 11px; } .ctrl-pic .xs2 { font-size: 13px; letter-spacing: .06em; }
@@ -288,7 +290,7 @@ footer a { color: var(--t2); text-decoration: none; }
     .ctrl-pic .bump { fill: none; stroke: #4A82FB; stroke-width: 20; stroke-linecap: round; }
 .ctrl-pic .cr { fill: rgba(236,239,245,.6); font: 400 14px Inter, system-ui, sans-serif; }
 .ctrls { display: none; }   /* the lists: on phones, where the picture would be too small */
-@media (max-width: 760px) { .ctrl-card { display: none; } .ctrls { display: grid; grid-template-columns: 1fr; } }
+@media (max-width: 760px) { .ctrl-card { display: none; } .ctrl-phone { display: block; } .ctrls { display: grid; grid-template-columns: 1fr; } }
 </style>
 </head>
 <body>
@@ -514,6 +516,8 @@ footer a { color: var(--t2); text-decoration: none; }
 <text x="1231" y="846" class="hd">RIGHT · RUNS THE PLAYER</text>
 <text x="800" y="846" text-anchor="middle" class="cr">Controller model © Valve, CC BY-NC-SA 4.0 · not affiliated with Valve</text>
 </svg></div>
+    <!-- Phones: the same picture without its labels, too small to read there; the list below has them. -->
+    <figure class="ctrl-phone reveal d2"><img src="img/controllers.webp" width="1600" height="860" loading="lazy" alt="The two Steam Frame controllers"><figcaption>Controller model © Valve, CC BY-NC-SA 4.0 · not affiliated with Valve</figcaption></figure>
     <div class="ctrls reveal d3" id="controls">
       <div class="glass"><h3>Right controller</h3><p class="sub">Runs the player</p><dl>
         <dt><kbd>A</kbd></dt><dd>Play / pause</dd>

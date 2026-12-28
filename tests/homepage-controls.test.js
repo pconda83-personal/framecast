@@ -67,6 +67,13 @@ test('every button is in the picture and in the phone list', () => {
   }
 });
 
+test('phones get the picture too, with its credit, above the list', () => {
+  const figure = html.match(/<figure class="ctrl-phone[\s\S]*?<\/figure>/)[0];
+  assert.match(figure, /src="img\/controllers\.webp"[\s\S]*© Valve, CC BY-NC-SA 4\.0/);
+  assert.ok(html.indexOf(figure) < html.indexOf('id="controls"'));
+  assert.match(html, /max-width: 760px\) \{[^\n]*\.ctrl-phone \{ display: block; \}/);
+});
+
 test("the app's Help page lists the same buttons, in the app's own words", () => {
   const help = read('app', 'start.html').match(/In VR \(controllers\)<\/b><table>([\s\S]*?)<\/table>/)[1];
   const rows = [...help.matchAll(/<tr><td>(.*?)<\/td><td>(.*?)<\/td><\/tr>/g)].map(m => [m[1], m[2]]);
@@ -88,7 +95,7 @@ test("the picture is the one render.js made from Valve's CAD, and it credits Val
   assert.match(
     html.match(/<footer>[\s\S]*<\/footer>/)[0],
     /© Valve, <a href="https:\/\/creativecommons\.org\/licenses\/by-nc-sa\/4\.0\/">/,
-    "phones hide the picture, so the page's end says it too",
+    "the page's end says it too",
   );
   assert.ok(fs.statSync(path.join(__dirname, '..', 'site', 'img', 'controllers.webp')).size > 20000);
 });
