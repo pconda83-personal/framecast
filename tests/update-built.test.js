@@ -87,9 +87,8 @@ test('UPDATE, real Chrome: an extension loaded from a folder reads it again by i
   const browser = await puppeteer.launch({
     executablePath: findBrowser(),
     headless: true,
-    ignoreDefaultArgs: ['--disable-extensions'],
-    // Loaded by Chrome itself, as Load unpacked does: one a test installs is switched off when it reloads.
-    args: ['--no-first-run', '--load-extension=' + ext, '--disable-features=DisableLoadExtensionCommandLineSwitch'],
+    enableExtensions: [ext], // Chrome lists it as UNPACKED, like one added with Load unpacked
+    args: ['--no-first-run'],
   });
   try {
     const page = await browser.newPage();
