@@ -81,9 +81,10 @@ async function checkFramecastReady() {
   if (ready === 'noapp') throw counted('Open Framecast first, then press Cast in VR.');
   // null: the extension can't be reached from this page (it was reloaded since the page opened).
   if (ready === null) throw counted('Reload this page, then press Cast in VR.');
+  if (ready === 'reloading') throw counted('Framecast was updated. Reload this page, then press Cast in VR.');
   if (ready === 'oldextension')
     throw counted(
-      'Framecast was updated: open chrome://extensions, press ↻ on Framecast, reload this page, then press Cast in VR.',
+      'Chrome still uses Framecast’s old folder. In Framecast: Home → Add the browser button, and add the new one.',
     );
 }
 

@@ -110,7 +110,7 @@ function makeInput(vr) {
   }
 
   // ---------- buttons you can hold ----------
-  // B and the bumpers: a short press shows / hides the menu; held, a message warns, then the Leave VR menu opens.
+  // B: a short press shows / hides the menu; held, a message warns, then the Leave VR menu opens.
   const holds = {}; // name -> { at, warned, fired }
   function holdButton(name, down, now) {
     const h = holds[name];
@@ -151,7 +151,6 @@ function makeInput(vr) {
     if (action === 'menu' || action === 'fullpassthrough') bumperMoved(down);
     const id = HELPER_ACTIONS[action];
     if (!id) return vlog('control: unknown button action', action);
-    if (id === 'menuhold') return holdButton('Bumper', down, performance.now());
     if (down) {
       vlog('control:', action);
       onController(id);
@@ -224,7 +223,7 @@ function makeInput(vr) {
   function volumeStick(direction, now) {
     if (!repeats('volume', direction, now, [VOLUME_EVERY, VOLUME_EVERY])) return;
     const { video } = vr;
-    video.muted = false;
+    unmute(video);
     video.volume = between(0, Math.round((video.volume + direction * VOLUME_STEP) * 100) / 100, 1);
     vr.say(`🔊 ${Math.round(video.volume * 100)}%`);
   }

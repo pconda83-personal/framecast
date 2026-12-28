@@ -55,7 +55,7 @@ Each press shows a short message in front of you. The log line for each is in th
 | A | Pauses, then plays | `control: ⏸ Paused` / `control: ▶ Playing` |
 | B (quick) | Menu shows / hides; the video keeps playing | `control: B menu` |
 | B held | "Keep holding to leave VR…", then the Leave menu | `control: B held: leave` |
-| Right bumper (quick, then held) | As B; the menu doesn't flash; Leave stays open when you let go | `button: menu`, `control: Bumper menu`, `control: Bumper held: leave` |
+| Right bumper | Controllers with tips, without, hidden, and round; the menu doesn't flash | `control: menu`, `control: Controllers hidden` |
 | ☰ Menu | Framecast does nothing | none |
 | X / Y | 👍 Liked / ♡ Saved (press again to undo) | `button: like`, `button: favourite` |
 | Right stick ←→ (then hold) | Skips 10 s; held, it repeats and speeds up to 30 s | `control: +10 s` |

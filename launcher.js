@@ -7,6 +7,7 @@
 //   steamvr.js   SteamVR helpers           windows.js   clipboard, window focus
 //   background.js  without a window: casting from your own Chrome while Framecast is closed
 //   autostart.js   starting that with Windows
+//   self-update.js  the Update button      reload-extension.js  Chrome's copy of the extension, after it
 //   setup.js     first-run setup           native-host.js  how the extension starts the app
 //   migrate.js   moving over from the old name (XR Video Player)
 //   start.html   the app home page         uninstall.ps1   removes it again
@@ -18,6 +19,8 @@ const { launch, run } = require('./app/browser');
 const errors = require('./app/errors');
 const background = require('./app/background');
 const migrate = require('./app/migrate');
+const selfUpdate = require('./app/self-update');
+const { reloadExtension } = require('./app/reload-extension');
 
 // Anything that goes wrong and isn't handled is kept for an error report (app/errors.js).
 process.on('uncaughtException', e => {
@@ -50,6 +53,13 @@ async function waitForOldCopy(args) {
 async function main() {
   const all = process.argv.slice(2);
   await waitForOldCopy(all);
+  // --finish-update=<app folder>: this is the new version, started by the old one to take its place.
+  const target = (all.find(a => a.startsWith('--finish-update=')) || '').slice('--finish-update='.length);
+  if (target) {
+    await selfUpdate.finish(target);
+    return process.exit(0);
+  }
+  selfUpdate.cleanUp();
   const args = all.filter(a => !a.startsWith('--after='));
   // --quiet: no window (app/background.js). One is enough, and it never takes the place of an open window.
   const quiet = args.includes('--quiet');
@@ -77,6 +87,7 @@ async function main() {
 
   // First run (or the folder moved): register the extension helper, the framecast:// link and shortcuts.
   let welcome = moved === 'moved' ? 'renamed' : false; // the start page says so once (app/browser.js)
+  let oldExtension = ''; // the extension this folder had before an update: Chrome still runs that one
   // XRVP_TEST: the end-to-end test runs the real app, but leaves this PC's registry and shortcuts alone.
   if (process.env.XRVP_TEST) log('test run: setup skipped');
   else
@@ -87,6 +98,7 @@ async function main() {
           s.firstRun ? 'first run: set up the extension helper, link and shortcuts' : 'setup updated for this folder',
         );
       if (s.firstRun) welcome = 'first';
+      oldExtension = s.oldExtension;
     } catch (e) {
       log('setup failed:', e.message);
       errors.record('setup', e);
@@ -103,6 +115,7 @@ async function main() {
   if (quiet && !stayReady) return process.exit(0);
   // A cast from your own Chrome needs no window of ours either: it's ready sooner, and nothing covers your video.
   if (quiet || (wanted && wanted.kind === 'casthere')) return background.run(wanted, exe);
+  await reloadExtension(exe, oldExtension); // before our window opens, so that one ends up in front
   const browser = await launch(exe, wanted);
   log('started', exe);
   await handOver(null, { onlyQuiet: true }); // one that started meanwhile, as an earlier window closed

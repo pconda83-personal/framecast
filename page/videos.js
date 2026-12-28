@@ -79,11 +79,18 @@ function onScreenArea(v) {
   const h = Math.max(0, Math.min(r.bottom, innerHeight) - Math.max(r.top, 0));
   return w * h;
 }
+// Whether the site muted a video tells a preview from the real one, so it is remembered when Framecast turns the sound on.
+const unmuted = new WeakSet();
+const siteMuted = v => v.muted || unmuted.has(v);
+function unmute(v) {
+  if (v.muted) unmuted.add(v);
+  v.muted = false;
+}
 function score(v) {
   let s = 0;
   if (v === userPlayed) s += 100; // you pressed play on it
   if (!v.paused) s += 10;
-  if (!v.muted && v.volume > 0) s += 6; // ads and previews are usually muted
+  if (!siteMuted(v) && v.volume > 0) s += 6; // ads and previews are usually muted
   if (!v.loop) s += 4; // preview clips loop
   if (isFinite(v.duration) && v.duration > 120) s += 6; // longer than 2 minutes: not an ad
   s += 8 * Math.min(1, onScreenArea(v) / (innerWidth * innerHeight));
@@ -154,7 +161,7 @@ const isPreview = v => {
 };
 // Some sites draw the picture themselves and keep the real video as a dot on the page (Explore POV: 2 pixels wide, its
 // picture 4320 high). Nobody shows a preview that small, or gives one that many pixels.
-const drawnElsewhere = (v, w) => w <= 10 && v.videoHeight >= 1080 && !v.muted;
+const drawnElsewhere = (v, w) => w <= 10 && v.videoHeight >= 1080 && !siteMuted(v);
 // YouTube's hover previews (they can be shown wider than 400 px).
 const hoverPreview = v => !!v.closest('#inline-preview-player, ytd-video-preview, #video-preview');
 const shownWide = v => v.getBoundingClientRect().width >= 400;
@@ -166,7 +173,8 @@ function pickVideo(list = listVideos()) {
   if (main && (!userPlayed || userPlayed === main || !list.includes(userPlayed) || isPreview(userPlayed))) return main;
   const real = list.some(v => shownWide(v) && !hoverPreview(v));
   list = list.filter(
-    v => !isPreview(v) && !hoverPreview(v) && !(real && v.muted && v.isConnected && !v.getBoundingClientRect().width),
+    v =>
+      !isPreview(v) && !hoverPreview(v) && !(real && siteMuted(v) && v.isConnected && !v.getBoundingClientRect().width),
   );
   if (!list.length) return null;
   return list.slice().sort((a, b) => score(b) - score(a))[0];

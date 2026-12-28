@@ -26,6 +26,8 @@ const { makeOneBrowser } = require('./one-browser');
 const { makeRoomColour } = require('./room-colour');
 const { extensionOrigin } = require('./instance');
 const background = require('./background');
+const selfUpdate = require('./self-update');
+const updates = require('./updates');
 const usage = require('./usage');
 const thumbs = require('./thumbs');
 const { controllerModel } = require('./controller-models');
@@ -77,6 +79,7 @@ const QUIET = new Set([
   'vrcheck',
   'vrended',
   'vrstatus',
+  'updateprogress',
 ]);
 
 // browser: the app's puppeteer browser; exe: Chrome's path; goHome(): opens the app home in the app's tab;
@@ -448,6 +451,9 @@ function makeAppAction({
       return folder;
     },
 
+    installupdate: installUpdate,
+    updateprogress: () => selfUpdate.progress(),
+
     ...libraryActions(url => open([url])),
   };
 
@@ -474,6 +480,18 @@ function restartedLately() {
     return false;
   }
 }
+// The Update button: the new version takes over once this copy has closed (app/self-update.js).
+async function installUpdate() {
+  const { latest } = await updates.status();
+  if (!latest?.file) return 'there is no newer version to install';
+  const answer = await selfUpdate.install(latest);
+  if (answer === 'restarting') {
+    background.willBeReplaced();
+    setTimeout(() => process.exit(0), 1500); // time for the home page to say so
+  }
+  return answer;
+}
+
 // Starts a new copy of the app with this request (it waits for this one to end), then closes this one.
 function restartApp(req) {
   background.willBeReplaced(); // by this new copy, not by the one without a window

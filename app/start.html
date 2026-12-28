@@ -172,8 +172,8 @@
     </div>
     <div id="update" class="card glass" style="display:none">
       <b id="updatewhat">Update available</b>
-      <p class="muted">Download opens the release page on GitHub in your Chrome. Unzip the new version and start it: it takes over and your settings stay.</p>
-      <button type="button" id="updatego">Download</button> <button type="button" id="updateskip" class="alt">Skip this version</button>
+      <p class="muted" id="updatesay" role="status"></p>
+      <button type="button" id="updatego">Update now</button> <button type="button" id="updatepage" class="alt">See what’s new</button> <button type="button" id="updateskip" class="alt">Skip this version</button>
     </div>
     <div id="problem" class="card glass" role="alert" style="display:none">
       <b>Something went wrong</b>
@@ -760,13 +760,36 @@
         $('updatebox').appendChild(b);
       }
       if (!s.latest) { $('update').style.display = 'none'; return; }
+      $('updatego').style.display = s.latest.file ? '' : 'none';
+      $('updatesay').textContent = s.problem
+        ? `The last update didn’t go in, so you still have the old version (${s.problem}). Restart your PC and try again.`
+        : s.latest.file
+          ? 'Framecast downloads it, closes and opens again by itself. Your favourites and settings stay. Leave VR first.'
+          : 'Press See what’s new to get it from its release page.';
       $('updatewhat').textContent = `⬆ Update available: ${s.latest.beta ? 'Beta ' : ''}${s.latest.version} (you have ${s.current})`;
       $('update').style.display = 'block';
     };
     const s = await app('update').catch(() => null);
     if (!s) return;
     render(s);
-    $('updatego').addEventListener('click', () => app('openupdate'));
+    $('updatepage').addEventListener('click', () => app('openupdate'));
+    // Update now (app/self-update.js): how far it is, until Framecast closes and the new version opens.
+    $('updatego').addEventListener('click', async () => {
+      const buttons = ['updatego', 'updateskip'].map($);
+      const say = text => { $('updatesay').textContent = text; };
+      buttons.forEach(b => { b.disabled = true; });
+      say('Downloading…');
+      const watch = setInterval(async () => {
+        const p = await app('updateprogress').catch(() => null);
+        if (p && p.step === 'download') say(`Downloading… ${p.percent}%`);
+        if (p && p.step === 'check') say('Checking the download…');
+      }, 500);
+      const answer = await app('installupdate').catch(e => e.message);
+      clearInterval(watch);
+      if (answer === 'restarting') { setTimeout(() => say('Framecast closes now and opens again in a few seconds.'), 0); return; }
+      say(`That didn’t work, and nothing was changed: ${answer}. Try again, or press See what’s new to get it by hand.`);
+      buttons.forEach(b => { b.disabled = false; });
+    });
     $('updateskip').addEventListener('click', async () => {
       const now = await app('update');
       if (now.latest) await app('skipupdate', now.latest.version);

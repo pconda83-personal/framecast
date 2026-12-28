@@ -286,7 +286,8 @@ test('Cast here, before VR: the app closed or an old extension stops VR, saying 
       }
     }, answer);
   assert.equal(await tryVR('noapp'), 'Open Framecast first, then press Cast in VR.');
-  assert.match(await tryVR('oldextension'), /^Framecast was updated: open chrome:\/\/extensions, press ↻ on Framecast/);
+  assert.match(await tryVR('oldextension'), /^Chrome still uses Framecast’s old folder\. In Framecast: Home/);
+  assert.equal(await tryVR('reloading'), 'Framecast was updated. Reload this page, then press Cast in VR.');
   assert.equal(await tryVR(null), 'Reload this page, then press Cast in VR.');
   assert.equal(await page.evaluate(() => window.__sessions.length), 0, 'VR never started');
   await page.close();

@@ -191,21 +191,25 @@ const VR_ACTIONS = {
   stay: ({ st }) => {
     st.sheet = null;
   },
-  // B or a bumper, held: the Leave VR menu (✕ toggles it, above).
+  // B, held: the Leave VR menu (✕ toggles it, above).
   leavehold: vr => {
     vr.st.sheet = 'leave';
     vr.showMenu();
   },
-  labels: vr => {
-    vr.labelsOn = !vr.labelsOn;
-    localStorage.setItem('xrvpLabels', vr.labelsOn ? '1' : '0');
-    vr.say(vr.labelsOn ? 'Labels on' : 'Labels off');
+  // Your controllers: with tips (how every video starts), without them, or hidden. The right bumper, and the tag in the menu.
+  hands: vr => {
+    const order = Object.keys(HANDS_WORDS);
+    vr.hands = order[(order.indexOf(vr.hands) + 1) % order.length];
+    sessionStorage.setItem('xrvpHands', vr.hands); // for when VR restarts by itself (page/vr-session.js)
+    vr.say(HANDS_WORDS[vr.hands]);
   },
   // The browser you cast from, on this page: the Framecast Browser, or (Cast here) this tab in your own Chrome.
   chrome: vr =>
     leaveTo(vr, window.__xrvpCastHere ? 'backtotab' : 'browser', { url: location.href, t: vr.video.currentTime || 0 }),
   apphome: vr => leaveTo(vr, 'home', 'fromvr'),
 };
+
+const HANDS_WORDS = { tips: 'Controllers with tips', plain: 'Controllers', hidden: 'Controllers hidden' };
 
 function doAction(vr, id, frac, quiet = false) {
   const [name, value] = id.split(':');

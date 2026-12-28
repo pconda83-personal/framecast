@@ -72,7 +72,7 @@ test('no problems: no notice', { skip }, async () => {
   await page.close();
 });
 
-test('the home page offers a newer version, and Download asks the app to open it', { skip }, async () => {
+test('the home page offers a newer version, its release page, and to skip it', { skip }, async () => {
   const page = await chrome.browser.newPage();
   await page.evaluateOnNewDocument(() => {
     window.__calls = [];
@@ -93,12 +93,44 @@ test('the home page offers a newer version, and Download asks the app to open it
   await page.waitForFunction(() => document.getElementById('update').style.display === 'block', { timeout: 20000 });
   assert.equal(await page.$eval('#updatewhat', e => e.textContent), '⬆ Update available: 1.2.0 (you have 1.0.0)');
   assert.match(await page.$eval('#version', e => e.textContent), /^Version 1\.0\.0 \(production\) · Update check on/);
-  await page.click('#updatego');
+  assert.equal(await page.$eval('#updatego', e => e.style.display), 'none', 'no checked file: only its page');
+  await page.click('#updatepage');
   await page.click('#updateskip');
   await page.waitForFunction(() => document.getElementById('update').style.display === 'none');
   const calls = await page.evaluate(() => window.__calls.map(c => c.join(':')));
   assert.ok(calls.includes('openupdate:'), calls.join(' '));
   assert.ok(calls.includes('skipupdate:1.2.0'), calls.join(' '));
+  await page.close();
+});
+
+test('UPDATE: Update now shows how far it is, says why if it fails, and can be pressed again', { skip }, async () => {
+  const page = await chrome.browser.newPage();
+  await page.evaluateOnNewDocument(() => {
+    window.__xrvpApp = async action => {
+      if (action === 'update')
+        return {
+          ...{ current: '1.0.0', channel: 'beta', enabled: true, checks: true, problem: 'EBUSY' },
+          latest: { version: '1.2.0-beta.1', beta: true, url: 'u', file: { url: 'f', size: 1, sha256: 'x' } },
+        };
+      if (action === 'updateprogress') return { step: 'download', percent: 42 };
+      if (action === 'installupdate') return new Promise(r => (window.__answer = r));
+      return action === 'errors' ? [] : 'ok';
+    };
+  });
+  await page.goto(chrome.base + '/app/start.html');
+  const says = text =>
+    page.waitForFunction(t => document.getElementById('updatesay').textContent.includes(t), { timeout: 20000 }, text);
+  await says('The last update didn’t go in, so you still have the old version (EBUSY)');
+  const disabled = () => page.$eval('#updatego', e => e.disabled);
+  await page.click('#updatego');
+  await says('42%');
+  assert.equal(await disabled(), true, 'one press is enough');
+  await page.evaluate(() => window.__answer('GitHub answered 503'));
+  await says('nothing was changed: GitHub answered 503');
+  assert.equal(await disabled(), false);
+  await page.click('#updatego');
+  await page.evaluate(() => window.__answer('restarting'));
+  await says('closes now and opens again');
   await page.close();
 });
 

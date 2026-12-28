@@ -9,7 +9,8 @@
 function newVR(video, modeId, { session, arSupported, arBlocked, seeNow, roomNow }) {
   const canSee = session.environmentBlendMode === 'alpha-blend' || session.environmentBlendMode === 'additive';
   const mode = modeById(modeId),
-    page = videoPage();
+    page = videoPage(),
+    resume = takeFlag('xrvpResume');
   return {
     session,
     video,
@@ -23,10 +24,10 @@ function newVR(video, modeId, { session, arSupported, arBlocked, seeNow, roomNow
     keyed: !canSee && arSupported && !ON_HEADSET, // SteamVR does this only for a picture it streams from a PC
     roomOpen: false, // SteamVR shows it now: only while asked, as it can change colours in the video too
     // What you chose, remembered.
-    labelsOn: localStorage.getItem('xrvpLabels') !== '0',
     screenMode: savedScreenMode(),
     adult18: false, // this video is private (More → Private video)
-    resume: takeFlag('xrvpResume'), // VR restarted by itself: carry on as it was
+    resume, // VR restarted by itself: carry on as it was
+    hands: (resume && sessionStorage.getItem('xrvpHands')) || 'tips', // your controllers: 'tips', 'plain' or 'hidden'
     notice: null, // two lines in place of the menu, when nothing can play
     lastHead: null,
     controllers: {}, // the real Steam Frame controllers, once loaded; simple shapes until then
@@ -165,7 +166,7 @@ const activeFrom = vr => ({
     mode: vr.mode.id,
     menu: !!vr.st.menu,
     sheet: vr.st.sheet,
-    labels: vr.labelsOn,
+    hands: vr.hands,
     screen: vr.screenMode,
     placed: !!vr.view.anchor,
     adult18: vr.adult18,

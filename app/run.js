@@ -6,15 +6,20 @@ const { execFile } = require('child_process');
 const run = (exe, args, { ms = 5000, env, input } = {}) =>
   new Promise(resolve => {
     const options = { windowsHide: true, timeout: ms, encoding: 'utf8', env: { ...process.env, ...env } };
-    const child = execFile(exe, args, options, (err, out) => {
+    const done = (err, out) => {
       const code = Number.isInteger(err?.code) ? err.code : 1;
       resolve({
         code: err ? code : 0,
         out: String(out || ''),
         why: err ? (err.killed ? 'timed out' : err.message) : '',
       });
-    });
-    if (input !== undefined) child.stdin.end(input);
+    };
+    try {
+      const child = execFile(exe, args, options, done);
+      if (input !== undefined) child.stdin.end(input);
+    } catch (e) {
+      done(e); // Node throws straight away for a file that isn't a program
+    }
   });
 
 const powershell = (script, options) =>

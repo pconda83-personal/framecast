@@ -114,8 +114,16 @@ to **Allow**, and press Cast in VR again.
 
 ### Cast in VR says "Open Framecast first" or "Framecast was updated"
 In your Computer Browser, VR starts only when the Framecast app is open (the extra buttons, the
-controllers and Like need it) and its extension is as new as the app. After an update of a test
-copy: open `chrome://extensions`, press ↻ on Framecast, reload the page.
+controllers and Like need it) and its extension is as new as the app. After an update the extension
+updates itself: reload the page and press Cast in VR again.
+
+If it says Chrome still uses Framecast's old folder, you unzipped the new version somewhere else. In
+Framecast: **Home → Add the browser button**, and add the `extension` folder it shows. It replaces the old one.
+
+### Update now doesn't work
+Nothing is changed until the whole new version is downloaded and checked, and if a file is still in use the
+old version goes back. Restart your PC and press it again, or get the ZIP from the release page: close
+Framecast, unzip it into the same folder and choose **Replace**.
 
 ### The room flickers through (passthrough)
 - Your room shows when **Passthrough** is **Partial** or **Full** (in **More** in VR, or the left bumper). Choose **None** there.

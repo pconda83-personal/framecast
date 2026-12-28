@@ -60,7 +60,7 @@ const ICONS = {
 const LABELS = {
   R: {
     trigger: ['Point and click', ''],
-    bumper: ['Show / hide menu', 'hold: leave VR'],
+    bumper: ['Controllers', 'tips, plain, hidden'],
     y: ['Favourite', '', 'fav'],
     x: ['Like', '', 'like'],
     b: ['Show / hide menu', 'hold: leave VR'],

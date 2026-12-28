@@ -1,6 +1,6 @@
 # Privacy policy
 
-*Framecast (formerly XR Video Player) and the Framecast Chrome extension. Last updated: 26 December 2026.*
+*Framecast (formerly XR Video Player) and the Framecast Chrome extension. Last updated: 27 December 2026.*
 
 **In short: what you watch stays on your PC. Two anonymous things leave it by themselves, each with an off switch: a daily count of how many videos you started in VR, and a check for a newer version. A like, or a report on a video, leaves it only when you press it. What you make private is never sent. Nothing is sold or shared.**
 
@@ -27,7 +27,7 @@ Framecast runs only when you open it, or press its button in your own Chrome, wh
 
 ### Update check
 
-At most twice a day, when it starts or its home page opens, the app asks GitHub's public releases page whether there is a newer version. Like visiting a web page, GitHub sees your internet address; nothing about you, your PC or what you watch is sent. If there is a newer version the home page says so, with a link, and so does the extension's card (it asks the app on your PC, not GitHub); nothing is downloaded by itself. Turn it off with **Turn off** next to the version line at the bottom of the home page.
+At most twice a day, when it starts or its home page opens, the app asks GitHub's public releases page whether there is a newer version. Like visiting a web page, GitHub sees your internet address; nothing about you, your PC or what you watch is sent. If there is a newer version the home page says so, with a link, and so does the extension's card (it asks the app on your PC, not GitHub); nothing is downloaded until you press **Update now**, which gets the new version from GitHub. Turn it off with **Turn off** next to the version line at the bottom of the home page.
 
 ### Likes
 

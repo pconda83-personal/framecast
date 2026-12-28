@@ -83,6 +83,7 @@ function face(ctx, b, s, r) {
 }
 // Line icons, drawn from 24x24 SVG paths (the same ones the prototype uses). Like and Favourite
 // are outlined when off and filled when on (likeon, favon); App home uses the same paths (app/start.html).
+const handsIcon = s => ({ tips: 'labels', plain: 'labelsoff' })[s.hands] || 'unseen'; // the controllers' three states
 const ICONS = {
   like: 'M7 10v11H4V10zM7 10l4-7a2 2 0 0 1 3 2l-1 5h6a2 2 0 0 1 2 2.3l-1.4 7A2 2 0 0 1 17.6 21H7',
   fav: 'M12 20s-7-4.5-9-9a4.5 4.5 0 0 1 9-3 4.5 4.5 0 0 1 9 3c-2 4.5-9 9-9 9z',
@@ -94,9 +95,10 @@ const ICONS = {
   chrome: 'M5 4h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM8 21h8',
   rotate: 'M20 12a8 8 0 1 1-2.3-5.7M20 4v4h-4',
   pin: 'M12 17v5M9 3h6l-1 7 4 4H6l4-4z',
-  // Labels on controllers: a tag; off, the tag struck through
+  // Controllers: with tips, a tag; without, the tag struck through; hidden, an eye struck through (handsIcon)
   labels: 'M3 12V4a1 1 0 0 1 1-1h8l9 9-9 9zM7.5 7.5h.01',
   labelsoff: 'M3 12V4a1 1 0 0 1 1-1h8l9 9-9 9zM7.5 7.5h.01M3 21 21 3',
+  unseen: 'M3 12s3.5-6 9-6 9 6 9 6-3.5 6-9 6-9-6-9-6zM14.5 12a2.5 2.5 0 1 1-5 0a2.5 2.5 0 1 1 5 0M4 20 20 4',
   // Screen: Normal (a screen), Lying down (a bed), Locked (a target: fixed in front of your eyes)
   lying: 'M2 19V6M2 15h20v4M22 15v-3a3 3 0 0 0-3-3h-8v6M8.5 12a2 2 0 1 1-4 0a2 2 0 1 1 4 0',
   locked: 'M12 2v4M12 18v4M2 12h4M18 12h4M18 12a6 6 0 1 1-12 0a6 6 0 1 1 12 0M13 12a1 1 0 1 1-2 0a1 1 0 1 1 2 0',
@@ -196,7 +198,7 @@ const MENU_W = 1700,
 const BAR = { x: 48, y: 150, w: MENU_W - 96, h: 12 };
 const circle = (id, cx, d, extra) => ({ id, x: cx - d / 2, y: 270 - d / 2, w: d, h: d, r: d / 2, ...extra });
 const BUTTONS = [
-  { id: 'labels', x: MENU_W - 412, y: 28, w: 84, h: 84, r: 26, ghost: true }, // labels on the controllers, on / off
+  { id: 'hands', x: MENU_W - 412, y: 28, w: 84, h: 84, r: 26, ghost: true }, // your controllers: with tips, plain, hidden
   { id: 'hide', x: MENU_W - 320, y: 28, w: 84, h: 84, r: 26, ghost: true }, // hide the menu (paused too), to look around
   { id: 'like', x: MENU_W - 228, y: 28, w: 84, h: 84, r: 26, ghost: true },
   { id: 'fav', x: MENU_W - 136, y: 28, w: 84, h: 84, r: 26, ghost: true },
@@ -257,8 +259,8 @@ function drawMenu(ctx, s) {
       cy = b.y + b.h / 2,
       on = s.saved && s.saved[b.id];
     if (b.id === 'like') icon(ctx, on ? 'likeon' : 'like', cx, cy, 42, on ? '#7fa6ff' : 'rgba(255,255,255,.75)');
-    else if (b.id === 'labels')
-      icon(ctx, s.labels ? 'labels' : 'labelsoff', cx, cy, 38, s.labels ? '#7fa6ff' : 'rgba(255,255,255,.75)');
+    else if (b.id === 'hands')
+      icon(ctx, handsIcon(s), cx, cy, 38, s.hands === 'tips' ? '#7fa6ff' : 'rgba(255,255,255,.75)');
     else if (b.id === 'fav') icon(ctx, on ? 'favon' : 'fav', cx, cy, 42, on ? '#ff5c6c' : 'rgba(255,255,255,.75)');
     else if (b.id === 'mode') {
       const m = MODES.find(m => m.id === s.modeId) || MODES[0];
@@ -352,9 +354,9 @@ const SHEETS = {
         on: s => s.subs,
         off: s => s.subsOff,
       }),
-      row('labels', 'Labels on controllers', s => (s.labels ? 'On' : 'Off'), cx(0), 490, COL, {
-        on: s => s.labels,
-        icon: s => (s.labels ? 'labels' : 'labelsoff'),
+      row('hands', 'Controllers', s => ({ tips: 'With tips', plain: 'Plain' })[s.hands] || 'Hidden', cx(0), 490, COL, {
+        on: s => s.hands === 'tips',
+        icon: handsIcon,
       }),
       row('adult18', 'Private video', s => onOff(s.adult18), cx(1), 490, COL, { on: s => s.adult18 }),
     ],

@@ -198,9 +198,15 @@ const IMPROVEMENTS = [
     'Likes and reports are hard to fake, and no internet address is kept',
     ['FAKES: ', 'PRIVATE: no internet address is kept'],
   ],
+  ['Update now: checked, all or nothing, and the extension follows', ['UPDATE: ']],
+  [
+    'The address box opens web addresses only, and only real YouTube links count as YouTube',
+    ['the address box opens web addresses only', 'whose name only ends in youtube.com'],
+  ],
   ['A website can not read your history, favourites, likes or private list', ['PRIVACY: ']],
   ['Installing: three steps for each app, on one page', ['INSTALL: ']],
   ['The video starts in front of you, wherever SteamVR thinks forward is', ['facing you: ']],
+  ['Sound from the first second, also when the site starts its videos muted', ['SOUND: ']],
   ['Says Loading until your press can start VR', ['Cast in VR says Loading']],
   [
     'The right format by itself: from the picture, never from an ad, and easy to change',
@@ -266,8 +272,8 @@ const IMPROVEMENTS = [
   ['Steam closed: the panel says so', ['the panel says Steam is the problem']],
   ["Pressing Cast in VR early doesn't stop the waiting", ['pressed while waiting for the headset']],
   [
-    'The right bumper shows / hides the menu (held: Leave VR); ☰ does nothing',
-    ['the helper buttons (X, Y, bumpers', 'one controls table', 'Frame default bindings'],
+    'The right bumper: controllers with tips, plain, hidden; ☰ does nothing',
+    ['HANDS: ', 'the helper buttons (X, Y, bumpers', 'one controls table', 'Frame default bindings'],
   ],
   [
     'New site: one question, and no passthrough until you press it (it made the start flicker)',
@@ -374,6 +380,8 @@ const QUIET = [
 ];
 // These open real Chrome windows and timed out beside the rest (2026-12-24, 2026-12-25): after everything else.
 const LAST = ['tests/e2e.test.js', 'tests/restart-chrome.test.js', 'tests/skip-ad.test.js'];
+// Only for a built copy: the real exe updates itself.
+const BUILT_ONLY = 'tests/update-built.test.js';
 const NODE_TEST = [
   '--test',
   '--test-reporter=tap',
@@ -387,12 +395,14 @@ async function main() {
     .readdirSync(path.join(ROOT, 'tests'))
     .filter(f => f.endsWith('.test.js'))
     .map(f => 'tests/' + f)
-    .filter(f => !QUIET.includes(f) && !LAST.includes(f));
+    .filter(f => !QUIET.includes(f) && !LAST.includes(f) && f !== BUILT_ONLY);
   const lint = Promise.all([run(['node_modules/eslint/bin/eslint.js', '.']), run(['scripts/lint-page.js'])]);
   const parts = await Promise.all([1, 2, 3].map(i => run([...NODE_TEST, `--test-shard=${i}/3`, ...files])));
   const quiet = await Promise.all(QUIET.map(f => run([...NODE_TEST, f])));
   // On its own: Chrome forgets a click after 5 seconds, and beside other tests the built copy once took longer than that.
-  const builtRun = built ? await run([...NODE_TEST, 'tests/e2e.test.js'], { XRVP_E2E_ROOT: built }) : null;
+  const onBuilt = file => (built ? run([...NODE_TEST, file], { XRVP_E2E_ROOT: built }) : null);
+  const builtRun = await onBuilt('tests/e2e.test.js');
+  const updateRun = await onBuilt(BUILT_ONLY);
   parts.push(...quiet, ...(await Promise.all(LAST.map(f => run([...NODE_TEST, f])))));
   const linted = (await lint).every(r => r.code === 0);
   const all = parts.flatMap(p => results(p.out));
@@ -410,14 +420,15 @@ async function main() {
       `  ${missing.length ? 'NOT PROVEN' : 'works     '}  ${say}${missing.length ? '  [' + missing.join('; ') + ']' : ''}`,
     );
   }
-  if (built) {
-    const list = results(builtRun.out),
-      ok = builtRun.code === 0 && list.length > 0 && list.every(t => t.ok && !t.skipped);
+  const builtParts = { 'button to VR': builtRun, 'updating itself': updateRun };
+  for (const [what, r] of built ? Object.entries(builtParts) : []) {
+    const list = results(r.out),
+      ok = r.code === 0 && list.length > 0 && list.every(t => t.ok && !t.skipped);
     if (!ok) {
       fine = false;
-      console.log(builtRun.out.slice(-3000));
+      console.log(r.out.slice(-3000));
     }
-    console.log(`  ${ok ? 'works     ' : 'NOT PROVEN'}  The built copy, button to VR: ${path.relative(ROOT, built)}`);
+    console.log(`  ${ok ? 'works     ' : 'NOT PROVEN'}  The built copy, ${what}: ${path.relative(ROOT, built)}`);
   }
   const failed = all.filter(t => !t.ok),
     skipped = all.filter(t => t.skipped);

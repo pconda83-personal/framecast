@@ -29,6 +29,7 @@ If you review the code, start here. These are known, and help with any of them i
 - **The page script's parts share one scope.** They are joined in order, not JavaScript modules, because the result is put into other sites' pages as one script. The cost: a part's needs aren't listed at its top.
 - **The extension can ask for any website.** It asks for one site at a time, when you first cast there, because nobody can list every video site in advance.
 - **It isn't code signed**, so Windows shows a warning the first time. A certificate costs money every year.
+- **Update now trusts GitHub.** The download must match the fingerprint GitHub gives for it (`app/self-update.js`), which catches a damaged or swapped file, but not someone who got into the GitHub account. Signing would.
 - **It depends on how sites are built.** YouTube's quality, ads and subtitles are found through its page, so a YouTube change can break them.
 - **Passthrough leans on a SteamVR setting.** Web pages can't show your room without restarting VR, so the app switches SteamVR's Chroma Key for Chrome while your room shows (`app/room-colour.js`). Green things in the video can turn see-through meanwhile.
 - **Starting VR for a YouTube video picked in the app** presses our own button in your Chrome through Windows' accessibility tools (`app/windows.js`): once per pick, only on YouTube. A Chrome change could stop it; then you click the video.

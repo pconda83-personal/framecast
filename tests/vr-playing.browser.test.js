@@ -38,6 +38,63 @@ test(
   },
 );
 
+// The test page's video starts muted, as on many sites (founder, headset, 2026-12-27: no sound until the stick was pushed).
+test(
+  'SOUND: a site that starts its video muted: it has sound from the first second, and only once you cast it',
+  { skip },
+  async () => {
+    const page = await startVR({ cubeMap: true }); // with a pretend YouTube player
+    const sound = () =>
+      page.evaluate(() => {
+        const v = document.querySelector('video');
+        return [!v.muted && v.volume > 0, v.paused];
+      });
+    assert.deepEqual(await sound(), [true, false]);
+    assert.ok(await page.evaluate(() => window.__logs.some(l => /sound: it was muted/.test(l))), 'logged');
+
+    // Cast again: before = what the page is like then. Answers once the video plays.
+    const castAgain = async before => {
+      await page.evaluate(async () => {
+        await window.__session.end();
+        window.__logs.length = 0;
+      });
+      await settle(200);
+      await page.evaluate(before);
+      await page.evaluate(() => {
+        window.__vrDone = window.__xrvp.enterVR(document.querySelector('video'), 'flat');
+      });
+      await page.waitForFunction(
+        () => window.__logs.some(l => /VR steady after/.test(l)) && !document.querySelector('video').paused,
+        { timeout: 30000 },
+      );
+    };
+    await castAgain(() => {
+      document.querySelector('video').volume = 0;
+      document.querySelector('#movie_player').unMute = () => (window.__unmuted = true);
+    });
+    assert.deepEqual(await sound(), [true, false], 'volume at 0');
+    assert.equal(await page.evaluate(() => window.__unmuted), true, "YouTube's own switch too");
+
+    await castAgain(() => {
+      document.querySelector('video').muted = true;
+      sessionStorage.setItem('xrvpResume', '1');
+    });
+    assert.deepEqual(await sound(), [false, false], 'VR restarted by itself: as you left it');
+
+    await castAgain(() => {
+      const v = document.querySelector('video'),
+        play = v.play.bind(v);
+      v.play = async () => {
+        if (!v.muted) throw new DOMException('not without a click', 'NotAllowedError');
+        return play();
+      };
+    });
+    assert.deepEqual(await sound(), [false, false], 'Chrome refuses sound: it plays without, rather than not at all');
+    assert.match((await peek(page)).flash || '', /Sound is off: push the right stick up/);
+    await page.close();
+  },
+);
+
 test('calm start: a quiet line instead of the menu, and the video comes up from black', { skip }, async () => {
   await (await startVR()).close(); // the first video ever shows the menu, with what the buttons do
   const page = await startVR({ room: false, play: false, loading: true, watch: true });

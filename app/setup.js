@@ -3,7 +3,7 @@
 //  - the framecast:// link (and the old xrplayer:// one, so an old extension can still start it)
 //  - Start Menu and Desktop shortcuts
 //  - an entry in Windows Settings > Apps > Installed apps, to remove it again (uninstall.ps1)
-// It runs again only when the app folder or Node.js changes (e.g. the folder was moved).
+// It runs again only when the app's folder, its version or Node.js changes (e.g. the folder was moved).
 // Also usable on its own:  node app/setup.js
 const fs = require('fs');
 const path = require('path');
@@ -24,9 +24,11 @@ const HOSTS = [CHANNEL.host, CHANNEL.old.host];
 const SCHEMES = [CHANNEL.scheme, CHANNEL.old.scheme];
 const APPS_KEY = 'HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\' + CHANNEL.appsKey;
 
+const readJSON = (...file) => JSON.parse(fs.readFileSync(path.join(DIR, ...file), 'utf8'));
+
 // The extension's ID comes from the public key in its manifest, so it's the same on every PC.
 function extensionId() {
-  const manifest = JSON.parse(fs.readFileSync(path.join(DIR, 'extension', 'manifest.json'), 'utf8'));
+  const manifest = readJSON('extension', 'manifest.json');
   return crypto
     .createHash('sha256')
     .update(Buffer.from(manifest.key, 'base64'))
@@ -47,28 +49,35 @@ const ps = script =>
   });
 const q = s => `'${String(s).replace(/'/g, "''")}'`; // a PowerShell string
 
+// The extension's version that an update replaced in this same folder, or '': Chrome still runs that one
+// (app/reload-extension.js). stamp: what setup wrote last time.
+const replacedExtension = (stamp, extension) =>
+  stamp?.dir === DIR && stamp.extension !== extension ? stamp.extension || '' : '';
+
 function setup({ force = false } = {}) {
   let stamp = null;
   try {
     stamp = JSON.parse(fs.readFileSync(STAMP, 'utf8'));
   } catch {}
   const node = process.execPath;
+  const version = readJSON('package.json').version;
   if (
     !force &&
     stamp &&
     stamp.dir === DIR &&
+    stamp.version === version &&
     stamp.channel === CHANNEL.id &&
     stamp.node === node &&
     String(stamp.ids) === String(allowedIds()) &&
     fs.existsSync(path.join(APP, 'native-host.bat'))
   ) {
-    return { firstRun: false, changed: false };
+    return { firstRun: false, changed: false, oldExtension: '' };
   }
   const firstRun = !stamp;
+  const extension = readJSON('extension', 'manifest.json').version;
   const wscript = path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'wscript.exe');
   const vbs = path.join(DIR, 'Framecast.vbs');
   const icon = path.join(APP, 'framecast.ico');
-  const version = JSON.parse(fs.readFileSync(path.join(DIR, 'package.json'), 'utf8')).version;
 
   // What starts the app: the exe, or (from source) Windows Script Host running the VBS
   const target = EXE || wscript,
@@ -146,13 +155,13 @@ ${firstRun ? 'Add-Link $desk' : 'if (Test-Path -LiteralPath $desk) { Add-Link $d
   fs.writeFileSync(
     STAMP,
     JSON.stringify(
-      { dir: DIR, channel: CHANNEL.id, node, ids: allowedIds(), version, at: new Date().toISOString() },
+      { dir: DIR, channel: CHANNEL.id, node, ids: allowedIds(), version, extension, at: new Date().toISOString() },
       null,
       2,
     ),
   );
-  return { firstRun, changed: true };
+  return { firstRun, changed: true, oldExtension: replacedExtension(stamp, extension) };
 }
 
-module.exports = { setup, extensionId, allowedIds };
+module.exports = { setup, replacedExtension, extensionId, allowedIds };
 if (require.main === module) console.log(JSON.stringify(setup({ force: true })), 'extension', extensionId());

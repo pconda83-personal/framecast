@@ -30,9 +30,9 @@ const SITE = {
     ['Volume', 'Back / forward 10 s'],
   ],
   'right Bumper': [
-    'Show / hide menu · hold: leave VR',
-    ['Show / hide menu', 'hold: leave VR'],
-    ['<kbd>Bumper</kbd></dt><dd>Show / hide the menu · hold: leave VR'],
+    'Controllers: tips, plain, hidden',
+    ['Controllers', 'tips, plain, hidden'],
+    ['<kbd>Bumper</kbd></dt><dd>Controllers: with tips, plain or hidden'],
   ],
   'right Trigger': ['Point and click', ['Point and click'], ['Point and click']],
   'right Grip': ['Hold to look around', ['Hold to look around'], ['Hold and move to look around']],
